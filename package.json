@@ -98,10 +98,10 @@
     "mysql2": "^3.24.6",
     "net-snmp": "^3.29.3",
     "node-cron": "^4.6.0",
-    "nodemailer": "^10.6.0",
+    "nodemailer": "^10.6.1",
     "openai": "^6.49.0",
     "openid-client": "^5.7.1",
-    "pdfkit": "^0.20.2",
+    "pdfkit": "^0.21.0",
     "pino": "^10.4.0",
     "qrcode": "^1.5.4",
     "saxon-js": "^2.7.0",
@@ -121,7 +121,7 @@
     "supertest": "^7.3.2"
   },
   "optionalDependencies": {
-    "bullmq": "^5.81.5",
+    "bullmq": "^5.81.6",
     "ioredis": "^5.11.1"
   }
 }
