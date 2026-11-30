@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.57 — 2026-11-29
+
 - **The Overdue card on the dashboard follows the theme colour.** It stayed
   amber when the green theme was chosen. Site tiles keep amber and red,
   because there the colour means devices are offline.
