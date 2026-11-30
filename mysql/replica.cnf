@@ -24,8 +24,11 @@ enforce-gtid-consistency = ON
 log-replica-updates = ON
 
 # --- Replica is read-only (writes must go to primary) ---
-read-only          = ON
-super-read-only    = ON
+# NOT set here. The image creates the root password, the database and the
+# application user on first start, and with super-read-only in this file that
+# first statement was refused: the container restarted on a half-made data
+# directory and ran from then on as an empty server that never replicated.
+# init-replica.sh turns read-only on (SET PERSIST) once the replica is seeded.
 
 # --- Character set ---
 character-set-server   = utf8mb4
