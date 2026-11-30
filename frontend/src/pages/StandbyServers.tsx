@@ -1,0 +1,201 @@
+// =============================================================================
+// VigaBSS — Standby servers
+// =============================================================================
+// Admin page at /standby-servers, install operator only. A standby is a second
+// server that keeps a live copy of this installation's database. This page
+// adds one (which gives a one-time pairing code for the new server's
+// installer), shows whether each standby is following and how far behind it
+// is, and revokes one.
+// =============================================================================
+
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { api } from '@/api/client';
+import type { components } from '@/api/schema';
+import { styles, fmtDate } from './crudStyles';
+
+type Standby = components['schemas']['StandbyServer'];
+type Health = 'pending' | 'expired' | 'following' | 'notFollowing' | 'notConnected' | 'revoked';
+
+async function fetchStandbys(): Promise<Standby[]> {
+  const res = await api.GET('/standby-servers', {});
+  if (res.error || !res.data) throw new Error('Failed to load standby servers');
+  return res.data.data ?? [];
+}
+
+export function standbyHealth(s: Standby): Health {
+  if (s.status === 'revoked') return 'revoked';
+  if (s.status === 'pending') return s.pairing_expired ? 'expired' : 'pending';
+  if (!s.connected) return 'notConnected';
+  return s.following ? 'following' : 'notFollowing';
+}
+
+const HEALTH_COLORS: Record<Health, { bg: string; color: string }> = {
+  following: { bg: 'var(--success-soft)', color: 'var(--success)' },
+  notFollowing: { bg: 'var(--danger-soft)', color: 'var(--danger)' },
+  notConnected: { bg: 'var(--danger-soft)', color: 'var(--danger)' },
+  pending: { bg: 'var(--warning-soft)', color: 'var(--warning)' },
+  expired: { bg: 'var(--bg-subtle)', color: 'var(--text-secondary)' },
+  revoked: { bg: 'var(--bg-subtle)', color: 'var(--text-secondary)' },
+};
+
+function errorMessage(failure: unknown): string | undefined {
+  return (failure as { error?: { message?: string } } | undefined)?.error?.message;
+}
+
+export function StandbyServers() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const listQ = useQuery({ queryKey: ['standby-servers'], queryFn: fetchStandbys, refetchInterval: 15000 });
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState<{ name: string; value: string; minutes: number } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['standby-servers'] });
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setBusy(true);
+    setError(null);
+    const res = await api.POST('/standby-servers', { body: { name: name.trim() } });
+    setBusy(false);
+    const created = res.data?.data;
+    if (res.error || !created?.pairing_code) {
+      setError(errorMessage(res.error) || t('standby.addFailed'));
+      return;
+    }
+    setCode({ name: name.trim(), value: created.pairing_code, minutes: created.expires_in_minutes ?? 30 });
+    setCopied(false);
+    setName('');
+    void refresh();
+  }
+
+  async function revoke(s: Standby) {
+    if (!window.confirm(t('standby.revokeConfirm', { name: s.name }))) return;
+    setError(null);
+    const res = await api.DELETE('/standby-servers/{id}', { params: { path: { id: s.id as number } } });
+    if (res.error) setError(errorMessage(res.error) || t('standby.revokeFailed'));
+    void refresh();
+  }
+
+  async function copy() {
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code.value);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  const rows = listQ.data ?? [];
+
+  return (
+    <div style={styles.page}>
+      <div style={styles.header}>
+        <h1 style={styles.pageTitle}>{t('standby.title')}</h1>
+      </div>
+      <p style={{ margin: '0 0 1rem', fontSize: '0.85rem', color: 'var(--text-secondary)', maxWidth: 760 }}>
+        {t('standby.what')}
+      </p>
+
+      <form onSubmit={(e) => void add(e)} style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', margin: '0 0 1rem' }}>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.85rem' }}>
+          {t('standby.nameLabel')}
+          <input
+            style={{ ...styles.filterSelect, minWidth: 260 }}
+            value={name}
+            maxLength={100}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t('standby.namePlaceholder')}
+          />
+        </label>
+        <button type="submit" style={styles.btnPrimary} disabled={busy || !name.trim()}>
+          {t('standby.add')}
+        </button>
+      </form>
+      {error && <p role="alert" style={{ ...styles.msgError, textAlign: 'left', padding: 0, margin: '0 0 1rem' }}>{error}</p>}
+
+      {code && (
+        <div role="status" style={{ ...styles.tableCard, padding: '1rem 1.25rem', margin: '0 0 1rem' }}>
+          <h2 style={{ margin: '0 0 0.5rem', fontSize: '1rem' }}>{t('standby.codeTitle', { name: code.name })}</h2>
+          <p style={{ margin: '0 0 0.5rem', fontSize: '0.85rem' }}>{t('standby.codeHelp', { minutes: code.minutes })}</p>
+          <textarea
+            readOnly
+            aria-label={t('standby.codeLabel')}
+            value={code.value}
+            rows={3}
+            onFocus={(e) => e.currentTarget.select()}
+            style={{ width: '100%', fontFamily: 'var(--font-mono, monospace)', fontSize: '0.8rem', boxSizing: 'border-box' }}
+          />
+          <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center' }}>
+            <button type="button" style={styles.btnSecondary} onClick={() => void copy()}>
+              {copied ? t('standby.copied') : t('standby.copy')}
+            </button>
+            <button type="button" style={styles.btnSecondary} onClick={() => setCode(null)}>{t('standby.codeDone')}</button>
+          </div>
+          <p style={{ margin: '0.75rem 0 0', fontSize: '0.8rem', color: 'var(--warning)' }}>{t('standby.codeWarning')}</p>
+        </div>
+      )}
+
+      <div style={styles.tableCard}>
+        {listQ.isLoading ? (
+          <p style={styles.msg}>{t('standby.loading')}</p>
+        ) : listQ.error ? (
+          <p style={styles.msgError}>{t('standby.loadFailed')}</p>
+        ) : rows.length === 0 ? (
+          <p style={styles.msg}>{t('standby.none')}</p>
+        ) : (
+          <table style={styles.table}>
+            <thead>
+              <tr>
+                <th style={styles.th}>{t('standby.colName')}</th>
+                <th style={styles.th}>{t('standby.colState')}</th>
+                <th style={styles.th}>{t('standby.colBehind')}</th>
+                <th style={styles.th}>{t('standby.colLastSeen')}</th>
+                <th style={styles.th}>{t('standby.colAddress')}</th>
+                <th style={styles.th}>{t('standby.colVersion')}</th>
+                <th style={styles.th} />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((s) => {
+                const health = standbyHealth(s);
+                return (
+                  <tr key={s.id} style={styles.tr}>
+                    <td style={{ ...styles.td, fontWeight: 500 }}>{s.name}</td>
+                    <td style={styles.td}>
+                      <span style={{ ...HEALTH_COLORS[health], padding: '2px 10px', borderRadius: 12, fontSize: '0.78rem', fontWeight: 600 }}>
+                        {t(`standby.health.${health}`)}
+                      </span>
+                      {health !== 'revoked' && s.last_error && (
+                        <div style={{ color: 'var(--danger)', fontSize: '0.8rem', marginTop: 4 }}>{s.last_error}</div>
+                      )}
+                    </td>
+                    <td style={styles.td}>
+                      {s.seconds_behind == null ? '—' : t('standby.seconds', { count: s.seconds_behind })}
+                    </td>
+                    <td style={styles.td}>{s.last_seen_at ? fmtDate(s.last_seen_at) : '—'}</td>
+                    <td style={styles.td}>{s.last_address ?? '—'}</td>
+                    <td style={styles.td}>{s.standby_version ?? '—'}</td>
+                    <td style={styles.td}>
+                      {s.status !== 'revoked' && (
+                        <button type="button" style={styles.btnDanger} onClick={() => void revoke(s)}>
+                          {t('standby.revoke')}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}

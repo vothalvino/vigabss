@@ -187,7 +187,7 @@ export const TABSETS: TabsetDef[] = [
   { id: 'peopleAccess', section: 'admin', labelKey: 'nav.tabsets.peopleAccess', paths: ['/users', '/roles', '/menu-templates', '/security-access-control', '/api-tokens', '/admin/user-tunnels'] },
   { id: 'organization', section: 'admin', labelKey: 'nav.tabsets.organization', paths: ['/organizations', '/settings', '/sla-definitions', '/document-templates'] },
   { id: 'pointsOfSale', section: 'admin', labelKey: 'nav.tabsets.pointsOfSale', paths: ['/resellers', '/cash-bags'] },
-  { id: 'auditSafety', section: 'admin', labelKey: 'nav.tabsets.auditSafety', paths: ['/audit-logs', '/dsar', '/backups', '/dr-drill'] },
+  { id: 'auditSafety', section: 'admin', labelKey: 'nav.tabsets.auditSafety', paths: ['/audit-logs', '/dsar', '/backups', '/dr-drill', '/standby-servers'] },
   // Administration, setup.
   { id: 'automation', section: 'admin', setup: true, labelKey: 'nav.tabsets.automation', hintKey: 'nav.setupHints.automation', paths: ['/automation', '/scheduled-tasks', '/queue-stats'] },
   { id: 'connections', section: 'admin', setup: true, labelKey: 'nav.tabsets.connections', hintKey: 'nav.setupHints.connections', paths: ['/integrations', '/webhooks', '/message-templates'] },
@@ -418,6 +418,7 @@ export const ROUTES: RouteDef[] = [
   { path: '/dsar', labelKey: 'nav.dsar', section: 'admin', guard: 'admin', viewPermissions: ['clients.view', 'dsar_requests.manage', 'connection_logs.export'] },
   { path: '/dr-drill', labelKey: 'nav.drDrill', section: 'admin', guard: 'admin', installOperatorOnly: true, viewPermissions: ['settings.view'] },
   { path: '/backups', labelKey: 'nav.backups', section: 'admin', guard: 'admin', installOperatorOnly: true, viewPermissions: ['backup_settings.view'] },
+  { path: '/standby-servers', keywords: ['replica', 'failover', 'respaldo', 'reserva'], labelKey: 'nav.standbyServers', section: 'admin', guard: 'admin', installOperatorOnly: true, viewPermissions: ['settings.view'] },
   { path: '/admin/user-tunnels', labelKey: 'nav.adminUserTunnels', tabLabelKey: 'nav.tabNames.tunnels', section: 'admin', guard: 'admin', viewPermissions: ['wireguard.peers.admin'] },
 ];
 

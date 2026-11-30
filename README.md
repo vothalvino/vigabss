@@ -126,8 +126,8 @@ All generated credentials are saved to `/opt/vigabss/.env.prod` (mode `600`).
 ```
 vigabss/
 ├── database/                # Database schema and migrations
-│   ├── schema.sql           # Combined schema (all 402 tables + column additions)
-│   └── migrations/          # Numbered migrations (001 is the first-release baseline; latest: 043)
+│   ├── schema.sql           # Combined schema (all 403 tables + column additions)
+│   └── migrations/          # Numbered migrations (001 is the first-release baseline; latest: 044)
 ├── src/                     # Express API, services, middleware, scripts, and workers
 │   ├── app.js               # Express app setup
 │   ├── server.js            # HTTP server entry point
@@ -779,6 +779,8 @@ Production installs use `install.sh`, which runs the same migrations.
 > **Migration 042 — Invoice number prefix:** `organization_invoice_settings.number_prefix` holds the letters before an organization's invoice numbers. Unset, a Mexican organization numbers `REM-000123` and any other `INV-000123`. Existing invoices keep their numbers and the counter keeps running.
 
 > **Migration 043 — Cash limit per person:** `cashier_user_limits` holds, for one person, the cash their cashier may hold and whether going over it stops them from taking more cash. A person with no row follows the organization's setting.
+
+> **Migration 044 — Standby servers:** `standby_servers` lists the second servers paired with this installation, the hashes of their pairing code and sign-in token, and what each last reported about its copy of the database.
 
 > **Migration 034 — Retire point cash sessions:** retires the reseller-app cash sessions that had been closed (032 retired the open ones), so none waits for a review on the staff Cashier page.
 
@@ -1517,7 +1519,7 @@ WHERE it.transaction_type = 'sell_to_client'
 GROUP BY ii.id;
 ```
 
-See the [`docs/`](docs/) directory for detailed guides on the central [legal and government regulatory touchpoint register](docs/legal-regulatory-register.md), [API usage](docs/API_GUIDE.md), the canonical [architecture and engineering contract](ARCHITECTURE.md), [deployment](docs/deployment.md) (includes Helm chart + Argo CD GitOps), [RADIUS setup](docs/radius-setup.md), [SNMP trap forwarding](docs/snmp-trap-forwarding.md), [backup & restore](docs/backup-restore.md), [volume persistence](docs/volume-persistence.md), [RBAC permissions](docs/rbac-permissions.md), [webhook events](docs/webhook-events.md), [FireRelay clustering](docs/firerelay.md), [tenant database isolation](docs/tenant-database-isolation.md), [TLS setup](docs/tls-setup.md), [load testing](docs/load-testing.md), [SLOs & alerting](docs/slo.md), [pen-test guide](docs/pentest.md), [privacy & DSAR](docs/privacy.md), [secrets management](docs/secrets-management.md), [DR drill](docs/dr-drill.md), [CFDI sandbox testing](docs/cfdi-sandbox-testing.md), the [operational runbook](docs/runbook.md), and [video walkthroughs](docs/videos/) for data migration and FireRelay installation.
+See the [`docs/`](docs/) directory for detailed guides on the central [legal and government regulatory touchpoint register](docs/legal-regulatory-register.md), [API usage](docs/API_GUIDE.md), the canonical [architecture and engineering contract](ARCHITECTURE.md), [deployment](docs/deployment.md) (includes Helm chart + Argo CD GitOps), [RADIUS setup](docs/radius-setup.md), [SNMP trap forwarding](docs/snmp-trap-forwarding.md), [backup & restore](docs/backup-restore.md), [volume persistence](docs/volume-persistence.md), [RBAC permissions](docs/rbac-permissions.md), [webhook events](docs/webhook-events.md), [FireRelay clustering](docs/firerelay.md), [tenant database isolation](docs/tenant-database-isolation.md), [TLS setup](docs/tls-setup.md), [load testing](docs/load-testing.md), [SLOs & alerting](docs/slo.md), [pen-test guide](docs/pentest.md), [privacy & DSAR](docs/privacy.md), [secrets management](docs/secrets-management.md), [DR drill](docs/dr-drill.md), [standby server](docs/standby.md), [CFDI sandbox testing](docs/cfdi-sandbox-testing.md), the [operational runbook](docs/runbook.md), and [video walkthroughs](docs/videos/) for data migration and FireRelay installation.
 
 ## Getting Started (from Source)
 

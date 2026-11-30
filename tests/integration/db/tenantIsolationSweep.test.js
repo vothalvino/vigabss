@@ -67,7 +67,7 @@ const REVIEWED_FAILURES = {
 // use a staff session, and install-level operations.
 const NOT_WRITTEN = [
   /^\/api\/v1\/(auth|portal\/auth|2fa|sso)\//,
-  /^\/api\/v1\/(security-admin|system|backup-settings|data-security|firerelay)\//,
+  /^\/api\/v1\/(security-admin|system|backup-settings|data-security|firerelay|standby-servers|standby-link)\//,
   /^\/api\/v1\/(radius\/accounting|pppoe\/events|connection-logs\/cgnat-attribution\/bindings\/ingest)/,
   /^\/api\/v1\/(payment-webhooks|whatsapp\/webhook|communication\/delivery-webhook)/,
 ];

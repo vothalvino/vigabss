@@ -11,6 +11,7 @@ const jobQueue = require('./services/jobQueueService');
 const workers = require('./workers');
 const updateCheck = require('./services/updateCheck');
 const { tunnelServer } = require('./services/firerelayTunnel');
+const { standbyLinkServer } = require('./services/standbyLink');
 const { wsHub } = require('./services/wsHub');
 const snmpTrapReceiver = require('./services/snmpTrapReceiver');
 const radiusServer = require('./services/radiusServerService');
@@ -131,6 +132,13 @@ async function start() {
     logger.warn({ err }, 'FireRelay tunnel failed to attach');
   }
 
+  // Attach the link paired standby servers follow the database through
+  try {
+    standbyLinkServer.attach(server);
+  } catch (err) {
+    logger.warn({ err }, 'Standby link failed to attach');
+  }
+
   // Attach the WebSocket hub for real-time browser clients
   try {
     wsHub.attach(server);
@@ -162,7 +170,7 @@ async function start() {
   // ---------------------------------------------------------------------------
   const gracefulShutdown = createGracefulShutdown({
     server,
-    socketServers: [tunnelServer, wsHub],
+    socketServers: [tunnelServer, standbyLinkServer, wsHub],
     stopIntake: async () => {
       // Stop UDP acceptance first; the promise drains the receiver's bounded
       // in-flight transaction set before the DB closes.

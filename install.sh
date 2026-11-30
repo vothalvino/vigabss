@@ -1369,6 +1369,15 @@ if ! $COMPOSE exec -T db-primary sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec my
   warn "Could not grant the drill's scratch database to the app; the DR drill will skip its restore test."
 fi
 
+# A standby server follows this database through the app (the /ws/standby
+# link), signing in with the application's own account, so that account needs
+# the right to read the change stream (and FLUSH_TABLES, which a consistent
+# first copy needs). The stream holds nothing the app cannot already read. A
+# failure only means a standby cannot be paired.
+if ! $COMPOSE exec -T db-primary sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql --protocol=TCP -h 127.0.0.1 -uroot -e "GRANT REPLICATION SLAVE, FLUSH_TABLES ON *.* TO \`${MYSQL_USER}\`@\`%\`"' >/dev/null 2>&1; then
+  warn "Could not grant the change stream to the app; a standby server cannot be paired."
+fi
+
 # A rerun against an existing database migrates real data; dump it first
 # (OPS-14). A fresh database is skipped by the script itself.
 info "Backing up existing databases before migrating..."
