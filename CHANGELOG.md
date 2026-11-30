@@ -5,6 +5,10 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A redeploy restarts the databases only when their settings changed.** It
+  used to restart both on every release, because the configuration files
+  carry the version number in a comment.
+
 ## 0.1.0-alpha.58 — 2026-11-30
 
 - **Fixed: the database replica never replicated.** Its first start failed
