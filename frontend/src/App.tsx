@@ -170,6 +170,7 @@ const OrganizationList = lazy(() => import('@/pages/OrganizationList').then((m) 
 const OrganizationDetail = lazy(() => import('@/pages/OrganizationDetail').then((m) => ({ default: m.OrganizationDetail })));
 const DsarTool = lazy(() => import('@/pages/DsarTool').then((m) => ({ default: m.DsarTool })));
 const DrDrillStatus = lazy(() => import('@/pages/DrDrillStatus').then((m) => ({ default: m.DrDrillStatus })));
+const StandbyServers = lazy(() => import('@/pages/StandbyServers').then((m) => ({ default: m.StandbyServers })));
 const BackupSettings = lazy(() => import('@/pages/BackupSettings').then((m) => ({ default: m.BackupSettings })));
 const QueueStats = lazy(() => import('@/pages/QueueStats').then((m) => ({ default: m.QueueStats })));
 const CsdCertificateList = lazy(() => import('@/pages/CsdCertificateList').then((m) => ({ default: m.CsdCertificateList })));
@@ -483,6 +484,7 @@ export function App() {
                 <Route path="organizations/:id" element={<OrganizationDetail />} />
                 <Route path="dsar" element={<DsarTool />} />
                 <Route path="dr-drill" element={<DrDrillStatus />} />
+                <Route path="standby-servers" element={<StandbyServers />} />
                 <Route path="backups" element={<BackupSettings />} />
                 <Route path="sla-definitions" element={<SlaDefinitionList />} />
                 <Route path="roles" element={<RoleList />} />

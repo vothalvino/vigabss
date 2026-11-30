@@ -76,7 +76,7 @@ test('server.js closes the WebSocket servers through the helper, and the app has
   const fs = require('fs');
   const path = require('path');
   const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'server.js'), 'utf8');
-  expect(src).toMatch(/socketServers: \[tunnelServer, wsHub\]/);
+  expect(src).toMatch(/socketServers: \[tunnelServer, standbyLinkServer, wsHub\]/);
   expect(src).not.toMatch(/server\.close\(async \(\) => \{[\s\S]*?wsHub\.close/);
   const compose = fs.readFileSync(path.join(__dirname, '..', 'docker-compose.prod.yml'), 'utf8');
   const app = compose.slice(compose.indexOf('\n  app:\n'), compose.indexOf('\n  wireguard-helper:\n'));

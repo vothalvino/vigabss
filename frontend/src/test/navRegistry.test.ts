@@ -302,7 +302,7 @@ describe('tab sets', () => {
     const tenant = rows.find(r => r.key === 'auditSafety')!.paths;
     expect(tenant).toEqual(['/audit-logs', '/dsar']);
     const operator = { role: 'admin', is_install_operator: true } as Parameters<typeof visibleRailItems>[0];
-    expect(visibleRailRows(operator, 'admin').find(r => r.key === 'auditSafety')!.paths).toEqual(['/audit-logs', '/dsar', '/backups', '/dr-drill']);
+    expect(visibleRailRows(operator, 'admin').find(r => r.key === 'auditSafety')!.paths).toEqual(['/audit-logs', '/dsar', '/backups', '/dr-drill', '/standby-servers']);
   });
 
   it('Compliance shows three sets in Mexico and only the general page elsewhere', () => {

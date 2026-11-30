@@ -148,6 +148,7 @@ const chargebackRoutes = require('./routes/chargebacks');
 const billingAdjustmentRoutes = require('./routes/billingAdjustments');
 const subscriberCertificateRoutes = require('./routes/subscriberCertificates');
 const drDrillRoutes = require('./routes/drDrill');
+const standbyRoutes = require('./routes/standby');
 const backupSettingsRoutes = require('./routes/backupSettings');
 const whatsappSettingsRoutes = require('./routes/whatsappSettings');
 const dsarRoutes = require('./routes/dsar');
@@ -812,6 +813,9 @@ v1.use('/chargebacks', chargebackRoutes);
 v1.use('/billing-adjustments', billingAdjustmentRoutes);
 v1.use('/subscriber-certificates', requireFeature('radius'), subscriberCertificateRoutes);
 v1.use('/dr-drill', ...adminIpAllowlist, drDrillRoutes);
+v1.use('/standby-servers', ...adminIpAllowlist, standbyRoutes.adminRouter);
+// Called by a standby server, not by a signed-in user: no admin allowlist.
+v1.use('/standby-link', standbyRoutes.linkRouter);
 v1.use('/backup-settings', ...adminIpAllowlist, backupSettingsRoutes);
 v1.use('/whatsapp-settings', ...adminIpAllowlist, whatsappSettingsRoutes);
 v1.use('/dsar', ...adminIpAllowlist, dsarRoutes);
