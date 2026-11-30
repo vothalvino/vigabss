@@ -55,6 +55,23 @@ describe.each([
   test('the buffer pool is still a useful size', () => {
     expect(pool).toBeGreaterThanOrEqual(256);
   });
+
+  test('the table caches are bounded: the default of 4000 open tables grew to hundreds of megabytes', () => {
+    expect(Number(setting(cnf, 'table-open-cache'))).toBeLessThanOrEqual(800);
+    expect(Number(setting(cnf, 'table-definition-cache'))).toBeLessThanOrEqual(800);
+  });
+
+  test('pool, log buffer, table cache and prepared statements together leave half the container free', () => {
+    // Measured on MySQL 8.4 with this schema: about 75 KB per prepared
+    // statement and, as an allowance, 100 KB per cached table handle.
+    const database = fs.readFileSync(path.join(ROOT, 'src', 'config', 'database.js'), 'utf8');
+    const perConnection = Number(/'DB_MAX_PREPARED_STATEMENTS', (\d+)\)/.exec(database)[1]);
+    const poolSize = (name) => Number(new RegExp(`'${name}', (\\d+)\\)`).exec(database)[1]);
+    const connections = poolSize('DB_POOL_SIZE') + poolSize('DB_LOCK_POOL_SIZE') + poolSize('DB_ACCOUNTING_POOL_SIZE');
+    const statements = connections * perConnection * 0.075;
+    const tables = Number(setting(cnf, 'table-open-cache')) * 0.1;
+    expect(pool + logBuffer + statements + tables).toBeLessThanOrEqual(limit / 2);
+  });
 });
 
 test('redeploy applies a changed database configuration, since mysqld reads it only at start', () => {

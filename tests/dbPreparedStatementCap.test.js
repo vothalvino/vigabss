@@ -33,7 +33,7 @@ test('the primary and replica pools cap prepared statements per connection', () 
   process.env.DB_REPLICA_HOST = 'replica.internal';
   const pools = loadPools();
   expect(pools).toHaveLength(2);
-  for (const options of pools) expect(options.maxPreparedStatements).toBe(128);
+  for (const options of pools) expect(options.maxPreparedStatements).toBe(32);
 });
 
 test('DB_MAX_PREPARED_STATEMENTS overrides the cap', () => {
