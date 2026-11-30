@@ -25,6 +25,12 @@
 #   WG_LISTEN_PORT      NAS WireGuard UDP port (random high port if omitted)
 #   WG_CLIENT_LISTEN_PORT User WireGuard UDP port (random high port if omitted)
 #   ADMIN_IP_ALLOWLIST  Optional install-wide admin IPv4/CIDR override
+#   STANDBY             Set to 1 to install this server as a STANDBY of another
+#                       one (docs/standby.md). The installer asks for the
+#                       one-time pairing code from Administration → Standby
+#                       servers on the main server. Only on a new server.
+#   STANDBY_CODE        The pairing code, to skip that question. Prefer the
+#                       question: a command line can be read by other accounts.
 #   VIGABSS_CHANNEL     release (default): the newest v* release; main: the
 #                       head of main. Recorded in .env.prod for redeploy.
 #   INSTALL_DEPS_ONLY   Set to 1 to install only what the host needs (curl, Git,
@@ -1311,6 +1317,55 @@ fi
 # A checkout made before the umask above existed may still carry the loose mode.
 chmod go-w "$INSTALL_DIR"/mysql/*.cnf 2>/dev/null || true
 
+# ── Standby: pair with the main server ───────────────────────────────────────
+# A standby is a second server that holds a live copy of another server's
+# database (docs/standby.md). Pairing exchanges the one-time code for the
+# database account and the keys of the main server, and it has to happen
+# before the database here starts for the first time: MySQL keeps the password
+# it is first started with.
+STANDBY_INSTALL=0
+_SAVED_STANDBY_MODE="$(get_env_value "$ENV_FILE" STANDBY_MODE 2>/dev/null || true)"
+if [[ -n "${STANDBY_CODE:-}" || "${STANDBY:-0}" == "1" || "$_SAVED_STANDBY_MODE" == "1" ]]; then
+  STANDBY_INSTALL=1
+  if [[ "$_SAVED_STANDBY_MODE" != "1" ]]; then
+    if [[ "$REUSE_EXISTING_ENV" == "1" ]]; then
+      die "This server already has a VigaBSS installation, so it cannot become a standby.
+  A standby must be a new server: installing one replaces the database with a
+  copy of the main server's. Nothing was changed."
+    fi
+    # Written first: a run interrupted during pairing is then retried as a
+    # standby install instead of being refused as an existing installation.
+    set_env_value "$ENV_FILE" STANDBY_MODE 1
+    # The web update button lives in the application, which a standby does not
+    # run, and its agent writes to the database, which is read-only here.
+    set_env_value "$ENV_FILE" VIGABSS_DEPLOY_AGENT 0
+  fi
+  if [[ -z "$(get_env_value "$ENV_FILE" STANDBY_LINK_TOKEN 2>/dev/null || true)" ]]; then
+    # Asked for, not passed on the command line: a command line is visible to
+    # every account on this server while the installer runs.
+    prompt STANDBY_CODE "Pairing code from the main server (Administration → Standby servers)"
+    info "Pairing with the main server..."
+    export STANDBY_CODE
+    # The code goes in by environment and the answer comes back on standard
+    # output, so neither is on a command line.
+    if ! _PAIR_OUT="$($COMPOSE run --rm -T --no-deps -e STANDBY_CODE app node src/scripts/standby-pair.js)"; then
+      die "Pairing failed (the reason is above). A pairing code works once: if the main
+  server lists this standby as paired, revoke it there, add it again and rerun
+  the installer with the new code."
+    fi
+    while IFS='=' read -r _PAIR_KEY _PAIR_VALUE; do
+      case "$_PAIR_KEY" in
+        DB_NAME|DB_USER|DB_PASSWORD|ENCRYPTION_KEY|ENCRYPTION_KEYS_PREVIOUS|JWT_SECRET|STANDBY_MAIN_URL|STANDBY_LINK_TOKEN)
+          set_env_value "$ENV_FILE" "$_PAIR_KEY" "$_PAIR_VALUE" ;;
+      esac
+    done <<< "$_PAIR_OUT"
+    unset _PAIR_OUT _PAIR_KEY _PAIR_VALUE STANDBY_CODE
+    [[ -n "$(get_env_value "$ENV_FILE" STANDBY_LINK_TOKEN 2>/dev/null || true)" ]] \
+      || die "Pairing did not return a link token. Revoke this standby on the main server, add it again and rerun."
+    log "Paired with $(get_env_value "$ENV_FILE" STANDBY_MAIN_URL)."
+  fi
+fi
+
 info "Starting database and Redis dependencies..."
 $COMPOSE up -d db-primary redis
 
@@ -1357,6 +1412,61 @@ for i in $(seq 1 "$MAX_DB_WAIT_ITERATIONS"); do
   fi
   sleep 10
 done
+
+# ── Standby: copy the main server's database and follow it ───────────────────
+# Instead of migrating and creating an organization, a standby starts the
+# standby program (which carries the link to the main server), copies the
+# database through it and follows it. The installer ends here for a standby.
+if [[ "$STANDBY_INSTALL" == "1" ]]; then
+  info "Starting the standby program..."
+  $COMPOSE up -d --no-deps app
+  info "Copying the database from the main server and starting to follow it."
+  info "This takes as long as a backup of the main server would."
+  if ! $COMPOSE exec -T db-primary bash -s < "$INSTALL_DIR/mysql/init-standby.sh"; then
+    die "This server could not be made a copy of the main server (the reason is above).
+  Check that it is still listed as paired on the main server, then rerun the
+  installer: it continues from here.
+  Logs: $COMPOSE logs --tail=50 app db-primary"
+  fi
+  # No local replica on a standby: the standby is itself the copy.
+  info "Starting the remaining services..."
+  $COMPOSE up -d --scale db-replica=0
+  if [[ "$USE_HOST_NGINX" != "1" ]]; then
+    $COMPOSE up -d --no-deps --force-recreate nginx
+  fi
+  _STANDBY_READY=0
+  for _ in $(seq 1 30); do
+    if $COMPOSE exec -T app node -e \
+      "fetch('http://127.0.0.1:3000/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" \
+      >/dev/null 2>&1; then
+      _STANDBY_READY=1
+      break
+    fi
+    sleep 2
+  done
+  [[ "$_STANDBY_READY" == "1" ]] || die "The standby program did not start.
+  Check logs with: $COMPOSE logs --tail=50 app"
+
+  echo ""
+  echo -e "${GREEN}${BOLD}══════════════════════════════════════════════════════════════════════${RESET}"
+  echo -e "${GREEN}${BOLD}  ✅  This server is now a standby of $(get_env_value "$ENV_FILE" STANDBY_MAIN_URL)${RESET}"
+  echo -e "${GREEN}${BOLD}══════════════════════════════════════════════════════════════════════${RESET}"
+  echo ""
+  echo -e "  ${BOLD}Status page${RESET}        https://${DOMAIN}"
+  echo -e "  ${BOLD}On the main server${RESET} Administration → Standby servers shows whether this"
+  echo -e "                     server is following and how far behind it is."
+  echo ""
+  echo -e "  ${BOLD}Install directory${RESET}  $INSTALL_DIR"
+  echo -e "  ${BOLD}Environment file${RESET}   $ENV_FILE"
+  echo ""
+  echo -e "  ${BOLD}Update this standby:${RESET}"
+  echo -e "   sudo redeploy                 # after each update of the main server"
+  echo ""
+  echo -e "  ${YELLOW}${BOLD}⚠  $ENV_FILE now holds the main server's database password and encryption${RESET}"
+  echo -e "  ${YELLOW}${BOLD}   keys. Protect this server as you protect the main one.${RESET}"
+  echo ""
+  exit 0
+fi
 
 # ── Database migrations ────────────────────────────────────────────────────────
 # The disaster-recovery drill restores each backup into a scratch database

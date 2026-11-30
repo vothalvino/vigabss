@@ -907,11 +907,21 @@ rebuild_uninitialised_replica() {
 }
 rebuild_uninitialised_replica
 
+# A standby server (docs/standby.md) holds a read-only copy of another server's
+# database. The schema and its changes arrive from the main server, so nothing
+# here backs up, grants or migrates, and no local replica is started.
+STANDBY_MODE=0
+if grep -qE '^[[:space:]]*(export[[:space:]]+)?STANDBY_MODE[[:space:]]*=[[:space:]]*"?1"?[[:space:]]*$' "$ENV_FILE" 2>/dev/null; then
+  STANDBY_MODE=1
+  echo "==> This server is a standby: skipping the backup and the migrations"
+fi
+
 # Migrations are forward-only, and nothing used to dump the databases first: a
 # migration that failed halfway left the app down with only last night's
 # backup, which did not cover isolated tenant databases (OPS-14). Dump every
 # database with a pending migration now, into the storage volume; if that
 # fails, nothing has changed yet, so the previous app comes back up.
+if (( ! STANDBY_MODE )); then
 echo "==> Backing up the databases before migrating"
 if ! dc run --rm -T -e MIGRATE_ISOLATED_TENANTS=true app node src/scripts/preMigrationBackup.js; then
   echo "error: the pre-migration backup failed, so nothing was migrated. Restarting the previous app." >&2
@@ -952,8 +962,15 @@ if ! dc run --rm -T -e MIGRATE_ISOLATED_TENANTS=true app node src/scripts/migrat
   exit 1
 fi
 
+fi  # not a standby
+
 echo "==> Starting containers"
-dc up -d
+if (( STANDBY_MODE )); then
+  # The standby is itself the copy; it runs no replica of its own.
+  dc up -d --scale db-replica=0
+else
+  dc up -d
+fi
 
 # The bundled nginx bind-mounts the single file nginx/nginx.conf. A deploy
 # replaces that file (a new inode), but a running container keeps reading the

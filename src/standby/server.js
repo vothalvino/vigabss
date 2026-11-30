@@ -1,0 +1,165 @@
+// =============================================================================
+// VigaBSS standby — what a standby server runs instead of the application
+// =============================================================================
+// A standby holds a live copy of the main server's database and nothing more
+// until it is made the main server. So with STANDBY_MODE=1 the container runs
+// this instead of the application: no migrations, no scheduled tasks, no
+// RADIUS, no writes to the database (which is read-only here anyway).
+//
+// It does three things:
+//   1. keeps the link to the main server open for the local database to
+//      follow through (linkClient.js);
+//   2. tells the main server, every REPORT_MS, how the copy is doing;
+//   3. serves a status page, and the health endpoints the deploy scripts and
+//      the container health check call.
+// =============================================================================
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const mysql = require('mysql2/promise');
+const product = require('../product');
+const { createLinkListener } = require('./linkClient');
+const { readReplicationStatus } = require('./replicationStatus');
+
+const REPORT_MS = 30 * 1000;
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const STATIC = {
+  '/': ['index.html', 'text/html; charset=utf-8'],
+  '/standby.css': ['standby.css', 'text/css; charset=utf-8'],
+  '/standby.js': ['standby.js', 'text/javascript; charset=utf-8'],
+};
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Cache-Control': 'no-store',
+};
+
+function readSettings(env = process.env) {
+  const mainUrl = String(env.STANDBY_MAIN_URL || '').replace(/\/+$/, '');
+  const token = env.STANDBY_LINK_TOKEN || '';
+  if (!/^https?:\/\/[^/]+$/.test(mainUrl)) throw new Error('STANDBY_MAIN_URL must be the main server address, such as https://isp.example.com');
+  if (token.length < 20) throw new Error('STANDBY_LINK_TOKEN is missing; pair this server with the main one again');
+  return {
+    mainUrl,
+    token,
+    port: parseInt(env.PORT || '3000', 10),
+    linkPort: parseInt(env.STANDBY_LINK_PORT || '3307', 10),
+    database: {
+      host: env.DB_HOST || '127.0.0.1',
+      port: parseInt(env.DB_PORT || '3306', 10),
+      user: env.DB_USER || 'vigabss',
+      password: env.DB_PASSWORD || '',
+    },
+  };
+}
+
+/**
+ * One round: read the local copy's state and tell the main server.
+ * Never throws; what went wrong is part of the state.
+ */
+async function reportOnce({ settings, query, fetchImpl = fetch, now = () => new Date() }) {
+  let status;
+  try {
+    status = await readReplicationStatus(query);
+  } catch (err) {
+    status = { configured: false, io_running: false, sql_running: false, seconds_behind: null, last_error: `The local database could not be read (${err.code || err.message})` };
+  }
+  const state = {
+    ...status,
+    following: status.io_running && status.sql_running,
+    main_url: settings.mainUrl,
+    checked_at: now().toISOString(),
+    main_accepted_report: false,
+    main_answer: null,
+    main_version: null,
+    version: product.version,
+  };
+  try {
+    const res = await fetchImpl(`${settings.mainUrl}/api/v1/standby-link/report`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${settings.token}` },
+      body: JSON.stringify({
+        io_running: status.io_running, sql_running: status.sql_running,
+        seconds_behind: status.seconds_behind, last_error: status.last_error, version: product.version,
+      }),
+      signal: globalThis.AbortSignal.timeout(15000),
+    });
+    state.main_accepted_report = res.ok;
+    state.main_answer = res.status;
+    if (res.ok) {
+      const body = await res.json().catch(() => null);
+      state.main_version = body?.data?.main_version || null;
+    }
+  } catch (err) {
+    state.main_answer = err.name === 'TimeoutError' ? 'timeout' : 'unreachable';
+  }
+  return state;
+}
+
+function createHttpServer(getState) {
+  return http.createServer((req, res) => {
+    const pathname = (req.url || '/').split('?')[0];
+    const send = (status, type, body) => {
+      res.writeHead(status, { ...SECURITY_HEADERS, 'Content-Type': type });
+      res.end(req.method === 'HEAD' ? undefined : body);
+    };
+    const json = (status, body) => send(status, 'application/json; charset=utf-8', JSON.stringify(body));
+    if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: { code: 'STANDBY_MODE', message: 'This server is a standby; it accepts no changes' } });
+
+    if (pathname === '/health' || pathname === '/health/live' || pathname === '/health/ready' || pathname === '/healthz') {
+      // "Ready" means this process is serving. Whether the copy is current is
+      // on the status page and in the report to the main server: a deploy must
+      // not fail because the main server is briefly unreachable.
+      return json(200, { status: pathname === '/health/ready' ? 'ready' : 'ok', mode: 'standby', version: product.version });
+    }
+    if (pathname === '/api/v1/standby/status') return json(200, { data: getState() });
+    const asset = STATIC[pathname];
+    if (asset) return send(200, asset[1], fs.readFileSync(path.join(PUBLIC_DIR, asset[0])));
+    if (pathname.startsWith('/api/')) return json(503, { error: { code: 'STANDBY_MODE', message: 'This server is a standby of another server and does not serve the application' } });
+    // Any other address a browser asks for shows the status page.
+    return send(200, STATIC['/'][1], fs.readFileSync(path.join(PUBLIC_DIR, 'index.html')));
+  });
+}
+
+async function start({ env = process.env, logger = require('../utils/logger').child({ service: 'standby' }) } = {}) {
+  const settings = readSettings(env);
+  // A new connection each round, not a pool: the right to read the replication
+  // state is granted after this program starts, and a connection keeps the
+  // rights it had when it was opened.
+  const query = async (sql) => {
+    const connection = await mysql.createConnection({ ...settings.database, connectTimeout: 10000 });
+    try {
+      return await connection.query(sql);
+    } finally {
+      connection.destroy();
+    }
+  };
+
+  let state = { following: false, configured: false, main_url: settings.mainUrl, checked_at: null, version: product.version };
+  const round = async () => { state = await reportOnce({ settings, query }); };
+
+  const link = createLinkListener({ mainUrl: settings.mainUrl, token: settings.token, logger });
+  await new Promise((resolve, reject) => { link.once('error', reject); link.listen(settings.linkPort, '0.0.0.0', resolve); });
+  const web = createHttpServer(() => state);
+  await new Promise((resolve, reject) => { web.once('error', reject); web.listen(settings.port, resolve); });
+  logger.info({ port: settings.port, linkPort: settings.linkPort, main: settings.mainUrl, version: product.version }, 'Standby server listening');
+
+  await round();
+  const timer = setInterval(() => { round().catch(() => {}); }, REPORT_MS);
+
+  const stop = async () => {
+    clearInterval(timer);
+    await Promise.all([
+      new Promise((resolve) => web.close(resolve)),
+      new Promise((resolve) => link.close(resolve)),
+    ]);
+  };
+  const shutdown = () => { stop().finally(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); };
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
+  return { stop, settings, getState: () => state };
+}
+
+module.exports = { start, readSettings, reportOnce, createHttpServer, REPORT_MS };

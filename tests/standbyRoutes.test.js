@@ -105,7 +105,8 @@ describe('what the standby calls', () => {
     standbyService.authenticateLink.mockResolvedValue({ id: 7, name: 's' });
     const ok = await request(app).post('/api/v1/standby-link/report')
       .set('Authorization', `Bearer ${'t'.repeat(43)}`).send({ io_running: true, seconds_behind: 3 });
-    expect(ok.status).toBe(204);
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.main_version).toBe(require('../package.json').version);
     expect(standbyService.report).toHaveBeenCalledWith(7, { io_running: true, seconds_behind: 3 }, expect.any(Object));
   });
 });

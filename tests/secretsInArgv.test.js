@@ -32,6 +32,7 @@ const FILES = [
   'deploy-agent.sh',
   'redeploy.sh',
   'mysql/init-replica.sh',
+  'mysql/init-standby.sh',
   'nginx/init-letsencrypt.sh',
   'docker-compose.prod.yml',
   'docker-compose.host-nginx.yml',

@@ -1728,6 +1728,19 @@ topologies. Do not duplicate them in Nginx/Ingress without reviewing browser
 header-combination semantics. Production proxy hop count must match
 `TRUST_PROXY`, or IP-based security and rate limiting become incorrect.
 
+A **standby server** is the same install in another mode (`docs/standby.md`).
+With `STANDBY_MODE=1` the app container runs `src/standby/server.js` instead of
+the application (`src/server.js` decides before loading the app): no
+migrations, schedulers or listeners, only the link to the main server, a status
+report and a status page. Its database follows the main server's through
+`/ws/standby` on the main server's HTTPS address
+(`src/services/standbyLink.js`), which pipes each WebSocket to the main
+database and nothing else; the database port is never published. The standby
+copies the application database only (`REPLICATE_DO_DB`), is read-only, and
+`install.sh` / `redeploy.sh` skip backup, grants and migrations on it. A paired
+standby holds the main server's database password and encryption keys, so it
+is trusted exactly as much as the main server.
+
 Optional capabilities use a mix of feature flags and service-specific
 configuration; there is not one uniform gate. Preserve each subsystem's safe
 disabled/no-op behavior, including the no-Redis fallback and opt-in listeners,

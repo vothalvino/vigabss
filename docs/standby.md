@@ -3,23 +3,66 @@
 A standby is a second server that keeps a live copy of the installation's
 database, so it can become the main server when the first one is lost.
 
-This page describes how the two servers are connected. The standby side of the
-installer and the switch-over are added in later releases; until then a
-standby can be registered and paired, but nothing installs one.
+What exists today: installing a standby, the link it follows the main server
+through, and the status of the copy on both servers. Making a standby the main
+server, copying uploaded files, and updating a standby from the web are not
+built yet; see [Limits](#limits).
+
+## Install a standby
+
+You need a new Ubuntu 24.04 or 26.04 server with nothing installed, and a name
+or address for it (it serves a status page over HTTPS).
+
+1. On the main server, open **Administration → Standby servers**, type a name
+   and press **Add standby**. The page shows a pairing code. It works once, for
+   30 minutes, and is shown only then.
+2. On the new server, run the installer in standby mode:
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/vothalvino/vigabss/main/install.sh | sudo STANDBY=1 bash
+   ```
+
+   It asks for this server's domain and a contact email as usual, then for the
+   pairing code. The code is asked for instead of passed on the command line,
+   because a command line can be read by other accounts on the server.
+3. The installer pairs with the main server, copies the database and starts
+   following it. Copying takes about as long as a backup of the main server.
+4. Back on the main server, the Standby servers page shows the standby as
+   **Following**, with how many seconds it is behind.
+
+The installer refuses a server that already has an installation: installing a
+standby replaces the database with a copy of the main server's.
+
+If the installer stops partway, run it again; it continues. A pairing code
+that was already accepted cannot be reused: revoke the standby on the main
+server, add it again and use the new code.
+
+## What a standby runs
+
+The same containers as a main server, in another mode (`STANDBY_MODE=1` in
+`.env.prod`):
+
+- The **database** is a read-only copy that follows the main one.
+- The **app container** runs a small standby program instead of the
+  application. It keeps the link to the main server open, reports the state of
+  the copy to the main server every 30 seconds, and serves a status page at
+  the standby's own address. It runs no migrations, no scheduled tasks and no
+  RADIUS, and it accepts no changes.
+- There is **no local replica**: the standby is itself the copy.
 
 ## Pairing
 
-1. The install operator opens **Administration → Standby servers** on the main
-   server, adds a standby and gets a one-time pairing code. It works once, for
-   30 minutes. Only its hash is stored.
-2. The new server presents the code to `POST /api/v1/standby-link/pair` and
-   receives a link token, the application's database account, and the keys
-   that decrypt what the database holds (`ENCRYPTION_KEY`,
-   `ENCRYPTION_KEYS_PREVIOUS`, `JWT_SECRET`).
+The new server presents the code to `POST /api/v1/standby-link/pair` on the
+main server and receives a link token, the application's database account, and
+the keys that decrypt what the database holds (`ENCRYPTION_KEY`,
+`ENCRYPTION_KEYS_PREVIOUS`, `JWT_SECRET`). The installer writes them to the
+standby's `.env.prod`. Only the hash of the code and of the token is stored on
+the main server.
 
 A paired standby is trusted exactly as much as the main server: it holds the
-same data and the same keys. Pair only a server you control. Treat the pairing
-code like a password for the whole database.
+same data and the same keys. Pair only a server you control, protect it as you
+protect the main one, and treat the pairing code like a password for the whole
+database.
 
 ## The link
 
@@ -35,25 +78,59 @@ through, unchanged, to the main server's own database:
 - revoking a standby clears its token and closes its open connections at once.
 
 The standby signs in to the database with the application's account, so
-`install.sh` and `redeploy.sh` grant that account `REPLICATION SLAVE` and
-`FLUSH_TABLES`: the right to read the change stream, and what a consistent
-first copy needs.
+`install.sh` and `redeploy.sh` on the main server grant that account
+`REPLICATION SLAVE` and `FLUSH_TABLES`: the right to read the change stream,
+and what a consistent first copy needs. A main server installed before this
+existed gets the grant on its next redeploy.
+
+If the link drops, the standby retries every 10 seconds and catches up from
+where it stopped. The main server keeps a week of changes; a standby that was
+disconnected for longer has to be installed again.
 
 ## What is copied
 
 The standby copies the application database only
-(`REPLICATE_DO_DB = (<database>)`). Database accounts, the disaster-recovery
-drill's scratch database and any other database on the same MySQL server are
-not copied. An isolated tenant database
-([tenant-database-isolation.md](tenant-database-isolation.md)) lives on its
-own server and needs its own standby.
+(`REPLICATE_DO_DB = (<database>)`). Not copied:
 
-## Status
+- database accounts, and the disaster-recovery drill's scratch database;
+- any other database on the same MySQL server. An isolated tenant database
+  ([tenant-database-isolation.md](tenant-database-isolation.md)) lives on its
+  own server and needs its own standby;
+- files outside the database: uploaded documents, backups, TLS certificates
+  and WireGuard keys.
 
-A paired standby reports to `POST /api/v1/standby-link/report` whether it is
+Scheduled database events are copied but turned off on the standby; they run
+on the main server and their results arrive as changes.
+
+## Status and revoking
+
+The standby reports to `POST /api/v1/standby-link/report` whether it is
 receiving and applying changes and how many seconds it is behind. The Standby
-servers page shows a standby as not connected when it has not reported for
-three minutes.
+servers page shows a standby as **Not connected** when it has not reported for
+three minutes. The standby's own status page shows the same, and whether the
+main server accepted its last report.
 
-Revoking a standby stops it from receiving changes. Its copy of the data stays
-on that server until it is erased there.
+**Revoke** on the main server stops a standby from receiving changes at once.
+Its copy of the data stays on that server until it is erased there.
+
+## Updating
+
+Update the standby after each update of the main server:
+
+```bash
+sudo redeploy
+```
+
+On a standby, redeploy takes no backup and runs no migrations: schema changes
+arrive from the main server like any other change.
+
+## Limits
+
+- **No switch-over yet.** Nothing turns a standby into the main server. Until
+  that exists, a standby protects the data but restoring service from it is
+  manual work.
+- **Uploaded files are not copied.** Use off-site backups
+  ([backup-restore.md](backup-restore.md)) for those.
+- **Updating a standby needs the command above.** It is the one step after
+  installation that is not on a web page.
+- **One week of disconnection at most**, as described under The link.
