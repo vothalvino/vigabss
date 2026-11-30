@@ -29054,6 +29054,19 @@
                   },
                   "version": {
                     "type": "string"
+                  },
+                  "last_backup_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "nullable": true
+                  },
+                  "last_backup_bytes": {
+                    "type": "integer",
+                    "nullable": true
+                  },
+                  "last_backup_error": {
+                    "type": "string",
+                    "nullable": true
                   }
                 }
               }
@@ -87433,6 +87446,20 @@
             "nullable": true
           },
           "standby_version": {
+            "type": "string",
+            "nullable": true
+          },
+          "last_backup_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The newest daily backup the standby keeps on its own disk"
+          },
+          "last_backup_bytes": {
+            "type": "integer",
+            "nullable": true
+          },
+          "last_backup_error": {
             "type": "string",
             "nullable": true
           },

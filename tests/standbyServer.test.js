@@ -113,12 +113,13 @@ describe('reportOnce', () => {
 
   test('sends the state with the token in the header and records that the main server took it', async () => {
     const fetchImpl = jest.fn().mockResolvedValue({ status: 200, ok: true, json: async () => ({ data: { main_version: '9.9.9' } }) });
-    const state = await reportOnce({ settings, query: following, fetchImpl });
+    const backup = { last_backup_at: '2026-01-02T03:04:05.000Z', last_backup_bytes: 2048, last_backup_error: null };
+    const state = await reportOnce({ settings, query: following, backup, fetchImpl });
     const [url, options] = fetchImpl.mock.calls[0];
     expect(url).toBe('https://isp.example.com/api/v1/standby-link/report');
     expect(url).not.toContain(TOKEN);
     expect(options.headers.Authorization).toBe(`Bearer ${TOKEN}`);
-    expect(JSON.parse(options.body)).toMatchObject({ io_running: true, sql_running: true, seconds_behind: 0 });
+    expect(JSON.parse(options.body)).toMatchObject({ io_running: true, sql_running: true, seconds_behind: 0, ...backup });
     expect(state).toMatchObject({ following: true, main_accepted_report: true, main_answer: 200, main_version: '9.9.9' });
     expect(JSON.stringify(state)).not.toContain(TOKEN);
   });

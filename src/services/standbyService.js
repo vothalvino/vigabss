@@ -72,13 +72,18 @@ function present(row, now = Date.now()) {
     seconds_behind: connected ? row.seconds_behind : null,
     last_error: row.last_error,
     standby_version: row.standby_version,
+    // The daily backup the standby keeps on its own disk.
+    last_backup_at: row.last_backup_at ?? null,
+    last_backup_bytes: row.last_backup_bytes === null || row.last_backup_bytes === undefined ? null : Number(row.last_backup_bytes),
+    last_backup_error: row.last_backup_error ?? null,
     created_at: row.created_at,
     revoked_at: row.revoked_at,
   };
 }
 
 const COLUMNS = `id, name, status, pairing_expires_at, paired_at, last_seen_at, last_address,
-  io_running, sql_running, seconds_behind, last_error, standby_version, created_at, revoked_at`;
+  io_running, sql_running, seconds_behind, last_error, standby_version,
+  last_backup_at, last_backup_bytes, last_backup_error, created_at, revoked_at`;
 
 async function list() {
   const [rows] = await db.query(
@@ -167,13 +172,19 @@ async function report(standbyId, payload = {}, { address } = {}) {
   const behind = Number.isSafeInteger(payload.seconds_behind) && payload.seconds_behind >= 0
     ? Math.min(payload.seconds_behind, 4294967295) : null;
   const text = (value, max) => (typeof value === 'string' && value ? value.slice(0, max) : null);
+  const parsed = typeof payload.last_backup_at === 'string' ? new Date(payload.last_backup_at) : null;
+  const backupAt = parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString().slice(0, 19).replace('T', ' ') : null;
+  const backupBytes = Number.isSafeInteger(payload.last_backup_bytes) && payload.last_backup_bytes >= 0
+    ? payload.last_backup_bytes : null;
   await db.query(
     `UPDATE standby_servers
         SET last_seen_at = UTC_TIMESTAMP(), last_address = ?, io_running = ?, sql_running = ?,
-            seconds_behind = ?, last_error = ?, standby_version = ?
+            seconds_behind = ?, last_error = ?, standby_version = ?,
+            last_backup_at = ?, last_backup_bytes = ?, last_backup_error = ?
       WHERE id = ? AND status = 'paired'`,
     [address || null, flag(payload.io_running), flag(payload.sql_running), behind,
-      text(payload.last_error, 500), text(payload.version, 40), standbyId],
+      text(payload.last_error, 500), text(payload.version, 40),
+      backupAt, backupBytes, text(payload.last_backup_error, 300), standbyId],
   );
 }
 

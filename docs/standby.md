@@ -4,7 +4,8 @@ A standby is a second server that keeps a live copy of the installation's
 database, so it can become the main server when the first one is lost.
 
 What exists today: installing a standby, the link it follows the main server
-through, and the status of the copy on both servers. Making a standby the main
+through, the status of the copy on both servers, and a daily backup kept on
+the standby. Making a standby the main
 server, copying uploaded files, and updating a standby from the web are not
 built yet; see [Limits](#limits).
 
@@ -112,6 +113,25 @@ main server accepted its last report.
 
 **Revoke** on the main server stops a standby from receiving changes at once.
 Its copy of the data stays on that server until it is erased there.
+
+## Backups on the standby
+
+A live copy repeats a mistake within a second: something deleted on the main
+server is deleted on the standby too. So the standby also takes a backup of its
+copy once a day and keeps it on its own disk, in the same place and format as a
+main server's backups (`storage/backups/`, `<database>_<time>.sql.gz`).
+
+- The backup reads the copy, so it puts no load on the main server.
+- It keeps the newest 7 by default (`BACKUP_RETENTION` in the standby's
+  `.env.prod`), so the standby needs disk space for that many.
+- The first one is taken about a minute after the standby starts following.
+- The main server's Standby servers page shows when the newest one was taken
+  and its size, or why the last attempt failed. The standby's status page
+  shows the same.
+
+This is in addition to the main server's own backups and its off-site upload
+([backup-restore.md](backup-restore.md)), not a replacement for them. A backup
+from a standby is restored like any other.
 
 ## Updating
 

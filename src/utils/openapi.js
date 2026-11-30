@@ -1325,7 +1325,7 @@ function generateSpec() {
         post: { tags: ['Standby'], summary: 'Called by a new standby server\'s installer: exchanges a one-time pairing code for the link token, the database account and the keys the standby needs. Works once per code', operationId: 'pairStandbyServer', security: [], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['code'], properties: { code: { type: 'string' } } } } } }, responses: { 200: { description: 'Paired', content: { 'application/json': { schema: { type: 'object', properties: { data: { type: 'object', properties: { standby_id: { type: 'integer' }, link_token: { type: 'string' }, main_version: { type: 'string' }, database: { type: 'object', properties: { name: { type: 'string' }, user: { type: 'string' }, password: { type: 'string' } } }, secrets: { type: 'object', additionalProperties: { type: 'string' } } } } } } } } }, 403: { description: 'The code is not valid, was used, or has expired' } } },
       },
       '/standby-link/report': {
-        post: { tags: ['Standby'], summary: 'Called by a paired standby server with its link token: reports whether it is following the database and how far behind it is', operationId: 'reportStandbyStatus', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { io_running: { type: 'boolean' }, sql_running: { type: 'boolean' }, seconds_behind: { type: 'integer', nullable: true }, last_error: { type: 'string', nullable: true }, version: { type: 'string' } } } } } }, responses: { 200: { description: 'Recorded; answers with the main server\'s version', content: { 'application/json': { schema: { type: 'object', properties: { data: { type: 'object', properties: { main_version: { type: 'string' } } } } } } } }, 401: { description: 'Not a paired standby' } } },
+        post: { tags: ['Standby'], summary: 'Called by a paired standby server with its link token: reports whether it is following the database and how far behind it is', operationId: 'reportStandbyStatus', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { io_running: { type: 'boolean' }, sql_running: { type: 'boolean' }, seconds_behind: { type: 'integer', nullable: true }, last_error: { type: 'string', nullable: true }, version: { type: 'string' }, last_backup_at: { type: 'string', format: 'date-time', nullable: true }, last_backup_bytes: { type: 'integer', nullable: true }, last_backup_error: { type: 'string', nullable: true } } } } } }, responses: { 200: { description: 'Recorded; answers with the main server\'s version', content: { 'application/json': { schema: { type: 'object', properties: { data: { type: 'object', properties: { main_version: { type: 'string' } } } } } } } }, 401: { description: 'Not a paired standby' } } },
       },
 
       // ---- Export ----
@@ -3774,6 +3774,9 @@ function generateSpec() {
             seconds_behind: { type: 'integer', nullable: true },
             last_error: { type: 'string', nullable: true },
             standby_version: { type: 'string', nullable: true },
+            last_backup_at: { type: 'string', format: 'date-time', nullable: true, description: 'The newest daily backup the standby keeps on its own disk' },
+            last_backup_bytes: { type: 'integer', nullable: true },
+            last_backup_error: { type: 'string', nullable: true },
             created_at: { type: 'string', format: 'date-time' },
             revoked_at: { type: 'string', format: 'date-time', nullable: true },
           },
