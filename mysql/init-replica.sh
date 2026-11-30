@@ -6,7 +6,10 @@
 # What it does:
 #   1. Waits for the primary to be accepting connections
 #   2. Creates the replication user on the primary (idempotent)
-#   3. Points this replica at the primary using GTID auto-positioning
+#   3. Copies every application database from the primary (its binary logs
+#      only go back a week, so a replica added later cannot replay history)
+#   4. Points this replica at the primary using GTID auto-positioning
+#   5. Makes this replica read-only, persistently
 #
 # Environment variables (set by docker-compose.prod.yml):
 #   MYSQL_ROOT_PASSWORD  — password for the root user on both nodes
@@ -47,10 +50,29 @@ mysql -h "${PRIMARY_HOST}" -P "${PRIMARY_PORT}" \
   FLUSH PRIVILEGES;
 SQL
 
-# ── 2. Point this replica at the primary using GTID auto-positioning ───────
+# ── 2. Seed this replica with a consistent copy of the primary ─────────────
+# The dump carries the primary's GTID position (--set-gtid-purged=ON), so
+# replication resumes exactly where the copy was taken. This server's own
+# history (the image just created the database and user here) is cleared
+# first, or that position could not be set.
+echo "[init-replica] Copying the databases from the primary ..."
+DATABASES="$(mysql -h "${PRIMARY_HOST}" -P "${PRIMARY_PORT}" -u root --protocol=TCP -N -B <<-SQL
+  SELECT schema_name FROM information_schema.schemata
+   WHERE schema_name NOT IN ('mysql', 'sys', 'information_schema', 'performance_schema')
+SQL
+)"
+mysql -u root --protocol=SOCKET -e "RESET BINARY LOGS AND GTIDS;"
+if [[ -n "${DATABASES}" ]]; then
+  # shellcheck disable=SC2086  # one argument per database name
+  mysqldump -h "${PRIMARY_HOST}" -P "${PRIMARY_PORT}" -u root --protocol=TCP \
+        --single-transaction --set-gtid-purged=ON --routines --triggers --events \
+        --hex-blob --databases ${DATABASES} \
+    | mysql -u root --protocol=SOCKET
+fi
+
+# ── 3. Point this replica at the primary using GTID auto-positioning ───────
 echo "[init-replica] Configuring replica ..."
 mysql -u root --protocol=SOCKET <<-SQL
-  STOP REPLICA;
   CHANGE REPLICATION SOURCE TO
     SOURCE_HOST      = '${PRIMARY_HOST}',
     SOURCE_PORT      = ${PRIMARY_PORT},
@@ -59,6 +81,7 @@ mysql -u root --protocol=SOCKET <<-SQL
     SOURCE_AUTO_POSITION = 1,
     GET_SOURCE_PUBLIC_KEY = 1;
   START REPLICA;
+  SET PERSIST super_read_only = ON;
 SQL
 
 echo "[init-replica] Replication started. Checking status ..."

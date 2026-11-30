@@ -863,6 +863,45 @@ if ! reload_database_config; then
   exit 1
 fi
 
+# A replica whose first start failed (see mysql/replica.cnf) has run ever since
+# as an empty server: root has no password, the application database is
+# missing, and nothing replicates. It holds no data, so it is rebuilt here from
+# the primary. The two tests together identify only that state: a replica that
+# was ever set up refuses root without a password. The replica is a standby, so
+# a failure here is reported and the redeploy carries on.
+rebuild_uninitialised_replica() {
+  local container volume
+  dc config --services 2>/dev/null | grep -qx db-replica || return 0
+  dc ps --status running --services 2>/dev/null | grep -qx db-replica || return 0
+  dc exec -T db-replica mysql -u root --protocol=SOCKET -e 'SELECT 1' >/dev/null 2>&1 || return 0
+  if dc exec -T db-replica sh -c 'mysql -u root --protocol=SOCKET -N -e "SHOW DATABASES" | grep -qx "$MYSQL_DATABASE"' 2>/dev/null; then
+    return 0
+  fi
+  echo "==> The database replica was never initialised; rebuilding it from the primary"
+  container="$(dc ps -q db-replica 2>/dev/null | head -n1)"
+  volume="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/mysql"}}{{.Name}}{{end}}{{end}}' "$container" 2>/dev/null)"
+  if [[ -z "$volume" ]]; then
+    echo "warning: could not find the replica's data volume; left as it is." >&2
+    return 0
+  fi
+  if ! dc rm -sf db-replica >/dev/null 2>&1 || ! docker volume rm "$volume" >/dev/null 2>&1 \
+     || ! dc up -d --no-deps db-replica >/dev/null 2>&1; then
+    echo "warning: the replica could not be rebuilt; the primary is unaffected." >&2
+    return 0
+  fi
+  for _ in $(seq 1 90); do
+    if dc exec -T db-replica sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root -h 127.0.0.1 -e "SHOW REPLICA STATUS\G"' 2>/dev/null \
+         | grep -q 'Replica_SQL_Running: Yes'; then
+      echo "    the replica is following the primary"
+      return 0
+    fi
+    sleep 2
+  done
+  echo "warning: the replica is still copying the databases, or failed to start replicating." >&2
+  echo "         Check: docker compose -f $COMPOSE_FILE --env-file $ENV_FILE logs --tail=50 db-replica" >&2
+}
+rebuild_uninitialised_replica
+
 # Migrations are forward-only, and nothing used to dump the databases first: a
 # migration that failed halfway left the app down with only last night's
 # backup, which did not cover isolated tenant databases (OPS-14). Dump every

@@ -5,6 +5,12 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Fixed: the database replica never replicated.** Its first start failed
+  because it was configured read-only before it had been set up, and it then
+  ran as an empty server. A new replica now copies the databases from the
+  primary, follows it, and becomes read-only afterwards. A redeploy detects
+  an empty replica left by earlier versions and rebuilds it.
+
 ## 0.1.0-alpha.57 — 2026-11-29
 
 - **The Overdue card on the dashboard follows the theme colour.** It stayed
