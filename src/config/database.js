@@ -48,8 +48,10 @@ const baseConnectionConfig = {
 // so a busy install with pooled connections from several replicas could
 // exhaust it and every new statement then failed (DB-04). Each connection
 // now keeps at most DB_MAX_PREPARED_STATEMENTS; keep
-// connections x this cap below the server's max_prepared_stmt_count.
-const MAX_PREPARED_STATEMENTS = Math.max(1, parseIntEnv('DB_MAX_PREPARED_STATEMENTS', 128));
+// connections x this cap below the server's max_prepared_stmt_count. The
+// server also holds about 75 KB per statement, so the cap is kept small: at
+// 128 the pools could pin about 300 MB of a 1 GB database container.
+const MAX_PREPARED_STATEMENTS = Math.max(1, parseIntEnv('DB_MAX_PREPARED_STATEMENTS', 32));
 
 // mysql2's `timezone` only converts JS Dates on the client; NOW(),
 // CURRENT_TIMESTAMP and TIMESTAMP columns use the server session's time_zone.

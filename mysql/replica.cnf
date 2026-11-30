@@ -40,8 +40,8 @@ event-scheduler    = OFF
 host-cache-size    = 0
 max-connections    = 200
 # Server-wide budget of prepared statements. The app prepares every distinct
-# query (pool.execute) and keeps up to DB_MAX_PREPARED_STATEMENTS (128) per
-# connection; max-connections x 128 must stay below this (DB-04).
+# query (pool.execute) and keeps up to DB_MAX_PREPARED_STATEMENTS (32) per
+# connection; max-connections x 32 must stay below this (DB-04).
 max-prepared-stmt-count = 65536
 # --- Memory -------------------------------------------------------------------
 # The container is limited to 1 GB (docker-compose.prod.yml). What mysqld
@@ -49,10 +49,16 @@ max-prepared-stmt-count = 65536
 # load, or the kernel kills it: with a 512M buffer pool, the default 64M log
 # buffer and the performance schema on (about 250M with this many tables),
 # mysqld reached 1 GB within half a day and was killed about twice a day.
-# These three settings keep it near 550M. On a server with more memory, raise
-# the container limit and the buffer pool together (the pool is where a larger
-# database gains speed), keeping the pool at about a third of the limit.
-innodb-buffer-pool-size = 384M
+# The buffer pool fills slowly, so a pool that is too large shows up days
+# later. On a server with more memory, raise the container limit and the
+# buffer pool together (the pool is where a larger database gains speed),
+# keeping the pool at about a quarter of the limit.
+innodb-buffer-pool-size = 256M
+# Every open table handle costs memory for as long as it stays cached, and
+# each connection opens its own. The default of 4000 let the cache grow to
+# several hundred megabytes on a schema of about 400 tables.
+table-open-cache        = 600
+table-definition-cache  = 600
 innodb-log-buffer-size  = 16M
 # Instrumentation the application does not read. Turn it on only to diagnose,
 # together with a higher container limit.

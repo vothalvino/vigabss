@@ -8,6 +8,11 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 - **The Overdue card on the dashboard follows the theme colour.** It stayed
   amber when the green theme was chosen. Site tiles keep amber and red,
   because there the colour means devices are offline.
+- **The database's memory is bounded, not just smaller.** After the last
+  change it still grew toward its 1 GB limit over a day. The table cache is
+  now capped at 600 open tables (it was 4000), the app keeps 32 prepared
+  statements per connection (it was 128), and the buffer pool is 256M. A
+  redeploy restarts the database to apply this.
 
 ## 0.1.0-alpha.56 — 2026-11-28
 
