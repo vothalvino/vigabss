@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>VigaBSS standby</title>
+  <link rel="stylesheet" href="/standby.css">
+</head>
+<body>
+  <main>
+    <h1 data-t="title">Standby server</h1>
+    <p id="intro" data-t="intro">This server keeps a live copy of the main server's database. It does not serve the application.</p>
+    <dl>
+      <dt data-t="main">Main server</dt><dd id="main">…</dd>
+      <dt data-t="state">Copy</dt><dd id="state">…</dd>
+      <dt data-t="behind">Behind</dt><dd id="behind">…</dd>
+      <dt data-t="report">Last report to the main server</dt><dd id="report">…</dd>
+      <dt data-t="version">Version</dt><dd id="version">…</dd>
+    </dl>
+    <p id="error" role="alert" hidden></p>
+  </main>
+  <script src="/standby.js"></script>
+</body>
+</html>

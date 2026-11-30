@@ -533,7 +533,8 @@ describe('the installer does not compile on the target box', () => {
     // OPS-03: the production bootstrap, not the demo seed.
     const seedAt = index(/^\s*app node src\/scripts\/bootstrap\.js\s*$/);
     const startAt = index(/^\s*\$COMPOSE up -d\s*$/);
-    const readyAt = live.findIndex(l => l.includes("fetch('http://127.0.0.1:3000/health/ready'"));
+    // The last one: a standby install has its own probe earlier and exits there.
+    const readyAt = live.findLastIndex(l => l.includes("fetch('http://127.0.0.1:3000/health/ready'"));
 
     for (const at of [pullAt, buildAt, depsAt, stopAt, migrateAt, seedAt, startAt, readyAt]) {
       expect(at).toBeGreaterThanOrEqual(0);

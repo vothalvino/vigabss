@@ -5,14 +5,16 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
-- **Standby servers, first part: pairing and the link.** A new page,
-  Administration → Standby servers (install operator only), registers a second
-  server and gives a one-time pairing code for it, shows whether each standby
-  is following and how far behind it is, and revokes one. A paired standby
-  follows the database through the installation's own HTTPS address, so no
-  database port is opened. The installer for the standby itself and the
-  switch-over come next; see `docs/standby.md`.
-
+- **Standby servers: a second server can now hold a live copy of the
+  database.** On the main server, Administration → Standby servers (install
+  operator only) adds a standby and gives a one-time pairing code. On a new
+  server, the installer run with `STANDBY=1` asks for that code, copies the
+  database and follows it. The page shows whether each standby is following
+  and how far behind it is, and revokes one; the standby serves its own status
+  page. The standby follows through the installation's HTTPS address, so no
+  database port is opened. Not built yet: making a standby the main server,
+  copying uploaded files, and updating a standby from the web (it needs
+  `sudo redeploy`). See `docs/standby.md`.
 - **A redeploy restarts the databases only when their settings changed.** It
   used to restart both on every release, because the configuration files
   carry the version number in a comment.

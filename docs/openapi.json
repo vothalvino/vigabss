@@ -29061,8 +29061,25 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "Recorded"
+          "200": {
+            "description": "Recorded; answers with the main server's version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "main_version": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "Not a paired standby"

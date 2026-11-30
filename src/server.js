@@ -3,6 +3,19 @@
 // =============================================================================
 
 require('dotenv').config();
+
+// A standby server runs a small program of its own instead of the application
+// (src/standby/server.js). Decided before the application is loaded: loading
+// it validates settings and opens connections a standby does not have.
+if (process.env.STANDBY_MODE === '1') {
+  require('./standby/server').start().catch((err) => {
+    // The logger is part of what has not been loaded yet.
+    console.error(`Standby server failed to start: ${err.message}`);
+    process.exit(1);
+  });
+  return;
+}
+
 const config = require('./config');
 const app = require('./app');
 const db = require('./config/database');

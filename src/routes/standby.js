@@ -15,6 +15,7 @@ const { requirePermission } = require('../middleware/rbac');
 const standbyService = require('../services/standbyService');
 const { isInstallOperator, OPERATOR_ONLY_MESSAGE } = require('../services/installOperator');
 const auditLog = require('../services/auditLog');
+const product = require('../product');
 
 // ── Install operator ─────────────────────────────────────────────────────────
 const adminRouter = Router();
@@ -104,7 +105,8 @@ linkRouter.post('/report', async (req, res, next) => {
       return res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'This standby is not paired with this server' } });
     }
     await standbyService.report(standby.id, req.body || {}, { address: req.ip });
-    return res.status(204).end();
+    // The standby compares this with its own version to know it needs updating.
+    return res.json({ data: { main_version: product.version } });
   } catch (err) { return next(err); }
 });
 
