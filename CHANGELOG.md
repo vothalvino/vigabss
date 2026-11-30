@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.58 — 2026-11-30
+
 - **Fixed: the database replica never replicated.** Its first start failed
   because it was configured read-only before it had been set up, and it then
   ran as an empty server. A new replica now copies the databases from the
