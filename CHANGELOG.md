@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.59 — 2026-11-30
+
 - **A standby keeps its own daily backups.** A standby server now takes a
   backup of its copy of the database once a day and keeps the newest 7 on its
   own disk, without loading the main server. The Standby servers page shows
