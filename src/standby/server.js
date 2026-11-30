@@ -11,7 +11,9 @@
 //      follow through (linkClient.js);
 //   2. tells the main server, every REPORT_MS, how the copy is doing;
 //   3. serves a status page, and the health endpoints the deploy scripts and
-//      the container health check call.
+//      the container health check call;
+//   4. takes the install operator's request to make this server the main
+//      server (promotion.js), which the host's standby agent then carries out.
 // =============================================================================
 
 const http = require('http');
@@ -22,8 +24,10 @@ const product = require('../product');
 const { createLinkListener } = require('./linkClient');
 const { readReplicationStatus } = require('./replicationStatus');
 const { backupIfDue, CHECK_MS: BACKUP_CHECK_MS } = require('./backup');
+const { createPromotion } = require('./promotion');
 
 const REPORT_MS = 30 * 1000;
+const MAX_BODY_BYTES = 4096;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const STATIC = {
   '/': ['index.html', 'text/html; charset=utf-8'],
@@ -104,7 +108,28 @@ async function reportOnce({ settings, query, backup = {}, fetchImpl = fetch, now
   return state;
 }
 
-function createHttpServer(getState) {
+function readJsonBody(req) {
+  return new Promise((resolve) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) { resolve(null); req.destroy(); return; }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        resolve(body && typeof body === 'object' ? body : null);
+      } catch (_err) {
+        resolve(null);
+      }
+    });
+    req.on('error', () => resolve(null));
+  });
+}
+
+function createHttpServer(getState, promotion = null) {
   return http.createServer((req, res) => {
     const pathname = (req.url || '/').split('?')[0];
     const send = (status, type, body) => {
@@ -112,6 +137,12 @@ function createHttpServer(getState) {
       res.end(req.method === 'HEAD' ? undefined : body);
     };
     const json = (status, body) => send(status, 'application/json; charset=utf-8', JSON.stringify(body));
+    if (req.method === 'POST' && pathname === '/api/v1/standby/promote' && promotion) {
+      return readJsonBody(req)
+        .then((body) => (body ? promotion.request(body, getState()) : { status: 400, body: { error: { code: 'BAD_REQUEST', message: 'Send the email, password and confirmation as JSON' } } }))
+        .then((out) => json(out.status, out.body))
+        .catch(() => json(500, { error: { code: 'INTERNAL', message: 'The request could not be recorded' } }));
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: { code: 'STANDBY_MODE', message: 'This server is a standby; it accepts no changes' } });
 
     if (pathname === '/health' || pathname === '/health/live' || pathname === '/health/ready' || pathname === '/healthz') {
@@ -120,7 +151,7 @@ function createHttpServer(getState) {
       // not fail because the main server is briefly unreachable.
       return json(200, { status: pathname === '/health/ready' ? 'ready' : 'ok', mode: 'standby', version: product.version });
     }
-    if (pathname === '/api/v1/standby/status') return json(200, { data: getState() });
+    if (pathname === '/api/v1/standby/status') return json(200, { data: { ...getState(), promotion: promotion ? promotion.status() : null } });
     const asset = STATIC[pathname];
     if (asset) return send(200, asset[1], fs.readFileSync(path.join(PUBLIC_DIR, asset[0])));
     if (pathname.startsWith('/api/')) return json(503, { error: { code: 'STANDBY_MODE', message: 'This server is a standby of another server and does not serve the application' } });
@@ -134,11 +165,11 @@ async function start({ env = process.env, logger = require('../utils/logger').ch
   // A new connection each round, not a pool: the right to read the replication
   // state is granted after this program starts, and a connection keeps the
   // rights it had when it was opened.
-  const query = async (sql) => {
+  const query = async (sql, params) => {
     const { name: _name, ...account } = settings.database;
     const connection = await mysql.createConnection({ ...account, connectTimeout: 10000 });
     try {
-      return await connection.query(sql);
+      return await connection.query(sql, params);
     } finally {
       connection.destroy();
     }
@@ -162,7 +193,8 @@ async function start({ env = process.env, logger = require('../utils/logger').ch
 
   const link = createLinkListener({ mainUrl: settings.mainUrl, token: settings.token, logger });
   await new Promise((resolve, reject) => { link.once('error', reject); link.listen(settings.linkPort, '0.0.0.0', resolve); });
-  const web = createHttpServer(() => state);
+  const promotion = createPromotion({ query, database: settings.database.name, env });
+  const web = createHttpServer(() => state, promotion);
   await new Promise((resolve, reject) => { web.once('error', reject); web.listen(settings.port, resolve); });
   logger.info({ port: settings.port, linkPort: settings.linkPort, main: settings.mainUrl, version: product.version }, 'Standby server listening');
 

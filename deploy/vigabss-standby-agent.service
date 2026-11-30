@@ -1,0 +1,24 @@
+[Unit]
+Description=VigaBSS standby agent — makes this standby the main server when its page asks
+Documentation=file://__VIGABSS_INSTALL_DIR__/docs/standby.md
+# Docker must be up: the agent asks the standby container whether a switch-over
+# was requested.
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Root is required, and is the point of this unit: it exists so the standby's
+# CONTAINER does not need this privilege. The container can only leave a file;
+# releasing the database, editing .env.prod and starting the application live
+# here, on the host.
+User=root
+Environment="VIGABSS_DIR=__VIGABSS_INSTALL_DIR__"
+# Run from the checkout, so `redeploy` keeps it up to date.
+ExecStart="__VIGABSS_INSTALL_DIR__/standby-agent.sh"
+
+# A switch-over ends in a redeploy: an image pull, migrations and a restart.
+TimeoutStartSec=3600
+
+[Install]
+WantedBy=multi-user.target

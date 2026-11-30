@@ -20,6 +20,20 @@
       <dt data-t="version">Version</dt><dd id="version">…</dd>
     </dl>
     <p id="error" role="alert" hidden></p>
+    <section id="switch">
+      <h2 data-t="switchTitle">Make this the main server</h2>
+      <p data-t="switchWhat">Use this when the main server is lost. This server stops copying, opens its database for changes and starts the application. It cannot be undone from here.</p>
+      <p id="switchBehind" class="bad" hidden></p>
+      <p id="switchRunning" class="bad" data-t="switchRunning" hidden>The main server is still answering. Switch it off first: two main servers would each take changes the other never sees.</p>
+      <form id="switchForm" autocomplete="off">
+        <label><span data-t="email">Install operator email</span><input id="email" type="email" required maxlength="255"></label>
+        <label><span data-t="password">Password</span><input id="password" type="password" required maxlength="200"></label>
+        <label><span data-t="code">Authenticator code (if the account uses one)</span><input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label>
+        <label class="check"><input id="mainOff" type="checkbox" required><span data-t="mainOff">The main server is switched off or cannot be reached</span></label>
+        <button type="submit" data-t="switchButton">Make this the main server</button>
+      </form>
+      <p id="switchMessage" role="status" hidden></p>
+    </section>
   </main>
   <script src="/standby.js"></script>
 </body>

@@ -1447,6 +1447,20 @@ if [[ "$STANDBY_INSTALL" == "1" ]]; then
   [[ "$_STANDBY_READY" == "1" ]] || die "The standby program did not start.
   Check logs with: $COMPOSE logs --tail=50 app"
 
+  # "Make this the main server" on the standby's page needs the host's standby
+  # agent, a systemd timer outside Docker. Installed with redeploy's own
+  # routine, as the deploy agent is on a main server. Never fatal.
+  info "Turning on the switch-over button..."
+  if ! (
+    set +u
+    export VIGABSS_LIB_ONLY=1 VIGABSS_DIR="$INSTALL_DIR"
+    # shellcheck source=/dev/null
+    source "$INSTALL_DIR/redeploy.sh"
+    install_standby_agent
+  ); then
+    warn "Could not turn on the switch-over button. Run: sudo redeploy"
+  fi
+
   echo ""
   echo -e "${GREEN}${BOLD}══════════════════════════════════════════════════════════════════════${RESET}"
   echo -e "${GREEN}${BOLD}  ✅  This server is now a standby of $(get_env_value "$ENV_FILE" STANDBY_MAIN_URL)${RESET}"
@@ -1455,6 +1469,7 @@ if [[ "$STANDBY_INSTALL" == "1" ]]; then
   echo -e "  ${BOLD}Status page${RESET}        https://${DOMAIN}"
   echo -e "  ${BOLD}On the main server${RESET} Administration → Standby servers shows whether this"
   echo -e "                     server is following and how far behind it is."
+  echo -e "  ${BOLD}If the main is lost${RESET} The status page has \"Make this the main server\"."
   echo ""
   echo -e "  ${BOLD}Install directory${RESET}  $INSTALL_DIR"
   echo -e "  ${BOLD}Environment file${RESET}   $ENV_FILE"

@@ -1,0 +1,13 @@
+[Unit]
+Description=Poll for a switch-over requested on the VigaBSS standby page
+
+[Timer]
+# The interval is the longest wait between asking for the switch-over and it
+# starting. One `docker compose exec` per poll.
+OnBootSec=60
+OnUnitActiveSec=30s
+AccuracySec=5s
+Unit=vigabss-standby-agent.service
+
+[Install]
+WantedBy=timers.target

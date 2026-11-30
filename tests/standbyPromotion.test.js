@@ -1,0 +1,221 @@
+// =============================================================================
+// Making a standby the main server: the request, and the host agent's rules
+// =============================================================================
+
+jest.mock('../src/utils/logger', () => {
+  const mock = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn(), child: jest.fn(() => mock) };
+  return mock;
+});
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const bcrypt = require('bcryptjs');
+const { createPromotion, verifyOperator, MAX_FAILURES } = require('../src/standby/promotion');
+const { createHttpServer } = require('../src/standby/server');
+
+const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+const HASH = bcrypt.hashSync('right-password', 4);
+const operator = { id: 4, role: 'admin', status: 'active', password_hash: HASH, is_install_operator: 1, totp_enabled: 0, totp_secret: null };
+const queryFor = (row) => jest.fn(async () => [row ? [row] : []]);
+const login = { email: 'op@example.com', password: 'right-password' };
+
+describe('verifyOperator', () => {
+  const check = (row, extra = {}) => verifyOperator({ query: queryFor(row), database: 'vb', env: {}, ...login, ...extra });
+
+  test('the install operator with the right password is accepted, and the email is a bound value', async () => {
+    const query = queryFor(operator);
+    expect(await verifyOperator({ query, database: 'vb', env: {}, ...login })).toBe(true);
+    const [sql, params] = query.mock.calls[0];
+    expect(sql).toContain('`vb`.users');
+    expect(sql).not.toContain('op@example.com');
+    expect(params).toEqual(['op@example.com']);
+  });
+
+  test('a wrong password, an unknown email, an inactive account and an unreadable database are all refused', async () => {
+    expect(await check(operator, { password: 'wrong' })).toBe(false);
+    expect(await check(null)).toBe(false);
+    expect(await check({ ...operator, status: 'disabled' })).toBe(false);
+    expect(await verifyOperator({ query: jest.fn().mockRejectedValue(new Error('down')), database: 'vb', env: {}, ...login })).toBe(false);
+  });
+
+  test('an admin who is not the install operator is refused', async () => {
+    expect(await check({ ...operator, is_install_operator: 0 })).toBe(false);
+    expect(await check({ ...operator, role: 'manager' })).toBe(false);
+  });
+
+  test('INSTALL_OPERATOR_USER_IDS decides alone when it is set', async () => {
+    const run = (row, ids) => verifyOperator({ query: queryFor(row), database: 'vb', env: { INSTALL_OPERATOR_USER_IDS: ids }, ...login });
+    expect(await run({ ...operator, is_install_operator: 0, role: 'manager' }, '4, 9')).toBe(true);
+    expect(await run(operator, '9')).toBe(false);
+  });
+
+  test('an account with an authenticator needs a current code', async () => {
+    const row = { ...operator, totp_enabled: 1, totp_secret: 'sealed' };
+    const totp = jest.fn((secret, code) => secret === 'sealed' && code === '123456');
+    expect(await check(row, { code: '123456', totp })).toBe(true);
+    expect(await check(row, { code: '000000', totp })).toBe(false);
+    expect(await check(row, { totp })).toBe(false);
+  });
+});
+
+describe('the request', () => {
+  let dir; let files; let verify; let promotion; let clock;
+  const body = { ...login, main_is_off: true };
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'promote-'));
+    files = { flag: path.join(dir, 'flag'), error: path.join(dir, 'error') };
+    verify = jest.fn().mockResolvedValue(true);
+    clock = 1_000_000;
+    promotion = createPromotion({ query: jest.fn(), database: 'vb', env: {}, files, verify, now: () => clock });
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  test('a verified request leaves the file the host agent looks for, and holds no credential', async () => {
+    const out = await promotion.request(body, { configured: true });
+    expect(out.status).toBe(202);
+    expect(out.body.data).toMatchObject({ requested: true, error: null });
+    const written = fs.readFileSync(files.flag, 'utf8');
+    expect(written).not.toMatch(/right-password|op@example/);
+    expect(fs.statSync(files.flag).mode & 0o777).toBe(0o600);
+  });
+
+  test('refused without a copy, without the confirmation, and with wrong credentials', async () => {
+    expect((await promotion.request(body, { configured: false })).status).toBe(409);
+    expect((await promotion.request({ ...login }, { configured: true })).status).toBe(400);
+    expect((await promotion.request({ ...login, main_is_off: 'yes' }, { configured: true })).status).toBe(400);
+    expect(verify).not.toHaveBeenCalled();
+    verify.mockResolvedValue(false);
+    expect((await promotion.request(body, { configured: true })).status).toBe(401);
+    expect(fs.existsSync(files.flag)).toBe(false);
+  });
+
+  test('after five failures nothing is checked for 15 minutes, not even the right password', async () => {
+    verify.mockResolvedValue(false);
+    for (let i = 0; i < MAX_FAILURES; i += 1) expect((await promotion.request(body, { configured: true })).status).toBe(401);
+    verify.mockResolvedValue(true);
+    expect((await promotion.request(body, { configured: true })).status).toBe(429);
+    expect(verify).toHaveBeenCalledTimes(MAX_FAILURES);
+    clock += 15 * 60 * 1000 + 1;
+    expect((await promotion.request(body, { configured: true })).status).toBe(202);
+  });
+
+  test('a second request while one is pending changes nothing and checks nothing', async () => {
+    await promotion.request(body, { configured: true });
+    verify.mockClear();
+    expect((await promotion.request({}, { configured: true })).status).toBe(202);
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  test('a failure reported by the host agent is shown, and cleared by the next accepted request', async () => {
+    fs.writeFileSync(files.error, 'The database could not be opened for changes.');
+    expect(promotion.status()).toEqual({ requested: false, requested_at: null, error: 'The database could not be opened for changes.' });
+    await promotion.request(body, { configured: true });
+    expect(promotion.status().error).toBeNull();
+  });
+});
+
+describe('the standby web server', () => {
+  let server; let base; let promotion;
+  beforeEach(async () => {
+    promotion = { request: jest.fn().mockResolvedValue({ status: 202, body: { data: { requested: true } } }), status: jest.fn(() => ({ requested: false, requested_at: null, error: null })) };
+    server = createHttpServer(() => ({ configured: true }), promotion);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    base = `http://127.0.0.1:${server.address().port}`;
+  });
+  afterEach(() => new Promise((resolve) => server.close(resolve)));
+  const post = (payload, url = '/api/v1/standby/promote') => fetch(base + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload });
+
+  test('passes the request on with the current state, and the status carries the switch-over state', async () => {
+    const res = await post(JSON.stringify({ email: 'a', password: 'b', main_is_off: true }));
+    expect(res.status).toBe(202);
+    expect(promotion.request).toHaveBeenCalledWith({ email: 'a', password: 'b', main_is_off: true }, { configured: true });
+    const status = await (await fetch(`${base}/api/v1/standby/status`)).json();
+    expect(status.data.promotion).toEqual({ requested: false, requested_at: null, error: null });
+  });
+
+  test('refuses a body that is not JSON or is too large, and every other change', async () => {
+    expect((await post('not json')).status).toBe(400);
+    expect((await post(JSON.stringify({ email: 'x'.repeat(5000) })).catch(() => ({ status: 400 }))).status).toBe(400);
+    expect(promotion.request).not.toHaveBeenCalled();
+    expect((await post('{}', '/api/v1/clients')).status).toBe(405);
+  });
+
+  test('the page has the form in all three languages and still loads nothing from elsewhere', () => {
+    const html = read('src/standby/public/index.html');
+    const js = read('src/standby/public/standby.js');
+    expect(html).toMatch(/id="switchForm"/);
+    expect(html).not.toMatch(/https?:\/\//);
+    expect(js.match(/switchButton:/g)).toHaveLength(3);
+    expect(js).toContain("'/api/v1/standby/promote'");
+  });
+});
+
+describe('standby-agent.sh', () => {
+  const agent = read('standby-agent.sh');
+
+  test('asks the container one thing only: whether the request file exists', () => {
+    const execs = agent.match(/dc exec[^\n]*/g);
+    expect(execs).toEqual([
+      expect.stringContaining('app test -f /tmp/vigabss-standby-promote >/dev/null'),
+      expect.stringContaining('db-primary bash -s < "$app_dir/mysql/promote-standby.sh"'),
+      expect.stringContaining("app sh -c 'cat > /tmp/vigabss-standby-promote-error; rm -f /tmp/vigabss-standby-promote'"),
+    ]);
+    // Nothing the container says is captured into a variable.
+    expect(agent).not.toMatch(/\$\(\s*dc /);
+  });
+
+  test('the file names match the ones the standby program uses', () => {
+    const { FLAG_FILE, ERROR_FILE } = require('../src/standby/promotion');
+    expect(agent).toContain(FLAG_FILE);
+    expect(agent).toContain(ERROR_FILE);
+  });
+
+  test('releases the database before changing the settings, and redeploys last, with no arguments', () => {
+    const release = agent.indexOf('mysql/promote-standby.sh');
+    const settings = agent.indexOf('set_env STANDBY_MODE 0');
+    const redeploy = agent.indexOf('if "$app_dir/redeploy.sh"; then');
+    expect(release).toBeGreaterThan(0);
+    expect(settings).toBeGreaterThan(release);
+    expect(redeploy).toBeGreaterThan(settings);
+    expect(agent).toContain('set_env VIGABSS_DEPLOY_AGENT 1');
+  });
+
+  test('does nothing on a server that is not a standby, and is read whole before it runs', () => {
+    expect(agent).toMatch(/is_standby \|\| exit 0/);
+    expect(agent.trimEnd().endsWith('main "$@"; exit')).toBe(true);
+  });
+});
+
+describe('promote-standby.sh', () => {
+  const script = read('mysql/promote-standby.sh');
+  test('lets received changes finish, forgets the main server, and opens the database for good', () => {
+    const order = ['STOP REPLICA IO_THREAD', 'has read all relay log', 'RESET REPLICA ALL', 'SET GLOBAL super_read_only = OFF', 'RESET PERSIST IF EXISTS super_read_only', 'ENABLE"'];
+    const at = order.map((piece) => script.indexOf(piece));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+  test('the password is never in a command line', () => {
+    expect(script).not.toMatch(/-p"?\$\{?MYSQL_ROOT_PASSWORD/);
+    expect(script).toMatch(/MYSQL_PWD="\$\{MYSQL_ROOT_PASSWORD\}"/);
+  });
+});
+
+describe('the standby agent timer', () => {
+  const redeploy = read('redeploy.sh');
+  const install = read('install.sh');
+  test('redeploy installs it on a standby and removes it anywhere else', () => {
+    const fn = redeploy.slice(redeploy.indexOf('install_standby_agent() {'), redeploy.indexOf('# Verify the pulled image'));
+    expect(fn).toMatch(/STANDBY_MODE/);
+    expect(fn).toMatch(/systemctl disable --now "\$timer"/);
+    expect(fn).toMatch(/systemctl enable --now "\$timer"/);
+    expect(redeploy).toMatch(/\ninstall_deploy_agent\ninstall_standby_agent\n/);
+  });
+  test('the standby installer turns it on, and the units run the agent from the checkout', () => {
+    const block = install.slice(install.indexOf('# ── Standby: copy the main server'), install.indexOf('exit 0', install.indexOf('# ── Standby: copy the main server')));
+    expect(block).toMatch(/install_standby_agent/);
+    expect(read('deploy/vigabss-standby-agent.service')).toContain('ExecStart="__VIGABSS_INSTALL_DIR__/standby-agent.sh"');
+    expect(read('deploy/vigabss-standby-agent.timer')).toContain('Unit=vigabss-standby-agent.service');
+  });
+});

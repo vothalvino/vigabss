@@ -144,11 +144,58 @@ sudo redeploy
 On a standby, redeploy takes no backup and runs no migrations: schema changes
 arrive from the main server like any other change.
 
+## Making the standby the main server
+
+Use this when the main server is lost. It is a decision a person makes: nothing
+switches over by itself.
+
+1. **Switch the main server off**, or make sure it cannot come back by itself.
+   Two main servers would each take changes the other never sees.
+2. Open the standby's status page and fill in **Make this the main server**:
+   the install operator's email and password (and authenticator code, if the
+   account uses one), the same as on the main server. Backup codes are not
+   accepted here.
+3. Within a minute the standby applies the changes it had already received,
+   stops following, opens its database for changes and starts the application.
+   This takes a few minutes; the page becomes the sign-in page when it is done.
+4. Point the installation's DNS name at this server.
+
+What to know before pressing it:
+
+- Changes made on the main server that had not reached the standby are lost.
+  The page shows how far behind the copy is and warns when it is not current.
+- It cannot be undone from the page. The old main server must not be started
+  again as it was; it would not know about anything that happened since.
+- The switch-over ends in a redeploy, so the server comes up on the newest
+  release. If no release can be fetched, it starts the version it already has.
+- Five failed sign-ins on the page block further attempts for 15 minutes.
+
+How it works: the standby program cannot do any of this itself. After checking
+the operator's sign-in against its copy of the user table, it only leaves a
+file inside its container. A systemd timer on the host
+(`vigabss-standby-agent.timer`, running `standby-agent.sh` as root) looks for
+that file every 30 seconds and, on finding it, runs
+`mysql/promote-standby.sh`, sets `STANDBY_MODE=0` in `.env.prod` and runs
+`redeploy.sh`. The agent reads nothing from the container but whether the file
+exists. After the switch-over the timer is removed and the server has the
+ordinary update button.
+
+Not done by the switch-over yet:
+
+- **The TLS certificate.** The server has a certificate for its own name only.
+  Until it has one for the installation's name, browsers warn after the DNS
+  change; the application is reachable at the standby's own address meanwhile.
+- **Uploaded files, WireGuard keys** and anything else outside the database
+  are not on this server.
+- **Devices that reach the main server by IP address** (RADIUS clients, for
+  example) must be pointed at this server.
+- **A new standby.** The old main server cannot be paired back as it is; a
+  fresh server can be added as a standby of the new main server.
+
 ## Limits
 
-- **No switch-over yet.** Nothing turns a standby into the main server. Until
-  that exists, a standby protects the data but restoring service from it is
-  manual work.
+- **The switch-over is manual and partial.** See the list above for what it
+  does not do yet.
 - **Uploaded files are not copied.** Use off-site backups
   ([backup-restore.md](backup-restore.md)) for those.
 - **Updating a standby needs the command above.** It is the one step after
