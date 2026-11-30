@@ -831,13 +831,18 @@ dc stop -t 30 app
 # A database that does not come back fails the redeploy before anything is
 # migrated.
 reload_database_config() {
-  local svc file deployed live
+  local svc file deployed live empty
   for svc in db-primary db-replica; do
     dc config --services 2>/dev/null | grep -qx "$svc" || continue
     dc ps --status running --services 2>/dev/null | grep -qx "$svc" || continue
     file="${svc#db-}.cnf"
-    deployed="$(sha256sum "$APP_DIR/mysql/$file" 2>/dev/null | cut -d' ' -f1)"
-    live="$(dc exec -T "$svc" sha256sum "/etc/mysql/conf.d/$file" 2>/dev/null | cut -d' ' -f1)"
+    # Settings only: the file's header carries the release version, so hashing
+    # the whole file restarted both databases on every release.
+    deployed="$(grep -Ev '^[[:space:]]*(#|$)' "$APP_DIR/mysql/$file" 2>/dev/null | sha256sum | cut -d' ' -f1)"
+    live="$(dc exec -T "$svc" grep -Ev '^[[:space:]]*(#|$)' "/etc/mysql/conf.d/$file" 2>/dev/null | sha256sum | cut -d' ' -f1)"
+    # A file that could not be read hashes like an empty one; never restart on that.
+    empty="$(printf '' | sha256sum | cut -d' ' -f1)"
+    [[ "$deployed" == "$empty" || "$live" == "$empty" ]] && continue
     if [[ -z "$deployed" || -z "$live" || "$deployed" == "$live" ]]; then
       continue
     fi

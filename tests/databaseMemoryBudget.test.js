@@ -85,3 +85,11 @@ test('redeploy applies a changed database configuration, since mysqld reads it o
   expect(reload).toBeGreaterThan(drained);
   expect(backup).toBeGreaterThan(reload);
 });
+
+test('redeploy compares the settings, not the comments: the header carries the release version', () => {
+  const redeploy = fs.readFileSync(path.join(ROOT, 'redeploy.sh'), 'utf8');
+  const start = redeploy.indexOf('reload_database_config() {');
+  const body = redeploy.slice(start, redeploy.indexOf('\n}\n', start));
+  expect(body.match(/grep -Ev '\^\[\[:space:\]\]\*\(#\|\$\)'/g)).toHaveLength(2);
+  expect(body).not.toMatch(/sha256sum "/);
+});
