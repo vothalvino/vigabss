@@ -5,6 +5,11 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A standby keeps its own daily backups.** A standby server now takes a
+  backup of its copy of the database once a day and keeps the newest 7 on its
+  own disk, without loading the main server. The Standby servers page shows
+  when the newest one was taken, or why the last attempt failed.
+
 - **Standby servers: a second server can now hold a live copy of the
   database.** On the main server, Administration → Standby servers (install
   operator only) adds a standby and gives a one-time pairing code. On a new

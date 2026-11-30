@@ -21,6 +21,7 @@ const mysql = require('mysql2/promise');
 const product = require('../product');
 const { createLinkListener } = require('./linkClient');
 const { readReplicationStatus } = require('./replicationStatus');
+const { backupIfDue, CHECK_MS: BACKUP_CHECK_MS } = require('./backup');
 
 const REPORT_MS = 30 * 1000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -51,6 +52,7 @@ function readSettings(env = process.env) {
       port: parseInt(env.DB_PORT || '3306', 10),
       user: env.DB_USER || 'vigabss',
       password: env.DB_PASSWORD || '',
+      name: env.DB_NAME || 'vigabss',
     },
   };
 }
@@ -59,7 +61,7 @@ function readSettings(env = process.env) {
  * One round: read the local copy's state and tell the main server.
  * Never throws; what went wrong is part of the state.
  */
-async function reportOnce({ settings, query, fetchImpl = fetch, now = () => new Date() }) {
+async function reportOnce({ settings, query, backup = {}, fetchImpl = fetch, now = () => new Date() }) {
   let status;
   try {
     status = await readReplicationStatus(query);
@@ -75,6 +77,9 @@ async function reportOnce({ settings, query, fetchImpl = fetch, now = () => new 
     main_answer: null,
     main_version: null,
     version: product.version,
+    last_backup_at: backup.last_backup_at ?? null,
+    last_backup_bytes: backup.last_backup_bytes ?? null,
+    last_backup_error: backup.last_backup_error ?? null,
   };
   try {
     const res = await fetchImpl(`${settings.mainUrl}/api/v1/standby-link/report`, {
@@ -83,6 +88,7 @@ async function reportOnce({ settings, query, fetchImpl = fetch, now = () => new 
       body: JSON.stringify({
         io_running: status.io_running, sql_running: status.sql_running,
         seconds_behind: status.seconds_behind, last_error: status.last_error, version: product.version,
+        last_backup_at: state.last_backup_at, last_backup_bytes: state.last_backup_bytes, last_backup_error: state.last_backup_error,
       }),
       signal: globalThis.AbortSignal.timeout(15000),
     });
@@ -129,7 +135,8 @@ async function start({ env = process.env, logger = require('../utils/logger').ch
   // state is granted after this program starts, and a connection keeps the
   // rights it had when it was opened.
   const query = async (sql) => {
-    const connection = await mysql.createConnection({ ...settings.database, connectTimeout: 10000 });
+    const { name: _name, ...account } = settings.database;
+    const connection = await mysql.createConnection({ ...account, connectTimeout: 10000 });
     try {
       return await connection.query(sql);
     } finally {
@@ -138,7 +145,20 @@ async function start({ env = process.env, logger = require('../utils/logger').ch
   };
 
   let state = { following: false, configured: false, main_url: settings.mainUrl, checked_at: null, version: product.version };
-  const round = async () => { state = await reportOnce({ settings, query }); };
+  let backup = {};
+  const round = async () => { state = await reportOnce({ settings, query, backup }); };
+  // Only a copy that has been set up is worth backing up: before the first
+  // copy the database is empty.
+  let backingUp = false;
+  const backupRound = async () => {
+    if (backingUp || !state.configured) return;
+    backingUp = true;
+    try {
+      backup = await backupIfDue({ database: settings.database, logger });
+    } finally {
+      backingUp = false;
+    }
+  };
 
   const link = createLinkListener({ mainUrl: settings.mainUrl, token: settings.token, logger });
   await new Promise((resolve, reject) => { link.once('error', reject); link.listen(settings.linkPort, '0.0.0.0', resolve); });
@@ -148,9 +168,13 @@ async function start({ env = process.env, logger = require('../utils/logger').ch
 
   await round();
   const timer = setInterval(() => { round().catch(() => {}); }, REPORT_MS);
+  const firstBackup = setTimeout(() => { backupRound().catch(() => {}); }, 60 * 1000);
+  const backupTimer = setInterval(() => { backupRound().catch(() => {}); }, BACKUP_CHECK_MS);
 
   const stop = async () => {
     clearInterval(timer);
+    clearInterval(backupTimer);
+    clearTimeout(firstBackup);
     await Promise.all([
       new Promise((resolve) => web.close(resolve)),
       new Promise((resolve) => link.close(resolve)),

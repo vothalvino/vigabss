@@ -98,9 +98,17 @@ describe('report and list', () => {
     db.query.mockResolvedValueOnce([{ affectedRows: 1 }]);
     await standbyService.report(7, {
       io_running: true, sql_running: false, seconds_behind: -5, last_error: 'e'.repeat(900), version: 42,
+      last_backup_at: '2026-01-02T03:04:05.000Z', last_backup_bytes: 2048, last_backup_error: 'b'.repeat(900),
     }, { address: '203.0.113.5' });
     const params = db.query.mock.calls[0][1];
-    expect(params).toEqual(['203.0.113.5', 1, 0, null, 'e'.repeat(500), null, 7]);
+    expect(params).toEqual(['203.0.113.5', 1, 0, null, 'e'.repeat(500), null,
+      '2026-01-02 03:04:05', 2048, 'b'.repeat(300), 7]);
+  });
+
+  test('a report with no usable backup facts stores none', async () => {
+    db.query.mockResolvedValueOnce([{ affectedRows: 1 }]);
+    await standbyService.report(7, { last_backup_at: 'yesterday', last_backup_bytes: -1 });
+    expect(db.query.mock.calls[0][1].slice(6, 9)).toEqual([null, null, null]);
   });
 
   test('a standby that stopped reporting is shown as not connected and not following', async () => {
