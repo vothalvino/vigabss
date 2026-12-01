@@ -21,6 +21,20 @@
 # name points at this server, the agent gets a certificate for that name and
 # makes it the server's name (DOMAIN and APP_URL), then turns itself off.
 #
+# The opposite direction is here too: "make this server a standby of another"
+# (src/services/standbyDemotion.js), asked for on a main server's Standby
+# servers page with a pairing code from the other server. The deploy agent
+# finds that request and starts this script with `become-standby`. It:
+#
+#   a. takes a backup of the database here (it is about to be replaced);
+#   b. pairs with the other server, the code going straight from the request
+#      file into the pairing program, never through a variable here;
+#   c. refuses unless the other server uses the same database name, account
+#      and password — that is, unless it is the same installation;
+#   d. writes the link settings and STANDBY_MODE=1, swaps the timers, and
+#      replaces the database with a copy that follows the other server
+#      (mysql/init-standby.sh).
+#
 # ── Why the request is a file and nothing more ───────────────────────────────
 #
 # The standby's database is read-only, so the request cannot be a row as it is
@@ -30,6 +44,11 @@
 # FILE EXISTS. With the standby program fully compromised, the worst an
 # attacker can ask for is this one fixed switch-over.
 #
+# `become-standby` is the one exception, and a narrow one: the pairing code is
+# piped from the container into the pairing program, and what that program
+# prints is accepted only as the eight settings pairing is known to return,
+# each made of characters that cannot break out of a line of .env.prod.
+#
 # Every step can be repeated. If a run stops halfway, the marker file beside
 # .env.prod makes the next run carry on rather than leave a database that is
 # open for changes with no application in front of it.
@@ -37,7 +56,7 @@
 set -euo pipefail
 
 main() {
-  local script_path script_dir app_dir compose_file env_file marker adopt_marker lock_file host_nginx=0
+  local script_path script_dir app_dir compose_file env_file marker adopt_marker become_marker lock_file host_nginx=0
   local -a compose_args
   script_path="${BASH_SOURCE[0]}"
   script_dir="${script_path%/*}"
@@ -55,6 +74,7 @@ main() {
   env_file="$app_dir/.env.prod"
   marker="$app_dir/.standby-switch-over"
   adopt_marker="$app_dir/.standby-adopt-name"
+  become_marker="$app_dir/.standby-become"
   lock_file="${VIGABSS_STANDBY_LOCK_FILE:-/run/vigabss-standby-agent.lock}"
 
   [[ -f "$compose_file" ]] || { echo "standby-agent: $compose_file not found" >&2; exit 1; }
@@ -163,6 +183,127 @@ main() {
     finished
   }
 
+  # ── A main server becomes a standby of another ─────────────────────────────
+  # Several settings at once, from KEY=value lines on standard input, in one
+  # replacement of the file: a run that stops halfway leaves all or none.
+  set_env_lines() {
+    local temp key value
+    local -a keys=() lines=()
+    while IFS='=' read -r key value; do
+      [[ -n "$key" ]] || continue
+      keys+=("$key")
+      lines+=("$key=$value")
+    done
+    temp="$(mktemp "${env_file}.tmp-XXXXXX")"
+    chmod 600 "$temp"
+    cp -- "$env_file" "$temp"
+    for key in "${keys[@]}"; do
+      { grep -vE "^[[:space:]]*(export[[:space:]]+)?${key}[[:space:]]*=" "$temp" || true; } > "$temp.next"
+      mv -f -- "$temp.next" "$temp"
+    done
+    printf '%s\n' "${lines[@]}" >> "$temp"
+    chown --reference="$env_file" "$temp"
+    chmod --reference="$env_file" "$temp"
+    mv -f -- "$temp" "$env_file"
+  }
+  swap_timers() {
+    (
+      set +u
+      export VIGABSS_LIB_ONLY=1
+      # shellcheck source=/dev/null
+      source "$app_dir/redeploy.sh"
+      install_deploy_agent
+      install_standby_agent
+    )
+  }
+  become_standby() {
+    local pair_out key value settings=""
+    # Shown on the page that asked. Removes the request, so it is not retried.
+    refuse() {
+      echo "standby-agent: $1" >&2
+      printf '%s' "$1" | dc exec -T app sh -c 'cat > /tmp/vigabss-become-standby-error; rm -f /tmp/vigabss-become-standby' >/dev/null 2>&1 || true
+    }
+    if [[ ! -e "$become_marker" ]]; then
+      dc exec -T app test -f /tmp/vigabss-become-standby >/dev/null 2>&1 || return 0
+      echo "standby-agent: the install operator asked to make this server a standby of another"
+
+      # a. The database here is about to be replaced: keep a copy of it first,
+      #    and before the pairing code is spent.
+      if ! dc exec -T app node src/scripts/backup.js >/dev/null 2>&1; then
+        refuse 'A backup of this server could not be taken, so nothing was changed. Check Administration → Backups and try again.'
+        return 1
+      fi
+
+      # b. Pair. The code goes from the request file into the pairing program.
+      if ! pair_out="$(dc exec -T app cat /tmp/vigabss-become-standby 2>/dev/null \
+            | dc run --rm -T --no-deps -e STANDBY_CODE_STDIN=1 app node src/scripts/standby-pair.js 2>/dev/null)"; then
+        refuse 'The other server did not accept the pairing code, or could not be reached. Nothing was changed. Make a new code there and try again.'
+        return 1
+      fi
+      while IFS='=' read -r key value; do
+        [[ "$value" =~ ^[A-Za-z0-9_.,:/+=@-]*$ ]] || { refuse 'The other server sent a setting that cannot be stored. Nothing was changed.'; return 1; }
+        case "$key" in
+          # c. The same installation: its database account is already here.
+          DB_NAME|DB_USER|DB_PASSWORD)
+            if [[ "$value" != "$(env_value "$key")" ]]; then
+              refuse 'The other server belongs to a different installation (its database account is not this one). Nothing was changed. Revoke this standby there.'
+              return 1
+            fi ;;
+          ENCRYPTION_KEY|ENCRYPTION_KEYS_PREVIOUS|JWT_SECRET|STANDBY_MAIN_URL|STANDBY_LINK_TOKEN)
+            settings+="$key=$value"$'\n' ;;
+        esac
+      done <<< "$pair_out"
+      pair_out=""
+      if [[ "$settings" != *STANDBY_LINK_TOKEN=* || "$settings" != *STANDBY_MAIN_URL=* ]]; then
+        refuse 'The other server sent an incomplete answer. Nothing was changed. Revoke this standby there and try again.'
+        return 1
+      fi
+
+      # d. From here on the steps can be repeated, and are until they succeed.
+      : > "$become_marker"
+      # The web update button lives in the application, which a standby does
+      # not run.
+      printf '%sSTANDBY_MODE=1\nVIGABSS_DEPLOY_AGENT=0\n' "$settings" | set_env_lines
+      settings=""
+    elif ! is_standby; then
+      # Stopped between the marker and the settings: the pairing answer is gone.
+      rm -f -- "$become_marker"
+      refuse 'Making this server a standby was interrupted before anything was changed. Revoke this standby on the other server, make a new code and try again.'
+      return 1
+    else
+      echo "standby-agent: carrying on with making this server a standby"
+    fi
+
+    # This agent's own timer takes over from the deploy agent's, so that a run
+    # that stops below is picked up again.
+    swap_timers || echo "standby-agent: could not switch the timers; run: sudo redeploy" >&2
+
+    # A database that already follows is left alone by init-standby.sh; one
+    # that does not is marked as being set up, which is what lets that script
+    # replace it.
+    dc stop app >/dev/null 2>&1 || true
+    if ! dc exec -T db-primary sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root --protocol=SOCKET -N -B -e "SHOW REPLICA STATUS" | grep -q . || touch /var/lib/mysql/.standby-seeding'; then
+      echo "standby-agent: the database did not answer; trying again on the next run" >&2
+      return 1
+    fi
+    if ! dc up -d --no-deps app; then
+      echo "standby-agent: the standby program did not start; trying again on the next run" >&2
+      return 1
+    fi
+    if ! dc exec -T db-primary bash -s < "$app_dir/mysql/init-standby.sh"; then
+      echo "standby-agent: the copy from the other server did not complete; trying again on the next run" >&2
+      return 1
+    fi
+    # The standby is itself the copy; it runs no replica of its own.
+    dc up -d --scale db-replica=0 || { echo "standby-agent: the remaining services did not start; trying again on the next run" >&2; return 1; }
+    rm -f -- "$become_marker"
+    echo "standby-agent: this server is now a standby of $(env_value STANDBY_MAIN_URL)"
+  }
+  if [[ -e "$become_marker" ]] || { [[ "${1:-}" == "become-standby" && ! -e "$marker" ]] && ! is_standby; }; then
+    become_standby
+    exit
+  fi
+
   if [[ ! -e "$marker" ]] && ! is_standby; then
     # Not a standby (any more). The one job left is taking the name.
     if [[ -e "$adopt_marker" ]]; then adopt_name; fi
@@ -227,14 +368,7 @@ main() {
   # operator, who now has the application's own update button.
   echo "standby-agent: redeploy failed; starting the version already installed" >&2
   if dc up -d; then
-    (
-      set +u
-      export VIGABSS_LIB_ONLY=1
-      # shellcheck source=/dev/null
-      source "$app_dir/redeploy.sh"
-      install_deploy_agent
-      install_standby_agent
-    ) || echo "standby-agent: could not switch the timers; run: sudo redeploy" >&2
+    swap_timers || echo "standby-agent: could not switch the timers; run: sudo redeploy" >&2
     rm -f -- "$marker"
     echo "standby-agent: this server is now the main server, on the version it already had"
     exit 0

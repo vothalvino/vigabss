@@ -58,6 +58,35 @@ export function StandbyServers() {
   const [code, setCode] = useState<{ name: string; value: string; minutes: number } | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const becomeQ = useQuery({
+    queryKey: ['standby-servers', 'become'],
+    queryFn: async () => (await api.GET('/standby-servers/become-standby', {})).data?.data ?? null,
+    refetchInterval: 15000,
+  });
+  const [becomeCode, setBecomeCode] = useState('');
+  const [becomePassword, setBecomePassword] = useState('');
+  const [becomeConfirm, setBecomeConfirm] = useState(false);
+  const [becomeBusy, setBecomeBusy] = useState(false);
+  const [becomeError, setBecomeError] = useState<string | null>(null);
+
+  async function become(e: React.FormEvent) {
+    e.preventDefault();
+    setBecomeBusy(true);
+    setBecomeError(null);
+    const res = await api.POST('/standby-servers/become-standby', {
+      body: { code: becomeCode.trim(), password: becomePassword, confirm: becomeConfirm },
+    });
+    setBecomeBusy(false);
+    setBecomePassword('');
+    if (res.error) {
+      setBecomeError(errorMessage(res.error) || t('standby.becomeFailed'));
+      return;
+    }
+    setBecomeCode('');
+    setBecomeConfirm(false);
+    void queryClient.invalidateQueries({ queryKey: ['standby-servers', 'become'] });
+  }
+
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['standby-servers'] });
 
   async function add(e: React.FormEvent) {
@@ -222,6 +251,52 @@ export function StandbyServers() {
           </table>
         )}
       </div>
+
+      <details style={{ ...styles.tableCard, padding: '1rem 1.25rem', marginTop: '1.5rem', maxWidth: 760 }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{t('standby.becomeTitle')}</summary>
+        <p style={{ margin: '0.75rem 0', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{t('standby.becomeWhat')}</p>
+        <p style={{ margin: '0 0 0.75rem', fontSize: '0.85rem', color: 'var(--danger)' }}>{t('standby.becomeWarning')}</p>
+        {becomeQ.data?.requested ? (
+          <p role="status" style={{ margin: 0, fontSize: '0.85rem' }}>{t('standby.becomeStarted')}</p>
+        ) : (
+          <form onSubmit={(e) => void become(e)} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {becomeQ.data?.error && (
+              <p role="alert" style={{ margin: 0, fontSize: '0.85rem', color: 'var(--danger)' }}>
+                {t('standby.becomeLastError', { reason: becomeQ.data.error })}
+              </p>
+            )}
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.85rem' }}>
+              {t('standby.becomeCode')}
+              <textarea
+                value={becomeCode}
+                rows={3}
+                onChange={(e) => setBecomeCode(e.target.value)}
+                style={{ width: '100%', fontFamily: 'var(--font-mono, monospace)', fontSize: '0.8rem', boxSizing: 'border-box' }}
+              />
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.85rem' }}>
+              {t('standby.becomePassword')}
+              <input
+                type="password"
+                autoComplete="current-password"
+                style={{ ...styles.filterSelect, maxWidth: 320 }}
+                value={becomePassword}
+                onChange={(e) => setBecomePassword(e.target.value)}
+              />
+            </label>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.85rem' }}>
+              <input type="checkbox" checked={becomeConfirm} onChange={(e) => setBecomeConfirm(e.target.checked)} />
+              {t('standby.becomeConfirm')}
+            </label>
+            {becomeError && <p role="alert" style={{ margin: 0, fontSize: '0.85rem', color: 'var(--danger)' }}>{becomeError}</p>}
+            <div>
+              <button type="submit" style={styles.btnDanger} disabled={becomeBusy || !becomeCode.trim() || !becomePassword || !becomeConfirm}>
+                {t('standby.becomeButton')}
+              </button>
+            </div>
+          </form>
+        )}
+      </details>
     </div>
   );
 }

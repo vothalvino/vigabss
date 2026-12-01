@@ -1318,6 +1318,10 @@ function generateSpec() {
         get: { tags: ['Standby'], summary: 'List the standby servers paired with this installation and what each last reported about its copy of the database (install operator only)', operationId: 'listStandbyServers', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Standby servers', content: { 'application/json': { schema: { type: 'object', properties: { data: { type: 'array', items: { $ref: '#/components/schemas/StandbyServer' } } } } } } } } },
         post: { tags: ['Standby'], summary: 'Add a standby server. The answer carries its one-time pairing code, which is shown only here and works for 30 minutes (install operator only)', operationId: 'createStandbyServer', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['name'], properties: { name: { type: 'string', maxLength: 100 } } } } } }, responses: { 201: { description: 'Added', content: { 'application/json': { schema: { type: 'object', properties: { data: { type: 'object', properties: { standby: { $ref: '#/components/schemas/StandbyServer' }, pairing_code: { type: 'string' }, expires_in_minutes: { type: 'integer' } } } } } } } } } },
       },
+      '/standby-servers/become-standby': {
+        get: { tags: ['Standby'], summary: 'Whether this server has been asked to become a standby of another, and why the last attempt failed (install operator only)', operationId: 'getBecomeStandbyStatus', security: [{ bearerAuth: [] }], responses: { 200: { description: 'The request', content: { 'application/json': { schema: { type: 'object', properties: { data: { $ref: '#/components/schemas/BecomeStandbyStatus' } } } } } }, 403: errorResponse('Not the install operator') } },
+        post: { tags: ['Standby'], summary: 'Make THIS server a standby of the server a pairing code names: its database is replaced by a copy of that server\'s. Needs the caller\'s password again. The host carries it out within a minute (install operator only)', operationId: 'becomeStandby', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['code', 'password', 'confirm'], properties: { code: { type: 'string', description: 'A pairing code made on the other server' }, password: { type: 'string' }, confirm: { type: 'boolean', description: 'Must be true: the database here is replaced' } } } } } }, responses: { 202: { description: 'Requested', content: { 'application/json': { schema: { type: 'object', properties: { data: { $ref: '#/components/schemas/BecomeStandbyStatus' } } } } } }, 403: errorResponse('Not the install operator, or the password is wrong'), 409: errorResponse('The code was made on this server'), 422: errorResponse('Not a pairing code, or not confirmed') } },
+      },
       '/standby-servers/{id}': {
         delete: { tags: ['Standby'], summary: 'Revoke a standby server: it can no longer sign in and its open links are closed (install operator only)', operationId: 'revokeStandbyServer', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }], responses: { 204: { description: 'Revoked' }, 404: { description: 'Not found' } } },
       },
@@ -3767,6 +3771,7 @@ function generateSpec() {
         relayTokenAuth: { type: 'apiKey', in: 'header', name: 'X-Relay-Token' },
       },
       schemas: {
+        BecomeStandbyStatus: { type: 'object', properties: { requested: { type: 'boolean' }, requested_at: { type: 'string', format: 'date-time', nullable: true }, error: { type: 'string', nullable: true } } },
         StandbyServer: {
           type: 'object',
           properties: {

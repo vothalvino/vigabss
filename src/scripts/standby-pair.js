@@ -1,7 +1,8 @@
 // =============================================================================
 // VigaBSS — pair this server with a main server (run by install.sh)
 // =============================================================================
-// Reads the one-time pairing code from STANDBY_CODE, presents it to the main
+// Reads the one-time pairing code from STANDBY_CODE (or from standard input
+// with STANDBY_CODE_STDIN=1), presents it to the main
 // server it names, and prints what the installer must write to .env.prod, one
 // KEY=value per line. Nothing else goes to standard output; problems go to
 // standard error with a non-zero exit.
@@ -68,8 +69,21 @@ async function pair(code, { fetchImpl = fetch } = {}) {
   return { settings: out, mainVersion: data.main_version || null };
 }
 
+// The agent that turns a main server into a standby pipes the code in, so
+// that it is never in a shell variable on the host.
+async function readStdin() {
+  let text = '';
+  process.stdin.setEncoding('utf8');
+  for await (const chunk of process.stdin) {
+    text += chunk;
+    if (text.length > 4096) break;
+  }
+  return text.trim();
+}
+
 async function main() {
-  const { settings } = await pair(process.env.STANDBY_CODE);
+  const code = process.env.STANDBY_CODE_STDIN === '1' ? await readStdin() : process.env.STANDBY_CODE;
+  const { settings } = await pair(code);
   process.stdout.write(`${Object.entries(settings).map(([k, v]) => `${k}=${v}`).join('\n')}\n`);
 }
 

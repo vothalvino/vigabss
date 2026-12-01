@@ -251,8 +251,46 @@ Not done by the switch-over:
   endpoint instead of the DNS name. Tunnels that use the name reconnect once
   it points here; some routers look the name up again only after the tunnel
   has been down for a while.
-- **A new standby.** The old main server cannot be paired back as it is; a
-  fresh server can be added as a standby of the new main server.
+- **A new standby.** Add a fresh server, or turn the old main server into one
+  (below).
+
+## Making the old main server a standby
+
+When the old main server is running again it still holds its old database,
+which the new main server has moved past. It can be made a standby of the new
+main server from its own web page:
+
+1. On the new main server, open **Administration → Standby servers**, add a
+   standby and copy its pairing code.
+2. Open the old server's application. The installation's name now leads to the
+   new main server, so use the old server's IP address (the browser warns that
+   the certificate does not match) and sign in as the install operator.
+3. Open **Administration → Standby servers → Make this server a standby**,
+   paste the code, type your password, tick the confirmation and press the
+   button.
+
+Within a minute the old server takes a backup of its database (kept in its
+backups folder), pairs with the new main server, stops the application, and
+replaces its database with a copy that follows the new main server. From then
+on it is a standby like any other: it shows the standby status page and
+appears as paired on the new main server.
+
+- **Everything changed on the old server after the switch-over is lost**, but
+  for that last backup. Keep the old server switched off, or at least out of
+  use, between the switch-over and this step.
+- It works only between servers of the same installation (the same database
+  account), which is the case after a switch-over. A refusal is shown on the
+  page, and nothing is changed.
+- A code made on the server itself is refused.
+- The pairing code is used up by an attempt, also by one that fails. Revoke
+  the entry on the new main server and add it again for a new code.
+- The old server keeps the installation's name in its settings, and its
+  certificate for that name can no longer be renewed there. Its status page
+  stays reachable by IP address; the new main server's Standby servers page
+  shows the same information.
+- It needs the web update button's agent on the old server
+  (`VIGABSS_DEPLOY_AGENT`, on by default), which is what carries the request
+  out.
 
 ## Limits
 

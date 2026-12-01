@@ -5,6 +5,13 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The old main server can be made a standby from its own page.** After a
+  switch-over, add a standby on the new main server and paste its pairing code
+  under Administration → Standby servers → Make this server a standby on the
+  old one. The old server backs up its database, replaces it with a copy of
+  the new main server's and follows it. It asks for the operator's password
+  again and refuses a code it made itself.
+
 - **A standby updates itself.** When the main server is updated, each standby
   sees the new version in the answer to its next report and installs the
   newest release on its own, usually within a minute. A failed update is tried

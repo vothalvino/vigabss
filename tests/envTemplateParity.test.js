@@ -30,7 +30,7 @@ const INTERNAL = [
   /_GIT_SHA$/, /_UPDATE_REPO$/, // stamped by the image build and update tooling
   /^WG_LEGACY_SERVER_ENABLED$/, /^WG_HELPER_SOCKET$/, /^WG_PRIVILEGED_HELPER$/, // set by docker-compose.prod.yml / the helper
   /^(VIGABSS_)?ADMIN_PASSWORD$/, // npm run admin, documented in the README
-  /^STANDBY_CODE$/, /^STANDBY_ALLOW_HTTP$/, // the one-time pairing code install.sh hands to standby-pair.js; its test switch
+  /^STANDBY_CODE$/, /^STANDBY_CODE_STDIN$/, /^STANDBY_ALLOW_HTTP$/, // the one-time pairing code install.sh (or standby-agent.sh, on standard input) hands to standby-pair.js; its test switch
   /^(NODE_ENV|HOME|PATH|HOSTNAME|npm_)/, /^JEST_/, /^CI$/,
 ];
 // Built from a name pattern rather than read literally.

@@ -156,7 +156,9 @@ describe('standby-agent.sh', () => {
   const agent = read('standby-agent.sh');
 
   test('asks the container only whether a request file exists', () => {
-    const execs = agent.match(/dc exec[^\n]*/g).filter((line) => !line.includes('nginx -s reload'));
+    // Making a main server a standby is tested separately (standbyDemotion).
+    const switchOver = agent.slice(agent.indexOf('if [[ ! -e "$marker" ]] && ! is_standby; then'));
+    const execs = switchOver.match(/dc exec[^\n]*/g);
     expect(execs).toEqual([
       expect.stringContaining('app test -f /tmp/vigabss-standby-promote >/dev/null'),
       expect.stringContaining('app test -f /tmp/vigabss-standby-update >/dev/null'),
@@ -164,9 +166,9 @@ describe('standby-agent.sh', () => {
       expect.stringContaining('db-primary bash -s < "$app_dir/mysql/promote-standby.sh"'),
       expect.stringContaining("app sh -c 'cat > /tmp/vigabss-standby-promote-error; rm -f /tmp/vigabss-standby-promote'"),
     ]);
-    expect(agent.match(/dc exec[^\n]*/g)).toHaveLength(6);
-    // Nothing the container says is captured into a variable.
-    expect(agent).not.toMatch(/\$\(\s*dc /);
+    // Nothing the container says is captured into a variable, but for the
+    // answer of the pairing program when a main server becomes a standby.
+    expect(agent.match(/\$\(\s*dc [^\n]*/g)).toEqual([expect.stringContaining('app cat /tmp/vigabss-become-standby')]);
   });
 
   test('the file names match the ones the standby program uses', () => {
@@ -187,14 +189,14 @@ describe('standby-agent.sh', () => {
 
   test('an update request is removed before the redeploy it starts, and never while a switch-over is asked for', () => {
     expect(agent).toContain(require('../src/standby/update').FLAG_FILE);
-    const promote = agent.indexOf('test -f /tmp/vigabss-standby-promote');
+    const promote = agent.indexOf('app test -f /tmp/vigabss-standby-promote');
     const asked = agent.indexOf('test -f /tmp/vigabss-standby-update');
     const removed = agent.indexOf('rm -f /tmp/vigabss-standby-update');
     const redeploy = agent.indexOf('if "$app_dir/redeploy.sh"; then', removed);
     expect(asked).toBeGreaterThan(promote);
     expect(removed).toBeGreaterThan(asked);
     expect(redeploy).toBeGreaterThan(removed);
-    expect(redeploy).toBeLessThan(agent.indexOf('db-primary bash -s'));
+    expect(redeploy).toBeLessThan(agent.indexOf('mysql/promote-standby.sh"', removed));
   });
 
   test('does nothing on a server that is not a standby, and is read whole before it runs', () => {
