@@ -63,6 +63,10 @@ export function StandbyServers() {
     queryFn: async () => (await api.GET('/standby-servers/become-standby', {})).data?.data ?? null,
     refetchInterval: 15000,
   });
+  const routersQ = useQuery({
+    queryKey: ['standby-servers', 'routers'],
+    queryFn: async () => (await api.GET('/standby-servers/routers', {})).data?.data ?? null,
+  });
   const [becomeCode, setBecomeCode] = useState('');
   const [becomePassword, setBecomePassword] = useState('');
   const [becomeConfirm, setBecomeConfirm] = useState(false);
@@ -251,6 +255,22 @@ export function StandbyServers() {
           </table>
         )}
       </div>
+
+      {routersQ.data && (routersQ.data.total ?? 0) > 0 && (
+        <div style={{ ...styles.tableCard, padding: '1rem 1.25rem', marginTop: '1.5rem', maxWidth: 760 }}>
+          <h2 style={{ margin: '0 0 0.5rem', fontSize: '1rem' }}>{t('standby.routersTitle')}</h2>
+          {(routersQ.data.outside_tunnel ?? 0) === 0 ? (
+            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--success)' }}>{t('standby.routersOk', { total: routersQ.data.total })}</p>
+          ) : (
+            <>
+              <p style={{ margin: '0 0 0.5rem', fontSize: '0.85rem', color: 'var(--warning)' }}>
+                {t('standby.routersWhat', { count: routersQ.data.outside_tunnel, total: routersQ.data.total })}
+              </p>
+              <p style={{ margin: 0, fontSize: '0.85rem' }}>{(routersQ.data.routers ?? []).map((r) => r.name).join(', ')}</p>
+            </>
+          )}
+        </div>
+      )}
 
       <details style={{ ...styles.tableCard, padding: '1rem 1.25rem', marginTop: '1.5rem', maxWidth: 760 }}>
         <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{t('standby.becomeTitle')}</summary>

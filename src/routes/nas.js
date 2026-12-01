@@ -11,12 +11,13 @@ const { orgScope } = require('../middleware/orgScope');
 const { requirePermission } = require('../middleware/rbac');
 const { validate } = require('../middleware/validate');
 const { createNas, updateNas, seedNas, confirmWgRoutes } = require('../middleware/schemas/nas');
-const { httpCache } = require('../middleware/httpCache');
+const { httpCache, bustCache } = require('../middleware/httpCache');
 const { encrypt } = require('../utils/encryption');
 const { ValidationError } = require('../utils/errors');
 const { redactSecretColumns, keepBlankSecrets } = require('../utils/secretRedaction');
 const routerProvisioningService = require('../services/routerProvisioningService');
 const wgProvisioningService = require('../services/wgProvisioningService');
+const nasTunnelMoveService = require('../services/nasTunnelMoveService');
 const wireguardServerService = require('../services/wireguardServerService');
 const config = require('../config');
 const db = require('../config/database');
@@ -266,6 +267,15 @@ router.post('/:id/seed', requirePermission('devices.update'), validate(seedNas, 
     const nas = await Nas.findByIdOrFail(req.params.id, req.orgId);
     // NATed NAS: requires an active WG tunnel before the RouterOS API is reachable.
     await requireNatedTunnelProvisioned(nas);
+    // The RADIUS server knows a router by the address its packets come from.
+    // A router registered by its own address that is told to send RADIUS into
+    // the tunnel would send from its tunnel address and be dropped as unknown.
+    if ((nas.access_mode ?? 'direct') === 'direct' && nasTunnelMoveService.isHubTunnelAddress(req.body.radiusAddress)) {
+      throw new ValidationError(
+        'This router is registered by its own address, so RADIUS sent into the tunnel would not be recognised. '
+        + 'Use "Send RADIUS through the tunnel" on its Tunnel tab, or seed it with this server\'s public address.',
+      );
+    }
     try {
       const result = await routerProvisioningService.seedDevice(nas, req.body);
       // If EVERY step failed (e.g. the API user can authenticate but lacks the
@@ -285,6 +295,36 @@ router.post('/:id/seed', requirePermission('devices.update'), validate(seedNas, 
       // unreachable router → 502 (see sendRouterError).
       return sendRouterError(res, next, e);
     }
+  } catch (err) {
+    next(err);
+  }
+});
+
+// =============================================================================
+// Send this router's RADIUS through its WireGuard tunnel: point its RADIUS
+// client at the server's tunnel address and register it by its own tunnel
+// address (services/nasTunnelMoveService.js). { manual: true } when the
+// operator changed the router by hand.
+// =============================================================================
+
+router.post('/:id/use-tunnel', requirePermission('devices.update'), async (req, res, next) => {
+  try {
+    const nas = await Nas.findByIdOrFail(req.params.id, req.orgId);
+    let out;
+    try {
+      out = await nasTunnelMoveService.moveToTunnel(nas, { manual: req.body?.manual === true });
+    } catch (e) {
+      return sendRouterError(res, next, e);
+    }
+    await require('../services/auditLog').log({
+      userId: req.user.id, organizationId: nas.organization_id ?? null, action: 'update',
+      tableName: 'nas', recordId: nas.id,
+      oldValues: { access_mode: 'direct', ip_address: out.previous_ip_address },
+      newValues: { access_mode: 'nated', ip_address: out.ip_address },
+      ipAddress: req.ip, userAgent: req.get('user-agent'),
+    });
+    await bustCache(req.orgId, 'nas');
+    res.json({ data: out });
   } catch (err) {
     next(err);
   }

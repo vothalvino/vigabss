@@ -285,9 +285,14 @@ describe('NasDetail page', () => {
     expect(mockApiDelete).toHaveBeenCalledWith('/nas/{id}/realtime-priority', expect.objectContaining({ params: { path: { id: 1 } } }));
   });
 
-  it('opens the Seed modal with the RADIUS address defaulted to the hub tunnel IP', async () => {
+  it.each([
+    ['nated', '10.255.0.1'],
+    // A router registered by its own address would send from its tunnel
+    // address and not be recognised, so it is not offered the tunnel address.
+    ['direct', ''],
+  ])('opens the Seed modal for a %s router with the RADIUS address defaulted to %j', async (mode, expected) => {
     mockApiGet.mockImplementation((path: string) => {
-      if (path === '/nas/{id}') return Promise.resolve({ data: { data: nas }, error: undefined });
+      if (path === '/nas/{id}') return Promise.resolve({ data: { data: { ...nas, access_mode: mode } }, error: undefined });
       if (path === '/nas/{id}/wg') return Promise.resolve({ data: { data: { tunnel: null, serverTunnelIp: '10.255.0.1' } }, error: undefined });
       return Promise.resolve({ data: { data: [] }, error: undefined });
     });
@@ -297,7 +302,7 @@ describe('NasDetail page', () => {
     screen.getByRole('button', { name: 'Seed' }).click();
 
     await waitFor(() => expect(screen.getByRole('dialog', { name: /Seed NAS Core-Router/i })).toBeInTheDocument());
-    expect(screen.getByRole('textbox', { name: /VigaBSS RADIUS Address/i })).toHaveValue('10.255.0.1');
+    expect(screen.getByRole('textbox', { name: /VigaBSS RADIUS Address/i })).toHaveValue(expected);
   });
 
   it('deletes the NAS after confirmation and returns to the list', async () => {

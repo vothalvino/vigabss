@@ -186,6 +186,19 @@ describe('POST /api/v1/nas/:id/test-connection', () => {
 // POST /api/v1/nas/:id/seed
 // =============================================================================
 describe('POST /api/v1/nas/:id/seed', () => {
+  test('refuses to point a directly registered router at the tunnel address: its RADIUS would not be recognised', async () => {
+    mockAuthUser();
+    db.query.mockResolvedValueOnce([[{ ...mockNas, access_mode: 'direct' }]]);
+    const hub = require('../src/services/wireguardServerService').serverTunnelIp();
+    const res = await request(app)
+      .post('/api/v1/nas/7/seed')
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ radiusAddress: hub });
+    expect(res.status).toBe(422);
+    expect(res.body.error.message).toMatch(/Send RADIUS through the tunnel/);
+    expect(routerProvisioningService.seedDevice).not.toHaveBeenCalled();
+  });
+
   test('returns 200 with the per-step seed report on success', async () => {
     mockAuthUser();
     db.query.mockResolvedValueOnce([[mockNas]]); // Nas.findByIdOrFail

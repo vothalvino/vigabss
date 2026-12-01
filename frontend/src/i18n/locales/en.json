@@ -6094,6 +6094,16 @@
       "nasPortId": "NAS Port ID"
     },
     "tunnel": {
+      "outsideTitle": "RADIUS goes outside the tunnel",
+      "outsideWhat": "This router is registered by its own address and sends RADIUS to this server's public IP address. If the installation moves to another server, that address has to be changed on the router by hand. Through the tunnel it follows the installation by itself.",
+      "outsideButton": "Send RADIUS through the tunnel",
+      "outsideNeedsTunnel": "Set the tunnel up first, then come back here.",
+      "outsideManual": "This router is not managed through its API. On the router, set the RADIUS server address to {{address}}, then confirm here.",
+      "outsideManualConfirm": "I changed it on the router",
+      "outsideDone": "Done. The router is now registered as {{address}} and sends RADIUS to {{radius}}.",
+      "outsideOthers_one": "The router has {{count}} other RADIUS server entry that this system did not write. Remove it on the router if it points at the old address.",
+      "outsideOthers_other": "The router has {{count}} other RADIUS server entries that this system did not write. Remove them on the router if they point at the old address.",
+      "outsideFailed": "The change could not be made.",
       "notProvisioned": "WireGuard tunnel not yet provisioned for this NAS.",
       "configure": "Configure WireGuard",
       "state": "Tunnel State",
@@ -12406,6 +12416,10 @@
     "becomeStarted": "Requested. Within a minute this server stops serving the application and starts copying; this page then shows the standby's status.",
     "becomeFailed": "The request was refused.",
     "becomeLastError": "The last attempt did not complete: {{reason}}",
+    "routersTitle": "Routers outside the tunnel",
+    "routersWhat_one": "{{count}} of {{total}} active routers sends RADIUS to this server's public IP address. After a switch-over it has to be changed by hand. Open the router's page, Tunnel tab, to send its RADIUS through the tunnel.",
+    "routersWhat_other": "{{count}} of {{total}} active routers send RADIUS to this server's public IP address. After a switch-over each has to be changed by hand. Open each router's page, Tunnel tab, to send its RADIUS through the tunnel.",
+    "routersOk": "All {{total}} active routers reach this server through their tunnel. They follow a switch-over by themselves.",
     "health": {
       "pending": "Waiting to be paired",
       "expired": "Pairing code expired",
