@@ -95,6 +95,16 @@ if ! flock -n 9; then
   exit 0
 fi
 
+# One request is not a row: "make this server a standby of another"
+# (src/services/standbyDemotion.js). It replaces the database, so it cannot
+# report through it. Like the standby agent's switch-over it is a file in the
+# application container; standby-agent.sh carries it out and takes over from
+# here, since this agent is turned off on a standby.
+if docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" exec -T app test -f /tmp/vigabss-become-standby >/dev/null 2>&1 \
+   && [[ -x "$APP_DIR/standby-agent.sh" ]]; then
+  exec "$APP_DIR/standby-agent.sh" become-standby
+fi
+
 # The agent deliberately has NO API token and no network listener: it talks to
 # MySQL through the existing compose stack, so there is no new credential to
 # leak and no new port to reach.

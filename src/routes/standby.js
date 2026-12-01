@@ -15,6 +15,7 @@ const { authenticate } = require('../middleware/auth');
 const { requirePermission } = require('../middleware/rbac');
 const standbyService = require('../services/standbyService');
 const standbyFiles = require('../services/standbyFiles');
+const standbyDemotion = require('../services/standbyDemotion');
 const wireguard = require('../services/wireguardServerService');
 const { isInstallOperator, OPERATOR_ONLY_MESSAGE } = require('../services/installOperator');
 const auditLog = require('../services/auditLog');
@@ -52,6 +53,35 @@ adminRouter.post('/', requirePermission('settings.update'), async (req, res, nex
       ipAddress: req.ip, userAgent: req.get('user-agent'),
     });
     res.status(201).json({ data: out });
+  } catch (err) { next(err); }
+});
+
+// GET /standby-servers/become-standby — has it been asked for, and did it fail?
+adminRouter.get('/become-standby', requirePermission('settings.view'), (_req, res) => {
+  res.json({ data: standbyDemotion.status() });
+});
+
+// POST /standby-servers/become-standby { code, password, confirm } — make
+// THIS server a standby of the one the code names (services/standbyDemotion.js).
+const demotionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  message: { error: { code: 'RATE_LIMITED', message: 'Too many attempts. Try again in 15 minutes' } },
+});
+adminRouter.post('/become-standby', demotionLimiter, requirePermission('settings.update'), async (req, res, next) => {
+  try {
+    const out = await standbyDemotion.request({
+      code: req.body?.code, password: req.body?.password, confirm: req.body?.confirm, userId: req.user.id,
+    });
+    await auditLog.log({
+      userId: req.user.id, organizationId: req.user.organizationId ?? null, action: 'update',
+      tableName: 'standby_servers', recordId: null, newValues: { become_standby: 'requested' },
+      ipAddress: req.ip, userAgent: req.get('user-agent'),
+    });
+    res.status(202).json({ data: out });
   } catch (err) { next(err); }
 });
 

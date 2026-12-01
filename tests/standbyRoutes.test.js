@@ -7,6 +7,7 @@ jest.mock('../src/config/database', () => ({
 }));
 jest.mock('../src/models/User');
 jest.mock('../src/services/standbyService');
+jest.mock('../src/services/standbyDemotion', () => ({ request: jest.fn(), status: jest.fn() }));
 jest.mock('../src/services/wireguardServerService', () => ({ exportHubKeys: jest.fn() }));
 jest.mock('../src/services/auditLog', () => ({ log: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('../src/utils/logger', () => {
@@ -132,5 +133,27 @@ describe('what the standby calls', () => {
     expect(ok.status).toBe(200);
     expect(ok.body.data).toEqual({ sealed: 'c2VhbGVk' });
     expect(wireguard.exportHubKeys).toHaveBeenCalledWith(recipient);
+  });
+});
+
+describe('making this server a standby', () => {
+  const demotion = require('../src/services/standbyDemotion');
+
+  test('is for the install operator, passes the caller along and is audited without the code', async () => {
+    signIn();
+    demotion.request.mockResolvedValue({ requested: true, requested_at: 'now', error: null });
+    const res = await request(app).post('/api/v1/standby-servers/become-standby')
+      .set('Authorization', `Bearer ${token()}`).send({ code: 'vbs1_secretcode', password: 'pw', confirm: true });
+    expect(res.status).toBe(202);
+    expect(demotion.request).toHaveBeenCalledWith(expect.objectContaining({ code: 'vbs1_secretcode', password: 'pw', confirm: true, userId: expect.any(Number) }));
+    expect(JSON.stringify(auditLog.log.mock.calls)).not.toMatch(/secretcode|"pw"/);
+  });
+
+  test('the status can be read', async () => {
+    signIn();
+    demotion.status.mockReturnValue({ requested: false, requested_at: null, error: 'why' });
+    const res = await request(app).get('/api/v1/standby-servers/become-standby').set('Authorization', `Bearer ${token()}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.error).toBe('why');
   });
 });

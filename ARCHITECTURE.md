@@ -1749,6 +1749,14 @@ then only leaves a file in its container; the host's `standby-agent.sh`
 `STANDBY_MODE=0` and runs `redeploy.sh`. As with the deploy agent, the host
 script reads nothing from the container except whether the request exists.
 
+The opposite direction, a main server made a standby of another
+(`src/services/standbyDemotion.js`), is the one request where the host takes
+data from the container: the pairing code, piped from the request file into
+`src/scripts/standby-pair.js` and never held by the shell. The deploy agent
+finds the request and hands over to `standby-agent.sh become-standby`, which
+accepts from the pairing answer only the known settings, and only when the
+database account is the one already in `.env.prod`.
+
 The WireGuard hub's private keys stay readable only by the privileged helper
 on a standby too. The standby's helper names a receiving key, the main
 server's helper seals its key files to it, and the two apps carry the sealed
