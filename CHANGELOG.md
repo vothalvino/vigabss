@@ -5,12 +5,20 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A standby copies the uploaded files too.** Every ten minutes a standby
+  brings its copy of the uploaded documents in line with the main server's.
+  The Standby servers page shows how many files it holds and when the copy was
+  last complete. Backups are not copied.
+- **After a switch-over the server takes the installation's name by itself.**
+  Once the DNS name points at the new main server, it gets a Let's Encrypt
+  certificate for that name and starts answering as it, usually within five
+  minutes. Nothing has to be run on the server.
+
 - **A standby can be made the main server from its own page.** The standby's
   status page now has "Make this the main server": the install operator signs
   in there, and the standby stops copying, opens its database for changes and
   starts the application. Switch the old main server off first, then point the
-  DNS name at the standby. Not done yet: the TLS certificate for the
-  installation's name, and uploaded files. See `docs/standby.md`.
+  DNS name at the standby. See `docs/standby.md`.
 
 ## 0.1.0-alpha.59 — 2026-11-30
 

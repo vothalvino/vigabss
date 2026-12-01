@@ -127,7 +127,7 @@ All generated credentials are saved to `/opt/vigabss/.env.prod` (mode `600`).
 vigabss/
 ├── database/                # Database schema and migrations
 │   ├── schema.sql           # Combined schema (all 403 tables + column additions)
-│   └── migrations/          # Numbered migrations (001 is the first-release baseline; latest: 045)
+│   └── migrations/          # Numbered migrations (001 is the first-release baseline; latest: 046)
 ├── src/                     # Express API, services, middleware, scripts, and workers
 │   ├── app.js               # Express app setup
 │   ├── server.js            # HTTP server entry point
@@ -783,6 +783,8 @@ Production installs use `install.sh`, which runs the same migrations.
 > **Migration 044 — Standby servers:** `standby_servers` lists the second servers paired with this installation, the hashes of their pairing code and sign-in token, and what each last reported about its copy of the database.
 
 > **Migration 045 — Standby backups:** `standby_servers.last_backup_at`, `last_backup_bytes` and `last_backup_error` record the newest daily backup a standby keeps on its own disk, as the standby reports it.
+>
+> **Migration 046 — Standby files:** `standby_servers.last_files_at`, `last_files_count` and `last_files_error` record a standby's copy of the uploaded files.
 
 > **Migration 034 — Retire point cash sessions:** retires the reseller-app cash sessions that had been closed (032 retired the open ones), so none waits for a review on the staff Cashier page.
 

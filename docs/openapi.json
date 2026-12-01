@@ -29019,6 +29019,98 @@
         }
       }
     },
+    "/standby-link/files": {
+      "get": {
+        "tags": [
+          "Standby"
+        ],
+        "summary": "Called by a paired standby server with its link token: lists the uploaded files it should hold (backups are not included)",
+        "operationId": "listStandbyFiles",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The files",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "type": "integer"
+                          },
+                          "mtime_ms": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not a paired standby"
+          }
+        }
+      }
+    },
+    "/standby-link/files/content": {
+      "get": {
+        "tags": [
+          "Standby"
+        ],
+        "summary": "Called by a paired standby server with its link token: one uploaded file",
+        "operationId": "getStandbyFile",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A path from the list of files"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not a paired standby"
+          },
+          "404": {
+            "description": "No such file"
+          }
+        }
+      }
+    },
     "/standby-link/report": {
       "post": {
         "tags": [
@@ -87460,6 +87552,20 @@
             "nullable": true
           },
           "last_backup_error": {
+            "type": "string",
+            "nullable": true
+          },
+          "last_files_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the standby last finished copying the uploaded files"
+          },
+          "last_files_count": {
+            "type": "integer",
+            "nullable": true
+          },
+          "last_files_error": {
             "type": "string",
             "nullable": true
           },

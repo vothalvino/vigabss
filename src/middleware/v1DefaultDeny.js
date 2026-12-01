@@ -30,6 +30,7 @@ const PUBLIC_V1_ROUTES = [
   ['POST', /^\/public\/signing\/[^/]{1,80}\/documents\/[^/]{1,20}\/sign$/, 'remote signing: the link token is the credential (documentSigningLinkService)'],
   ['POST', /^\/standby-link\/pair$/, 'a new standby server: the one-time pairing code is the credential (standbyService.pair)'],
   ['POST', /^\/standby-link\/report$/, 'a paired standby server: its link token is the credential'],
+  ['GET', /^\/standby-link\/files(\/content)?$/, 'a paired standby server: its link token is the credential'],
 ];
 
 function isPublicV1Route(method, path) {
