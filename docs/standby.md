@@ -6,8 +6,8 @@ database, so it can become the main server when the first one is lost.
 What exists today: installing a standby, the link it follows the main server
 through, the status of the copy on both servers, and a daily backup kept on
 the standby, copies of the uploaded files and the WireGuard keys, and making a
-standby the main server. Updating a standby from the web is not built yet; see
-[Limits](#limits).
+standby the main server, and a standby that updates itself. See
+[Limits](#limits) for what is not.
 
 ## Install a standby
 
@@ -173,14 +173,24 @@ from a standby is restored like any other.
 
 ## Updating
 
-Update the standby after each update of the main server:
+A standby updates itself. Every report to the main server is answered with the
+main server's version; when that differs from the standby's own, the standby
+installs the newest release, usually within a minute of the main server's
+update. So updating the main server from its **Update** page updates its
+standbys too.
 
-```bash
-sudo redeploy
-```
+- The standby's status page shows "the main server is on X; updating" while
+  the two differ.
+- An update that fails (the release could not be downloaded, for example) is
+  tried again six hours later. The standby keeps following on the version it
+  has.
+- On a standby the update takes no backup and runs no migrations: schema
+  changes arrive from the main server like any other change.
+- The standby installs the newest published release. A main server set to
+  follow unreleased builds (`VIGABSS_CHANNEL=main`) can stay on a version its
+  standbys do not reach.
 
-On a standby, redeploy takes no backup and runs no migrations: schema changes
-arrive from the main server like any other change.
+The same update can be started by hand on the standby with `sudo redeploy`.
 
 ## Making the standby the main server
 
@@ -248,6 +258,4 @@ Not done by the switch-over:
 
 - **The switch-over is manual and partial.** See the list above for what it
   does not do yet.
-- **Updating a standby needs the command above.** It is the one step after
-  installation that is not on a web page.
 - **One week of disconnection at most**, as described under The link.

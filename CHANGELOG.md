@@ -5,6 +5,11 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A standby updates itself.** When the main server is updated, each standby
+  sees the new version in the answer to its next report and installs the
+  newest release on its own, usually within a minute. A failed update is tried
+  again six hours later. Nothing has to be run on the standby.
+
 - **A standby keeps the main server's WireGuard keys.** Routers and tunnel
   clients refuse a server that answers with a different key, so a standby
   made the main server used to leave every tunnel down until each device was

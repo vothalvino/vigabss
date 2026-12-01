@@ -4,7 +4,7 @@
   const TEXT = {
     en: {
       title: 'Standby server', intro: "This server keeps a live copy of the main server's database. It does not serve the application.",
-      main: 'Main server', state: 'Copy', behind: 'Behind', report: 'Last report to the main server', version: 'Version', backup: 'Newest backup on this server', files: 'Uploaded files copied', keys: 'WireGuard keys', keysCopied: 'Copied', keysNone: 'The main server has none', noKeys: 'Not yet', noFiles: 'Not yet', noBackup: 'None yet',
+      main: 'Main server', state: 'Copy', behind: 'Behind', report: 'Last report to the main server', version: 'Version', backup: 'Newest backup on this server', files: 'Uploaded files copied', keys: 'WireGuard keys', updating: 'the main server is on {v}; updating', keysCopied: 'Copied', keysNone: 'The main server has none', noKeys: 'Not yet', noFiles: 'Not yet', noBackup: 'None yet',
       following: 'Following the main server', notFollowing: 'Not following', seconds: ' s', accepted: 'Accepted',
       refused: 'Refused by the main server (this standby may have been revoked)', unreachable: 'The main server could not be reached',
       loadFailed: 'The status could not be read. Retrying.',
@@ -18,7 +18,7 @@
     },
     es: {
       title: 'Servidor de respaldo en vivo', intro: 'Este servidor mantiene una copia al momento de la base de datos del servidor principal. No sirve la aplicación.',
-      main: 'Servidor principal', state: 'Copia', behind: 'Atraso', report: 'Último reporte al servidor principal', version: 'Versión', backup: 'Respaldo más reciente en este servidor', files: 'Archivos subidos copiados', keys: 'Llaves de WireGuard', keysCopied: 'Copiadas', keysNone: 'El servidor principal no tiene', noKeys: 'Aún no', noFiles: 'Aún no', noBackup: 'Aún ninguno',
+      main: 'Servidor principal', state: 'Copia', behind: 'Atraso', report: 'Último reporte al servidor principal', version: 'Versión', backup: 'Respaldo más reciente en este servidor', files: 'Archivos subidos copiados', keys: 'Llaves de WireGuard', updating: 'el servidor principal está en {v}; actualizando', keysCopied: 'Copiadas', keysNone: 'El servidor principal no tiene', noKeys: 'Aún no', noFiles: 'Aún no', noBackup: 'Aún ninguno',
       following: 'Al día con el servidor principal', notFollowing: 'Sin copiar', seconds: ' s', accepted: 'Aceptado',
       refused: 'Rechazado por el servidor principal (puede que este servidor haya sido revocado)', unreachable: 'No se pudo contactar al servidor principal',
       loadFailed: 'No se pudo leer el estado. Reintentando.',
@@ -32,7 +32,7 @@
     },
     pt: {
       title: 'Servidor de reserva', intro: 'Este servidor mantém uma cópia ao vivo do banco de dados do servidor principal. Ele não serve a aplicação.',
-      main: 'Servidor principal', state: 'Cópia', behind: 'Atraso', report: 'Último relatório ao servidor principal', version: 'Versão', backup: 'Backup mais recente neste servidor', files: 'Arquivos enviados copiados', keys: 'Chaves do WireGuard', keysCopied: 'Copiadas', keysNone: 'O servidor principal não tem', noKeys: 'Ainda não', noFiles: 'Ainda não', noBackup: 'Nenhum ainda',
+      main: 'Servidor principal', state: 'Cópia', behind: 'Atraso', report: 'Último relatório ao servidor principal', version: 'Versão', backup: 'Backup mais recente neste servidor', files: 'Arquivos enviados copiados', keys: 'Chaves do WireGuard', updating: 'o servidor principal está em {v}; atualizando', keysCopied: 'Copiadas', keysNone: 'O servidor principal não tem', noKeys: 'Ainda não', noFiles: 'Ainda não', noBackup: 'Nenhum ainda',
       following: 'Em dia com o servidor principal', notFollowing: 'Sem copiar', seconds: ' s', accepted: 'Aceito',
       refused: 'Recusado pelo servidor principal (este servidor pode ter sido revogado)', unreachable: 'Não foi possível contatar o servidor principal',
       loadFailed: 'Não foi possível ler o estado. Tentando novamente.',
@@ -72,7 +72,7 @@
     if (state.wireguard_keys_error) set('keys', state.wireguard_keys_error, 'bad');
     else if (state.wireguard_keys === 'copied') set('keys', t.keysCopied + ' — ' + new Date(state.wireguard_keys_at).toLocaleString(), 'ok');
     else set('keys', state.wireguard_keys === 'none' ? t.keysNone : t.noKeys);
-    set('version', state.version || '—');
+    set('version', (state.version || '—') + (state.update && state.update.behind && state.main_version ? ' — ' + t.updating.replace('{v}', state.main_version) : ''));
     error.hidden = !state.last_error;
     error.textContent = state.last_error || '';
     showSwitch(state);
