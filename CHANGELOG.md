@@ -5,6 +5,21 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A router's RADIUS can be moved into its WireGuard tunnel.** RouterOS takes
+  only an IP address as its RADIUS server, so a router that sends RADIUS to
+  the server's public address must be changed by hand when the installation
+  moves to another server. The Tunnel tab of a router registered by its own
+  address now has **Send RADIUS through the tunnel**: it changes the router
+  (over the tunnel, when it has API access) and registers it by its tunnel
+  address. The Standby servers page lists the routers still outside the
+  tunnel.
+- **Fixed: seeding a directly registered router with the tunnel address.**
+  The Seed form offered the server's tunnel address for every router, but
+  RADIUS from a router registered by its own address arrives from its tunnel
+  address and was dropped as unknown. The form now offers it only to routers
+  registered by their tunnel address, and the server refuses the combination
+  with a pointer to the new button.
+
 - **The old main server can be made a standby from its own page.** After a
   switch-over, add a standby on the new main server and paste its pairing code
   under Administration → Standby servers → Make this server a standby on the

@@ -873,7 +873,40 @@ async function removeRealtimePriority(nas) {
   }
 }
 
+/**
+ * Point the router's managed RADIUS client (the one Seed writes, found by its
+ * comment) at another server address, leaving every other setting as it is.
+ * A router that was never seeded gets the client added with the defaults.
+ *
+ * @returns {Promise<{status: 'updated'|'created', otherClients: number}>}
+ *   otherClients: RADIUS clients on the router that this system did not write.
+ *   They are left alone, and the router may still be using them.
+ */
+async function pointRadiusAt(nas, address) {
+  if (!net.isIP(String(address || ''))) throw new ValidationError('The RADIUS address must be an IP address');
+  const client = await ros.createClient(nasToConn(nas));
+  try {
+    const comment = `${SEED_TAG}-radius`;
+    const id = await ros.findId(client, '/radius', [`?comment=${comment}`]);
+    let status;
+    if (id) {
+      await client.run(['/radius/set', `=.id=${id}`, `=address=${address}`]);
+      status = 'updated';
+    } else {
+      if (!nas.secret) throw new ValidationError('NAS has no RADIUS shared secret to push — set the secret on the NAS first');
+      await client.run(['/radius/add', '=service=ppp', `=address=${address}`, `=secret=${nas.secret}`, `=comment=${comment}`]);
+      status = 'created';
+    }
+    const rows = await client.run(['/radius/print']);
+    const all = rows.filter((sentence) => sentence[0] === '!re').map((sentence) => ros.parseAttrs(sentence.slice(1)));
+    return { status, otherClients: all.filter((row) => row.comment !== comment).length };
+  } finally {
+    await client.close();
+  }
+}
+
 module.exports = {
+  pointRadiusAt,
   nasToConn,
   syncVoipAddressList,
   removeRealtimePriority,

@@ -56,6 +56,15 @@ adminRouter.post('/', requirePermission('settings.update'), async (req, res, nex
   } catch (err) { next(err); }
 });
 
+// GET /standby-servers/routers — the routers that would need a change by hand
+// after a switch-over, because they send RADIUS to this server's public
+// address instead of through their tunnel (services/nasTunnelMoveService.js).
+adminRouter.get('/routers', requirePermission('settings.view'), async (_req, res, next) => {
+  try {
+    res.json({ data: await require('../services/nasTunnelMoveService').routersOutsideTunnel() });
+  } catch (err) { next(err); }
+});
+
 // GET /standby-servers/become-standby — has it been asked for, and did it fail?
 adminRouter.get('/become-standby', requirePermission('settings.view'), (_req, res) => {
   res.json({ data: standbyDemotion.status() });

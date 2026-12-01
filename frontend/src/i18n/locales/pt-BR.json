@@ -6094,6 +6094,16 @@
       "nasPortId": "ID Porta NAS"
     },
     "tunnel": {
+      "outsideTitle": "O RADIUS vai por fora do túnel",
+      "outsideWhat": "Este roteador está registrado com o próprio endereço e envia RADIUS para o IP público deste servidor. Se a instalação mudar para outro servidor, esse endereço precisa ser alterado à mão no roteador. Pelo túnel ele acompanha a instalação sozinho.",
+      "outsideButton": "Enviar RADIUS pelo túnel",
+      "outsideNeedsTunnel": "Configure o túnel primeiro e depois volte aqui.",
+      "outsideManual": "Este roteador não é gerenciado pela API. No roteador, defina {{address}} como endereço do servidor RADIUS e depois confirme aqui.",
+      "outsideManualConfirm": "Já alterei no roteador",
+      "outsideDone": "Pronto. O roteador ficou registrado como {{address}} e envia RADIUS para {{radius}}.",
+      "outsideOthers_one": "O roteador tem {{count}} outra entrada de servidor RADIUS que este sistema não escreveu. Remova-a no roteador se apontar para o endereço antigo.",
+      "outsideOthers_other": "O roteador tem {{count}} outras entradas de servidor RADIUS que este sistema não escreveu. Remova-as no roteador se apontarem para o endereço antigo.",
+      "outsideFailed": "Não foi possível fazer a alteração.",
       "notProvisioned": "O túnel WireGuard ainda não foi provisionado para este NAS.",
       "configure": "Configurar WireGuard",
       "state": "Estado do Túnel",
@@ -12400,6 +12410,10 @@
     "becomeStarted": "Solicitado. Em menos de um minuto este servidor deixa de servir a aplicação e começa a copiar; esta página passará a mostrar o estado da reserva.",
     "becomeFailed": "A solicitação foi recusada.",
     "becomeLastError": "A última tentativa não foi concluída: {{reason}}",
+    "routersTitle": "Roteadores fora do túnel",
+    "routersWhat_one": "{{count}} de {{total}} roteadores ativos envia RADIUS para o IP público deste servidor. Depois de uma troca de servidor é preciso alterá-lo à mão. Abra a página do roteador, aba Túnel, para enviar o RADIUS pelo túnel.",
+    "routersWhat_other": "{{count}} de {{total}} roteadores ativos enviam RADIUS para o IP público deste servidor. Depois de uma troca de servidor é preciso alterar cada um à mão. Abra a página de cada roteador, aba Túnel, para enviar o RADIUS pelo túnel.",
+    "routersOk": "Todos os {{total}} roteadores ativos chegam a este servidor pelo túnel. Eles acompanham uma troca de servidor sozinhos.",
     "health": {
       "pending": "Aguardando pareamento",
       "expired": "Código de pareamento expirado",

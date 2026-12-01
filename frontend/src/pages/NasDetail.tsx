@@ -115,6 +115,71 @@ type TabId = 'overview' | 'health' | 'sessions' | 'wireguard';
 // Main component
 // ---------------------------------------------------------------------------
 
+type MoveResult = { ip_address?: string; radius_address?: string; other_radius_clients?: number };
+
+/**
+ * Shown on the Tunnel tab of a router registered by its own address: it sends
+ * RADIUS to the server's public IP, which has to be changed by hand if the
+ * installation moves. The button moves it into the tunnel.
+ */
+export function RadiusOutsideTunnel({ nasId, hasTunnel, hubAddress, onMoved }: {
+  nasId: number; hasTunnel: boolean; hubAddress: string | null; onMoved: () => void;
+}) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [manual, setManual] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<MoveResult | null>(null);
+
+  async function move(byHand: boolean) {
+    setBusy(true);
+    setError(null);
+    const res = await api.POST('/nas/{id}/use-tunnel', { params: { path: { id: nasId } }, body: { manual: byHand } });
+    setBusy(false);
+    const failure = (res as { error?: { error?: { code?: string; message?: string } } }).error;
+    if (failure) {
+      if (failure.error?.code === 'MANUAL_CHANGE_REQUIRED') { setManual(true); return; }
+      setError(failure.error?.message || t('nasDetail.tunnel.outsideFailed'));
+      return;
+    }
+    setDone((res.data as { data?: MoveResult } | undefined)?.data ?? {});
+    onMoved();
+  }
+
+  const box = { padding: '0.75rem 1rem', marginBottom: '1rem', borderRadius: 6, fontSize: '0.85rem', border: '1px solid var(--warning-border, var(--border))', background: 'var(--warning-soft)' } as const;
+  if (done) {
+    return (
+      <div role="status" style={{ ...box, background: 'var(--success-soft)', borderColor: 'var(--border)' }}>
+        <p style={{ margin: 0 }}>{t('nasDetail.tunnel.outsideDone', { address: done.ip_address, radius: done.radius_address })}</p>
+        {(done.other_radius_clients ?? 0) > 0 && (
+          <p style={{ margin: '0.5rem 0 0' }}>{t('nasDetail.tunnel.outsideOthers', { count: done.other_radius_clients })}</p>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div style={box}>
+      <strong>{t('nasDetail.tunnel.outsideTitle')}</strong>
+      <p style={{ margin: '0.35rem 0 0.6rem' }}>{t('nasDetail.tunnel.outsideWhat')}</p>
+      {!hasTunnel ? (
+        <p style={{ margin: 0 }}>{t('nasDetail.tunnel.outsideNeedsTunnel')}</p>
+      ) : manual ? (
+        <>
+          <p style={{ margin: '0 0 0.6rem' }}>{t('nasDetail.tunnel.outsideManual', { address: hubAddress ?? '' })}</p>
+          <button type="button" style={styles.actionBtn} disabled={busy} onClick={() => void move(true)}>
+            {t('nasDetail.tunnel.outsideManualConfirm')}
+          </button>
+        </>
+      ) : (
+        <button type="button" style={styles.actionBtn} disabled={busy} onClick={() => void move(false)}>
+          {t('nasDetail.tunnel.outsideButton')}
+        </button>
+      )}
+      {error && <p role="alert" style={{ margin: '0.6rem 0 0', color: 'var(--danger)' }}>{error}</p>}
+    </div>
+  );
+}
+
 export function NasDetail() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation();
@@ -529,6 +594,18 @@ export function NasDetail() {
           const serverTunnelIp = wgData?.serverTunnelIp ?? null;
           return (
             <div style={{ padding: '1.25rem' }}>
+              {nas.access_mode !== 'nated' && canManage && (
+                <RadiusOutsideTunnel
+                  nasId={nas.id}
+                  hasTunnel={Boolean(wgTunnel)}
+                  hubAddress={serverTunnelIp}
+                  onMoved={() => {
+                    void queryClient.invalidateQueries({ queryKey: ['nas-detail', id] });
+                    void queryClient.invalidateQueries({ queryKey: ['nas'] });
+                    void refetchWg();
+                  }}
+                />
+              )}
               {!wgTunnel ? (
                 /* No tunnel provisioned yet */
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -612,7 +689,10 @@ export function NasDetail() {
       {showSeed && nas && (
         <SeedModal
           nas={nas}
-          defaultRadiusAddress={wgData?.serverTunnelIp ?? undefined}
+          // Only for a router registered by its tunnel address: RADIUS that a
+          // directly registered router sent into the tunnel would arrive from
+          // an address the server does not know it by.
+          defaultRadiusAddress={nas.access_mode === 'nated' ? wgData?.serverTunnelIp ?? undefined : undefined}
           onClose={() => setShowSeed(false)}
         />
       )}

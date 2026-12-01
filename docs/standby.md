@@ -152,6 +152,32 @@ Each tunnel's own details (the router's key, its address inside the tunnel,
 its subnets) are in the database and arrive with it. A router talks RADIUS to
 the server's address inside the tunnel, which is the same on the standby.
 
+## Routers and the tunnel
+
+RouterOS takes only an IP address as its RADIUS server, never a name. A router
+that sends RADIUS to the main server's public address therefore has to be
+changed by hand after a switch-over. A router that sends it through its
+WireGuard tunnel does not: the tunnel follows the installation's name, and the
+server's address inside the tunnel is the same on every server.
+
+The **Standby servers** page lists the active routers that are still outside
+the tunnel. To move one:
+
+1. Open the router under **Network → NAS**, tab **Tunnel**, and set the tunnel
+   up if it has none.
+2. Press **Send RADIUS through the tunnel**. With RouterOS API access the
+   server changes the router's RADIUS address itself, over the tunnel, which
+   also proves the tunnel works. Without it, the page shows the address to set
+   on the router and asks you to confirm; the tunnel must have been heard from
+   in the last few minutes.
+
+The router is then registered by its tunnel address (the same as a router
+added as "behind NAT"), so its RADIUS is recognised and disconnect messages go
+back through the tunnel. RADIUS server entries on the router that this system
+did not write are left alone and reported; remove them there if they point at
+the old address. Sessions that were open keep the router's old address in the
+connection log until they reconnect.
+
 ## Backups on the standby
 
 A live copy repeats a mistake within a second: something deleted on the main
@@ -250,7 +276,8 @@ Not done by the switch-over:
   instead of through its tunnel, or a tunnel set up with an IP address as its
   endpoint instead of the DNS name. Tunnels that use the name reconnect once
   it points here; some routers look the name up again only after the tunnel
-  has been down for a while.
+  has been down for a while. See [Routers and the tunnel](#routers-and-the-tunnel)
+  for how to have none of these before the day comes.
 - **A new standby.** Add a fresh server, or turn the old main server into one
   (below).
 
