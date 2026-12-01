@@ -90,15 +90,15 @@ disconnected for longer has to be installed again.
 
 ## What is copied
 
-The standby copies the application database only
-(`REPLICATE_DO_DB = (<database>)`). Not copied:
+The standby follows the application database only
+(`REPLICATE_DO_DB = (<database>)`), and copies the uploaded files separately
+(below). Not copied:
 
 - database accounts, and the disaster-recovery drill's scratch database;
 - any other database on the same MySQL server. An isolated tenant database
   ([tenant-database-isolation.md](tenant-database-isolation.md)) lives on its
   own server and needs its own standby;
-- files outside the database: uploaded documents, backups, TLS certificates
-  and WireGuard keys.
+- the main server's backups, its TLS certificate and its WireGuard keys.
 
 Scheduled database events are copied but turned off on the standby; they run
 on the main server and their results arrive as changes.
@@ -113,6 +113,25 @@ main server accepted its last report.
 
 **Revoke** on the main server stops a standby from receiving changes at once.
 Its copy of the data stays on that server until it is erased there.
+
+## Uploaded files
+
+Uploaded documents (client, device, ticket and work-order files, organization
+logos and certificates) are kept outside the database, so the standby copies
+them separately. Every ten minutes it asks the main server for the list of
+files and fetches the ones it lacks or that changed, and removes the ones the
+main server no longer has. Backups are not copied.
+
+- A file uploaded in the last ten minutes may not be on the standby yet.
+- The first copy fetches at most 500 files per round, so that it stays inside
+  the main server's request limit; 10,000 files take about three and a half
+  hours.
+- The Standby servers page shows how many files the standby holds and when the
+  copy was last complete. The standby's status page shows the same.
+- A file deleted on the main server is deleted on the standby in the next
+  round. The standby's backups cover the database, not these files; use
+  off-site backups ([backup-restore.md](backup-restore.md)) to keep old
+  versions of files.
 
 ## Backups on the standby
 
@@ -180,13 +199,24 @@ that file every 30 seconds and, on finding it, runs
 exists. After the switch-over the timer is removed and the server has the
 ordinary update button.
 
-Not done by the switch-over yet:
+### The installation's name and certificate
 
-- **The TLS certificate.** The server has a certificate for its own name only.
-  Until it has one for the installation's name, browsers warn after the DNS
-  change; the application is reachable at the standby's own address meanwhile.
-- **Uploaded files, WireGuard keys** and anything else outside the database
-  are not on this server.
+Right after the switch-over the server still answers to its own name. Once the
+installation's DNS name points at it, the server notices within about five
+minutes (it checks that the name really reaches it before asking the
+certificate authority), gets a Let's Encrypt certificate for that name, and
+makes it its own: `DOMAIN` and `APP_URL` in `.env.prod` change and the
+application restarts. Until then browsers warn about the certificate at the
+installation's name, and the application is reachable at the standby's own
+address.
+
+This needs port 80 of the new server to be reachable from the internet, as the
+first installation did. If the DNS name has not pointed at the server after two
+weeks, it stops checking and keeps its own name.
+
+Not done by the switch-over:
+
+- **WireGuard keys** are not on this server; tunnels must be set up again.
 - **Devices that reach the main server by IP address** (RADIUS clients, for
   example) must be pointed at this server.
 - **A new standby.** The old main server cannot be paired back as it is; a
@@ -196,8 +226,6 @@ Not done by the switch-over yet:
 
 - **The switch-over is manual and partial.** See the list above for what it
   does not do yet.
-- **Uploaded files are not copied.** Use off-site backups
-  ([backup-restore.md](backup-restore.md)) for those.
 - **Updating a standby needs the command above.** It is the one step after
   installation that is not on a web page.
 - **One week of disconnection at most**, as described under The link.

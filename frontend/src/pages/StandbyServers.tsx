@@ -163,6 +163,7 @@ export function StandbyServers() {
                 <th style={styles.th}>{t('standby.colState')}</th>
                 <th style={styles.th}>{t('standby.colBehind')}</th>
                 <th style={styles.th}>{t('standby.colBackup')}</th>
+                <th style={styles.th}>{t('standby.colFiles')}</th>
                 <th style={styles.th}>{t('standby.colLastSeen')}</th>
                 <th style={styles.th}>{t('standby.colAddress')}</th>
                 <th style={styles.th}>{t('standby.colVersion')}</th>
@@ -194,6 +195,14 @@ export function StandbyServers() {
                         <div style={{ color: 'var(--danger)', fontSize: '0.8rem', marginTop: 4 }}>
                           {t('standby.backupFailed', { reason: s.last_backup_error })}
                         </div>
+                      )}
+                    </td>
+                    <td style={styles.td}>
+                      {s.last_files_at
+                        ? t('standby.filesAt', { date: fmtDate(s.last_files_at), count: s.last_files_count ?? 0 })
+                        : s.status === 'paired' ? t('standby.filesNone') : '—'}
+                      {s.status !== 'revoked' && s.last_files_error && (
+                        <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginTop: 4 }}>{s.last_files_error}</div>
                       )}
                     </td>
                     <td style={styles.td}>{s.last_seen_at ? fmtDate(s.last_seen_at) : '—'}</td>

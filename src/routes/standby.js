@@ -8,11 +8,13 @@
 //                code and /report by the standby's link token.
 // =============================================================================
 
+const fs = require('fs');
 const { Router } = require('express');
 const rateLimit = require('express-rate-limit');
 const { authenticate } = require('../middleware/auth');
 const { requirePermission } = require('../middleware/rbac');
 const standbyService = require('../services/standbyService');
+const standbyFiles = require('../services/standbyFiles');
 const { isInstallOperator, OPERATOR_ONLY_MESSAGE } = require('../services/installOperator');
 const auditLog = require('../services/auditLog');
 const product = require('../product');
@@ -96,17 +98,46 @@ linkRouter.post('/pair', pairLimiter, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// Every route below is called by a paired standby, with its link token.
+async function standbyOf(req, res) {
+  const match = /^Bearer ([A-Za-z0-9_-]{20,200})$/.exec(req.get('authorization') || '');
+  const standby = match ? await standbyService.authenticateLink(match[1]) : null;
+  if (!standby) {
+    res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'This standby is not paired with this server' } });
+  }
+  return standby;
+}
+
 // POST /standby-link/report — the standby says how its copy is doing.
 linkRouter.post('/report', async (req, res, next) => {
   try {
-    const match = /^Bearer ([A-Za-z0-9_-]{20,200})$/.exec(req.get('authorization') || '');
-    const standby = match ? await standbyService.authenticateLink(match[1]) : null;
-    if (!standby) {
-      return res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'This standby is not paired with this server' } });
-    }
+    const standby = await standbyOf(req, res);
+    if (!standby) return undefined;
     await standbyService.report(standby.id, req.body || {}, { address: req.ip });
     // The standby compares this with its own version to know it needs updating.
     return res.json({ data: { main_version: product.version } });
+  } catch (err) { return next(err); }
+});
+
+// GET /standby-link/files — the uploaded files the standby should hold.
+linkRouter.get('/files', async (req, res, next) => {
+  try {
+    if (!await standbyOf(req, res)) return undefined;
+    return res.json({ data: await standbyFiles.listFiles() });
+  } catch (err) { return next(err); }
+});
+
+// GET /standby-link/files/content?path=clients/12/contract.pdf — one of them.
+linkRouter.get('/files/content', async (req, res, next) => {
+  try {
+    if (!await standbyOf(req, res)) return undefined;
+    const file = await standbyFiles.resolveFile(req.query.path);
+    if (!file) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No such file' } });
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Length', String(file.size));
+    const stream = fs.createReadStream(file.absolute);
+    stream.on('error', () => res.destroy());
+    return stream.pipe(res);
   } catch (err) { return next(err); }
 });
 

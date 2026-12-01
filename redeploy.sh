@@ -494,12 +494,16 @@ install_deploy_agent() {
 # out "Make this the main server" from the standby's page (standby-agent.sh).
 # Installed while .env.prod says STANDBY_MODE=1, removed otherwise — which is
 # how a standby that became the main server stops polling for a switch-over.
+# The one exception: after a switch-over the agent keeps running until it has
+# taken the installation's name (the .standby-adopt-name file), and then turns
+# itself off.
 # Never fatal: a standby follows and backs up without it.
 install_standby_agent() {
   local unit src dst content rendered changed=0
   local service="vigabss-standby-agent.service" timer="vigabss-standby-agent.timer"
   command -v systemctl >/dev/null 2>&1 || return 0
-  if ! grep -qE '^[[:space:]]*(export[[:space:]]+)?STANDBY_MODE[[:space:]]*=[[:space:]]*"?1"?[[:space:]]*$' "$ENV_FILE" 2>/dev/null; then
+  if ! grep -qE '^[[:space:]]*(export[[:space:]]+)?STANDBY_MODE[[:space:]]*=[[:space:]]*"?1"?[[:space:]]*$' "$ENV_FILE" 2>/dev/null \
+     && [[ ! -e "$APP_DIR/.standby-adopt-name" ]]; then
     if systemctl is-enabled "$timer" >/dev/null 2>&1 || systemctl is-active "$timer" >/dev/null 2>&1; then
       if systemctl disable --now "$timer" >/dev/null 2>&1; then
         echo "    - stopped ${timer} (this server is not a standby)"

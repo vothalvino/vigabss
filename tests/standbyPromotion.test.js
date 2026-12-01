@@ -156,12 +156,13 @@ describe('standby-agent.sh', () => {
   const agent = read('standby-agent.sh');
 
   test('asks the container one thing only: whether the request file exists', () => {
-    const execs = agent.match(/dc exec[^\n]*/g);
+    const execs = agent.match(/dc exec[^\n]*/g).filter((line) => !line.includes('nginx -s reload'));
     expect(execs).toEqual([
       expect.stringContaining('app test -f /tmp/vigabss-standby-promote >/dev/null'),
       expect.stringContaining('db-primary bash -s < "$app_dir/mysql/promote-standby.sh"'),
       expect.stringContaining("app sh -c 'cat > /tmp/vigabss-standby-promote-error; rm -f /tmp/vigabss-standby-promote'"),
     ]);
+    expect(agent.match(/dc exec[^\n]*/g)).toHaveLength(4);
     // Nothing the container says is captured into a variable.
     expect(agent).not.toMatch(/\$\(\s*dc /);
   });
@@ -183,8 +184,43 @@ describe('standby-agent.sh', () => {
   });
 
   test('does nothing on a server that is not a standby, and is read whole before it runs', () => {
-    expect(agent).toMatch(/is_standby \|\| exit 0/);
+    expect(agent).toMatch(/if \[\[ ! -e "\$marker" \]\] && ! is_standby; then/);
     expect(agent.trimEnd().endsWith('main "$@"; exit')).toBe(true);
+  });
+});
+
+describe('taking the installation name after the switch-over', () => {
+  const agent = read('standby-agent.sh');
+  const adopt = agent.slice(agent.indexOf('adopt_name() {'), agent.indexOf('if [[ ! -e "$marker" ]] && ! is_standby; then'));
+
+  test('the switch-over leaves the job for later runs, and redeploy keeps the timer for it', () => {
+    expect(agent.indexOf(': > "$adopt_marker"')).toBeLessThan(agent.indexOf('set_env STANDBY_MODE 0'));
+    const redeploy = read('redeploy.sh');
+    const fn = redeploy.slice(redeploy.indexOf('install_standby_agent() {'), redeploy.indexOf('# Verify the pulled image'));
+    expect(fn).toMatch(/&& \[\[ ! -e "\$APP_DIR\/\.standby-adopt-name" \]\]; then/);
+  });
+
+  test('asks the certificate authority only after the name is seen to reach this server', () => {
+    const check = adopt.indexOf('vigabss-name-check');
+    const compare = adopt.indexOf('[[ "$answer" == "$token" ]] || return 0');
+    const certonly = adopt.indexOf('certbot certonly --webroot');
+    expect(check).toBeGreaterThan(0);
+    expect(compare).toBeGreaterThan(check);
+    expect(certonly).toBeGreaterThan(compare);
+  });
+
+  test('only a plain host name reaches certbot, and the name is changed after the certificate is in place', () => {
+    expect(adopt).toMatch(/\[\[ ! "\$main_host" =~ \^\[A-Za-z0-9\]/);
+    const installed = adopt.indexOf('install -m 0640 "$live/privkey.pem"');
+    expect(installed).toBeGreaterThan(adopt.indexOf('certbot certonly'));
+    expect(adopt.indexOf('set_env DOMAIN "$main_host"')).toBeGreaterThan(installed);
+    expect(adopt).toContain('set_env APP_URL "https://$main_host"');
+    expect(adopt).toContain('certbot delete --cert-name "$own_host"');
+  });
+
+  test('gives up after two weeks and turns its timer off when done', () => {
+    expect(adopt).toMatch(/14 \* 86400/);
+    expect(agent).toMatch(/systemctl disable --now vigabss-standby-agent\.timer/);
   });
 });
 

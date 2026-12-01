@@ -172,8 +172,10 @@ describe('writing', () => {
   });
 
   it('defaults to the current month', async () => {
+    // The month in UTC, as the aggregator counts it (utils/calendarDate), not
+    // in the time zone of the machine running the test.
     const d = new Date();
-    const expected = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+    const expected = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`;
     const res = await agg.populate(1);
     expect(res.period_date).toBe(expected);
   });

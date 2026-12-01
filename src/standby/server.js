@@ -25,6 +25,7 @@ const { createLinkListener } = require('./linkClient');
 const { readReplicationStatus } = require('./replicationStatus');
 const { backupIfDue, CHECK_MS: BACKUP_CHECK_MS } = require('./backup');
 const { createPromotion } = require('./promotion');
+const { syncFiles, SYNC_MS: FILES_SYNC_MS } = require('./fileSync');
 
 const REPORT_MS = 30 * 1000;
 const MAX_BODY_BYTES = 4096;
@@ -65,7 +66,7 @@ function readSettings(env = process.env) {
  * One round: read the local copy's state and tell the main server.
  * Never throws; what went wrong is part of the state.
  */
-async function reportOnce({ settings, query, backup = {}, fetchImpl = fetch, now = () => new Date() }) {
+async function reportOnce({ settings, query, backup = {}, files = {}, fetchImpl = fetch, now = () => new Date() }) {
   let status;
   try {
     status = await readReplicationStatus(query);
@@ -84,6 +85,9 @@ async function reportOnce({ settings, query, backup = {}, fetchImpl = fetch, now
     last_backup_at: backup.last_backup_at ?? null,
     last_backup_bytes: backup.last_backup_bytes ?? null,
     last_backup_error: backup.last_backup_error ?? null,
+    last_files_at: files.last_files_at ?? null,
+    last_files_count: files.last_files_count ?? null,
+    last_files_error: files.last_files_error ?? null,
   };
   try {
     const res = await fetchImpl(`${settings.mainUrl}/api/v1/standby-link/report`, {
@@ -93,6 +97,7 @@ async function reportOnce({ settings, query, backup = {}, fetchImpl = fetch, now
         io_running: status.io_running, sql_running: status.sql_running,
         seconds_behind: status.seconds_behind, last_error: status.last_error, version: product.version,
         last_backup_at: state.last_backup_at, last_backup_bytes: state.last_backup_bytes, last_backup_error: state.last_backup_error,
+        last_files_at: state.last_files_at, last_files_count: state.last_files_count, last_files_error: state.last_files_error,
       }),
       signal: globalThis.AbortSignal.timeout(15000),
     });
@@ -177,7 +182,19 @@ async function start({ env = process.env, logger = require('../utils/logger').ch
 
   let state = { following: false, configured: false, main_url: settings.mainUrl, checked_at: null, version: product.version };
   let backup = {};
-  const round = async () => { state = await reportOnce({ settings, query, backup }); };
+  let files = {};
+  const round = async () => { state = await reportOnce({ settings, query, backup, files }); };
+  let copyingFiles = false;
+  const filesRound = async () => {
+    if (copyingFiles) return;
+    copyingFiles = true;
+    try {
+      files = await syncFiles({ mainUrl: settings.mainUrl, token: settings.token, previous: files });
+      if (files.last_files_error) logger.warn({ reason: files.last_files_error }, 'The uploaded files could not be copied from the main server');
+    } finally {
+      copyingFiles = false;
+    }
+  };
   // Only a copy that has been set up is worth backing up: before the first
   // copy the database is empty.
   let backingUp = false;
@@ -201,12 +218,16 @@ async function start({ env = process.env, logger = require('../utils/logger').ch
   await round();
   const timer = setInterval(() => { round().catch(() => {}); }, REPORT_MS);
   const firstBackup = setTimeout(() => { backupRound().catch(() => {}); }, 60 * 1000);
+  const firstFiles = setTimeout(() => { filesRound().catch(() => {}); }, 20 * 1000);
+  const filesTimer = setInterval(() => { filesRound().catch(() => {}); }, FILES_SYNC_MS);
   const backupTimer = setInterval(() => { backupRound().catch(() => {}); }, BACKUP_CHECK_MS);
 
   const stop = async () => {
     clearInterval(timer);
     clearInterval(backupTimer);
     clearTimeout(firstBackup);
+    clearTimeout(firstFiles);
+    clearInterval(filesTimer);
     await Promise.all([
       new Promise((resolve) => web.close(resolve)),
       new Promise((resolve) => link.close(resolve)),
