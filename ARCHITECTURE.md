@@ -1741,6 +1741,14 @@ copies the application database only (`REPLICATE_DO_DB`), is read-only, and
 standby holds the main server's database password and encryption keys, so it
 is trusted exactly as much as the main server.
 
+A standby becomes the main server only when the install operator asks on the
+standby's own page (`src/standby/promotion.js` checks the sign-in against the
+copied user table, in memory, with no database write). The standby program
+then only leaves a file in its container; the host's `standby-agent.sh`
+(systemd timer, root) finds it, runs `mysql/promote-standby.sh`, sets
+`STANDBY_MODE=0` and runs `redeploy.sh`. As with the deploy agent, the host
+script reads nothing from the container except whether the request exists.
+
 Optional capabilities use a mix of feature flags and service-specific
 configuration; there is not one uniform gate. Preserve each subsystem's safe
 disabled/no-op behavior, including the no-Redis fallback and opt-in listeners,

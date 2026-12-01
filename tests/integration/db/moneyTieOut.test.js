@@ -39,7 +39,10 @@ describeDb('the money tie-out against a real database', () => {
     expect(res.status).toBe(200);
     return res.body.data;
   };
-  const today = () => new Date().toISOString().slice(0, 10);
+  // The business date, as the report uses: the UTC date is already next month
+  // during the last evening of a month in a time zone west of UTC, and a
+  // payment dated then would fall outside the month the report shows.
+  const today = () => require('../../../src/utils/businessDate').businessToday();
 
   beforeAll(async () => {
     relaxLimits();

@@ -1,4 +1,4 @@
-/* global document, navigator */
+/* global document, navigator, window */
 (function () {
   'use strict';
   const TEXT = {
@@ -8,6 +8,13 @@
       following: 'Following the main server', notFollowing: 'Not following', seconds: ' s', accepted: 'Accepted',
       refused: 'Refused by the main server (this standby may have been revoked)', unreachable: 'The main server could not be reached',
       loadFailed: 'The status could not be read. Retrying.',
+      switchTitle: 'Make this the main server', switchWhat: 'Use this when the main server is lost. This server stops copying, opens its database for changes and starts the application. It cannot be undone from here.',
+      switchRunning: 'The main server is still answering. Switch it off first: two main servers would each take changes the other never sees.',
+      switchBehind: 'This copy is not up to date. Changes made on the main server that have not arrived here will be lost.',
+      email: 'Install operator email', password: 'Password', code: 'Authenticator code (if the account uses one)',
+      mainOff: 'The main server is switched off or cannot be reached', switchButton: 'Make this the main server',
+      switchStarted: 'The switch-over has started. It takes a few minutes; this page becomes the sign-in page when it is done.',
+      switchFailed: 'The switch-over did not complete: ', switchRefused: 'The request was refused.', switchDown: 'This server did not answer. If the switch-over has started, wait a few minutes and reload.',
     },
     es: {
       title: 'Servidor de respaldo en vivo', intro: 'Este servidor mantiene una copia al momento de la base de datos del servidor principal. No sirve la aplicación.',
@@ -15,6 +22,13 @@
       following: 'Al día con el servidor principal', notFollowing: 'Sin copiar', seconds: ' s', accepted: 'Aceptado',
       refused: 'Rechazado por el servidor principal (puede que este servidor haya sido revocado)', unreachable: 'No se pudo contactar al servidor principal',
       loadFailed: 'No se pudo leer el estado. Reintentando.',
+      switchTitle: 'Convertir este servidor en el principal', switchWhat: 'Úselo cuando el servidor principal se haya perdido. Este servidor deja de copiar, abre su base de datos a cambios e inicia la aplicación. No se puede deshacer desde aquí.',
+      switchRunning: 'El servidor principal sigue respondiendo. Apáguelo primero: dos servidores principales recibirían cambios que el otro nunca vería.',
+      switchBehind: 'Esta copia no está al día. Los cambios hechos en el servidor principal que no hayan llegado aquí se perderán.',
+      email: 'Correo del operador de la instalación', password: 'Contraseña', code: 'Código del autenticador (si la cuenta lo usa)',
+      mainOff: 'El servidor principal está apagado o no se puede contactar', switchButton: 'Convertir en servidor principal',
+      switchStarted: 'El cambio ha comenzado. Tarda unos minutos; esta página se convierte en la de inicio de sesión al terminar.',
+      switchFailed: 'El cambio no se completó: ', switchRefused: 'La solicitud fue rechazada.', switchDown: 'Este servidor no respondió. Si el cambio ya comenzó, espere unos minutos y recargue.',
     },
     pt: {
       title: 'Servidor de reserva', intro: 'Este servidor mantém uma cópia ao vivo do banco de dados do servidor principal. Ele não serve a aplicação.',
@@ -22,6 +36,13 @@
       following: 'Em dia com o servidor principal', notFollowing: 'Sem copiar', seconds: ' s', accepted: 'Aceito',
       refused: 'Recusado pelo servidor principal (este servidor pode ter sido revogado)', unreachable: 'Não foi possível contatar o servidor principal',
       loadFailed: 'Não foi possível ler o estado. Tentando novamente.',
+      switchTitle: 'Tornar este o servidor principal', switchWhat: 'Use quando o servidor principal for perdido. Este servidor para de copiar, abre o banco de dados para alterações e inicia a aplicação. Não pode ser desfeito daqui.',
+      switchRunning: 'O servidor principal ainda responde. Desligue-o primeiro: dois servidores principais receberiam alterações que o outro nunca veria.',
+      switchBehind: 'Esta cópia não está em dia. As alterações feitas no servidor principal que não chegaram aqui serão perdidas.',
+      email: 'E-mail do operador da instalação', password: 'Senha', code: 'Código do autenticador (se a conta usar)',
+      mainOff: 'O servidor principal está desligado ou inacessível', switchButton: 'Tornar servidor principal',
+      switchStarted: 'A troca começou. Leva alguns minutos; esta página passa a ser a de login quando terminar.',
+      switchFailed: 'A troca não foi concluída: ', switchRefused: 'A solicitação foi recusada.', switchDown: 'Este servidor não respondeu. Se a troca já começou, aguarde alguns minutos e recarregue.',
     },
   };
   const lang = (navigator.language || 'en').slice(0, 2).toLowerCase();
@@ -49,12 +70,66 @@
     set('version', state.version || '—');
     error.hidden = !state.last_error;
     error.textContent = state.last_error || '';
+    showSwitch(state);
   }
+  function message(text, bad) {
+    const el = document.getElementById('switchMessage');
+    el.hidden = !text;
+    el.textContent = text || '';
+    el.className = bad ? 'bad' : '';
+  }
+  function showSwitch(state) {
+    const promotion = state.promotion;
+    document.getElementById('switch').hidden = !promotion || !state.configured;
+    if (!promotion) return;
+    document.getElementById('switchForm').hidden = promotion.requested;
+    document.getElementById('switchRunning').hidden = promotion.requested || !state.main_accepted_report;
+    const behind = document.getElementById('switchBehind');
+    behind.hidden = promotion.requested || state.main_accepted_report || (state.seconds_behind === 0);
+    behind.textContent = t.switchBehind;
+    if (promotion.requested) message(t.switchStarted, false);
+    else if (promotion.error) message(t.switchFailed + promotion.error, true);
+  }
+  document.getElementById('switchForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    const button = event.target.querySelector('button');
+    button.disabled = true;
+    fetch('/api/v1/standby/promote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value,
+        code: document.getElementById('code').value,
+        main_is_off: document.getElementById('mainOff').checked,
+      }),
+    })
+      .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+      .then(function (out) {
+        button.disabled = false;
+        document.getElementById('password').value = '';
+        document.getElementById('code').value = '';
+        if (out.ok) { load(); return; }
+        message((out.body.error && out.body.error.message) || t.switchRefused, true);
+      })
+      .catch(function () { button.disabled = false; message(t.switchDown, true); });
+  });
+  // Once the switch-over has started, this program is replaced by the
+  // application: when the status stops answering as a standby, load whatever
+  // serves this address now.
+  let switching = false;
   function load() {
     fetch('/api/v1/standby/status', { cache: 'no-store' })
-      .then(function (res) { return res.json(); })
-      .then(function (body) { show(body.data || {}); })
+      .then(function (res) {
+        if (!res.ok && switching && res.status !== 502 && res.status !== 503 && res.status !== 504) { window.location.replace('/'); }
+        return res.json();
+      })
+      .then(function (body) {
+        switching = Boolean(body.data && body.data.promotion && body.data.promotion.requested);
+        show(body.data || {});
+      })
       .catch(function () {
+        if (switching) return;
         const error = document.getElementById('error');
         error.hidden = false;
         error.textContent = t.loadFailed;

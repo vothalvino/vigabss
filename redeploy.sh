@@ -489,6 +489,59 @@ install_deploy_agent() {
   fi
 }
 
+# A standby server has no deploy agent (its database is read-only, and the
+# agent's requests are rows). It has the standby agent instead, which carries
+# out "Make this the main server" from the standby's page (standby-agent.sh).
+# Installed while .env.prod says STANDBY_MODE=1, removed otherwise — which is
+# how a standby that became the main server stops polling for a switch-over.
+# Never fatal: a standby follows and backs up without it.
+install_standby_agent() {
+  local unit src dst content rendered changed=0
+  local service="vigabss-standby-agent.service" timer="vigabss-standby-agent.timer"
+  command -v systemctl >/dev/null 2>&1 || return 0
+  if ! grep -qE '^[[:space:]]*(export[[:space:]]+)?STANDBY_MODE[[:space:]]*=[[:space:]]*"?1"?[[:space:]]*$' "$ENV_FILE" 2>/dev/null; then
+    if systemctl is-enabled "$timer" >/dev/null 2>&1 || systemctl is-active "$timer" >/dev/null 2>&1; then
+      if systemctl disable --now "$timer" >/dev/null 2>&1; then
+        echo "    - stopped ${timer} (this server is not a standby)"
+      else
+        echo "    WARNING: ${timer} could not be disabled. Run: systemctl disable --now ${timer}" >&2
+      fi
+    fi
+    return 0
+  fi
+  [[ -w "$SYSTEMD_UNIT_DIR" ]] || { echo "    (need root to install units in $SYSTEMD_UNIT_DIR — the switch-over button stays off)" >&2; return 0; }
+  for unit in "$service" "$timer"; do
+    [[ -f "$APP_DIR/deploy/$unit" ]] || { echo "    (missing $APP_DIR/deploy/$unit — the switch-over button stays off)" >&2; return 0; }
+  done
+  for unit in "$service" "$timer"; do
+    src="$APP_DIR/deploy/$unit"
+    dst="$SYSTEMD_UNIT_DIR/$unit"
+    content="$(<"$src")"
+    content="${content//__VIGABSS_INSTALL_DIR__/$APP_DIR}"
+    rendered="$(mktemp)" || return 0
+    printf '%s\n' "$content" > "$rendered"
+    if ! cmp -s "$rendered" "$dst"; then
+      if ! install -m 0644 "$rendered" "$dst"; then
+        rm -f -- "$rendered"
+        echo "    (could not install $dst — the switch-over button stays off)" >&2
+        return 0
+      fi
+      echo "    + ${unit}"
+      changed=1
+    fi
+    rm -f -- "$rendered" || true
+  done
+  if (( changed )); then
+    systemctl daemon-reload || { echo "    (systemd could not reload the standby agent's units)" >&2; return 0; }
+  fi
+  if ! systemctl enable --now "$timer" >/dev/null 2>&1; then
+    systemctl disable --now "$timer" >/dev/null 2>&1 || true
+    echo "    (could not enable ${timer} — see: systemctl status ${timer})" >&2
+    return 0
+  fi
+  echo "    standby agent active: the standby page can make this server the main server"
+}
+
 # Verify the pulled image's keyless cosign signature and pin the deploy to its
 # digest (OPS-08). A tag is mutable: whoever can push to the registry — or
 # re-point a tag — chose what this root script started. CI signs the
@@ -687,6 +740,7 @@ STAY_MSG="  Nothing has been changed on this host: the previous containers are s
 
 echo "==> Deploy agent"
 install_deploy_agent
+install_standby_agent
 
 echo "==> Syncing new settings into $(basename "$ENV_FILE")"
 sync_managed_env "$ENV_FILE"

@@ -5,6 +5,13 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A standby can be made the main server from its own page.** The standby's
+  status page now has "Make this the main server": the install operator signs
+  in there, and the standby stops copying, opens its database for changes and
+  starts the application. Switch the old main server off first, then point the
+  DNS name at the standby. Not done yet: the TLS certificate for the
+  installation's name, and uploaded files. See `docs/standby.md`.
+
 ## 0.1.0-alpha.59 — 2026-11-30
 
 - **A standby keeps its own daily backups.** A standby server now takes a
