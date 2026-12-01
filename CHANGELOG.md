@@ -5,6 +5,14 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A standby keeps the main server's WireGuard keys.** Routers and tunnel
+  clients refuse a server that answers with a different key, so a standby
+  made the main server used to leave every tunnel down until each device was
+  set up again. The standby now copies the keys every ten minutes; after a
+  switch-over the tunnels reconnect once the DNS name points at the new
+  server. Only the WireGuard helper on each server can read the keys: they
+  cross the link sealed. The standby's status page shows the copy.
+
 - **A standby copies the uploaded files too.** Every ten minutes a standby
   brings its copy of the uploaded documents in line with the main server's.
   The Standby servers page shows how many files it holds and when the copy was

@@ -5,9 +5,9 @@ database, so it can become the main server when the first one is lost.
 
 What exists today: installing a standby, the link it follows the main server
 through, the status of the copy on both servers, and a daily backup kept on
-the standby. Making a standby the main
-server, copying uploaded files, and updating a standby from the web are not
-built yet; see [Limits](#limits).
+the standby, copies of the uploaded files and the WireGuard keys, and making a
+standby the main server. Updating a standby from the web is not built yet; see
+[Limits](#limits).
 
 ## Install a standby
 
@@ -91,14 +91,14 @@ disconnected for longer has to be installed again.
 ## What is copied
 
 The standby follows the application database only
-(`REPLICATE_DO_DB = (<database>)`), and copies the uploaded files separately
-(below). Not copied:
+(`REPLICATE_DO_DB = (<database>)`), and copies the uploaded files and the
+WireGuard keys separately (below). Not copied:
 
 - database accounts, and the disaster-recovery drill's scratch database;
 - any other database on the same MySQL server. An isolated tenant database
   ([tenant-database-isolation.md](tenant-database-isolation.md)) lives on its
   own server and needs its own standby;
-- the main server's backups, its TLS certificate and its WireGuard keys.
+- the main server's backups and its TLS certificate.
 
 Scheduled database events are copied but turned off on the standby; they run
 on the main server and their results arrive as changes.
@@ -132,6 +132,25 @@ main server no longer has. Backups are not copied.
   round. The standby's backups cover the database, not these files; use
   off-site backups ([backup-restore.md](backup-restore.md)) to keep old
   versions of files.
+
+## WireGuard keys
+
+Routers and tunnel clients are set up with the main server's WireGuard public
+key and refuse a server that answers with another. The standby therefore keeps
+the main server's WireGuard keys, so that after a switch-over the tunnels come
+back on their own once the DNS name points at the new server.
+
+The keys are fetched in the same ten-minute round as the files. Only the
+WireGuard helper on each server can read them
+(`src/services/wireguardKeyTransfer.js`): the standby's helper names a one-off
+receiving key, the main server's helper seals the keys to it, and the two
+applications carry the sealed keys over the link without being able to open
+them. The standby's status page shows when they were last copied, or that the
+main server has none (its WireGuard server was never turned on).
+
+Each tunnel's own details (the router's key, its address inside the tunnel,
+its subnets) are in the database and arrive with it. A router talks RADIUS to
+the server's address inside the tunnel, which is the same on the standby.
 
 ## Backups on the standby
 
@@ -216,9 +235,12 @@ weeks, it stops checking and keeps its own name.
 
 Not done by the switch-over:
 
-- **WireGuard keys** are not on this server; tunnels must be set up again.
-- **Devices that reach the main server by IP address** (RADIUS clients, for
-  example) must be pointed at this server.
+- **Devices that reach the main server by IP address** must be pointed at
+  this server: a router that sends RADIUS to the main server's public address
+  instead of through its tunnel, or a tunnel set up with an IP address as its
+  endpoint instead of the DNS name. Tunnels that use the name reconnect once
+  it points here; some routers look the name up again only after the tunnel
+  has been down for a while.
 - **A new standby.** The old main server cannot be paired back as it is; a
   fresh server can be added as a standby of the new main server.
 

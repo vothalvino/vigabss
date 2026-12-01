@@ -1138,6 +1138,30 @@ async function shutdownHost() {
 }
 
 // =============================================================================
+// Handing the hub keys to a standby server (wireguardKeyTransfer.js)
+// =============================================================================
+// Only the helper can read or write the key files, so these exist only where
+// there is one; elsewhere they answer null and the standby keeps no hub keys.
+
+/** The local helper's receiving key, or null without a helper. */
+async function keyTransferReceiver() {
+  if (!proxyToHelper) return null;
+  return (await callHelper('keyTransferReceiver')).recipient;
+}
+
+/** This server's hub keys sealed to a standby's receiving key. */
+async function exportHubKeys(recipient) {
+  if (!proxyToHelper) return { sealed: null, interfaces: [] };
+  return callHelper('exportHubKeys', { recipient });
+}
+
+/** Write the sealed hub keys of the main server into the local helper. */
+async function importHubKeys(sealed) {
+  if (!proxyToHelper) return null;
+  return callHelper('importHubKeys', { sealed });
+}
+
+// =============================================================================
 // Exports
 // =============================================================================
 
@@ -1161,6 +1185,11 @@ module.exports = {
   // Host bootstrap (startup)
   bootstrapHost,
   shutdownHost,
+
+  // Standby servers
+  keyTransferReceiver,
+  exportHubKeys,
+  importHubKeys,
 
   // Derived addressing
   serverTunnelIp,

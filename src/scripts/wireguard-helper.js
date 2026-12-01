@@ -20,11 +20,17 @@ process.env.WG_PRIVILEGED_HELPER = 'true';
 process.env.WG_SERVER_ENABLED = 'true';
 
 const wireguard = require('../services/wireguardServerService');
+const keyTransfer = require('../services/wireguardKeyTransfer');
 const config = require('../config');
 const logger = require('../utils/logger').child({ service: 'wireguardHelper' });
 
 const SOCKET_PATH = process.env.WG_HELPER_SOCKET || '/run/vigabss-wireguard/helper.sock';
 const KEY_RE = /^[A-Za-z0-9+/]{43}=$/;
+
+// Handing the hub keys to a standby server (services/wireguardKeyTransfer.js).
+// The receiving key is new on every start and never leaves this process.
+const keyReceiver = keyTransfer.createReceiver();
+const hubInterfaces = () => [config.wireguard.serverInterface, config.wireguard.clientInterface];
 
 function validCidr(value) {
   if (typeof value !== 'string') return false;
@@ -106,6 +112,26 @@ const operations = Object.freeze({
     assert(validIp(p.tunnelIp), 'tunnelIp must be IPv4');
     assert(Array.isArray(p.subnets) && p.subnets.length <= 256 && p.subnets.every(validCidr), 'subnets must be IPv4 CIDRs');
     return wireguard.setUserForwardScope(p);
+  },
+  // The three below move the hub's own keys to a standby server. What crosses
+  // the socket is sealed to the other helper's receiving key: the caller
+  // carries it but cannot read it.
+  keyTransferReceiver: async (params) => {
+    assert(Object.keys(assertObject(params)).length === 0, 'keyTransferReceiver takes no parameters');
+    return { recipient: keyReceiver.publicKey };
+  },
+  exportHubKeys: async (params) => {
+    const p = assertObject(params);
+    assert(Object.keys(p).every((k) => k === 'recipient') && KEY_RE.test(p.recipient || ''), 'exportHubKeys takes a recipient');
+    return keyTransfer.exportKeys({ keyDir: config.wireguard.keyDir, interfaces: hubInterfaces(), recipient: p.recipient });
+  },
+  importHubKeys: async (params) => {
+    const p = assertObject(params);
+    assert(Object.keys(p).every((k) => k === 'sealed'), 'importHubKeys takes the sealed keys');
+    assert(typeof p.sealed === 'string' && p.sealed.length <= 4096 && /^[A-Za-z0-9+/]+={0,2}$/.test(p.sealed), 'sealed must be base64');
+    const result = keyTransfer.importKeys({ keyDir: config.wireguard.keyDir, interfaces: hubInterfaces(), sealed: p.sealed, receiver: keyReceiver });
+    if (result.changed > 0) logger.info({ interfaces: result.interfaces }, 'WireGuard hub keys received from the main server');
+    return result;
   },
   removeUserPeer: async (params) => {
     const p = assertObject(params);

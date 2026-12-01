@@ -15,6 +15,7 @@ const { authenticate } = require('../middleware/auth');
 const { requirePermission } = require('../middleware/rbac');
 const standbyService = require('../services/standbyService');
 const standbyFiles = require('../services/standbyFiles');
+const wireguard = require('../services/wireguardServerService');
 const { isInstallOperator, OPERATOR_ONLY_MESSAGE } = require('../services/installOperator');
 const auditLog = require('../services/auditLog');
 const product = require('../product');
@@ -138,6 +139,23 @@ linkRouter.get('/files/content', async (req, res, next) => {
     const stream = fs.createReadStream(file.absolute);
     stream.on('error', () => res.destroy());
     return stream.pipe(res);
+  } catch (err) { return next(err); }
+});
+
+// POST /standby-link/wireguard-keys { recipient } — this server's WireGuard
+// hub keys, sealed by the privileged helper to the receiving key of the
+// standby's helper (services/wireguardKeyTransfer.js). Neither app can read
+// what is passed along. `sealed` is null when this server has no hub keys.
+linkRouter.post('/wireguard-keys', async (req, res, next) => {
+  try {
+    const standby = await standbyOf(req, res);
+    if (!standby) return undefined;
+    const recipient = req.body?.recipient;
+    if (typeof recipient !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(recipient)) {
+      return res.status(422).json({ error: { code: 'VALIDATION_ERROR', message: 'recipient must be a receiving key' } });
+    }
+    const out = await wireguard.exportHubKeys(recipient);
+    return res.json({ data: { sealed: out?.sealed || null } });
   } catch (err) { return next(err); }
 });
 

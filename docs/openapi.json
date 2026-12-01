@@ -29111,6 +29111,68 @@
         }
       }
     },
+    "/standby-link/wireguard-keys": {
+      "post": {
+        "tags": [
+          "Standby"
+        ],
+        "summary": "Called by a paired standby server with its link token: this server's WireGuard hub keys, sealed to the receiving key of the standby's WireGuard helper so that only that helper can read them",
+        "operationId": "getStandbyWireguardKeys",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "recipient"
+                ],
+                "properties": {
+                  "recipient": {
+                    "type": "string",
+                    "description": "The receiving key of the standby's WireGuard helper (base64)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The sealed keys, or null when this server has no hub keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "sealed": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not a paired standby"
+          },
+          "422": {
+            "description": "Not a receiving key"
+          }
+        }
+      }
+    },
     "/standby-link/report": {
       "post": {
         "tags": [

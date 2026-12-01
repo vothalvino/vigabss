@@ -31,7 +31,8 @@ describe('privileged WireGuard helper allowlist', () => {
 
   test('exposes semantic operations rather than a command execution primitive', () => {
     expect(Object.keys(operations).sort()).toEqual([
-      'bootstrapHost', 'ensureBaseFirewall', 'readPeerHandshakes', 'removePeer',
+      'bootstrapHost', 'ensureBaseFirewall', 'exportHubKeys', 'importHubKeys', 'keyTransferReceiver',
+      'readPeerHandshakes', 'removePeer',
       'removeUserPeer', 'setPortalAddresses', 'setUserForwardScope', 'shutdownHost', 'syncPeer', 'syncUserPeer',
     ]);
     expect(operations).not.toHaveProperty('exec');

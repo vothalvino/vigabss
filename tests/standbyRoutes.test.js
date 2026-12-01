@@ -7,6 +7,7 @@ jest.mock('../src/config/database', () => ({
 }));
 jest.mock('../src/models/User');
 jest.mock('../src/services/standbyService');
+jest.mock('../src/services/wireguardServerService', () => ({ exportHubKeys: jest.fn() }));
 jest.mock('../src/services/auditLog', () => ({ log: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('../src/utils/logger', () => {
   const mock = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn(), child: jest.fn(() => mock) };
@@ -108,5 +109,28 @@ describe('what the standby calls', () => {
     expect(ok.status).toBe(200);
     expect(ok.body.data.main_version).toBe(require('../package.json').version);
     expect(standbyService.report).toHaveBeenCalledWith(7, { io_running: true, seconds_behind: 3 }, expect.any(Object));
+  });
+
+  test('the WireGuard keys go only to a paired standby, sealed to the key it names', async () => {
+    const wireguard = require('../src/services/wireguardServerService');
+    const recipient = `${'A'.repeat(43)}=`;
+    standbyService.authenticateLink.mockResolvedValue(null);
+    const refused = await request(app).post('/api/v1/standby-link/wireguard-keys')
+      .set('Authorization', `Bearer ${'u'.repeat(43)}`).send({ recipient });
+    expect(refused.status).toBe(401);
+    expect(wireguard.exportHubKeys).not.toHaveBeenCalled();
+
+    standbyService.authenticateLink.mockResolvedValue({ id: 7, name: 's' });
+    const bad = await request(app).post('/api/v1/standby-link/wireguard-keys')
+      .set('Authorization', `Bearer ${'t'.repeat(43)}`).send({ recipient: '../etc' });
+    expect(bad.status).toBe(422);
+    expect(wireguard.exportHubKeys).not.toHaveBeenCalled();
+
+    wireguard.exportHubKeys.mockResolvedValue({ sealed: 'c2VhbGVk', interfaces: ['wg-vigabss'] });
+    const ok = await request(app).post('/api/v1/standby-link/wireguard-keys')
+      .set('Authorization', `Bearer ${'t'.repeat(43)}`).send({ recipient });
+    expect(ok.status).toBe(200);
+    expect(ok.body.data).toEqual({ sealed: 'c2VhbGVk' });
+    expect(wireguard.exportHubKeys).toHaveBeenCalledWith(recipient);
   });
 });
