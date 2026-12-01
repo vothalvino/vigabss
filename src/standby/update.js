@@ -1,0 +1,60 @@
+// =============================================================================
+// VigaBSS standby — staying on the main server's version
+// =============================================================================
+// The main server says which version it runs in its answer to every report.
+// When that differs from this server's, the standby asks to be updated by
+// leaving a file in its container. The host's standby agent
+// (standby-agent.sh) finds it and runs the same redeploy an operator would.
+// As with the switch-over, the agent reads nothing but whether the file is
+// there: the worst a compromised standby program can ask for is an update to
+// the newest published release.
+//
+// One request per main-server version every RETRY_MS, remembered on disk: a
+// redeploy that could not fetch the release is tried again later, and a main
+// server on a version that is not a published release does not make the
+// standby redeploy in a loop.
+// =============================================================================
+
+const fs = require('fs');
+const path = require('path');
+const { STORAGE_ROOT } = require('../services/standbyFiles');
+
+const FLAG_FILE = '/tmp/vigabss-standby-update';
+// In the backups folder: the one place in storage the file copy leaves alone.
+const TRIED_FILE = path.join(STORAGE_ROOT, 'backups', '.standby-update-tried');
+const RETRY_MS = 6 * 60 * 60 * 1000;
+const VERSION_RE = /^[0-9A-Za-z.+-]{1,64}$/;
+
+function readTried(file) {
+  try {
+    const tried = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return typeof tried?.version === 'string' && Number.isFinite(tried.at) ? tried : null;
+  } catch (_err) {
+    return null;
+  }
+}
+
+/**
+ * Ask for an update when the main server runs another version. Never throws.
+ * @returns {{behind: boolean, requested_at: string|null}}
+ */
+function requestUpdateIfBehind({ ownVersion, mainVersion, files = { flag: FLAG_FILE, tried: TRIED_FILE }, now = Date.now }) {
+  if (typeof mainVersion !== 'string' || !VERSION_RE.test(mainVersion) || mainVersion === ownVersion) {
+    return { behind: false, requested_at: null };
+  }
+  const tried = readTried(files.tried);
+  const recently = tried && tried.version === mainVersion && now() - tried.at < RETRY_MS;
+  try {
+    if (!recently) {
+      fs.mkdirSync(path.dirname(files.tried), { recursive: true });
+      fs.writeFileSync(files.tried, JSON.stringify({ version: mainVersion, at: now() }), { mode: 0o600 });
+      fs.writeFileSync(files.flag, `${new Date(now()).toISOString()}\n`, { mode: 0o600 });
+    }
+  } catch (_err) {
+    // No request this round; the next one tries again.
+  }
+  const last = readTried(files.tried);
+  return { behind: true, requested_at: last && last.version === mainVersion ? new Date(last.at).toISOString() : null };
+}
+
+module.exports = { requestUpdateIfBehind, FLAG_FILE, TRIED_FILE, RETRY_MS };

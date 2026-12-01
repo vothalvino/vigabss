@@ -27,6 +27,7 @@ const { backupIfDue, CHECK_MS: BACKUP_CHECK_MS } = require('./backup');
 const { createPromotion } = require('./promotion');
 const { syncFiles, SYNC_MS: FILES_SYNC_MS } = require('./fileSync');
 const { syncKeys } = require('./keySync');
+const { requestUpdateIfBehind } = require('./update');
 
 const REPORT_MS = 30 * 1000;
 const MAX_BODY_BYTES = 4096;
@@ -188,7 +189,15 @@ async function start({ env = process.env, logger = require('../utils/logger').ch
   let backup = {};
   let files = {};
   let keys = {};
-  const round = async () => { state = await reportOnce({ settings, query, backup, files, keys }); };
+  const round = async () => {
+    const next = await reportOnce({ settings, query, backup, files, keys });
+    // A copy that is being set up, or a switch-over in progress, is not the
+    // moment to restart this program.
+    const update = next.configured && !promotion.status().requested
+      ? requestUpdateIfBehind({ ownVersion: product.version, mainVersion: next.main_version })
+      : { behind: false, requested_at: null };
+    state = { ...next, update };
+  };
   let copyingFiles = false;
   const filesRound = async () => {
     if (copyingFiles) return;

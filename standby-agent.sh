@@ -12,6 +12,10 @@
 #   3. runs redeploy.sh, which migrates, starts the application and the local
 #      replica, and installs the deploy agent's timer.
 #
+# While the server is a standby it has a second, smaller job: when the standby
+# program finds the main server on another version it asks to be updated, and
+# the agent runs redeploy.sh (src/standby/update.js).
+#
 # Afterwards it stays on for one more job: the server still answers to its own
 # name, with a certificate for that name only. Once the installation's DNS
 # name points at this server, the agent gets a certificate for that name and
@@ -166,8 +170,22 @@ main() {
   fi
 
   if [[ ! -e "$marker" ]]; then
-    # The one question asked of the container. A stopped stack is not a request.
-    dc exec -T app test -f /tmp/vigabss-standby-promote >/dev/null 2>&1 || exit 0
+    # The questions asked of the container are whether two files exist. A
+    # stopped stack is not a request.
+    if ! dc exec -T app test -f /tmp/vigabss-standby-promote >/dev/null 2>&1; then
+      # ── Stay on the main server's version ──────────────────────────────────
+      dc exec -T app test -f /tmp/vigabss-standby-update >/dev/null 2>&1 || exit 0
+      # Removed first: a redeploy that fails is asked for again by the standby
+      # program some hours later, not by this timer every thirty seconds.
+      dc exec -T app rm -f /tmp/vigabss-standby-update >/dev/null 2>&1 || exit 0
+      echo "standby-agent: the main server runs another version; updating this standby (redeploy)"
+      if "$app_dir/redeploy.sh"; then
+        echo "standby-agent: this standby is up to date"
+        exit 0
+      fi
+      echo "standby-agent: the update failed; this standby keeps running the version it had" >&2
+      exit 1
+    fi
     echo "standby-agent: the install operator asked to make this server the main server"
     : > "$marker"
   else
