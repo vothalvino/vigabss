@@ -31,6 +31,7 @@ const PUBLIC_V1_ROUTES = [
   ['POST', /^\/standby-link\/pair$/, 'a new standby server: the one-time pairing code is the credential (standbyService.pair)'],
   ['POST', /^\/standby-link\/report$/, 'a paired standby server: its link token is the credential'],
   ['GET', /^\/standby-link\/files(\/content)?$/, 'a paired standby server: its link token is the credential'],
+  ['POST', /^\/standby-link\/wireguard-keys$/, 'a paired standby server: its link token is the credential'],
 ];
 
 function isPublicV1Route(method, path) {

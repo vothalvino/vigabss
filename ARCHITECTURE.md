@@ -1749,6 +1749,12 @@ then only leaves a file in its container; the host's `standby-agent.sh`
 `STANDBY_MODE=0` and runs `redeploy.sh`. As with the deploy agent, the host
 script reads nothing from the container except whether the request exists.
 
+The WireGuard hub's private keys stay readable only by the privileged helper
+on a standby too. The standby's helper names a receiving key, the main
+server's helper seals its key files to it, and the two apps carry the sealed
+blob (`src/services/wireguardKeyTransfer.js`, `POST
+/standby-link/wireguard-keys`, `src/standby/keySync.js`).
+
 Optional capabilities use a mix of feature flags and service-specific
 configuration; there is not one uniform gate. Preserve each subsystem's safe
 disabled/no-op behavior, including the no-Redis fallback and opt-in listeners,
