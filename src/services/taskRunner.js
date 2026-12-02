@@ -255,6 +255,10 @@ async function dispatchTask(taskName, organizationId) {
       // check_certificate_expiry covers subscriber_certificates (RADIUS) and
       // csd_expiry_monitor covers csd_certificates (SAT); neither covered this.
       return tlsMonitorService.checkTlsExpiry(organizationId);
+    case 'standby_watch':
+      // Tells the install operator when a standby server stops being a usable
+      // copy (migration 047). Whole installation, so no organization.
+      return require('./standbyWatch').check();
     case 'test_window_expiry':
       // Close expired install test windows (migration 448). Global sweep.
       return require('./testWindowService').sweep();

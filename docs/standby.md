@@ -114,6 +114,22 @@ main server accepted its last report.
 **Revoke** on the main server stops a standby from receiving changes at once.
 Its copy of the data stays on that server until it is erased there.
 
+## Alerts
+
+The main server checks its standbys every five minutes (the `standby_watch`
+scheduled task) and sends one message when a problem starts and one when the
+standby is back to normal. The problems it reports:
+
+- the standby has not reported for ten minutes;
+- it is connected but no longer following the database;
+- it is more than fifteen minutes behind;
+- its last backup failed;
+- its last copy of the uploaded files failed.
+
+The install operator gets a notification in the application and an email. When
+an infrastructure alert address is set, the email goes there instead. Email
+needs a working mail server in the settings; the notification does not.
+
 ## Uploaded files
 
 Uploaded documents (client, device, ticket and work-order files, organization

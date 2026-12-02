@@ -5,6 +5,13 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The server tells you when a standby has a problem.** Every five minutes
+  the main server checks its standby servers. When one has not reported for
+  ten minutes, stops following the database, falls more than fifteen minutes
+  behind, or fails its backup or its copy of the uploaded files, the install
+  operator gets a notification and an email, and another when it is back to
+  normal. The email goes to the infrastructure alert address when one is set.
+
 - **A router's RADIUS can be moved into its WireGuard tunnel.** RouterOS takes
   only an IP address as its RADIUS server, so a router that sends RADIUS to
   the server's public address must be changed by hand when the installation
