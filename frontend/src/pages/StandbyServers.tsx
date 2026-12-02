@@ -218,6 +218,7 @@ export function StandbyServers() {
                 <th style={styles.th}>{t('standby.colBehind')}</th>
                 <th style={styles.th}>{t('standby.colBackup')}</th>
                 <th style={styles.th}>{t('standby.colFiles')}</th>
+                <th style={styles.th}>{t('standby.colKeys')}</th>
                 <th style={styles.th}>{t('standby.colLastSeen')}</th>
                 <th style={styles.th}>{t('standby.colAddress')}</th>
                 <th style={styles.th}>{t('standby.colVersion')}</th>
@@ -257,6 +258,15 @@ export function StandbyServers() {
                         : s.status === 'paired' ? t('standby.filesNone') : '—'}
                       {s.status !== 'revoked' && s.last_files_error && (
                         <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginTop: 4 }}>{s.last_files_error}</div>
+                      )}
+                    </td>
+                    <td style={styles.td}>
+                      {s.wireguard_keys === 'copied' && s.wireguard_keys_at
+                        ? t('standby.keysCopied', { date: fmtDate(s.wireguard_keys_at) })
+                        : s.wireguard_keys === 'none' ? t('standby.keysNoneToCopy')
+                          : s.status === 'paired' ? t('standby.keysNotYet') : '—'}
+                      {s.status !== 'revoked' && s.wireguard_keys_error && (
+                        <div style={{ color: 'var(--danger)', fontSize: '0.8rem', marginTop: 4 }}>{s.wireguard_keys_error}</div>
                       )}
                     </td>
                     <td style={styles.td}>{s.last_seen_at ? fmtDate(s.last_seen_at) : '—'}</td>

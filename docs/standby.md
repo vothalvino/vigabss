@@ -124,7 +124,9 @@ standby is back to normal. The problems it reports:
 - it is connected but no longer following the database;
 - it is more than fifteen minutes behind;
 - its last backup failed;
-- its last copy of the uploaded files failed.
+- its last copy of the uploaded files failed;
+- it could not copy the WireGuard keys, while the main server runs the
+  WireGuard server.
 
 The install operator gets a notification in the application and an email. When
 an infrastructure alert address is set, the email goes there instead. Email
@@ -163,6 +165,10 @@ receiving key, the main server's helper seals the keys to it, and the two
 applications carry the sealed keys over the link without being able to open
 them. The standby's status page shows when they were last copied, or that the
 main server has none (its WireGuard server was never turned on).
+
+The **Standby servers** page on the main server has a **WireGuard keys**
+column with the same answer for each standby, so you can check before a
+switch-over without opening the standby.
 
 Each tunnel's own details (the router's key, its address inside the tunnel,
 its subnets) are in the database and arrive with it. A router talks RADIUS to

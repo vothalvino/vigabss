@@ -57,6 +57,17 @@ beforeEach(() => {
 });
 
 describe('problemsOf', () => {
+  test('a failed copy of the WireGuard keys counts only while the WireGuard server is on', () => {
+    const config = require('../src/config');
+    const before = config.wireguard.serverEnabled;
+    try {
+      config.wireguard.serverEnabled = false;
+      expect(watch.problemsOf(row({ wireguard_keys_error: 'no helper' }), NOW)).toEqual([]);
+      config.wireguard.serverEnabled = true;
+      expect(watch.problemsOf(row({ wireguard_keys_error: 'no helper' }), NOW).map((p) => p.kind)).toEqual(['keys']);
+    } finally { config.wireguard.serverEnabled = before; }
+  });
+
   test('a healthy standby has none', () => {
     expect(watch.problemsOf(row(), NOW)).toEqual([]);
   });

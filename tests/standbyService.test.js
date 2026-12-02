@@ -102,7 +102,7 @@ describe('report and list', () => {
     }, { address: '203.0.113.5' });
     const params = db.query.mock.calls[0][1];
     expect(params).toEqual(['203.0.113.5', 1, 0, null, 'e'.repeat(500), null,
-      '2026-01-02 03:04:05', 2048, 'b'.repeat(300), null, null, null, 7]);
+      '2026-01-02 03:04:05', 2048, 'b'.repeat(300), null, null, null, null, null, null, 7]);
   });
 
   test('a report of the copied files is stored, and nonsense is not', async () => {
@@ -111,6 +111,14 @@ describe('report and list', () => {
     expect(db.query.mock.calls[0][1].slice(9, 12)).toEqual(['2026-01-02 03:04:05', 12, 'f'.repeat(300)]);
     await standbyService.report(7, { last_files_at: 'soon', last_files_count: -3, last_files_error: 5 });
     expect(db.query.mock.calls[1][1].slice(9, 12)).toEqual([null, null, null]);
+  });
+
+  test('a report of the WireGuard keys is stored, and nonsense is not', async () => {
+    db.query.mockResolvedValue([{ affectedRows: 1 }]);
+    await standbyService.report(7, { wireguard_keys_at: '2026-01-02T03:04:05.000Z', wireguard_keys: 'copied', wireguard_keys_error: 'k'.repeat(900) });
+    expect(db.query.mock.calls[0][1].slice(12, 15)).toEqual(['2026-01-02 03:04:05', 'copied', 'k'.repeat(300)]);
+    await standbyService.report(7, { wireguard_keys_at: 'soon', wireguard_keys: 'stolen', wireguard_keys_error: 5 });
+    expect(db.query.mock.calls[1][1].slice(12, 15)).toEqual([null, null, null]);
   });
 
   test('a report with no usable backup facts stores none', async () => {
