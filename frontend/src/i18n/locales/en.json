@@ -12420,6 +12420,18 @@
     "routersWhat_one": "{{count}} of {{total}} active routers sends RADIUS to this server's public IP address. After a switch-over it has to be changed by hand. Open the router's page, Tunnel tab, to send its RADIUS through the tunnel.",
     "routersWhat_other": "{{count}} of {{total}} active routers send RADIUS to this server's public IP address. After a switch-over each has to be changed by hand. Open each router's page, Tunnel tab, to send its RADIUS through the tunnel.",
     "routersOk": "All {{total}} active routers reach this server through their tunnel. They follow a switch-over by themselves.",
+    "routersMoveAll": "Send them all through the tunnel",
+    "routersMoving": "Changing the routers…",
+    "routersMoveConfirm": "This changes the RADIUS server on every router this server manages through its API, and registers each by its tunnel address. Routers without a working tunnel are left as they are. Continue?",
+    "routersMoveFailed": "The routers could not be changed.",
+    "routersMoveNone": "No router was outside the tunnel.",
+    "routersOutcome": {
+      "moved": "now sends RADIUS through the tunnel",
+      "manual": "not managed through its API. Change it by hand from the router's page, Tunnel tab",
+      "no_tunnel": "has no tunnel yet. Set the tunnel up first",
+      "tunnel_down": "did not answer through its tunnel",
+      "failed": "could not be changed. Try it from the router's page, Tunnel tab"
+    },
     "health": {
       "pending": "Waiting to be paired",
       "expired": "Pairing code expired",

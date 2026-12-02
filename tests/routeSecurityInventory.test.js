@@ -76,6 +76,7 @@ const REVIEWED = {
   'GET /standby-servers': 'install-wide and install-operator only; requirePermission needs an organization context',
   'POST /standby-servers': 'install-wide and install-operator only; requirePermission needs an organization context',
   'GET /standby-servers/routers': 'install-wide and install-operator only; requirePermission needs an organization context',
+  'POST /standby-servers/routers/use-tunnel': 'install-wide and install-operator only; requirePermission needs an organization context',
   'GET /standby-servers/become-standby': 'install-wide and install-operator only; requirePermission needs an organization context',
   'POST /standby-servers/become-standby': 'install-wide and install-operator only; requirePermission needs an organization context',
   'DELETE /standby-servers/:id': 'install-wide and install-operator only; requirePermission needs an organization context',

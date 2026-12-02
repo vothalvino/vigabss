@@ -133,3 +133,49 @@ describe('what the Standby servers page shows', () => {
     expect(move.isHubTunnelAddress(undefined)).toBe(false);
   });
 });
+
+describe('moveAllToTunnel', () => {
+  const Nas = require('../src/models/Nas');
+  const auditLog = require('../src/services/auditLog');
+  const rows = [
+    { id: 5, name: 'Tower', organization_id: 1 },
+    { id: 6, name: 'Hill', organization_id: 1 },
+    { id: 7, name: 'Valley', organization_id: 2 },
+    { id: 8, name: 'River', organization_id: 2 },
+  ];
+
+  test('moves the routers it can change and says why the others were left', async () => {
+    jest.spyOn(auditLog, 'log').mockResolvedValue();
+    jest.spyOn(Nas, 'findById').mockImplementation(async (id) => ({
+      ...NAS, id, organization_id: id < 7 ? 1 : 2, api_username: id === 6 ? null : 'api',
+    }));
+    ros.findId.mockResolvedValue('*3');
+    ros.createClient.mockImplementation(async (conn) => {
+      if (JSON.stringify(conn).includes('10.255.0.8')) throw Object.assign(new Error('timeout'), { routerUnreachable: true });
+      return client;
+    });
+    db.query.mockImplementation(async (sql, params = []) => {
+      if (/FROM nas n/.test(sql)) return [rows];
+      if (/FROM nas_wg_tunnels/.test(sql)) return [params[0] === 7 ? [] : [{ ...TUNNEL, tunnel_address: `10.255.0.${params[0]}` }]];
+      if (/^UPDATE nas SET/.test(sql)) return [{ affectedRows: 1 }];
+      throw new Error(`unexpected query: ${sql}`);
+    });
+
+    const out = await move.moveAllToTunnel({ userId: 4 });
+    expect(out.results).toEqual([
+      { id: 5, name: 'Tower', outcome: 'moved' },
+      { id: 6, name: 'Hill', outcome: 'manual' },
+      { id: 7, name: 'Valley', outcome: 'no_tunnel' },
+      { id: 8, name: 'River', outcome: 'tunnel_down' },
+    ]);
+    expect(out).toMatchObject({ moved: 1, left: 3, organizations: [1, 2] });
+    expect(auditLog.log).toHaveBeenCalledTimes(1);
+    expect(auditLog.log).toHaveBeenCalledWith(expect.objectContaining({ userId: 4, recordId: 5, organizationId: 1 }));
+  });
+
+  test('refuses when the WireGuard server is off, before touching any router', async () => {
+    config.wireguard.serverEnabled = false;
+    await expect(move.moveAllToTunnel()).rejects.toMatchObject({ statusCode: 409, code: 'WIREGUARD_OFF' });
+    expect(db.query).not.toHaveBeenCalled();
+  });
+});

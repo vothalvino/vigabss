@@ -121,9 +121,73 @@ async function routersOutsideTunnel() {
   return { total: Number(total), outside_tunnel: rows.length, routers: rows.slice(0, 50).map((r) => ({ id: r.id, name: r.name })) };
 }
 
+const OUTCOME_OF = {
+  MANUAL_CHANGE_REQUIRED: 'manual', NO_TUNNEL: 'no_tunnel', TUNNEL_DOWN: 'tunnel_down', ALREADY_THROUGH_TUNNEL: 'moved_meanwhile',
+};
+const MOVE_ALL_LIMIT = 500;
+const MOVE_ALL_AT_ONCE = 5;
+
+/**
+ * Move every active router that is still outside the tunnel, a few at a time.
+ * Only routers this server can change itself are moved: one without API
+ * access needs a person at the router, and is reported as such. One router
+ * failing never stops the others.
+ *
+ * @param {{userId?: number, ipAddress?: string, userAgent?: string}} actor  for the audit log
+ * @returns {Promise<{moved: number, left: number, results: Array<{id: number, name: string, outcome: string}>, organizations: Array<number|null>}>}
+ */
+async function moveAllToTunnel(actor = {}) {
+  if (!config.wireguard.serverEnabled) {
+    throw refuse(409, 'WIREGUARD_OFF', 'The WireGuard server is turned off. Turn it on under Settings first');
+  }
+  const Nas = require('../models/Nas');
+  const auditLog = require('./auditLog');
+  const [rows] = await db.query(
+    `SELECT n.id, n.name, n.organization_id
+       FROM nas n
+      WHERE n.status = 'active' AND n.deleted_at IS NULL AND n.access_mode = 'direct'
+      ORDER BY n.name LIMIT ${MOVE_ALL_LIMIT}`,
+  );
+
+  const results = new Array(rows.length);
+  const one = async (row, index) => {
+    let outcome;
+    try {
+      const nas = await Nas.findById(row.id, row.organization_id ?? Nas.UNSCOPED);
+      if (!nas) outcome = 'moved_meanwhile';
+      else {
+        const out = await moveToTunnel(nas);
+        outcome = 'moved';
+        await auditLog.log({
+          userId: actor.userId, organizationId: nas.organization_id ?? null, action: 'update',
+          tableName: 'nas', recordId: nas.id,
+          oldValues: { access_mode: 'direct', ip_address: out.previous_ip_address },
+          newValues: { access_mode: 'nated', ip_address: out.ip_address },
+          ipAddress: actor.ipAddress, userAgent: actor.userAgent,
+        });
+      }
+    } catch (err) {
+      outcome = OUTCOME_OF[err.code] || 'failed';
+    }
+    results[index] = { id: row.id, name: row.name, outcome };
+  };
+  let next = 0;
+  const worker = async () => {
+    while (next < rows.length) {
+      const index = next;
+      next += 1;
+      await one(rows[index], index);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(MOVE_ALL_AT_ONCE, rows.length) }, worker));
+
+  const moved = results.filter((r) => r.outcome === 'moved' || r.outcome === 'moved_meanwhile').length;
+  return { moved, left: results.length - moved, results, organizations: [...new Set(rows.map((r) => r.organization_id))] };
+}
+
 /** True when the address is the server's own address inside the tunnel network. */
 function isHubTunnelAddress(address) {
   try { return String(address || '').trim() === wireguard.serverTunnelIp(); } catch (_err) { return false; }
 }
 
-module.exports = { moveToTunnel, routersOutsideTunnel, isHubTunnelAddress, HANDSHAKE_FRESH_SECONDS };
+module.exports = { moveToTunnel, moveAllToTunnel, routersOutsideTunnel, isHubTunnelAddress, HANDSHAKE_FRESH_SECONDS };
