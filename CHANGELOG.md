@@ -5,6 +5,15 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **One script sets up a router behind NAT.** After adding a router behind
+  NAT, its page opens on the Tunnel tab with the setup script. Pasted into the
+  router's terminal, it opens the WireGuard tunnel to the server and now also
+  sets up RADIUS through it (sign-in, accounting and disconnect messages), so
+  nothing else has to be typed on the router. Winbox, services and the
+  firewall are not touched.
+- **Fixed: a router without an API account could not get the setup script.**
+  Asking for it answered that no API user was configured. The script is now
+  handed over straight away.
 - **All routers can be moved into the tunnel at once.** The Standby servers
   page lists the routers that still send RADIUS outside their tunnel. It now
   has **Send them all through the tunnel**, which changes every router the

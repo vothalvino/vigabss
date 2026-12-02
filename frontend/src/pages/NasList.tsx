@@ -1218,7 +1218,7 @@ export function NasList() {
           onSaved={invalidate}
           // After creating a NAS, jump straight to its detail page — that's where
           // WireGuard, seeding and the rest of the per-device actions now live.
-          onCreated={(nas) => navigate(`/nas/${nas.id}`)}
+          onCreated={(nas) => navigate(`/nas/${nas.id}`, nas.access_mode === 'nated' ? { state: { setupTunnel: true } } : undefined)}
         />
       )}
     </div>

@@ -6214,7 +6214,7 @@
     "bootstrapping": "Inicializando…",
     "cancel": "Cancelar",
     "successApi": "WireGuard configurado no roteador via API.",
-    "successSnippet": "API do roteador inacessível — cole o snippet abaixo para concluir a configuração.",
+    "successSnippet": "Cole o script abaixo no terminal do roteador para concluir a configuração.",
     "pasteSnippet": "Snippet RouterOS (colar uma vez)",
     "copy": "Copiar",
     "copied": "Copiado!",
@@ -6224,7 +6224,7 @@
     "bootstrapFailed": "Falha ao inicializar o WireGuard.",
     "quickBootstrap": "Obter Configuração",
     "quickBootstrapping": "Obtendo configuração…",
-    "quickBootstrapHint": "Obtenha o snippet RouterOS para ativar este túnel. Use isso primeiro — antes que o túnel esteja conectado.",
+    "quickBootstrapHint": "Obtenha o script para colar no terminal do roteador. Ele abre o túnel até este servidor e, em um roteador atrás de NAT, configura o RADIUS por ele. Use isto primeiro, antes de o túnel estar conectado.",
     "orLabel": "ou"
   },
   "wgTunnels": {

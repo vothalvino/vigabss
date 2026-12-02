@@ -402,6 +402,41 @@ describe('assembleSnippet — return-route line in snippet output', () => {
     expect(snippet).toMatch(/gateway=/);
   });
 
+  test('a router behind NAT also gets its RADIUS settings, through the tunnel', async () => {
+    setupUnreachable();
+    wg.serverTunnelIp.mockReturnValue('10.255.0.1');
+
+    const { snippet } = await bootstrap({ ...BASE_NAS, access_mode: 'nated', secret: 'sh"ar$ed', coa_port: 3800 });
+
+    expect(snippet).toContain('/radius/add service=ppp address=10.255.0.1 secret="sh\\"ar\\$ed" \\');
+    expect(snippet).toContain(`src-address=${MOCK_TUNNEL.tunnel_address} comment=vigabss-radius`);
+    expect(snippet).toContain('/radius/incoming/set accept=yes port=3800');
+    expect(snippet).toContain('/ppp/aaa/set use-radius=yes accounting=yes interim-update=5m');
+  });
+
+  test('a router registered by its own address gets no RADIUS lines', async () => {
+    setupUnreachable();
+
+    const { snippet } = await bootstrap({ ...BASE_NAS, access_mode: 'direct', secret: 'shared' });
+
+    expect(snippet).not.toMatch(/\/radius\/add/);
+  });
+
+  test('a router with no API account gets the script at once, without trying the router', async () => {
+    db.query
+      .mockResolvedValueOnce([[MOCK_TUNNEL]])
+      .mockResolvedValueOnce([{ affectedRows: 1 }]);
+    wg.serverTunnelIp.mockReturnValue('10.255.0.1');
+
+    const out = await bootstrap({ ...BASE_NAS, access_mode: 'nated', secret: 'shared', api_username: null });
+
+    expect(out.method).toBe('snippet');
+    expect(out.snippet).toMatch(/\/interface\/wireguard\/add/);
+    expect(out.snippet).toMatch(/\/radius\/add/);
+    expect(ros.wireguardInterfaceUpsert).not.toHaveBeenCalled();
+    expect(db.query.mock.calls[1][1]).toEqual(['snippet', 'manual', MOCK_TUNNEL.id, BASE_NAS.organization_id]);
+  });
+
   test('snippet contains vigabss-hub-return comment on the return-route line', async () => {
     setupUnreachable();
 

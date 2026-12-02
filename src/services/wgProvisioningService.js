@@ -89,6 +89,21 @@ function overlapsSubnet(cidrA, cidrB) {
   return (ipToInt(ipA) & mask) === (ipToInt(ipB) & mask);
 }
 
+/** A value as a quoted RouterOS CLI string. */
+function rosQuote(value) {
+  return `"${String(value).replace(/[\\"$]/g, (c) => `\\${c}`)}"`;
+}
+
+/**
+ * What the paste-once script should set for RADIUS, or null. Only for a router
+ * registered by its tunnel address: RADIUS from any other router arrives from
+ * an address this server would not recognise through the tunnel.
+ */
+function snippetRadius(nas) {
+  if (nas.access_mode !== 'nated' || !nas.secret) return null;
+  return { address: wg.serverTunnelIp(), secret: nas.secret, coaPort: nas.coa_port || 3799 };
+}
+
 /**
  * Assemble a paste-once RouterOS CLI snippet from pre-resolved tunnel fields.
  * SECURITY: privateKey appears in the snippet (needed for NAS config) but is
@@ -101,16 +116,16 @@ function overlapsSubnet(cidrA, cidrB) {
  * @param {string} privateKey Plaintext NAS private key (decrypted from DB)
  * @returns {string}
  */
-function assembleSnippet(tunnel, serverCfg, subnets, privateKey) {
+function assembleSnippet(tunnel, serverCfg, subnets, privateKey, radius = null) {
   const ifaceName = tunnel.interface_name || `vigabss-nas-${tunnel.id}`;
   const tunnelIp  = tunnel.tunnel_address;
 
   const lines = [
     '# =================================================================',
     '# VigaBSS WireGuard — paste-once RouterOS CLI bootstrap',
-    '# IMPORTANT: only /interface/wireguard, /ip/address, and routes are',
-    '# written. Winbox (port 8291), /ip/service, and /ip/firewall are',
-    '# NOT touched.',
+    '# IMPORTANT: only /interface/wireguard, /ip/address, routes and, for a',
+    '# router behind NAT, its RADIUS settings are written. Winbox (port 8291),',
+    '# /ip/service, and /ip/firewall are NOT touched.',
     '# =================================================================',
     '',
     '# 1. Create the WireGuard interface (NAS dials out — no listen-port)',
@@ -143,6 +158,18 @@ function assembleSnippet(tunnel, serverCfg, subnets, privateKey) {
     for (const subnet of subnets) {
       lines.push(`/ip/route/add dst-address=${subnet} gateway=${ifaceName}`);
     }
+  }
+
+  // RADIUS, for a router registered by its tunnel address: one paste then
+  // leaves it authenticating against this server with nothing else to do on
+  // the router. The same three settings Seed writes over the API.
+  if (radius) {
+    lines.push('');
+    lines.push('# RADIUS through the tunnel: sign-in, accounting and disconnect messages');
+    lines.push(`/radius/add service=ppp address=${radius.address} secret=${rosQuote(radius.secret)} \\`);
+    lines.push(`  authentication-port=1812 accounting-port=1813 src-address=${tunnelIp} comment=vigabss-radius`);
+    lines.push(`/radius/incoming/set accept=yes port=${radius.coaPort}`);
+    lines.push('/ppp/aaa/set use-radius=yes accounting=yes interim-update=5m');
   }
 
   return lines.join('\n');
@@ -294,6 +321,17 @@ async function bootstrap(nas) {
     keepalive: config.wireguard.keepalive,
   };
 
+  // No API account on file: there is nothing to try, so hand the script over
+  // straight away instead of refusing.
+  if (!nas.api_username) {
+    await db.query(
+      'UPDATE nas_wg_tunnels SET nas_config_method = ?, state = ?, last_error = NULL WHERE id = ? AND organization_id <=> ?',
+      ['snippet', 'manual', tunnel.id, nas.organization_id ?? null],
+    );
+    steps.push({ step: 'reachability', status: 'skipped', detail: 'No RouterOS API account is configured for this router' });
+    return { method: 'snippet', snippet: assembleSnippet(tunnel, serverCfg, subnets, privateKey, snippetRadius(nas)), steps };
+  }
+
   const conn = nasToConn(nas);
 
   try {
@@ -368,7 +406,7 @@ async function bootstrap(nas) {
   } catch (err) {
     // ── routerUnreachable → snippet mode, HTTP-200 ────────────────────────────
     if (err && err.routerUnreachable) {
-      const snippet = assembleSnippet(tunnel, serverCfg, subnets, privateKey);
+      const snippet = assembleSnippet(tunnel, serverCfg, subnets, privateKey, snippetRadius(nas));
 
       await db.query(
         'UPDATE nas_wg_tunnels SET nas_config_method = ?, state = ?, last_error = ? WHERE id = ?',
@@ -643,7 +681,7 @@ async function buildSnippet(nas, serverCfg, subnets) {
     );
   }
   const privateKey = decrypt(tunnel.nas_private_key_encrypted);
-  return assembleSnippet(tunnel, serverCfg, subnets || [], privateKey);
+  return assembleSnippet(tunnel, serverCfg, subnets || [], privateKey, snippetRadius(nas));
 }
 
 // =============================================================================
