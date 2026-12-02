@@ -6224,7 +6224,7 @@
     "bootstrapFailed": "Falha ao inicializar o WireGuard.",
     "quickBootstrap": "Obter Configuração",
     "quickBootstrapping": "Obtendo configuração…",
-    "quickBootstrapHint": "Obtenha o script para colar no terminal do roteador. Ele abre o túnel até este servidor e, em um roteador atrás de NAT, configura o RADIUS por ele. Use isto primeiro, antes de o túnel estar conectado.",
+    "quickBootstrapHint": "Obtenha o script para colar no terminal do roteador. Ele abre o túnel até este servidor e, em um roteador registrado pelo túnel, configura o RADIUS por ele. Use isto primeiro, antes de o túnel estar conectado.",
     "orLabel": "ou"
   },
   "wgTunnels": {
@@ -6384,14 +6384,16 @@
   "nasList": {
     "accessMode": {
       "label": "Modo de acesso",
-      "direct": "Direto",
-      "nated": "Atrás de NAT",
-      "hint": "Como o VigaBSS se conecta ao dispositivo: Direto = IP roteável; Atrás de NAT = acessível apenas pelo túnel WireGuard.",
+      "direct": "Direto (IP próprio)",
+      "nated": "Pelo túnel",
+      "hint": "Como este servidor e o roteador se alcançam. Pelo túnel: o roteador se conecta a este servidor por WireGuard e tudo, inclusive o RADIUS, passa por dentro. Funciona com ou sem IP público. Direto: pelo IP próprio do roteador.",
       "immutable": "O modo de acesso não pode ser alterado após o registro — exclua e recrie o NAS para mudar."
     },
     "ipAddressLabel": "Endereço IP (IPv4)",
     "ipAddressPlaceholder": "ex.: 10.0.0.1",
-    "natedHint": "O VigaBSS atribuirá um endereço de túnel WireGuard como IP do dispositivo. Após salvar, abra a aba WG, copie a configuração bootstrap, cole-a no roteador e execute Seed / Test.",
+    "natedHint": "O roteador recebe um endereço dentro do túnel WireGuard. Ao salvar, a página dele abre na aba Túnel com um script: cole-o no terminal do roteador e o túnel e o RADIUS ficam configurados.",
+    "directWarning": "Um roteador adicionado assim envia RADIUS para o IP público deste servidor. Se a instalação for movida para outro servidor, por exemplo ao trocar para um servidor reserva, este roteador precisa ser alterado manualmente antes que seus clientes possam se conectar de novo. Um roteador pelo túnel acompanha a troca sozinho.",
+    "directWarningOff": "O servidor WireGuard está desligado, então o túnel ainda não pode ser usado. Ligue-o em Configurações.",
     "maintenanceMode": {
       "label": "Modo de manutenção",
       "hint": "Mantenha este NAS ativo para o serviço dos assinantes, mas exclua-o da coleta automática de diagnósticos PPPoE do RouterOS e da cobertura de prontidão.",

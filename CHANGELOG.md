@@ -5,6 +5,13 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **New routers go through the tunnel by default.** In the add-router form
+  the choice "Behind NAT" is now called **Through the tunnel**, since it works
+  with or without a public IP address, and it is the default when the
+  WireGuard server is on. Choosing **Direct** shows a warning: such a router
+  sends RADIUS to the server's public IP address and has to be changed by
+  hand if the installation moves to another server.
+
 - **One script sets up a router behind NAT.** After adding a router behind
   NAT, its page opens on the Tunnel tab with the setup script. Pasted into the
   router's terminal, it opens the WireGuard tunnel to the server and now also
