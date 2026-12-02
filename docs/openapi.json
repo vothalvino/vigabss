@@ -14826,6 +14826,42 @@
         }
       }
     },
+    "/nas/tunnel-status": {
+      "get": {
+        "tags": [
+          "NAS"
+        ],
+        "summary": "Whether the WireGuard server is on, so a new NAS can be registered through its tunnel",
+        "operationId": "getNasTunnelStatus",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "wireguard_enabled": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/nas/voip/auto-refresh": {
       "get": {
         "tags": [

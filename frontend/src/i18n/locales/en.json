@@ -6224,7 +6224,7 @@
     "bootstrapFailed": "Failed to bootstrap WireGuard.",
     "quickBootstrap": "Get Setup Config",
     "quickBootstrapping": "Getting config…",
-    "quickBootstrapHint": "Get the script to paste into the router's terminal. It opens the tunnel to this server and, for a router behind NAT, sets up RADIUS through it. Use this first, before the tunnel is connected.",
+    "quickBootstrapHint": "Get the script to paste into the router's terminal. It opens the tunnel to this server and, for a router registered through the tunnel, sets up RADIUS through it. Use this first, before the tunnel is connected.",
     "orLabel": "or"
   },
   "wgTunnels": {
@@ -6384,14 +6384,16 @@
   "nasList": {
     "accessMode": {
       "label": "Access Mode",
-      "direct": "Direct",
-      "nated": "Behind NAT",
-      "hint": "How VigaBSS connects to this device: Direct = routable IP; Behind NAT = reachable only over its WireGuard tunnel.",
+      "direct": "Direct (own IP address)",
+      "nated": "Through the tunnel",
+      "hint": "How this server and the router reach each other. Through the tunnel: the router dials this server over WireGuard and everything, RADIUS included, goes inside it. It works with or without a public IP address. Direct: by the router's own IP address.",
       "immutable": "Access mode can't be changed after registration — delete and re-create to switch."
     },
     "ipAddressLabel": "IP Address (IPv4)",
     "ipAddressPlaceholder": "e.g. 10.0.0.1",
-    "natedHint": "VigaBSS will assign a WireGuard tunnel address as the device IP. After saving, open the WG tab, copy the bootstrap config, paste it into the router, then run Seed / Test.",
+    "natedHint": "The router gets an address inside the WireGuard tunnel. After saving, its page opens on the Tunnel tab with a script: paste it into the router's terminal and the tunnel and RADIUS are set up.",
+    "directWarning": "A router added this way sends RADIUS to this server's public IP address. If the installation ever moves to another server, for example a switch-over to a standby, this router has to be changed by hand before its customers can sign in again. A router through the tunnel follows by itself.",
+    "directWarningOff": "The WireGuard server is turned off, so the tunnel cannot be used yet. Turn it on under Settings.",
     "maintenanceMode": {
       "label": "Maintenance mode",
       "hint": "Keep this NAS active for subscriber service, but exclude it from automated RouterOS PPPoE diagnostics polling and readiness coverage.",

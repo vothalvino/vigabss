@@ -269,4 +269,39 @@ describe('NasList page', () => {
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Test' })).not.toBeInTheDocument();
   });
+
+  const withTunnel = (on: boolean) => mockApiGet.mockImplementation((path: string) => {
+    if (path === '/nas')
+      return Promise.resolve({ data: { data: [nas1], meta: { total: 1, page: 1, limit: 25, totalPages: 1 } }, error: undefined });
+    if (path === '/nas/tunnel-status') return Promise.resolve({ data: { data: { wireguard_enabled: on } }, error: undefined });
+    return Promise.resolve({ data: { data: [] }, error: undefined });
+  });
+
+  it('a new router goes through the tunnel by default when the WireGuard server is on', async () => {
+    withTunnel(true);
+    const user = userEvent.setup();
+    renderNasList();
+    await waitFor(() => expect(screen.getByText('NAS Devices')).toBeInTheDocument());
+    await user.click(screen.getByText('+ New NAS'));
+
+    const mode = screen.getByRole('combobox', { name: 'Access Mode' });
+    await waitFor(() => expect(mode).toHaveValue('nated'));
+    expect(screen.getByRole('option', { name: 'Through the tunnel' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    await user.selectOptions(mode, 'direct');
+    expect(screen.getByRole('alert')).toHaveTextContent(/has to be changed by hand/);
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/turned off/);
+  });
+
+  it('with the WireGuard server off a new router is direct, and the warning says why', async () => {
+    withTunnel(false);
+    const user = userEvent.setup();
+    renderNasList();
+    await waitFor(() => expect(screen.getByText('NAS Devices')).toBeInTheDocument());
+    await user.click(screen.getByText('+ New NAS'));
+
+    expect(screen.getByRole('combobox', { name: 'Access Mode' })).toHaveValue('direct');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/WireGuard server is turned off/));
+  });
 });

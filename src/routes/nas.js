@@ -183,6 +183,13 @@ const ctrl = crudController(Nas, {
 router.use(authenticate);
 router.use(orgScope);
 
+// Whether a new router can be registered through its tunnel: the add form
+// offers that as its default when the WireGuard server is on. Declared before
+// /:id so "tunnel-status" is not read as an id.
+router.get('/tunnel-status', requirePermission('devices.view'), (_req, res) => {
+  res.json({ data: { wireguard_enabled: Boolean(config.wireguard.serverEnabled) } });
+});
+
 // The weekly VoIP range refresh for the whole install (the scheduled task
 // refresh_voip_ranges). Anyone who can see NAS devices sees whether it is on;
 // only the install operator changes it, because it runs for every organization.

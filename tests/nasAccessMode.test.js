@@ -402,3 +402,21 @@ describe('PUT /api/v1/nas/:id — access_mode is immutable', () => {
     );
   });
 });
+
+describe('GET /api/v1/nas/tunnel-status', () => {
+  test.each([[true], [false]])('says whether the WireGuard server is on (%p), and is not read as an id', async (on) => {
+    const was = config.wireguard.serverEnabled;
+    config.wireguard.serverEnabled = on;
+    mockAdminUser();
+    try {
+      const res = await request(app)
+        .get('/api/v1/nas/tunnel-status')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .set('X-Org-Id', '1');
+      expect(res.status).toBe(200);
+      expect(res.body.data).toEqual({ wireguard_enabled: on });
+    } finally {
+      config.wireguard.serverEnabled = was;
+    }
+  });
+});

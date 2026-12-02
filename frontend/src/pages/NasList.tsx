@@ -232,7 +232,6 @@ export function NasModal({ nas, onClose, onSaved, onCreated }: NasModalProps) {
   const { t } = useTranslation();
   const [form, setForm] = useState({
     name: nas?.name ?? '',
-    access_mode: (nas?.access_mode ?? 'direct') as 'direct' | 'nated',
     ip_address: nas?.ip_address ?? '',
     ipv6_address: nas?.ipv6_address ?? '',
     secret: '',
@@ -254,7 +253,18 @@ export function NasModal({ nas, onClose, onSaved, onCreated }: NasModalProps) {
     // MySQL may serialize this boolean as 0/1, just like api_use_tls.
     maintenance_mode: Boolean(nas?.maintenance_mode),
   });
-  const isNated = form.access_mode === 'nated';
+  // A new router goes through the tunnel unless the person picks otherwise or
+  // the WireGuard server is off: only a router inside the tunnel follows the
+  // installation to another server by itself.
+  const tunnelQ = useQuery({
+    queryKey: ['nas', 'tunnel-status'],
+    queryFn: async () => (await api.GET('/nas/tunnel-status', {})).data?.data ?? null,
+    enabled: !isEdit,
+  });
+  const wireguardOn = tunnelQ.data?.wireguard_enabled === true;
+  const [chosenMode, setChosenMode] = useState<'direct' | 'nated' | null>(nas?.access_mode ?? null);
+  const accessMode: 'direct' | 'nated' = chosenMode ?? (wireguardOn ? 'nated' : 'direct');
+  const isNated = accessMode === 'nated';
   const [error, setError] = useState('');
 
   function setField(name: string, value: unknown) {
@@ -265,7 +275,7 @@ export function NasModal({ nas, onClose, onSaved, onCreated }: NasModalProps) {
     mutationFn: async (): Promise<Nas | null> => {
       const body: NasBody = {
         name: form.name.trim(),
-        access_mode: form.access_mode,
+        access_mode: accessMode,
         status: form.status,
         maintenance_mode: Boolean(form.maintenance_mode),
       };
@@ -345,19 +355,33 @@ export function NasModal({ nas, onClose, onSaved, onCreated }: NasModalProps) {
             {t('nasList.accessMode.label')}
             <select
               style={modalStyles.select}
-              value={form.access_mode}
-              onChange={e => setField('access_mode', e.target.value as 'direct' | 'nated')}
+              value={accessMode}
+              onChange={e => setChosenMode(e.target.value as 'direct' | 'nated')}
               aria-label={t('nasList.accessMode.label')}
               disabled={isEdit}
               title={isEdit ? t('nasList.accessMode.immutable') : undefined}
             >
-              <option value="direct">{t('nasList.accessMode.direct')}</option>
               <option value="nated">{t('nasList.accessMode.nated')}</option>
+              <option value="direct">{t('nasList.accessMode.direct')}</option>
             </select>
             <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 2 }}>
               {t('nasList.accessMode.hint')}
             </span>
           </label>
+
+          {!isNated && !isEdit && (
+            <p role="alert" style={{
+              margin: '0 0 8px',
+              padding: '8px 12px',
+              background: 'var(--warning-soft)',
+              border: '1px solid var(--warning)',
+              borderRadius: 6,
+              fontSize: '0.82rem',
+              lineHeight: 1.5,
+            }}>
+              {t('nasList.directWarning')}{!wireguardOn && tunnelQ.data ? ` ${t('nasList.directWarningOff')}` : ''}
+            </p>
+          )}
 
           {isNated && (
             <p style={{

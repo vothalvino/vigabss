@@ -176,6 +176,9 @@ changed by hand after a switch-over. A router that sends it through its
 WireGuard tunnel does not: the tunnel follows the installation's name, and the
 server's address inside the tunnel is the same on every server.
 
+A new router is added **Through the tunnel** by default when the WireGuard
+server is on; the form warns when **Direct** is chosen instead.
+
 The **Standby servers** page lists the active routers that are still outside
 the tunnel. To move one:
 

@@ -6224,7 +6224,7 @@
     "bootstrapFailed": "Error al iniciar WireGuard.",
     "quickBootstrap": "Obtener Configuración",
     "quickBootstrapping": "Obteniendo configuración…",
-    "quickBootstrapHint": "Obtenga el script para pegar en la terminal del router. Abre el túnel hacia este servidor y, en un router detrás de NAT, configura RADIUS por él. Úselo primero, antes de que el túnel esté conectado.",
+    "quickBootstrapHint": "Obtenga el script para pegar en la terminal del router. Abre el túnel hacia este servidor y, en un router registrado por el túnel, configura RADIUS por él. Úselo primero, antes de que el túnel esté conectado.",
     "orLabel": "o"
   },
   "wgTunnels": {
@@ -6384,14 +6384,16 @@
   "nasList": {
     "accessMode": {
       "label": "Modo de acceso",
-      "direct": "Directo",
-      "nated": "Detrás de NAT",
-      "hint": "Cómo se conecta VigaBSS al dispositivo: Directo = IP enrutable; Detrás de NAT = accesible solo por túnel WireGuard.",
+      "direct": "Directo (IP propia)",
+      "nated": "Por el túnel",
+      "hint": "Cómo se alcanzan este servidor y el router. Por el túnel: el router se conecta a este servidor por WireGuard y todo, incluido RADIUS, va por dentro. Funciona con o sin IP pública. Directo: por la IP propia del router.",
       "immutable": "El modo de acceso no se puede cambiar tras el registro: elimina y vuelve a crear el NAS para cambiarlo."
     },
     "ipAddressLabel": "Dirección IP (IPv4)",
     "ipAddressPlaceholder": "ej. 10.0.0.1",
-    "natedHint": "VigaBSS asignará una dirección de túnel WireGuard como IP del dispositivo. Después de guardar, abre la pestaña WG, copia la configuración bootstrap, pégala en el router y ejecuta Seed / Test.",
+    "natedHint": "El router recibe una dirección dentro del túnel WireGuard. Al guardar, su página se abre en la pestaña Túnel con un script: péguelo en la terminal del router y el túnel y RADIUS quedan configurados.",
+    "directWarning": "Un router agregado así envía RADIUS a la IP pública de este servidor. Si la instalación se mueve a otro servidor, por ejemplo al cambiar a un servidor de respaldo, este router debe cambiarse a mano antes de que sus clientes puedan volver a conectarse. Un router por el túnel sigue el cambio por sí solo.",
+    "directWarningOff": "El servidor WireGuard está apagado, así que el túnel aún no se puede usar. Enciéndalo en Configuración.",
     "maintenanceMode": {
       "label": "Modo de mantenimiento",
       "hint": "Mantenga este NAS activo para el servicio de suscriptores, pero exclúyalo del sondeo automático de diagnósticos PPPoE de RouterOS y de la cobertura de preparación.",
