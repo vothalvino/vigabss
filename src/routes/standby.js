@@ -65,6 +65,19 @@ adminRouter.get('/routers', requirePermission('settings.view'), async (_req, res
   } catch (err) { next(err); }
 });
 
+// POST /standby-servers/routers/use-tunnel — move every router this server
+// can change itself into its tunnel; the answer says what happened to each.
+adminRouter.post('/routers/use-tunnel', requirePermission('settings.update'), async (req, res, next) => {
+  try {
+    const { organizations, ...out } = await require('../services/nasTunnelMoveService').moveAllToTunnel({
+      userId: req.user.id, ipAddress: req.ip, userAgent: req.get('user-agent'),
+    });
+    const { bustCache } = require('../middleware/httpCache');
+    await Promise.all(organizations.map((orgId) => bustCache(orgId, 'nas')));
+    res.json({ data: out });
+  } catch (err) { next(err); }
+});
+
 // GET /standby-servers/become-standby — has it been asked for, and did it fail?
 adminRouter.get('/become-standby', requirePermission('settings.view'), (_req, res) => {
   res.json({ data: standbyDemotion.status() });

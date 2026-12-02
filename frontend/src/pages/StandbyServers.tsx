@@ -9,6 +9,7 @@
 // =============================================================================
 
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
@@ -67,6 +68,26 @@ export function StandbyServers() {
     queryKey: ['standby-servers', 'routers'],
     queryFn: async () => (await api.GET('/standby-servers/routers', {})).data?.data ?? null,
   });
+  type MoveResult = { id?: number; name?: string; outcome?: string };
+  const [moveBusy, setMoveBusy] = useState(false);
+  const [moveError, setMoveError] = useState<string | null>(null);
+  const [moveResults, setMoveResults] = useState<MoveResult[] | null>(null);
+
+  async function moveAll() {
+    if (!window.confirm(t('standby.routersMoveConfirm'))) return;
+    setMoveBusy(true);
+    setMoveError(null);
+    setMoveResults(null);
+    const res = await api.POST('/standby-servers/routers/use-tunnel', {});
+    setMoveBusy(false);
+    if (res.error) {
+      setMoveError((res.error as { error?: { message?: string } }).error?.message ?? t('standby.routersMoveFailed'));
+      return;
+    }
+    setMoveResults(res.data?.data?.results ?? []);
+    void queryClient.invalidateQueries({ queryKey: ['standby-servers', 'routers'] });
+  }
+
   const [becomeCode, setBecomeCode] = useState('');
   const [becomePassword, setBecomePassword] = useState('');
   const [becomeConfirm, setBecomeConfirm] = useState(false);
@@ -267,7 +288,22 @@ export function StandbyServers() {
                 {t('standby.routersWhat', { count: routersQ.data.outside_tunnel, total: routersQ.data.total })}
               </p>
               <p style={{ margin: 0, fontSize: '0.85rem' }}>{(routersQ.data.routers ?? []).map((r) => r.name).join(', ')}</p>
+              <button type="button" style={{ ...styles.btnSecondary, marginTop: '0.75rem' }} disabled={moveBusy} onClick={() => void moveAll()}>
+                {moveBusy ? t('standby.routersMoving') : t('standby.routersMoveAll')}
+              </button>
             </>
+          )}
+          {moveError && <p role="alert" style={{ margin: '0.75rem 0 0', fontSize: '0.85rem', color: 'var(--danger)' }}>{moveError}</p>}
+          {moveResults && (
+            <ul style={{ margin: '0.75rem 0 0', paddingLeft: '1.1rem', fontSize: '0.85rem' }}>
+              {moveResults.length === 0 && <li>{t('standby.routersMoveNone')}</li>}
+              {moveResults.map((r) => (
+                <li key={r.id}>
+                  <Link to={`/nas/${r.id}`}>{r.name}</Link>{': '}
+                  {t(`standby.routersOutcome.${r.outcome === 'moved_meanwhile' ? 'moved' : r.outcome}`)}
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       )}

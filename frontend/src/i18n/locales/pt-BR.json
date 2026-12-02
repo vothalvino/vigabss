@@ -12414,6 +12414,18 @@
     "routersWhat_one": "{{count}} de {{total}} roteadores ativos envia RADIUS para o IP público deste servidor. Depois de uma troca de servidor é preciso alterá-lo à mão. Abra a página do roteador, aba Túnel, para enviar o RADIUS pelo túnel.",
     "routersWhat_other": "{{count}} de {{total}} roteadores ativos enviam RADIUS para o IP público deste servidor. Depois de uma troca de servidor é preciso alterar cada um à mão. Abra a página de cada roteador, aba Túnel, para enviar o RADIUS pelo túnel.",
     "routersOk": "Todos os {{total}} roteadores ativos chegam a este servidor pelo túnel. Eles acompanham uma troca de servidor sozinhos.",
+    "routersMoveAll": "Enviar todos pelo túnel",
+    "routersMoving": "Alterando os roteadores…",
+    "routersMoveConfirm": "Isto altera o servidor RADIUS em cada roteador que este servidor gerencia pela API e registra cada um pelo endereço de túnel. Roteadores sem um túnel funcionando ficam como estão. Continuar?",
+    "routersMoveFailed": "Não foi possível alterar os roteadores.",
+    "routersMoveNone": "Nenhum roteador estava fora do túnel.",
+    "routersOutcome": {
+      "moved": "agora envia RADIUS pelo túnel",
+      "manual": "não é gerenciado pela API. Altere manualmente na página do roteador, aba Túnel",
+      "no_tunnel": "ainda não tem túnel. Configure o túnel primeiro",
+      "tunnel_down": "não respondeu pelo túnel",
+      "failed": "não pôde ser alterado. Tente na página do roteador, aba Túnel"
+    },
     "health": {
       "pending": "Aguardando pareamento",
       "expired": "Código de pareamento expirado",

@@ -187,6 +187,12 @@ the tunnel. To move one:
    on the router and asks you to confirm; the tunnel must have been heard from
    in the last few minutes.
 
+To move them all, press **Send them all through the tunnel** on the Standby
+servers page. It changes every router the server manages through its API, a
+few at a time, and lists what happened to each. A router without API access,
+without a tunnel, or that did not answer through its tunnel is left as it was;
+move it from its own page.
+
 The router is then registered by its tunnel address (the same as a router
 added as "behind NAT"), so its RADIUS is recognised and disconnect messages go
 back through the tunnel. RADIUS server entries on the router that this system

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { StandbyServers, standbyHealth } from './StandbyServers';
 
 const GET = vi.fn();
@@ -22,7 +23,7 @@ const standby = (over = {}) => ({
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}><StandbyServers /></QueryClientProvider>);
+  return render(<MemoryRouter><QueryClientProvider client={client}><StandbyServers /></QueryClientProvider></MemoryRouter>);
 }
 
 describe('standbyHealth', () => {
@@ -84,5 +85,31 @@ describe('StandbyServers', () => {
     fireEvent.change(screen.getByLabelText('Name of the new standby'), { target: { value: 'X' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add standby' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Only the install operator can do this');
+  });
+
+  it('moves every router into the tunnel and says what happened to each', async () => {
+    GET.mockImplementation(async (path: string) => (path === '/standby-servers/routers'
+      ? { data: { data: { total: 3, outside_tunnel: 2, routers: [{ id: 5, name: 'Tower' }, { id: 6, name: 'Hill' }] } } }
+      : { data: { data: [] } }));
+    POST.mockResolvedValue({ data: { data: { moved: 1, left: 1, results: [{ id: 5, name: 'Tower', outcome: 'moved' }, { id: 6, name: 'Hill', outcome: 'manual' }] } } });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Send them all through the tunnel' }));
+    await waitFor(() => expect(POST).toHaveBeenCalledWith('/standby-servers/routers/use-tunnel', {}));
+    expect(await screen.findByText(/now sends RADIUS through the tunnel/)).toBeInTheDocument();
+    expect(screen.getByText(/not managed through its API/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Hill' })).toHaveAttribute('href', '/nas/6');
+    confirm.mockRestore();
+  });
+
+  it('changes nothing when the confirmation is declined', async () => {
+    GET.mockImplementation(async (path: string) => (path === '/standby-servers/routers'
+      ? { data: { data: { total: 1, outside_tunnel: 1, routers: [{ id: 5, name: 'Tower' }] } } }
+      : { data: { data: [] } }));
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Send them all through the tunnel' }));
+    expect(POST).not.toHaveBeenCalled();
+    confirm.mockRestore();
   });
 });

@@ -12414,6 +12414,18 @@
     "routersWhat_one": "{{count}} de {{total}} routers activos envía RADIUS a la IP pública de este servidor. Después de un cambio de servidor hay que modificarlo a mano. Abra la página del router, pestaña Túnel, para enviar su RADIUS por el túnel.",
     "routersWhat_other": "{{count}} de {{total}} routers activos envían RADIUS a la IP pública de este servidor. Después de un cambio de servidor hay que modificar cada uno a mano. Abra la página de cada router, pestaña Túnel, para enviar su RADIUS por el túnel.",
     "routersOk": "Los {{total}} routers activos llegan a este servidor por su túnel. Siguen un cambio de servidor por sí solos.",
+    "routersMoveAll": "Enviar todos por el túnel",
+    "routersMoving": "Cambiando los routers…",
+    "routersMoveConfirm": "Esto cambia el servidor RADIUS en cada router que este servidor administra por su API y registra cada uno por su dirección de túnel. Los routers sin un túnel que funcione se dejan como están. ¿Continuar?",
+    "routersMoveFailed": "No se pudieron cambiar los routers.",
+    "routersMoveNone": "Ningún router estaba fuera del túnel.",
+    "routersOutcome": {
+      "moved": "ahora envía RADIUS por el túnel",
+      "manual": "no se administra por su API. Cámbielo a mano desde la página del router, pestaña Túnel",
+      "no_tunnel": "aún no tiene túnel. Configure primero el túnel",
+      "tunnel_down": "no respondió por su túnel",
+      "failed": "no se pudo cambiar. Inténtelo desde la página del router, pestaña Túnel"
+    },
     "health": {
       "pending": "En espera de emparejarse",
       "expired": "Código de emparejamiento vencido",

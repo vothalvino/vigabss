@@ -5,6 +5,12 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **All routers can be moved into the tunnel at once.** The Standby servers
+  page lists the routers that still send RADIUS outside their tunnel. It now
+  has **Send them all through the tunnel**, which changes every router the
+  server manages through its API and then says what happened to each: moved,
+  needs a change by hand, has no tunnel yet, or did not answer.
+
 - **The server tells you when a standby has a problem.** Every five minutes
   the main server checks its standby servers. When one has not reported for
   ten minutes, stops following the database, falls more than fifteen minutes
