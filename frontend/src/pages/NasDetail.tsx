@@ -7,7 +7,7 @@
 // =============================================================================
 
 import { useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
@@ -186,14 +186,17 @@ export function NasDetail() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<TabId>('overview');
+  // A router behind NAT was just added: open its tunnel tab with the setup
+  // script, which is the next thing to do with it.
+  const setupTunnel = (useLocation().state as { setupTunnel?: boolean } | null)?.setupTunnel === true;
+  const [activeTab, setActiveTab] = useState<TabId>(setupTunnel ? 'wireguard' : 'overview');
   const [actionResult, setActionResult] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionPending, setActionPending] = useState<string | null>(null);
   // Where to render the action feedback so it appears next to the button that ran:
   // 'header' for Seed/VoIP, 'health' for Run-health-check / Test-connection.
   const [actionKind, setActionKind] = useState<'header' | 'health' | null>(null);
-  const [showWgModal, setShowWgModal] = useState(false);
+  const [showWgModal, setShowWgModal] = useState(setupTunnel);
   const [showSeed, setShowSeed] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [showDelete, setShowDelete] = useState(false);

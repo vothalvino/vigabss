@@ -6214,7 +6214,7 @@
     "bootstrapping": "Bootstrapping…",
     "cancel": "Cancel",
     "successApi": "WireGuard configured on the router via API.",
-    "successSnippet": "Router API unreachable — paste the snippet below to finish setup.",
+    "successSnippet": "Paste the script below into the router's terminal to finish setup.",
     "pasteSnippet": "Paste-once RouterOS snippet",
     "copy": "Copy",
     "copied": "Copied!",
@@ -6224,7 +6224,7 @@
     "bootstrapFailed": "Failed to bootstrap WireGuard.",
     "quickBootstrap": "Get Setup Config",
     "quickBootstrapping": "Getting config…",
-    "quickBootstrapHint": "Fetch the one-time RouterOS paste config to bring this tunnel up. Use this first — before the tunnel is connected.",
+    "quickBootstrapHint": "Get the script to paste into the router's terminal. It opens the tunnel to this server and, for a router behind NAT, sets up RADIUS through it. Use this first, before the tunnel is connected.",
     "orLabel": "or"
   },
   "wgTunnels": {
