@@ -23,7 +23,7 @@ const { opsAlertRecipients } = require('./opsContact');
 
 const DISCONNECTED_AFTER_SECONDS = 600;
 const BEHIND_AFTER_SECONDS = 900;
-const KINDS = ['disconnected', 'not_following', 'behind', 'backup', 'files'];
+const KINDS = ['disconnected', 'not_following', 'behind', 'backup', 'files', 'keys'];
 
 const keyOf = (id, kind) => `standby:${id}:${kind}`;
 const minutes = (seconds) => Math.max(1, Math.round(seconds / 60));
@@ -71,6 +71,16 @@ function problemsOf(row, now = Date.now()) {
       kind: 'files',
       title: `Standby server "${row.name}" could not copy the uploaded files`,
       body: `The standby server "${row.name}" could not copy the uploaded files: ${row.last_files_error}`,
+    });
+  }
+  // Only a problem while this server runs the WireGuard server: without it
+  // there are no keys a switch-over would need.
+  if (row.wireguard_keys_error && config.wireguard?.serverEnabled) {
+    out.push({
+      kind: 'keys',
+      title: `Standby server "${row.name}" does not hold the WireGuard keys`,
+      body: `The standby server "${row.name}" could not copy the WireGuard keys: ${row.wireguard_keys_error}. `
+        + 'After a switch-over to it the routers could not open their tunnels.',
     });
   }
   return out;
@@ -148,7 +158,7 @@ async function send({ standbyId, type, title, body }) {
 async function check({ now = Date.now() } = {}) {
   const [rows] = await db.query(
     `SELECT id, name, paired_at, last_seen_at, last_address, io_running, sql_running, seconds_behind,
-            last_error, last_backup_error, last_files_error
+            last_error, last_backup_error, last_files_error, wireguard_keys_error
        FROM standby_servers WHERE status = 'paired'`);
 
   let alerted = 0;

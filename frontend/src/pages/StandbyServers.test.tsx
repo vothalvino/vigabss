@@ -52,6 +52,18 @@ describe('StandbyServers', () => {
     expect(screen.getByText('0 seconds')).toBeInTheDocument();
   });
 
+  it('says whether each standby holds the WireGuard keys', async () => {
+    GET.mockResolvedValue({ data: { data: [
+      standby({ wireguard_keys: 'copied', wireguard_keys_at: '2026-01-01T00:00:00Z' }),
+      standby({ id: 8, name: 'No hub', wireguard_keys: 'none', wireguard_keys_at: '2026-01-01T00:00:00Z' }),
+      standby({ id: 9, name: 'Broken', wireguard_keys_error: 'This server has no WireGuard helper' }),
+    ] } });
+    renderPage();
+    expect(await screen.findByText(/^Copied, /)).toBeInTheDocument();
+    expect(screen.getByText('This server has none')).toBeInTheDocument();
+    expect(screen.getByText('This server has no WireGuard helper')).toBeInTheDocument();
+  });
+
   it('adds a standby and shows its pairing code once', async () => {
     POST.mockResolvedValue({ data: { data: { standby: standby({ id: 9, status: 'pending' }), pairing_code: 'vbs1_secretcode', expires_in_minutes: 30 } } });
     renderPage();

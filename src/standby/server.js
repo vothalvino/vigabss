@@ -103,6 +103,7 @@ async function reportOnce({ settings, query, backup = {}, files = {}, keys = {},
         seconds_behind: status.seconds_behind, last_error: status.last_error, version: product.version,
         last_backup_at: state.last_backup_at, last_backup_bytes: state.last_backup_bytes, last_backup_error: state.last_backup_error,
         last_files_at: state.last_files_at, last_files_count: state.last_files_count, last_files_error: state.last_files_error,
+        wireguard_keys_at: state.wireguard_keys_at, wireguard_keys: state.wireguard_keys, wireguard_keys_error: state.wireguard_keys_error,
       }),
       signal: globalThis.AbortSignal.timeout(15000),
     });

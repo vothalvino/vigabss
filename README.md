@@ -127,7 +127,7 @@ All generated credentials are saved to `/opt/vigabss/.env.prod` (mode `600`).
 vigabss/
 ├── database/                # Database schema and migrations
 │   ├── schema.sql           # Combined schema (all 403 tables + column additions)
-│   └── migrations/          # Numbered migrations (001 is the first-release baseline; latest: 047)
+│   └── migrations/          # Numbered migrations (001 is the first-release baseline; latest: 048)
 ├── src/                     # Express API, services, middleware, scripts, and workers
 │   ├── app.js               # Express app setup
 │   ├── server.js            # HTTP server entry point
@@ -787,6 +787,7 @@ Production installs use `install.sh`, which runs the same migrations.
 > **Migration 046 — Standby files:** `standby_servers.last_files_at`, `last_files_count` and `last_files_error` record a standby's copy of the uploaded files.
 >
 > **Migration 047 — Standby watch:** the `standby_watch` scheduled task tells the install operator when a standby server disconnects, stops following, falls behind or fails its backup.
+> **Migration 048 — Standby WireGuard keys:** a standby server reports whether it holds the main server's WireGuard keys, and the Standby servers page shows it.
 
 > **Migration 034 — Retire point cash sessions:** retires the reseller-app cash sessions that had been closed (032 retired the open ones), so none waits for a review on the staff Cashier page.
 

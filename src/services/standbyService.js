@@ -80,6 +80,11 @@ function present(row, now = Date.now()) {
     last_files_at: row.last_files_at ?? null,
     last_files_count: row.last_files_count ?? null,
     last_files_error: row.last_files_error ?? null,
+    // Whether it holds this server's WireGuard keys: 'copied', 'none' (this
+    // server has no keys), or null when it has not said yet.
+    wireguard_keys_at: row.wireguard_keys_at ?? null,
+    wireguard_keys: row.wireguard_keys ?? null,
+    wireguard_keys_error: row.wireguard_keys_error ?? null,
     created_at: row.created_at,
     revoked_at: row.revoked_at,
   };
@@ -88,7 +93,8 @@ function present(row, now = Date.now()) {
 const COLUMNS = `id, name, status, pairing_expires_at, paired_at, last_seen_at, last_address,
   io_running, sql_running, seconds_behind, last_error, standby_version,
   last_backup_at, last_backup_bytes, last_backup_error,
-  last_files_at, last_files_count, last_files_error, created_at, revoked_at`;
+  last_files_at, last_files_count, last_files_error,
+  wireguard_keys_at, wireguard_keys, wireguard_keys_error, created_at, revoked_at`;
 
 async function list() {
   const [rows] = await db.query(
@@ -186,17 +192,20 @@ async function report(standbyId, payload = {}, { address } = {}) {
     ? Math.min(payload.last_files_count, 4294967295) : null;
   const backupBytes = Number.isSafeInteger(payload.last_backup_bytes) && payload.last_backup_bytes >= 0
     ? payload.last_backup_bytes : null;
+  const keys = payload.wireguard_keys === 'copied' || payload.wireguard_keys === 'none' ? payload.wireguard_keys : null;
   await db.query(
     `UPDATE standby_servers
         SET last_seen_at = UTC_TIMESTAMP(), last_address = ?, io_running = ?, sql_running = ?,
             seconds_behind = ?, last_error = ?, standby_version = ?,
             last_backup_at = ?, last_backup_bytes = ?, last_backup_error = ?,
-            last_files_at = ?, last_files_count = ?, last_files_error = ?
+            last_files_at = ?, last_files_count = ?, last_files_error = ?,
+            wireguard_keys_at = ?, wireguard_keys = ?, wireguard_keys_error = ?
       WHERE id = ? AND status = 'paired'`,
     [address || null, flag(payload.io_running), flag(payload.sql_running), behind,
       text(payload.last_error, 500), text(payload.version, 40),
       backupAt, backupBytes, text(payload.last_backup_error, 300),
-      time(payload.last_files_at), filesCount, text(payload.last_files_error, 300), standbyId],
+      time(payload.last_files_at), filesCount, text(payload.last_files_error, 300),
+      time(payload.wireguard_keys_at), keys, text(payload.wireguard_keys_error, 300), standbyId],
   );
 }
 

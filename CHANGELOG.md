@@ -5,6 +5,12 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The Standby servers page shows whether each standby holds the WireGuard
+  keys.** A new column says when the keys were copied, that the main server
+  has none, or why the copy failed. A failed copy also raises a standby alert
+  while the WireGuard server is on, because after a switch-over the routers
+  could not open their tunnels.
+
 - **New routers go through the tunnel by default.** In the add-router form
   the choice "Behind NAT" is now called **Through the tunnel**, since it works
   with or without a public IP address, and it is the default when the
