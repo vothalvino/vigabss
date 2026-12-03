@@ -17,6 +17,7 @@ import { useMutation } from '@/api/useMutation';
 import { api } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { styles, capitalize, fmtDate, RequiredMark } from './crudStyles';
+import { IpRestrictedField } from '@/components/IpRestrictedField';
 import { StatusBadge, type StatusColors } from '@/components/ui/StatusBadge';
 
 // ---------------------------------------------------------------------------
@@ -31,6 +32,7 @@ interface PacProvider {
   api_url: string | null;
   is_default: number | boolean;
   status: string;
+  ip_restricted?: number | boolean;
   last_stamp_at: string | null;
   has_username?: boolean;
   has_password?: boolean;
@@ -121,6 +123,7 @@ function PacModal({ existing, onClose, onSaved }: PacModalProps) {
     status: existing?.status ?? 'active',
   });
   const [error, setError] = useState('');
+  const [ipRestricted, setIpRestricted] = useState(Boolean(existing?.ip_restricted));
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
 
   // Changing the provider refreshes the endpoint preset.
@@ -131,7 +134,8 @@ function PacModal({ existing, onClose, onSaved }: PacModalProps) {
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const body: Record<string, string | number> = {
+      const body: Record<string, string | number | boolean> = {
+        ip_restricted: ipRestricted,
         provider_name: form.provider_name,
         label: form.label.trim(),
         seal_mode: form.provider_name === 'finkok' ? 'local' : form.seal_mode,
@@ -209,6 +213,8 @@ function PacModal({ existing, onClose, onSaved }: PacModalProps) {
 
           <label style={label} htmlFor="pac-url">API URL <RequiredMark /></label>
           <input id="pac-url" style={{ ...input, fontFamily: 'monospace' }} maxLength={500} value={form.api_url} onChange={e => set('api_url', e.target.value)} />
+
+          <IpRestrictedField checked={ipRestricted} onChange={setIpRestricted} />
 
           <label style={label} htmlFor="pac-user">{t('ui.pacProviderList.username')}</label>
           <input id="pac-user" style={input} maxLength={500} autoComplete="off"

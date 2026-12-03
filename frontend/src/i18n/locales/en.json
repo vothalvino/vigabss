@@ -12376,6 +12376,20 @@
     "megabytes": "{{mb}} MB",
     "backupSize": "Backup size"
   },
+  "ipRestricted": {
+    "label": "IP-restricted",
+    "hint": "Tick this if the provider only accepts calls from IP addresses registered with it.",
+    "register": "Register these addresses with the provider:",
+    "loading": "Loading the addresses…",
+    "loadFailed": "The addresses could not be loaded.",
+    "thisServer": "This server ({{name}}):",
+    "standby": "Standby server {{name}}:",
+    "unknown": "address not found",
+    "notConnected": "has not connected yet",
+    "noStandby": "There is no standby server yet. When you add one, register its address with this provider too, or the provider will refuse it after a switch-over.",
+    "standbyTitle": "IP-restricted providers",
+    "standbyNote": "These providers only accept registered IP addresses. Register each standby server's address with them before a switch-over:"
+  },
   "standby": {
     "title": "Standby servers",
     "what": "A standby is a second server that keeps a live copy of this installation's database, so it can become the main server if this one is lost. Add one here, then give its pairing code to the installer on the new server. A standby holds all the data and the keys that protect it: pair only a server you control.",

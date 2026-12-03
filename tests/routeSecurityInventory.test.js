@@ -29,6 +29,7 @@ const { applyDefaultDeny, defaultDenyGuard, isPublicV1Route, PUBLIC_V1_ROUTES } 
 // Signed-in routes without the organization scope or a permission guard, and
 // why that is right. A new entry needs the same review.
 const REVIEWED = {
+  'GET /settings/server-addresses': 'the handler requires payment_gateways.view or pac_providers.view',
   'GET /auth/me': 'the caller\'s own session',
   'POST /auth/change-password': 'the caller\'s own account',
   'PUT /regulatory-compliance/preservation-holds/:id/release': 'the handler requires the manage permission of the hold\'s own case (gov_data_requests.manage or dsar_requests.manage)',

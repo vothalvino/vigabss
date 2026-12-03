@@ -6940,6 +6940,7 @@ CREATE TABLE IF NOT EXISTS payment_gateways (
     is_default               TINYINT(1)       NOT NULL DEFAULT 0          COMMENT 'TRUE = default gateway for this organization',
     status                   ENUM('active','inactive')
                                               NOT NULL DEFAULT 'active'   COMMENT 'Gateway status',
+    ip_restricted            TINYINT(1)       NOT NULL DEFAULT 0          COMMENT 'TRUE = the provider only accepts calls from registered IP addresses',
     config_json              JSON             NULL                        COMMENT 'Provider-specific extra settings (e.g. merchant IDs, endpoint overrides)',
     created_at               TIMESTAMP        NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at               TIMESTAMP        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -7229,6 +7230,7 @@ CREATE TABLE IF NOT EXISTS pac_providers (
     priority              INT              NOT NULL DEFAULT 100         COMMENT 'Failover order — lower is tried first (migration 411)',
     status                ENUM('active','inactive')
                                            NOT NULL DEFAULT 'active'    COMMENT 'PAC config status',
+    ip_restricted         TINYINT(1)       NOT NULL DEFAULT 0           COMMENT 'TRUE = the provider only accepts calls from registered IP addresses',
     last_stamp_at         TIMESTAMP        NULL                         COMMENT 'Timestamp of the most recent successful stamp via this PAC',
     last_error            TEXT             NULL                         COMMENT 'Last error message received from the PAC',
     config_json           JSON             NULL                         COMMENT 'Provider-specific extra settings (timeouts, wsdl overrides, etc.)',

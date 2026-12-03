@@ -83,6 +83,27 @@ router.get('/', requirePermission('settings.view'), async (req, res, next) => {
   }
 });
 
+// The addresses a provider marked IP-restricted must accept: this server's and
+// each standby server's. Anyone who can see a provider's settings may read
+// them. The install operator also gets the names of the providers marked so,
+// for the standby page.
+router.get('/server-addresses', async (req, res, next) => {
+  try {
+    const allowed = await userHasPermission(req, 'payment_gateways.view')
+      || await userHasPermission(req, 'pac_providers.view');
+    if (!allowed) {
+      return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Insufficient permissions' } });
+    }
+    const serverAddresses = require('../services/serverAddresses');
+    const data = { servers: await serverAddresses.servers() };
+    if (await isInstallOperator(req)) data.restricted_providers = await serverAddresses.restrictedProviders();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ data });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Update a single setting by key — org keys for the caller's org, install
 // keys for the operator only. Anything else is refused: an unknown key would
 // silently become a dead row (the pre-443 failure mode).

@@ -11,7 +11,7 @@ class PaymentGateway extends BaseModel {
     return [
       'organization_id', 'name', 'provider', 'environment', 'public_key',
       'secret_key_encrypted', 'webhook_secret_encrypted', 'is_default',
-      'config_json', 'status',
+      'config_json', 'status', 'ip_restricted',
     ];
   }
 

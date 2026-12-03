@@ -14,6 +14,8 @@ const createPaymentGateway = {
   is_default: { type: 'boolean' },
   config_json: { type: 'string', max: 5000 },
   status: { type: 'string', enum: ['active', 'inactive'] },
+  // The provider only accepts calls from registered IP addresses.
+  ip_restricted: { type: 'boolean' },
 };
 
 const updatePaymentGateway = {
@@ -27,6 +29,8 @@ const updatePaymentGateway = {
   is_default: { type: 'boolean' },
   config_json: { type: 'string', max: 5000 },
   status: { type: 'string', enum: ['active', 'inactive'] },
+  // The provider only accepts calls from registered IP addresses.
+  ip_restricted: { type: 'boolean' },
 };
 
 module.exports = { createPaymentGateway, updatePaymentGateway };

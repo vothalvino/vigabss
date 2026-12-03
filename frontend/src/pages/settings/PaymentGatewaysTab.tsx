@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { apiFetch } from '@/api/apiFetch';
 import { useAuth } from '@/auth/AuthContext';
 import { gatewayPayload, type GatewayForm } from '../paymentGatewayPayload';
+import { IpRestrictedField } from '@/components/IpRestrictedField';
 import { sty, Modal, ConfirmDialog, channelBadge, statusBadge } from './shared';
 
 const API_BASE = '/api/v1';
@@ -30,6 +31,7 @@ interface PaymentGateway {
   has_secret_key: boolean;
   has_webhook_secret: boolean;
   status: string;
+  ip_restricted?: number | boolean;
   organization_id?: number | null;
   created_at: string;
 }
@@ -51,6 +53,7 @@ export function PaymentGatewaysTab() {
   const [editing, setEditing] = useState<PaymentGateway | null>(null);
   const [form, setForm] = useState({ ...EMPTY_GW });
   const [formError, setFormError] = useState('');
+  const [ipRestricted, setIpRestricted] = useState(false);
   const [copied, setCopied] = useState<null | 'ok' | 'fail'>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [testResult, setTestResult] = useState<{ id: number; ok: boolean; mode?: string; error?: string } | null>(null);
@@ -80,7 +83,7 @@ export function PaymentGatewaysTab() {
   });
 
   const saveMutation = useMutation({
-    mutationFn: (body: Record<string, string>) =>
+    mutationFn: (body: Record<string, string | boolean>) =>
       editing
         ? apiFetch(`${API_BASE}/payment-gateways/${editing.id}`, { method: 'PUT', body: JSON.stringify(body) })
         : apiFetch(`${API_BASE}/payment-gateways`, { method: 'POST', body: JSON.stringify(body) }),
@@ -93,7 +96,7 @@ export function PaymentGatewaysTab() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['payment-gateways'] }); setDeleteId(null); },
   });
 
-  function openNew() { setEditing(null); setForm({ ...EMPTY_GW }); setFormError(''); setShowModal(true); }
+  function openNew() { setEditing(null); setForm({ ...EMPTY_GW }); setIpRestricted(false); setFormError(''); setShowModal(true); }
   function openEdit(gw: PaymentGateway) {
     setEditing(gw);
     setForm({
@@ -101,6 +104,7 @@ export function PaymentGatewaysTab() {
       public_key: gw.public_key ?? '', secret_key: '',
       webhook_secret: '', status: gw.status,
     });
+    setIpRestricted(Boolean(gw.ip_restricted));
     setFormError(''); setShowModal(true);
   }
   function closeModal() { setShowModal(false); setEditing(null); }
@@ -108,7 +112,7 @@ export function PaymentGatewaysTab() {
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setFormError('');
-    saveMutation.mutate(gatewayPayload(form));
+    saveMutation.mutate({ ...gatewayPayload(form), ip_restricted: ipRestricted });
   }
 
   const gateways = data?.data ?? [];
@@ -230,6 +234,7 @@ export function PaymentGatewaysTab() {
                   onChange={e => setForm(f => ({ ...f, webhook_secret: e.target.value }))} />
               )}
             </label>
+            <IpRestrictedField checked={ipRestricted} onChange={setIpRestricted} />
             {editing && (editing.provider === 'stripe' || editing.provider === 'conekta') && (() => {
               // Organization-scoped URL: the event is processed in this
               // organization's own database when it has one (WHK-11).

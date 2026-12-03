@@ -1281,6 +1281,12 @@ function generateSpec() {
       '/settings': {
         get: { tags: ['Settings'], summary: 'List settings visible to the caller (org + install scope)', operationId: 'listSettings', security: [{ bearerAuth: [] }], responses: r200('SettingEntry[]') },
       },
+      '/settings/server-addresses': {
+        get: { tags: ['Settings'], summary: 'The addresses a provider marked IP-restricted must accept: this server and each standby server. The install operator also gets the names of the providers marked so', operationId: 'getServerAddresses', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Server addresses', content: { 'application/json': { schema: { type: 'object', required: ['data'], properties: { data: { type: 'object', required: ['servers'], properties: {
+          servers: { type: 'array', items: { type: 'object', required: ['role', 'name', 'addresses'], properties: { role: { type: 'string', enum: ['main', 'standby'] }, name: { type: 'string' }, addresses: { type: 'array', items: { type: 'string' } } } } },
+          restricted_providers: { type: 'array', items: { type: 'object', required: ['kind', 'name'], properties: { kind: { type: 'string', enum: ['payment_gateway', 'pac_provider'] }, name: { type: 'string' } } } },
+        } } } } } } }, 403: { description: 'Forbidden' } } },
+      },
       '/settings/{key}': {
         put: { tags: ['Settings'], summary: 'Update a single setting by key (allowlisted; install keys are operator-only)', operationId: 'updateSetting', security: [{ bearerAuth: [] }], parameters: [{ name: 'key', in: 'path', required: true, schema: { type: 'string' } }], requestBody: jsonBody('Setting value'), responses: r200('SettingEntry') },
       },
