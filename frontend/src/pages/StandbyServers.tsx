@@ -53,6 +53,16 @@ export function StandbyServers() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const listQ = useQuery({ queryKey: ['standby-servers'], queryFn: fetchStandbys, refetchInterval: 15000 });
+  // Providers that only accept registered IP addresses: a standby's address
+  // has to be registered with them before it takes over.
+  const restrictedQ = useQuery({
+    queryKey: ['server-addresses', 'restricted'],
+    queryFn: async () => {
+      const res = await api.GET('/settings/server-addresses', {});
+      if (res.error || !res.data) throw new Error('load failed');
+      return res.data.data.restricted_providers ?? [];
+    },
+  });
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -161,6 +171,14 @@ export function StandbyServers() {
       <p style={{ margin: '0 0 1rem', fontSize: '0.85rem', color: 'var(--text-secondary)', maxWidth: 760 }}>
         {t('standby.what')}
       </p>
+      {(restrictedQ.data ?? []).length > 0 && (
+        <div role="note" style={{ margin: '0 0 1rem', padding: '0.6rem 0.75rem', borderRadius: 6, border: '1px solid #f59e0b', background: 'var(--warning-soft)', maxWidth: 760 }}>
+          <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 600 }}>{t('ipRestricted.standbyTitle')}</p>
+          <p style={{ margin: '4px 0 0', fontSize: '0.85rem' }}>
+            {t('ipRestricted.standbyNote')} {(restrictedQ.data ?? []).map(p => p.name).join(', ')}
+          </p>
+        </div>
+      )}
 
       <form onSubmit={(e) => void add(e)} style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap', margin: '0 0 1rem' }}>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.85rem' }}>

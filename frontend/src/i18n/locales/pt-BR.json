@@ -12370,6 +12370,20 @@
     "megabytes": "{{mb}} MB",
     "backupSize": "Tamanho do backup"
   },
+  "ipRestricted": {
+    "label": "Restrito por IP",
+    "hint": "Marque se o provedor só aceita chamadas de endereços IP registrados nele.",
+    "register": "Registre estes endereços no provedor:",
+    "loading": "Carregando os endereços…",
+    "loadFailed": "Não foi possível carregar os endereços.",
+    "thisServer": "Este servidor ({{name}}):",
+    "standby": "Servidor reserva {{name}}:",
+    "unknown": "endereço não encontrado",
+    "notConnected": "ainda não se conectou",
+    "noStandby": "Ainda não há um servidor reserva. Quando adicionar um, registre também o endereço dele neste provedor, ou o provedor vai recusá-lo após uma troca de servidor.",
+    "standbyTitle": "Provedores restritos por IP",
+    "standbyNote": "Estes provedores só aceitam endereços IP registrados. Registre neles o endereço de cada servidor reserva antes de uma troca de servidor:"
+  },
   "standby": {
     "title": "Servidores de reserva",
     "what": "Um servidor de reserva é um segundo servidor que mantém uma cópia ao vivo do banco de dados desta instalação, para se tornar o servidor principal se este for perdido. Adicione-o aqui e informe o código de pareamento ao instalador do novo servidor. Esse servidor guarda todos os dados e as chaves que os protegem: pareie apenas um servidor que você controla.",

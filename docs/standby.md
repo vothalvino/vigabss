@@ -305,6 +305,11 @@ weeks, it stops checking and keeps its own name.
 
 Not done by the switch-over:
 
+- **Providers that only accept registered IP addresses** refuse the standby
+  until its address is registered with them. Mark such a payment gateway or
+  PAC provider **IP-restricted** in its form: the form then lists the
+  addresses to register, and the Standby servers page names the providers
+  that need each standby's address. Register them before a switch-over.
 - **Devices that reach the main server by IP address** must be pointed at
   this server: a router that sends RADIUS to the main server's public address
   instead of through its tunnel, or a tunnel set up with an IP address as its

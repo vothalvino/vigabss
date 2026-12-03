@@ -18,6 +18,8 @@ const createPacProvider = {
   // SW "infinite token" (portal ADT) — alternative to user+password.
   token: { type: 'string', max: 1000 },
   status: { type: 'string', enum: ['active', 'inactive'] },
+  // The provider only accepts calls from registered IP addresses.
+  ip_restricted: { type: 'boolean' },
 };
 
 const updatePacProvider = {
@@ -32,6 +34,8 @@ const updatePacProvider = {
   token: { type: 'string', max: 1000 },
   api_url: { type: 'string', max: 500 },
   status: { type: 'string', enum: ['active', 'inactive'] },
+  // The provider only accepts calls from registered IP addresses.
+  ip_restricted: { type: 'boolean' },
 };
 
 module.exports = { createPacProvider, updatePacProvider };

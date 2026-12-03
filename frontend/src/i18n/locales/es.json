@@ -12370,6 +12370,20 @@
     "megabytes": "{{mb}} MB",
     "backupSize": "Tamaño del respaldo"
   },
+  "ipRestricted": {
+    "label": "Restringido por IP",
+    "hint": "Márcalo si el proveedor solo acepta llamadas desde direcciones IP registradas con él.",
+    "register": "Registra estas direcciones con el proveedor:",
+    "loading": "Cargando las direcciones…",
+    "loadFailed": "No se pudieron cargar las direcciones.",
+    "thisServer": "Este servidor ({{name}}):",
+    "standby": "Servidor de respaldo {{name}}:",
+    "unknown": "dirección no encontrada",
+    "notConnected": "aún no se ha conectado",
+    "noStandby": "Aún no hay un servidor de respaldo. Cuando agregues uno, registra también su dirección con este proveedor, o el proveedor lo rechazará después de un cambio de servidor.",
+    "standbyTitle": "Proveedores restringidos por IP",
+    "standbyNote": "Estos proveedores solo aceptan direcciones IP registradas. Registra con ellos la dirección de cada servidor de respaldo antes de un cambio de servidor:"
+  },
   "standby": {
     "title": "Servidores de respaldo en vivo",
     "what": "Un servidor de respaldo en vivo es un segundo servidor que mantiene una copia al momento de la base de datos de esta instalación, para convertirse en el servidor principal si este se pierde. Agrégalo aquí y da su código de emparejamiento al instalador del servidor nuevo. Ese servidor guarda todos los datos y las claves que los protegen: empareja solo un servidor que tú controles.",
