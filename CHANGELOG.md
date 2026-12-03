@@ -5,14 +5,13 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
-- **A router set up with the script finds the server again after its name
-  moves.** The router script now adds a task (`vigabss-tunnel-watch`) that
-  runs every 10 minutes: when the tunnel has been silent for 5 minutes it sets
+- **A router finds the server again after its name moves.** Setting up a
+  router's tunnel, by the script or through the RouterOS API, now adds a task
+  (`vigabss-tunnel-watch`) that runs every 10 minutes: when the tunnel has been silent for 5 minutes it sets
   the server's name on the tunnel again, so the router looks the name up anew
   instead of calling the old address. Without it a router could stay offline
   after a switch-over until someone touched it. Not added when the server is
-  given as an IP address. A router set up through the RouterOS API does not
-  get the task yet.
+  given as an IP address.
 
 ## 0.1.0-alpha.60 — 2026-12-03
 

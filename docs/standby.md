@@ -307,10 +307,10 @@ Not done by the switch-over:
   instead of through its tunnel, or a tunnel set up with an IP address as its
   endpoint instead of the DNS name. Tunnels that use the name reconnect once
   it points here. A router keeps the address it first got for the name, so the
-  setup script gives it a task (`vigabss-tunnel-watch`) that looks the name up
-  again every 10 minutes while the tunnel is silent; a router set up before
-  that task existed, or through the RouterOS API, needs the script pasted
-  again or a restart. See [Routers and the tunnel](#routers-and-the-tunnel)
+  tunnel setup gives it a task (`vigabss-tunnel-watch`) that looks the name up
+  again every 10 minutes while the tunnel is silent. A router set up before
+  that task existed does not have it: run the setup again from its Tunnel
+  tab, or restart the router after the switch-over. See [Routers and the tunnel](#routers-and-the-tunnel)
   for how to have none of these before the day comes.
 - **A new standby.** Add a fresh server, or turn the old main server into one
   (below).

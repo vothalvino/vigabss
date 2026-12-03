@@ -415,6 +415,30 @@ describe('assembleSnippet — return-route line in snippet output', () => {
     } finally { config.wireguard.serverEndpoint = before; }
   });
 
+  test('a router set up through the API gets the same task', async () => {
+    db.query.mockResolvedValueOnce([[MOCK_TUNNEL]]).mockResolvedValue([{ affectedRows: 1 }]);
+    ros.wireguardInterfaceUpsert.mockResolvedValue({ created: true });
+    ros.wireguardAddressUpsert.mockResolvedValue({ created: true });
+    ros.wireguardPeerUpsert.mockResolvedValue({ created: true });
+    ros.schedulerUpsert.mockResolvedValue({ id: '*3', created: true, updated: false });
+    const before = config.wireguard.serverEndpoint;
+    config.wireguard.serverEndpoint = 'bss.example.com';
+    try {
+      const out = await bootstrap(BASE_NAS);
+      expect(out.method).toBe('api');
+      expect(ros.schedulerUpsert).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+        name: 'vigabss-tunnel-watch', interval: '10m', comment: 'vigabss-server',
+        onEvent: expect.stringContaining('/interface/wireguard/peers/set $p endpoint-address=bss.example.com'),
+      }));
+      // A router that refuses the task is still set up.
+      db.query.mockReset(); db.query.mockResolvedValueOnce([[MOCK_TUNNEL]]).mockResolvedValue([{ affectedRows: 1 }]);
+      ros.schedulerUpsert.mockRejectedValue(new Error('no such command'));
+      const again = await bootstrap(BASE_NAS);
+      expect(again.method).toBe('api');
+      expect(again.steps).toContainEqual(expect.objectContaining({ step: 'tunnel-watch', status: 'failed' }));
+    } finally { config.wireguard.serverEndpoint = before; }
+  });
+
   test('a server given as an IP address gets no such task: there is no name to look up', async () => {
     setupUnreachable();
     const before = config.wireguard.serverEndpoint;

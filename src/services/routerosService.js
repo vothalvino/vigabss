@@ -1148,6 +1148,46 @@ async function wireguardRouteUpsert(conn, { dstAddress, gateway, comment } = {})
 }
 
 /**
+ * Add a scheduler task, or bring an existing one of that name up to date.
+ * Writes only to /system/scheduler.
+ *
+ * @param {{ host: string, port?: number, user: string, password: string }} conn
+ * @param {{ name: string, interval: string, onEvent: string, policy?: string, comment?: string }} params
+ * @returns {Promise<{ id: string, created: boolean, updated: boolean }>}
+ */
+async function schedulerUpsert(conn, { name, interval, onEvent, policy, comment } = {}) {
+  if (!name) throw new Error('schedulerUpsert: name is required');
+  if (!interval) throw new Error('schedulerUpsert: interval is required');
+  if (!onEvent) throw new Error('schedulerUpsert: onEvent is required');
+
+  const client = await createClient(conn);
+  try {
+    const existingId = await findId(client, '/system/scheduler', [`?name=${name}`]);
+    const fields = [`=interval=${interval}`, `=on-event=${onEvent}`];
+    if (policy) fields.push(`=policy=${policy}`);
+    if (comment) fields.push(`=comment=${comment}`);
+
+    if (existingId) {
+      await client.run(['/system/scheduler/set', `=.id=${existingId}`, ...fields]);
+      logger.info({ name, id: existingId }, 'RouterOS: scheduler task updated');
+      return { id: existingId, created: false, updated: true };
+    }
+    const sentences = await client.run(['/system/scheduler/add', `=name=${name}`, ...fields]);
+    let newId = '';
+    for (const sentence of sentences) {
+      if (sentence[0] === '!done') {
+        newId = parseAttrs(sentence.slice(1)).ret || '';
+        break;
+      }
+    }
+    logger.info({ name, id: newId }, 'RouterOS: scheduler task created');
+    return { id: newId, created: true, updated: false };
+  } finally {
+    await client.close();
+  }
+}
+
+/**
  * Remove a WireGuard peer by interface + comment (idempotent — no-ops if absent).
  *
  * @param {{ host: string, port?: number, user: string, password: string }} conn
@@ -1324,6 +1364,7 @@ module.exports = {
   wireguardReadTopology,
   wireguardPeerRemove,
   wireguardRouteUpsert,
+  schedulerUpsert,
   handlers,
   connFromParams,
   DEFAULT_PORT,

@@ -118,6 +118,20 @@ function snippetRadius(nas) {
  * @returns {string}
  */
 const TUNNEL_WATCH_NAME = 'vigabss-tunnel-watch';
+const TUNNEL_WATCH_INTERVAL = '10m';
+const TUNNEL_WATCH_POLICY = 'read,write,test';
+
+/**
+ * The RouterOS script of the tunnel watch, or null when the server is given
+ * as an IP address (there is no name to look up again).
+ */
+function tunnelWatchScript(endpoint) {
+  if (!endpoint || net.isIP(endpoint)) return null;
+  return ':local p [/interface/wireguard/peers/find comment="vigabss-server"]; '
+    + ':if ([:len $p] > 0) do={ :local h [/interface/wireguard/peers/get $p last-handshake]; '
+    + ':local stale true; :if ([:typeof $h] = "time") do={ :set stale ($h > 5m) }; '
+    + `:if ($stale) do={ /interface/wireguard/peers/set $p endpoint-address=${endpoint} } }`;
+}
 
 function assembleSnippet(tunnel, serverCfg, subnets, privateKey, radius = null) {
   const ifaceName = tunnel.interface_name || `vigabss-nas-${tunnel.id}`;
@@ -181,15 +195,13 @@ function assembleSnippet(tunnel, serverCfg, subnets, privateKey, radius = null) 
   // go on calling the old address. Every 10 minutes this sets the name again
   // when the tunnel has been silent, which makes the router look it up anew.
   // Nothing to do when the server is given as an IP address.
-  if (serverCfg.endpoint && !net.isIP(serverCfg.endpoint)) {
-    const peer = '[/interface/wireguard/peers/find comment=\\"vigabss-server\\"]';
+  const watch = tunnelWatchScript(serverCfg.endpoint);
+  if (watch) {
     lines.push('');
     lines.push('# Follow the server when its name moves to another address: every 10 minutes,');
     lines.push('# if the tunnel has been silent for 5, look the name up again');
-    lines.push(`/system/scheduler/add name=${TUNNEL_WATCH_NAME} interval=10m policy=read,write,test comment=vigabss-server \\`);
-    lines.push(`  on-event=":local p ${peer}; :if ([:len \\$p] > 0) do={ :local h [/interface/wireguard/peers/get \\$p last-handshake]; `
-      + ':local stale true; :if ([:typeof \\$h] = \\"time\\") do={ :set stale (\\$h > 5m) }; '
-      + `:if (\\$stale) do={ /interface/wireguard/peers/set \\$p endpoint-address=${serverCfg.endpoint} } }"`);
+    lines.push(`/system/scheduler/add name=${TUNNEL_WATCH_NAME} interval=${TUNNEL_WATCH_INTERVAL} policy=${TUNNEL_WATCH_POLICY} comment=vigabss-server \\`);
+    lines.push(`  on-event=${rosQuote(watch)}`);
   }
 
   return lines.join('\n');
@@ -405,6 +417,24 @@ async function bootstrap(nas) {
       status: routeRes.created ? 'created' : 'exists',
       detail: `Return route ${serverCfg.subnet} via ${ifaceName}`,
     });
+
+    // ── 5. Tunnel watch: look the server's name up again when the tunnel is
+    // silent (see assembleSnippet). The tunnel works without it, so a router
+    // that refuses the task is still set up.
+    const watch = tunnelWatchScript(serverCfg.endpoint);
+    if (watch) {
+      try {
+        const watchRes = await ros.schedulerUpsert(conn, {
+          name: TUNNEL_WATCH_NAME, interval: TUNNEL_WATCH_INTERVAL, policy: TUNNEL_WATCH_POLICY,
+          onEvent: watch, comment: 'vigabss-server',
+        });
+        steps.push({ step: 'tunnel-watch', status: watchRes.created ? 'created' : 'updated', detail: `Scheduler ${TUNNEL_WATCH_NAME} every ${TUNNEL_WATCH_INTERVAL}` });
+      } catch (err) {
+        if (err && err.routerUnreachable) throw err;
+        logger.warn({ nasId: nas.id, err: err.message }, 'wgProvisioningService: the tunnel watch could not be added');
+        steps.push({ step: 'tunnel-watch', status: 'failed', detail: (err.message || '').slice(0, 200) });
+      }
+    }
 
     // ── Persist success ───────────────────────────────────────────────────────
     await db.query(

@@ -35,6 +35,7 @@ const {
   wireguardReadTopology,
   wireguardPeerRemove,
   wireguardRouteUpsert,
+  schedulerUpsert,
   handlers,
 } = require('../src/services/routerosService');
 
@@ -614,6 +615,33 @@ describe('wireguardPeerRemove', () => {
     await expect(
       wireguardPeerRemove(CONN, { interface: WG_IFACE }),
     ).rejects.toThrow('wireguardPeerRemove: comment is required');
+  });
+});
+
+// =============================================================================
+// schedulerUpsert
+// =============================================================================
+
+describe('schedulerUpsert', () => {
+  const TASK = { name: 'vigabss-tunnel-watch', interval: '10m', policy: 'read,write,test', onEvent: ':local p 1', comment: 'vigabss-server' };
+
+  test('adds the task when the router has none of that name', async () => {
+    const { handler, received } = capturingServer([[['!done']], [['!done']], [['!done', '=ret=*4']]]);
+    await withMockServer(handler, async (port) => {
+      expect(await schedulerUpsert({ ...CONN, port }, TASK)).toEqual({ id: '*4', created: true, updated: false });
+      expect(received[1]).toEqual(['/system/scheduler/print', '?name=vigabss-tunnel-watch']);
+      expect(received[2]).toEqual(['/system/scheduler/add', '=name=vigabss-tunnel-watch', '=interval=10m',
+        '=on-event=:local p 1', '=policy=read,write,test', '=comment=vigabss-server']);
+    });
+  });
+
+  test('brings an existing task up to date instead of adding a second one', async () => {
+    const { handler, received } = capturingServer([[['!done']], [['!re', '=.id=*9'], ['!done']], [['!done']]]);
+    await withMockServer(handler, async (port) => {
+      expect(await schedulerUpsert({ ...CONN, port }, TASK)).toEqual({ id: '*9', created: false, updated: true });
+      expect(received[2].slice(0, 2)).toEqual(['/system/scheduler/set', '=.id=*9']);
+      expect(received[2]).toContain('=on-event=:local p 1');
+    });
   });
 });
 
