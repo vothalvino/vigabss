@@ -5,7 +5,7 @@
 // environment variables. All application code should import `db` from here.
 // =============================================================================
 
-const mysql = require('mysql2/promise');
+const mysql = require('./mysqlDriver');
 const crypto = require('crypto');
 const { AsyncLocalStorage } = require('async_hooks');
 const {

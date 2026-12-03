@@ -23,7 +23,7 @@
 
 require('dotenv').config();
 const bcrypt = require('bcryptjs');
-const mysql = require('mysql2/promise');
+const mysql = require('../config/mysqlDriver');
 const db = require('../config/database');
 const logger = require('../utils/logger').child({ script: 'loadtest-seed' });
 

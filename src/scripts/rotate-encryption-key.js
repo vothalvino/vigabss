@@ -126,7 +126,7 @@ async function rotateEncryptionKey({ db, apply = false }) {
 
 async function main() {
   require('dotenv').config();
-  const mysql = require('mysql2/promise');
+  const mysql = require('../config/mysqlDriver');
   const db = require('../config/database');
   const { listIsolatedMigrationTargets } = require('../services/tenantDatabaseService');
   const logger = require('../utils/logger').child({ script: 'rotate-encryption-key' });

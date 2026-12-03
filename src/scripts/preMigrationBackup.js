@@ -21,7 +21,7 @@
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
-const mysql = require('mysql2/promise');
+const mysql = require('../config/mysqlDriver');
 const db = require('../config/database');
 const logger = require('../utils/logger').child({ script: 'pre-migration-backup' });
 const { runDump, BACKUP_DIR, MIN_BACKUP_BYTES } = require('./backup');

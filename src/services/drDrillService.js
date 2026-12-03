@@ -235,7 +235,7 @@ function loadDump(backupFile, database) {
  *   how long the restore took, and `ok`.
  */
 async function restoreTest(backupFile) {
-  const mysql = require('mysql2/promise');
+  const mysql = require('../config/mysqlDriver');
   const scratch = scratchName();
   const live = process.env.DB_NAME || 'vigabss';
   const base = {
