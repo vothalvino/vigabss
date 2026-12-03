@@ -146,14 +146,16 @@ function assembleSnippet(tunnel, serverCfg, subnets, privateKey, radius = null) 
     '# =================================================================',
     '',
     '# 1. Create the WireGuard interface (NAS dials out — no listen-port)',
-    `/interface/wireguard/add name=${ifaceName} private-key=${privateKey} comment=vigabss-server`,
+    // Keys are quoted: a base64 key ends in "=", which RouterOS reads as the
+    // start of another setting and refuses ("expected end of command").
+    `/interface/wireguard/add name=${ifaceName} private-key=${rosQuote(privateKey)} comment=vigabss-server`,
     '',
     '# 2. Assign the tunnel /32 address',
     `/ip/address/add interface=${ifaceName} address=${tunnelIp}/32`,
     '',
     '# 3. Add the VigaBSS hub as a peer (NAS dials out)',
     `/interface/wireguard/peers/add interface=${ifaceName} \\`,
-    `  public-key=${serverCfg.publicKey} \\`,
+    `  public-key=${rosQuote(serverCfg.publicKey)} \\`,
     `  endpoint-address=${serverCfg.endpoint} \\`,
     `  endpoint-port=${serverCfg.port} \\`,
     `  allowed-address=${serverCfg.subnet} \\`,
