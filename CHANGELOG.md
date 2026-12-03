@@ -5,6 +5,10 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The tunnel watch task runs on round minutes.** It is counted from
+  midnight, so it runs at :00, :10, :20 and so on instead of every 10 minutes
+  from the second the router was set up.
+
 - **The router setup script no longer stops at its first command.** The
   WireGuard keys in the script were written without quotes, and RouterOS
   refuses a key that way ("expected end of command"), so nothing was set up.

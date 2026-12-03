@@ -1152,10 +1152,10 @@ async function wireguardRouteUpsert(conn, { dstAddress, gateway, comment } = {})
  * Writes only to /system/scheduler.
  *
  * @param {{ host: string, port?: number, user: string, password: string }} conn
- * @param {{ name: string, interval: string, onEvent: string, policy?: string, comment?: string }} params
+ * @param {{ name: string, interval: string, onEvent: string, policy?: string, comment?: string, startTime?: string }} params
  * @returns {Promise<{ id: string, created: boolean, updated: boolean }>}
  */
-async function schedulerUpsert(conn, { name, interval, onEvent, policy, comment } = {}) {
+async function schedulerUpsert(conn, { name, interval, onEvent, policy, comment, startTime } = {}) {
   if (!name) throw new Error('schedulerUpsert: name is required');
   if (!interval) throw new Error('schedulerUpsert: interval is required');
   if (!onEvent) throw new Error('schedulerUpsert: onEvent is required');
@@ -1164,6 +1164,7 @@ async function schedulerUpsert(conn, { name, interval, onEvent, policy, comment 
   try {
     const existingId = await findId(client, '/system/scheduler', [`?name=${name}`]);
     const fields = [`=interval=${interval}`, `=on-event=${onEvent}`];
+    if (startTime) fields.push(`=start-time=${startTime}`);
     if (policy) fields.push(`=policy=${policy}`);
     if (comment) fields.push(`=comment=${comment}`);
 

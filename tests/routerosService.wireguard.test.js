@@ -623,7 +623,7 @@ describe('wireguardPeerRemove', () => {
 // =============================================================================
 
 describe('schedulerUpsert', () => {
-  const TASK = { name: 'vigabss-tunnel-watch', interval: '10m', policy: 'read,write,test', onEvent: ':local p 1', comment: 'vigabss-server' };
+  const TASK = { name: 'vigabss-tunnel-watch', interval: '10m', startTime: '00:00:00', policy: 'read,write,test', onEvent: ':local p 1', comment: 'vigabss-server' };
 
   test('adds the task when the router has none of that name', async () => {
     const { handler, received } = capturingServer([[['!done']], [['!done']], [['!done', '=ret=*4']]]);
@@ -631,7 +631,7 @@ describe('schedulerUpsert', () => {
       expect(await schedulerUpsert({ ...CONN, port }, TASK)).toEqual({ id: '*4', created: true, updated: false });
       expect(received[1]).toEqual(['/system/scheduler/print', '?name=vigabss-tunnel-watch']);
       expect(received[2]).toEqual(['/system/scheduler/add', '=name=vigabss-tunnel-watch', '=interval=10m',
-        '=on-event=:local p 1', '=policy=read,write,test', '=comment=vigabss-server']);
+        '=on-event=:local p 1', '=start-time=00:00:00', '=policy=read,write,test', '=comment=vigabss-server']);
     });
   });
 
