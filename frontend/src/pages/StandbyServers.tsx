@@ -182,6 +182,7 @@ export function StandbyServers() {
       {code && (
         <div role="status" style={{ ...styles.tableCard, padding: '1rem 1.25rem', margin: '0 0 1rem' }}>
           <h2 style={{ margin: '0 0 0.5rem', fontSize: '1rem' }}>{t('standby.codeTitle', { name: code.name })}</h2>
+          <p style={{ margin: '0 0 0.5rem', fontSize: '0.85rem', fontWeight: 600 }}>{t('standby.codeOwnName')}</p>
           <p style={{ margin: '0 0 0.5rem', fontSize: '0.85rem' }}>{t('standby.codeCommand')}</p>
           <pre style={{ margin: '0 0 0.75rem', padding: '0.5rem 0.75rem', background: 'var(--bg-subtle)', borderRadius: 6, fontSize: '0.8rem', overflowX: 'auto' }}>{INSTALL_COMMAND}</pre>
           <p style={{ margin: '0 0 0.5rem', fontSize: '0.85rem' }}>{t('standby.codeHelp', { minutes: code.minutes })}</p>

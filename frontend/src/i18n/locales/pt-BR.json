@@ -12377,6 +12377,7 @@
     "revokeFailed": "Não foi possível revogar o servidor.",
     "revokeConfirm": "Revogar {{name}}? Ele deixa de receber alterações imediatamente e não consegue mais se conectar. A cópia dos dados permanece naquele servidor até que você a apague lá.",
     "codeTitle": "Código de pareamento para {{name}}",
+    "codeOwnName": "Primeiro dê ao novo servidor um nome DNS próprio, por exemplo reserva.exemplo.com, apontando para o endereço IP dele. Não o nome desta instalação.",
     "codeCommand": "No novo servidor (um servidor Ubuntu recém-criado, sem nada instalado), execute:",
     "codeHelp": "Cole este código quando o instalador pedir o código de pareamento. Funciona uma única vez, por {{minutes}} minutos.",
     "codeLabel": "Código de pareamento",

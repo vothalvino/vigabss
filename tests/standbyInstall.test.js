@@ -135,3 +135,36 @@ describe('init-standby.sh', () => {
     expect(script).not.toMatch(/--password/);
   });
 });
+
+describe('the name a standby is installed under', () => {
+  const install = read('install.sh');
+
+  test('a standby is asked for its own name, and told not to use the main server\'s', () => {
+    expect(install).toContain('prompt DOMAIN "This standby\'s own domain name (e.g. standby.example.com)"');
+    expect(install).toContain('Do not use the main server\'s name.');
+    // An ordinary installation keeps its question.
+    expect(install).toContain('prompt DOMAIN "Public domain name (e.g. isp.example.com)"');
+  });
+
+  test('the main server\'s name is refused before the pairing code is spent', () => {
+    const asked = install.indexOf('prompt STANDBY_CODE');
+    const refused = install.indexOf('is the main server\'s name. A standby needs its own name');
+    const paired = install.indexOf('node src/scripts/standby-pair.js');
+    expect(refused).toBeGreaterThan(asked);
+    expect(paired).toBeGreaterThan(refused);
+  });
+
+  test('the check reads the main server\'s name out of codes of any length', () => {
+    const { execFileSync } = require('child_process');
+    const start = install.indexOf('    _CODE_BODY="${STANDBY_CODE#vbs1_}"');
+    const end = install.indexOf('    unset _CODE_BODY');
+    const snippet = install.slice(start, end);
+    for (const pad of ['', 'x', 'xy', '-?>>~~']) {
+      const made = `vbs1_${Buffer.from(JSON.stringify({ u: 'https://bss.example.com', i: 7, s: `secret${pad}` })).toString('base64url')}`;
+      const out = execFileSync('bash', ['-c', `set -euo pipefail\n${snippet}\nprintf '%s' "$_MAIN_HOST"`], { env: { ...process.env, STANDBY_CODE: made } }).toString();
+      expect(out).toBe('bss.example.com');
+    }
+    const junk = execFileSync('bash', ['-c', `set -euo pipefail\n${snippet}\nprintf '[%s]' "$_MAIN_HOST"`], { env: { ...process.env, STANDBY_CODE: 'not a code' } }).toString();
+    expect(junk).toBe('[]');
+  });
+});

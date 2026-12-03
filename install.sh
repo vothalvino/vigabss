@@ -708,12 +708,29 @@ else
   SAVED_BOOTSTRAP_STATE="pending"
 fi
 
-prompt DOMAIN "Public domain name (e.g. isp.example.com)"
+# A standby needs a name of its own. Asking for "the domain" there gets the
+# installation's name, which belongs to the main server.
+STANDBY_ASKED=0
+if [[ -n "${STANDBY_CODE:-}" || "${STANDBY:-0}" == "1" \
+      || "$(get_env_value "$ENV_FILE" STANDBY_MODE 2>/dev/null || true)" == "1" ]]; then
+  STANDBY_ASKED=1
+fi
+if [[ "$STANDBY_ASKED" == "1" ]]; then
+  info "A standby needs its own DNS name, pointing at this server (e.g. standby.example.com)."
+  info "Do not use the main server's name."
+  prompt DOMAIN "This standby's own domain name (e.g. standby.example.com)"
+else
+  prompt DOMAIN "Public domain name (e.g. isp.example.com)"
+fi
 # DOMAIN is rendered into nginx server_name and the certificate request, so it
 # must be a plain hostname (SUP-11).
 [[ "$DOMAIN" =~ ^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$ ]] \
   || die "DOMAIN must be a hostname such as isp.example.com (got: ${DOMAIN})."
-prompt EMAIL  "Administrator email (your login, and the Let's Encrypt contact)"
+if [[ "$STANDBY_ASKED" == "1" ]]; then
+  prompt EMAIL "Contact email for this server's certificate (Let's Encrypt)"
+else
+  prompt EMAIL  "Administrator email (your login, and the Let's Encrypt contact)"
+fi
 
 # A first install also needs the organization. Ask now, with the other
 # questions: the bootstrap that uses the answers runs minutes later, after the
@@ -1344,6 +1361,22 @@ if [[ -n "${STANDBY_CODE:-}" || "${STANDBY:-0}" == "1" || "$_SAVED_STANDBY_MODE"
     # Asked for, not passed on the command line: a command line is visible to
     # every account on this server while the installer runs.
     prompt STANDBY_CODE "Pairing code from the main server (Administration → Standby servers)"
+    # The code names the main server. A standby given that same name would ask
+    # for a certificate it cannot get and take the main server's place in the
+    # settings. Refused before the code is spent.
+    _CODE_BODY="${STANDBY_CODE#vbs1_}"
+    _CODE_BODY="${_CODE_BODY//_//}"
+    _CODE_BODY="${_CODE_BODY//-/+}"
+    while (( ${#_CODE_BODY} % 4 )); do _CODE_BODY+="="; done
+    _MAIN_HOST="$(printf '%s' "$_CODE_BODY" | base64 -d 2>/dev/null \
+      | sed -n 's|.*"u":"https\{0,1\}://\([^"/:]*\).*|\1|p' | head -n1 || true)"
+    unset _CODE_BODY
+    if [[ -n "$_MAIN_HOST" && "${_MAIN_HOST,,}" == "${DOMAIN,,}" ]]; then
+      die "${DOMAIN} is the main server's name. A standby needs its own name
+  (e.g. standby.example.com). Run the installer again and give that name.
+  The pairing code was not used and still works."
+    fi
+    unset _MAIN_HOST
     info "Pairing with the main server..."
     export STANDBY_CODE
     # The code goes in by environment and the answer comes back on standard
