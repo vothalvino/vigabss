@@ -120,6 +120,9 @@ function snippetRadius(nas) {
 const TUNNEL_WATCH_NAME = 'vigabss-tunnel-watch';
 const TUNNEL_WATCH_INTERVAL = '10m';
 const TUNNEL_WATCH_POLICY = 'read,write,test';
+// Counted from midnight, so the task runs on round minutes (:00, :10, :20)
+// instead of every 10 minutes from the second it was added.
+const TUNNEL_WATCH_START = '00:00:00';
 
 /**
  * The RouterOS script of the tunnel watch, or null when the server is given
@@ -202,7 +205,7 @@ function assembleSnippet(tunnel, serverCfg, subnets, privateKey, radius = null) 
     lines.push('');
     lines.push('# Follow the server when its name moves to another address: every 10 minutes,');
     lines.push('# if the tunnel has been silent for 5, look the name up again');
-    lines.push(`/system/scheduler/add name=${TUNNEL_WATCH_NAME} interval=${TUNNEL_WATCH_INTERVAL} policy=${TUNNEL_WATCH_POLICY} comment=vigabss-server \\`);
+    lines.push(`/system/scheduler/add name=${TUNNEL_WATCH_NAME} interval=${TUNNEL_WATCH_INTERVAL} start-time=${TUNNEL_WATCH_START} policy=${TUNNEL_WATCH_POLICY} comment=vigabss-server \\`);
     lines.push(`  on-event=${rosQuote(watch)}`);
   }
 
@@ -427,7 +430,7 @@ async function bootstrap(nas) {
     if (watch) {
       try {
         const watchRes = await ros.schedulerUpsert(conn, {
-          name: TUNNEL_WATCH_NAME, interval: TUNNEL_WATCH_INTERVAL, policy: TUNNEL_WATCH_POLICY,
+          name: TUNNEL_WATCH_NAME, interval: TUNNEL_WATCH_INTERVAL, startTime: TUNNEL_WATCH_START, policy: TUNNEL_WATCH_POLICY,
           onEvent: watch, comment: 'vigabss-server',
         });
         steps.push({ step: 'tunnel-watch', status: watchRes.created ? 'created' : 'updated', detail: `Scheduler ${TUNNEL_WATCH_NAME} every ${TUNNEL_WATCH_INTERVAL}` });

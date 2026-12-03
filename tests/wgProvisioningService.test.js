@@ -408,7 +408,7 @@ describe('assembleSnippet — return-route line in snippet output', () => {
     config.wireguard.serverEndpoint = 'bss.example.com';
     try {
       const { snippet } = await bootstrap(BASE_NAS);
-      expect(snippet).toContain('/system/scheduler/add name=vigabss-tunnel-watch interval=10m policy=read,write,test comment=vigabss-server \\');
+      expect(snippet).toContain('/system/scheduler/add name=vigabss-tunnel-watch interval=10m start-time=00:00:00 policy=read,write,test comment=vigabss-server \\');
       expect(snippet).toContain(':local p [/interface/wireguard/peers/find comment=\\"vigabss-server\\"]');
       expect(snippet).toContain(':if ([:typeof \\$h] = \\"time\\") do={ :set stale (\\$h > 5m) }');
       expect(snippet).toContain('/interface/wireguard/peers/set \\$p endpoint-address=bss.example.com } }"');
@@ -427,7 +427,7 @@ describe('assembleSnippet — return-route line in snippet output', () => {
       const out = await bootstrap(BASE_NAS);
       expect(out.method).toBe('api');
       expect(ros.schedulerUpsert).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
-        name: 'vigabss-tunnel-watch', interval: '10m', comment: 'vigabss-server',
+        name: 'vigabss-tunnel-watch', interval: '10m', startTime: '00:00:00', comment: 'vigabss-server',
         onEvent: expect.stringContaining('/interface/wireguard/peers/set $p endpoint-address=bss.example.com'),
       }));
       // A router that refuses the task is still set up.
