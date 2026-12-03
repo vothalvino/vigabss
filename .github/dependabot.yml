@@ -21,6 +21,12 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # pdfkit 0.21 depends on fontkit 3, which is published as an ES module
+      # only. Jest cannot load it with this project's configuration, so every
+      # suite that builds a PDF fails to start. Moving to it is a planned
+      # change, not part of the weekly group.
+      - dependency-name: "pdfkit"
+        versions: [">=0.21.0"]
     groups:
       production:
         dependency-type: production
