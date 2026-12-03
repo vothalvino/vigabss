@@ -17,7 +17,7 @@
 
 require('dotenv').config();
 const fs = require('fs');
-const mysql = require('mysql2/promise');
+const mysql = require('../config/mysqlDriver');
 
 const SKIP_TABLES = new Set(['schema_migrations']);
 const TIME_TYPES = new Set(['date', 'datetime', 'timestamp', 'time', 'year']);

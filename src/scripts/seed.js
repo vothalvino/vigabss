@@ -17,7 +17,7 @@
 require('dotenv').config();
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
-const mysql = require('mysql2/promise');
+const mysql = require('../config/mysqlDriver');
 const db = require('../config/database');
 const logger = require('../utils/logger').child({ script: 'seed' });
 const product = require('../product');

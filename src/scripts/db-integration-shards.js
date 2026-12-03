@@ -21,7 +21,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
-const mysql = require('mysql2/promise');
+const mysql = require('../config/mysqlDriver');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SWEEP = 'tests/integration/db/tenantIsolationSweep.test.js';

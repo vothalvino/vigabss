@@ -19,7 +19,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const mysql = require('mysql2/promise');
+const mysql = require('../config/mysqlDriver');
 const product = require('../product');
 const { createLinkListener } = require('./linkClient');
 const { readReplicationStatus } = require('./replicationStatus');

@@ -95,10 +95,10 @@
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
-    "mysql2": "^3.24.6",
+    "mysql2": "^3.26.0",
     "net-snmp": "^3.29.3",
     "node-cron": "^4.6.0",
-    "nodemailer": "^10.6.0",
+    "nodemailer": "^10.6.2",
     "openai": "^6.49.0",
     "openid-client": "^5.7.1",
     "pdfkit": "^0.20.2",
@@ -107,7 +107,7 @@
     "saxon-js": "^2.7.0",
     "ssh2": "1.17.0",
     "web-push": "^3.6.7",
-    "ws": "^8.23.0"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -121,7 +121,7 @@
     "supertest": "^7.3.2"
   },
   "optionalDependencies": {
-    "bullmq": "^5.81.5",
+    "bullmq": "^5.81.6",
     "ioredis": "^5.11.1"
   }
 }
