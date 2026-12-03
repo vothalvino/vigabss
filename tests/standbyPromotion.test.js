@@ -167,8 +167,12 @@ describe('standby-agent.sh', () => {
       expect.stringContaining("app sh -c 'cat > /tmp/vigabss-standby-promote-error; rm -f /tmp/vigabss-standby-promote'"),
     ]);
     // Nothing the container says is captured into a variable, but for the
-    // answer of the pairing program when a main server becomes a standby.
-    expect(agent.match(/\$\(\s*dc [^\n]*/g)).toEqual([expect.stringContaining('app cat /tmp/vigabss-become-standby')]);
+    // name and the answer of the pairing program when a main server becomes a
+    // standby.
+    expect(agent.match(/\$\(\s*dc [^\n]*/g)).toEqual([
+      expect.stringContaining('app cat /tmp/vigabss-become-standby-name'),
+      expect.stringContaining('app cat /tmp/vigabss-become-standby 2>'),
+    ]);
   });
 
   test('the file names match the ones the standby program uses', () => {
@@ -217,21 +221,32 @@ describe('taking the installation name after the switch-over', () => {
   });
 
   test('asks the certificate authority only after the name is seen to reach this server', () => {
-    const check = adopt.indexOf('vigabss-name-check');
-    const compare = adopt.indexOf('[[ "$answer" == "$token" ]] || return 0');
-    const certonly = adopt.indexOf('certbot certonly --webroot');
-    expect(check).toBeGreaterThan(0);
-    expect(compare).toBeGreaterThan(check);
-    expect(certonly).toBeGreaterThan(compare);
+    const probe = agent.slice(agent.indexOf('name_reaches_here() {'), agent.indexOf('use_certificate_of() {'));
+    expect(probe).toContain('vigabss-name-check');
+    expect(probe).toContain('[[ "$answer" == "$token" ]]');
+    const reaches = adopt.indexOf('name_reaches_here "$main_host" || return 0');
+    expect(reaches).toBeGreaterThan(0);
+    expect(adopt.indexOf('certbot certonly --webroot')).toBeGreaterThan(reaches);
   });
 
   test('only a plain host name reaches certbot, and the name is changed after the certificate is in place', () => {
     expect(adopt).toMatch(/\[\[ ! "\$main_host" =~ \^\[A-Za-z0-9\]/);
-    const installed = adopt.indexOf('install -m 0640 "$live/privkey.pem"');
+    expect(agent).toContain('install -m 0640 "$live/privkey.pem"');
+    const installed = adopt.indexOf('use_certificate_of "$main_host"');
     expect(installed).toBeGreaterThan(adopt.indexOf('certbot certonly'));
     expect(adopt.indexOf('set_env DOMAIN "$main_host"')).toBeGreaterThan(installed);
     expect(adopt).toContain('set_env APP_URL "https://$main_host"');
     expect(adopt).toContain('certbot delete --cert-name "$own_host"');
+  });
+
+  test('a server that kept the installation name renews a certificate that ran out, and renames nothing', () => {
+    const same = adopt.indexOf('if [[ "$main_host" == "$own_host" ]] \\');
+    expect(same).toBeGreaterThan(0);
+    expect(adopt.slice(same, same + 200)).toContain('openssl x509 -checkend 2592000');
+    // With the same name it stops before the old certificate is deleted and the name is set.
+    const done = adopt.indexOf('the certificate of $main_host is current again');
+    expect(done).toBeGreaterThan(adopt.indexOf('use_certificate_of "$main_host"'));
+    expect(adopt.indexOf('certbot delete --cert-name "$own_host"')).toBeGreaterThan(done);
   });
 
   test('gives up after two weeks and turns its timer off when done', () => {

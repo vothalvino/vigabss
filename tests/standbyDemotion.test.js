@@ -23,7 +23,7 @@ let files;
 beforeEach(() => {
   jest.resetAllMocks();
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'become-standby-'));
-  files = { flag: path.join(dir, 'flag'), error: path.join(dir, 'error') };
+  files = { flag: path.join(dir, 'flag'), error: path.join(dir, 'error'), name: path.join(dir, 'name') };
 });
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
@@ -39,6 +39,24 @@ describe('the request', () => {
     expect(fs.readFileSync(files.flag, 'utf8')).toBe(`${CODE}\n`);
     expect(fs.statSync(files.flag).mode & 0o777).toBe(0o600);
     expect(User.findById).toHaveBeenCalledWith(4, User.UNSCOPED);
+  });
+
+  test('a name of its own is left for the host beside the code, and anything but a host name is refused', async () => {
+    User.findById.mockResolvedValue({ status: 'active', password_hash: HASH });
+    db.query.mockResolvedValue([[]]);
+    await expect(ask({ ownName: 'not a name; rm -rf' })).rejects.toMatchObject({ code: 'NOT_A_HOST_NAME' });
+    expect(fs.existsSync(files.flag)).toBe(false);
+    await ask({ ownName: ' Standby.Example.com ' });
+    expect(fs.readFileSync(files.name, 'utf8')).toBe('standby.example.com\n');
+    expect(fs.statSync(files.name).mode & 0o777).toBe(0o600);
+  });
+
+  test('without a name no name file is left, and an old one is removed', async () => {
+    User.findById.mockResolvedValue({ status: 'active', password_hash: HASH });
+    db.query.mockResolvedValueOnce([[]]);
+    fs.writeFileSync(files.name, 'old.example.com\n');
+    await ask();
+    expect(fs.existsSync(files.name)).toBe(false);
   });
 
   test('a wrong password leaves nothing', async () => {
@@ -107,6 +125,22 @@ describe('the host scripts', () => {
     expect(settings).toBeGreaterThan(pair);
     expect(stop).toBeGreaterThan(settings);
     expect(copy).toBeGreaterThan(stop);
+  });
+
+  test('a name of its own is checked and certified before the code is spent, and taken only after pairing', () => {
+    const fn = agent.slice(agent.indexOf('become_standby() {'));
+    const reaches = fn.indexOf('name_reaches_here "$own_name"');
+    const cert = fn.indexOf('-d "$own_name" --email "$email"');
+    const pair = fn.indexOf('standby-pair.js');
+    const marker = fn.indexOf(': > "$become_marker"');
+    expect(reaches).toBeGreaterThan(0);
+    expect(cert).toBeGreaterThan(reaches);
+    expect(pair).toBeGreaterThan(cert);
+    expect(fn.indexOf('settings+="DOMAIN=$own_name"')).toBeGreaterThan(marker);
+    expect(fn.indexOf('certbot delete --cert-name "$old_name"')).toBeGreaterThan(marker);
+    // Only a host name reaches certbot, and a refusal drops the certificate it fetched.
+    expect(fn).toMatch(/\[\[ ! "\$own_name" =~ \^\(\[A-Za-z0-9\]/);
+    expect(fn.slice(fn.indexOf('refuse() {'), fn.indexOf('if [[ ! -e "$become_marker" ]]'))).toContain('certbot delete --cert-name "$new_cert"');
   });
 
   test('the code is piped into the pairing program, never held or put on a command line', () => {

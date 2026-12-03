@@ -116,9 +116,34 @@ main() {
     systemctl disable --now vigabss-standby-agent.timer >/dev/null 2>&1 || true
   }
 
+  # Does a name reach THIS server? Put a random word where the web server
+  # serves certificate challenges and ask for it by that name. Asking the
+  # certificate authority first would spend its failure allowance on a DNS
+  # record nobody has changed yet.
+  name_reaches_here() {
+    local token answer
+    token="$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+    printf '%s' "$token" | dc run --rm --no-deps -T --entrypoint sh certbot -c \
+      'mkdir -p /var/www/certbot/.well-known/acme-challenge && cat > /var/www/certbot/.well-known/acme-challenge/vigabss-name-check' >/dev/null 2>&1 || return 1
+    answer="$(curl -fsS --max-time 10 "http://$1/.well-known/acme-challenge/vigabss-name-check" 2>/dev/null || true)"
+    [[ "$answer" == "$token" ]]
+  }
+  # The certificate the web server presents, from the one certbot holds for a name.
+  use_certificate_of() {
+    local live="$app_dir/nginx/letsencrypt/live/$1"
+    [[ -f "$live/fullchain.pem" && -f "$live/privkey.pem" ]] || return 1
+    install -m 0644 "$live/fullchain.pem" "$app_dir/nginx/certs/fullchain.pem"
+    install -m 0640 "$live/privkey.pem" "$app_dir/nginx/certs/privkey.pem"
+    if (( host_nginx )); then
+      systemctl reload nginx || true
+    else
+      dc exec -T nginx nginx -s reload >/dev/null 2>&1 || true
+    fi
+  }
+
   # ── After the switch-over: take the installation's name ────────────────────
   adopt_name() {
-    local main_host own_host email probe token answer live
+    local main_host own_host email probe
     main_host="$(env_value STANDBY_MAIN_URL)"
     main_host="${main_host#https://}"
     main_host="${main_host%%/*}"
@@ -126,7 +151,16 @@ main() {
     email="$(env_value CERTBOT_EMAIL)"
     # A name is letters, digits, dots and hyphens. Anything else in .env.prod
     # is not something to hand to certbot.
-    if [[ ! "$main_host" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$ || -z "$email" || "$main_host" == "$own_host" ]]; then
+    if [[ ! "$main_host" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$ || -z "$email" ]]; then
+      finished
+      return 0
+    fi
+    # A server that used to be the main one and kept the installation's name
+    # while it was a standby has nothing to rename. But the certificate could
+    # not be renewed while the name led elsewhere, so it may have run out:
+    # with a month or more left there is nothing to do.
+    if [[ "$main_host" == "$own_host" ]] \
+       && openssl x509 -checkend 2592000 -noout -in "$app_dir/nginx/certs/fullchain.pem" >/dev/null 2>&1; then
       finished
       return 0
     fi
@@ -141,15 +175,7 @@ main() {
     if [[ -e "$probe" ]] && (( $(date +%s) - $(stat -c %Y "$probe") < 300 )); then return 0; fi
     : > "$probe"
 
-    # Does the name reach THIS server? Put a random word where the web server
-    # serves certificate challenges and ask for it by that name. Asking the
-    # certificate authority first would spend its failure allowance on a DNS
-    # record nobody has changed yet.
-    token="$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
-    printf '%s' "$token" | dc run --rm --no-deps -T --entrypoint sh certbot -c \
-      'mkdir -p /var/www/certbot/.well-known/acme-challenge && cat > /var/www/certbot/.well-known/acme-challenge/vigabss-name-check' >/dev/null 2>&1 || return 0
-    answer="$(curl -fsS --max-time 10 "http://${main_host}/.well-known/acme-challenge/vigabss-name-check" 2>/dev/null || true)"
-    [[ "$answer" == "$token" ]] || return 0
+    name_reaches_here "$main_host" || return 0
 
     echo "standby-agent: $main_host now points at this server; getting its certificate"
     if ! dc run --rm --no-deps -T --entrypoint certbot certbot certonly --webroot --webroot-path /var/www/certbot \
@@ -159,17 +185,14 @@ main() {
       touch -d '+55 minutes' "$probe" 2>/dev/null || true
       return 1
     fi
-    live="$app_dir/nginx/letsencrypt/live/$main_host"
-    if [[ ! -f "$live/fullchain.pem" || ! -f "$live/privkey.pem" ]]; then
-      echo "standby-agent: certbot reported success but $live holds no certificate" >&2
+    if ! use_certificate_of "$main_host"; then
+      echo "standby-agent: certbot reported success but holds no certificate for $main_host" >&2
       return 1
     fi
-    install -m 0644 "$live/fullchain.pem" "$app_dir/nginx/certs/fullchain.pem"
-    install -m 0640 "$live/privkey.pem" "$app_dir/nginx/certs/privkey.pem"
-    if (( host_nginx )); then
-      systemctl reload nginx || true
-    else
-      dc exec -T nginx nginx -s reload >/dev/null 2>&1 || true
+    if [[ "$main_host" == "$own_host" ]]; then
+      echo "standby-agent: the certificate of $main_host is current again"
+      finished
+      return 0
     fi
     # The old name's certificate would otherwise be renewed in three months and
     # copied over this one.
@@ -217,11 +240,17 @@ main() {
     )
   }
   become_standby() {
-    local pair_out key value settings=""
+    local pair_out key value settings="" own_name="" old_name="" email="" new_cert=""
     # Shown on the page that asked. Removes the request, so it is not retried.
     refuse() {
       echo "standby-agent: $1" >&2
-      printf '%s' "$1" | dc exec -T app sh -c 'cat > /tmp/vigabss-become-standby-error; rm -f /tmp/vigabss-become-standby' >/dev/null 2>&1 || true
+      # A certificate fetched for a name this server will not take after all
+      # would be renewed later and copied over the one in use.
+      if [[ -n "$new_cert" ]]; then
+        dc run --rm --no-deps -T --entrypoint certbot certbot delete --cert-name "$new_cert" --non-interactive >/dev/null 2>&1 || true
+        new_cert=""
+      fi
+      printf '%s' "$1" | dc exec -T app sh -c 'cat > /tmp/vigabss-become-standby-error; rm -f /tmp/vigabss-become-standby /tmp/vigabss-become-standby-name' >/dev/null 2>&1 || true
     }
     if [[ ! -e "$become_marker" ]]; then
       dc exec -T app test -f /tmp/vigabss-become-standby >/dev/null 2>&1 || return 0
@@ -232,6 +261,36 @@ main() {
       if ! dc exec -T app node src/scripts/backup.js >/dev/null 2>&1; then
         refuse 'A backup of this server could not be taken, so nothing was changed. Check Administration → Backups and try again.'
         return 1
+      fi
+
+      # a2. A name of its own, when the operator gave one. This server holds
+      #     the installation's name, which now leads to the other server: its
+      #     certificate for that name can no longer be renewed here. With a
+      #     name of its own it is a standby like a freshly installed one, and
+      #     takes the installation's name back the ordinary way if it is ever
+      #     made the main server again. The certificate is fetched now, while
+      #     nothing has changed and a failure can still be refused.
+      own_name="$(dc exec -T app cat /tmp/vigabss-become-standby-name 2>/dev/null | head -n1 | tr -d '\r\n \t' || true)"
+      old_name="$(env_value DOMAIN)"
+      if [[ -n "$own_name" && "$own_name" != "$old_name" ]]; then
+        email="$(env_value CERTBOT_EMAIL)"
+        if [[ ! "$own_name" =~ ^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$ || -z "$email" ]]; then
+          refuse 'The name for this server cannot be used: it is not a host name, or this server has no certificate contact. Nothing was changed.'
+          return 1
+        fi
+        if ! name_reaches_here "$own_name"; then
+          refuse "The name $own_name does not lead to this server. Point it at this server's IP address and try again. Nothing was changed."
+          return 1
+        fi
+        if ! dc run --rm --no-deps -T --entrypoint certbot certbot certonly --webroot --webroot-path /var/www/certbot \
+             -d "$own_name" --email "$email" --agree-tos --non-interactive >/dev/null 2>&1 \
+           || [[ ! -f "$app_dir/nginx/letsencrypt/live/$own_name/fullchain.pem" ]]; then
+          refuse "No certificate could be obtained for $own_name. Nothing was changed."
+          return 1
+        fi
+        new_cert="$own_name"
+      else
+        own_name=""
       fi
 
       # b. Pair. The code goes from the request file into the pairing program.
@@ -261,6 +320,16 @@ main() {
 
       # d. From here on the steps can be repeated, and are until they succeed.
       : > "$become_marker"
+      if [[ -n "$own_name" ]]; then
+        # The certificate is already here: present it, and stop renewing the
+        # one for the installation's name, which would be copied over it.
+        use_certificate_of "$own_name" || echo "standby-agent: the certificate of $own_name could not be put in place; run: sudo redeploy" >&2
+        if [[ -n "$old_name" ]]; then
+          dc run --rm --no-deps -T --entrypoint certbot certbot delete --cert-name "$old_name" --non-interactive >/dev/null 2>&1 || true
+        fi
+        settings+="DOMAIN=$own_name"$'\n'"APP_URL=https://$own_name"$'\n'
+        new_cert=""
+      fi
       # The web update button lives in the application, which a standby does
       # not run.
       printf '%sSTANDBY_MODE=1\nVIGABSS_DEPLOY_AGENT=0\n' "$settings" | set_env_lines

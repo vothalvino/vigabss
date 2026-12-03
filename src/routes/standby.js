@@ -83,7 +83,7 @@ adminRouter.get('/become-standby', requirePermission('settings.view'), (_req, re
   res.json({ data: standbyDemotion.status() });
 });
 
-// POST /standby-servers/become-standby { code, password, confirm } — make
+// POST /standby-servers/become-standby { code, password, confirm, own_name? } — make
 // THIS server a standby of the one the code names (services/standbyDemotion.js).
 const demotionLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -96,7 +96,8 @@ const demotionLimiter = rateLimit({
 adminRouter.post('/become-standby', demotionLimiter, requirePermission('settings.update'), async (req, res, next) => {
   try {
     const out = await standbyDemotion.request({
-      code: req.body?.code, password: req.body?.password, confirm: req.body?.confirm, userId: req.user.id,
+      code: req.body?.code, password: req.body?.password, confirm: req.body?.confirm,
+      ownName: req.body?.own_name, userId: req.user.id,
     });
     await auditLog.log({
       userId: req.user.id, organizationId: req.user.organizationId ?? null, action: 'update',
