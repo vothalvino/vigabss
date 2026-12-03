@@ -29124,6 +29124,21 @@
                       "items": {
                         "$ref": "#/components/schemas/StandbyServer"
                       }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "main_version": {
+                          "type": "string"
+                        },
+                        "channel": {
+                          "type": "string",
+                          "enum": [
+                            "release",
+                            "main"
+                          ]
+                        }
+                      }
                     }
                   }
                 }
@@ -88301,6 +88316,10 @@
           "standby_version": {
             "type": "string",
             "nullable": true
+          },
+          "version_differs": {
+            "type": "boolean",
+            "description": "Connected, and on another version than this server"
           },
           "last_backup_at": {
             "type": "string",

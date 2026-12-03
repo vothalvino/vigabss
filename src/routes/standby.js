@@ -39,7 +39,12 @@ adminRouter.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'
 // GET /standby-servers
 adminRouter.get('/', requirePermission('settings.view'), async (_req, res, next) => {
   try {
-    res.json({ data: await standbyService.list() });
+    res.json({
+      data: await standbyService.list(),
+      // What a standby has to match, and whether it can: a server that follows
+      // unreleased builds runs a version no standby can update to.
+      meta: { main_version: require('../product').version, channel: require('../services/updateCheck').channel() },
+    });
   } catch (err) { next(err); }
 });
 

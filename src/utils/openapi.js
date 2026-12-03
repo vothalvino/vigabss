@@ -1323,7 +1323,7 @@ function generateSpec() {
 
       // ---- Standby servers ----
       '/standby-servers': {
-        get: { tags: ['Standby'], summary: 'List the standby servers paired with this installation and what each last reported about its copy of the database (install operator only)', operationId: 'listStandbyServers', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Standby servers', content: { 'application/json': { schema: { type: 'object', properties: { data: { type: 'array', items: { $ref: '#/components/schemas/StandbyServer' } } } } } } } } },
+        get: { tags: ['Standby'], summary: 'List the standby servers paired with this installation and what each last reported about its copy of the database (install operator only)', operationId: 'listStandbyServers', security: [{ bearerAuth: [] }], responses: { 200: { description: 'Standby servers', content: { 'application/json': { schema: { type: 'object', properties: { data: { type: 'array', items: { $ref: '#/components/schemas/StandbyServer' } }, meta: { type: 'object', properties: { main_version: { type: 'string' }, channel: { type: 'string', enum: ['release', 'main'] } } } } } } } } } },
         post: { tags: ['Standby'], summary: 'Add a standby server. The answer carries its one-time pairing code, which is shown only here and works for 30 minutes (install operator only)', operationId: 'createStandbyServer', security: [{ bearerAuth: [] }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['name'], properties: { name: { type: 'string', maxLength: 100 } } } } } }, responses: { 201: { description: 'Added', content: { 'application/json': { schema: { type: 'object', properties: { data: { type: 'object', properties: { standby: { $ref: '#/components/schemas/StandbyServer' }, pairing_code: { type: 'string' }, expires_in_minutes: { type: 'integer' } } } } } } } } } },
       },
       '/standby-servers/routers': {
@@ -3802,6 +3802,7 @@ function generateSpec() {
             seconds_behind: { type: 'integer', nullable: true },
             last_error: { type: 'string', nullable: true },
             standby_version: { type: 'string', nullable: true },
+            version_differs: { type: 'boolean', description: 'Connected, and on another version than this server' },
             last_backup_at: { type: 'string', format: 'date-time', nullable: true, description: 'The newest daily backup the standby keeps on its own disk' },
             last_backup_bytes: { type: 'integer', nullable: true },
             last_backup_error: { type: 'string', nullable: true },

@@ -72,6 +72,9 @@ function present(row, now = Date.now()) {
     seconds_behind: connected ? row.seconds_behind : null,
     last_error: row.last_error,
     standby_version: row.standby_version,
+    // It updates itself to this server's version; until it has, a switch-over
+    // would start older code on this database.
+    version_differs: connected && Boolean(row.standby_version) && row.standby_version !== PRODUCT_VERSION,
     // The daily backup the standby keeps on its own disk.
     last_backup_at: row.last_backup_at ?? null,
     last_backup_bytes: row.last_backup_bytes === null || row.last_backup_bytes === undefined ? null : Number(row.last_backup_bytes),
