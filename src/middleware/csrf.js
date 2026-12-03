@@ -224,7 +224,9 @@ function csrfOriginCheck(req, res, next) {
   }
 
   const requestHost = parseHost(originHeader);
-  if (!requestHost || !allowedHost || requestHost !== allowedHost) {
+  // The customer portal's own name is this application too (services/portalDomain.js).
+  const portalHost = require('../services/portalDomain').domain();
+  if (!requestHost || !allowedHost || (requestHost !== allowedHost && requestHost !== portalHost)) {
     return res.status(403).json({
       error: { code: 'FORBIDDEN', message: 'CSRF check failed: Origin mismatch' },
     });

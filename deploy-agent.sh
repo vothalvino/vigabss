@@ -105,6 +105,15 @@ if docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" exec -T app test -f 
   exec "$APP_DIR/standby-agent.sh" become-standby
 fi
 
+# Another request that is a file: a DNS name of its own for the customer portal
+# (src/services/portalDomain.js). portal-agent.sh adds it to the certificate.
+# It reports through files in the container, not through the database, and
+# this agent carries on with its own work whatever comes of it.
+if docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" exec -T app test -f /tmp/vigabss-portal-name >/dev/null 2>&1 \
+   && [[ -x "$APP_DIR/portal-agent.sh" ]]; then
+  "$APP_DIR/portal-agent.sh" || echo "deploy-agent: the portal name was not set up; see the lines above" >&2
+fi
+
 # The agent deliberately has NO API token and no network listener: it talks to
 # MySQL through the existing compose stack, so there is no new credential to
 # leak and no new port to reach.

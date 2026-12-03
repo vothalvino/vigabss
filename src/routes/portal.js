@@ -280,8 +280,7 @@ router.post('/auth/password-reset/request', authLimiter, portalPasswordResetLimi
         try {
           const messageOutbox = require('../services/messageOutbox');
           const templates = require('../views/emailTemplates');
-          const config = require('../config');
-          const resetUrl = `${config.appUrl}/portal/reset-password?token=${reset.token}`;
+          const resetUrl = `${require('../services/portalDomain').portalBaseUrl()}/portal/reset-password?token=${reset.token}`;
           const template = templates.passwordResetEmail({
             userName: reset.userName,
             resetUrl,

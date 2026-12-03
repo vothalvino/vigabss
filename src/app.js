@@ -353,12 +353,12 @@ if (config.requestTimeoutMs > 0) {
 
 // CORS — in production use CORS_ORIGINS env var (comma-separated allowlist)
 // or fall back to the single APP_URL. In development allow common localhost origins.
-const corsOrigin = (() => {
+const corsOrigins = (() => {
   if (config.corsOrigins) {
     return config.corsOrigins.split(',').map(o => o.trim()).filter(Boolean);
   }
   if (config.env === 'production') {
-    return config.appUrl;
+    return [config.appUrl];
   }
   return [
     'http://localhost:3000',
@@ -367,8 +367,13 @@ const corsOrigin = (() => {
     'http://127.0.0.1:5173',
   ];
 })();
+// The customer portal's own name (services/portalDomain.js) is set while the
+// server runs, so it is looked up on each request.
+const portalDomain = require('./services/portalDomain');
 app.use(cors({
-  origin: corsOrigin,
+  origin(origin, done) {
+    done(null, !origin || corsOrigins.includes(origin) || origin === portalDomain.portalOrigin());
+  },
   credentials: true,
   exposedHeaders: ['Content-Disposition', 'X-Evidence-SHA256'],
 }));
@@ -922,6 +927,9 @@ app.use('/firmar', (req, res, next) => {
 });
 app.use('/assets', frontendAssets.assets);
 app.use(frontendAssets.spa);
+
+// Under the customer portal's own name, the front page is the portal's sign-in.
+app.use(portalDomain.redirect);
 
 // Customer-facing addresses get the page with a neutral title and icon (see
 // staticAssets.js).

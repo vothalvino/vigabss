@@ -265,7 +265,8 @@ switches over by itself.
 3. Within a minute the standby applies the changes it had already received,
    stops following, opens its database for changes and starts the application.
    This takes a few minutes; the page becomes the sign-in page when it is done.
-4. Point the installation's DNS name at this server.
+4. Point the installation's DNS name at this server. If the customer portal
+   has a name of its own, point that name here as well.
 
 What to know before pressing it:
 

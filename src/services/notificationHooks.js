@@ -89,10 +89,9 @@ function registerHooks() {
         let portalBlock = '';
         try {
           const portalAuthService = require('./portalAuthService');
-          const config = require('../config');
           const inviteToken = await portalAuthService.mintPortalInvite(client.id);
           if (inviteToken) {
-            const portalUrl = `${config.appUrl}/portal/reset-password?token=${inviteToken}`;
+            const portalUrl = `${require('./portalDomain').portalBaseUrl()}/portal/reset-password?token=${inviteToken}`;
             portalBlock = '<p>Consulta tus facturas, pagos y consumo en tu portal de cliente: '
               + `<a href="${portalUrl}">configura tu contraseña aquí</a> (el enlace vence en 7 días).</p>`;
           }

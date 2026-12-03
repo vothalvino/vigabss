@@ -71,6 +71,8 @@ function allowedBrowserOrigins() {
   // in that case or cookie-first WS auth breaks on the app's own origin.
   const candidates = [
     config.appUrl,
+    // The customer portal's own name (services/portalDomain.js).
+    require('./portalDomain').portalOrigin(),
     ...configured,
     ...(config.env === 'production' ? [] : [
       'http://localhost:3000',

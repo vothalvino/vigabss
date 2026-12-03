@@ -25,6 +25,10 @@ const INSTALL_SETTING_DEFS = {
   ops_alert_email: {},
   map_tile_url: {},
   map_tile_attribution: {},
+  // The customer portal's own DNS name (services/portalDomain.js).
+  portal_domain: {
+    validate(value) { return require('./portalDomain').problemWith(value); },
+  },
   wireguard_server_enabled: {
     validate(value) {
       return ['true', 'false'].includes(value)

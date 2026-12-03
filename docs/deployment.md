@@ -1041,6 +1041,32 @@ owns `NET_ADMIN`. See [WireGuard activation](wireguard-setup.md#1-activation--we
 Certificates renew automatically when within 30 days of expiry; nginx hot-reloads every 6
 hours to pick them up.
 
+### A name of its own for the customer portal
+
+Customers can reach the portal under a second name, such as
+`portal.example.com`, instead of the name staff use.
+
+1. Create a DNS record for the portal's name that points at this server.
+2. As the install operator, open **Settings → Organization config** and set
+   **Customer portal's own name** (`portal_domain`) to that name.
+
+Within about a minute the server checks that the name leads to it and adds
+the name to its Let's Encrypt certificate. The settings row shows the result:
+the address customers open, or why the name was not set up. A name whose DNS
+record is not ready yet is checked again every hour.
+
+Under the portal's name the front page is the customer sign-in, and the links
+sent to customers (portal invitations, password resets, signing links and
+payment return addresses) use it. Staff keep using the installation's own
+name. Clearing the setting takes the name out of the certificate again.
+
+After a switch-over to a standby server, point the portal's name at the new
+main server as well; it adds the name to its certificate by itself.
+
+This needs the bundled web server and a Let's Encrypt certificate. On an
+install behind the host's own nginx, or with a certificate from elsewhere,
+the settings row says so and nothing is changed.
+
 ---
 
 ## Admin IP Allowlist

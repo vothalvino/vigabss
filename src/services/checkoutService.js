@@ -13,7 +13,6 @@ const { paidOrCreditedSql } = require('../utils/invoiceBalance');
 // What is still owed: an online payment charges this, not the invoice total,
 // so a partly paid or credited invoice is not charged again for that part.
 const BALANCE_DUE_SQL = `(i.total - ${paidOrCreditedSql('i')}) AS balance_due`;
-const config = require('../config');
 const paymentGatewayService = require('./paymentGatewayService');
 const paymentRetryService = require('./paymentRetryService');
 const paymentAllocationService = require('./paymentAllocationService');
@@ -226,7 +225,7 @@ async function startHostedCheckout({
 }) {
   const resolvedClientId = clientId;
   const amountDue = amount;
-  const base0 = (config.appUrl || 'http://localhost:3000').replace(/\/+$/, '');
+  const base0 = (require('./portalDomain').portalBaseUrl() || 'http://localhost:3000').replace(/\/+$/, '');
   const shape = (extra) => ({
     checkout_id: extra.checkout_id,
     invoice_id: invoiceId,

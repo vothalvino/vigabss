@@ -5,6 +5,13 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The customer portal can have a name of its own.** The install operator
+  sets it in Settings (`portal_domain`, for example `portal.example.com`)
+  after pointing that DNS name at the server. The server checks that the name
+  leads to it, adds it to its certificate, and shows the result on the
+  settings row. Under that name the front page is the customer sign-in, and
+  links sent to customers use it. Migration 049 adds the setting.
+
 - **The standby installer asks for the standby's own name.** It now says that
   a standby needs its own DNS name (such as `standby.example.com`) and not
   the main server's, and refuses the main server's name before the pairing

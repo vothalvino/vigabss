@@ -26,6 +26,7 @@ export const SETTING_NUMBER_INPUTS: Record<string, { min: number; step?: string 
 
 /** i18n keys of the translated names shown above the raw setting key. */
 export const SETTING_LABEL_KEYS: Record<string, string> = {
+  portal_domain: 'settingsPage.keyLabels.portalDomain',
   reseller_default_credit_limit: 'settingsPage.keyLabels.resellerDefaultCreditLimit',
   cashier_match_tolerance: 'settingsPage.keyLabels.cashierMatchTolerance',
   cashier_max_open_hours: 'settingsPage.keyLabels.cashierMaxOpenHours',

@@ -33,6 +33,7 @@ const { updateSetting } = require('../middleware/schemas/settings');
 const { INSTALL_SETTING_DEFS, INSTALL_SETTING_KEYS, ORG_SETTING_DEFS } = require('../services/settingsCatalog');
 const { isInstallOperator, OPERATOR_ONLY_MESSAGE } = require('../services/installOperator');
 const wireguardRuntime = require('../services/wireguardRuntimeService');
+const portalDomain = require('../services/portalDomain');
 const auditLog = require('../services/auditLog');
 
 const router = Router();
@@ -72,6 +73,8 @@ router.get('/', requirePermission('settings.view'), async (req, res, next) => {
         ...(operator && row.setting_key === wireguardRuntime.SETTING_KEY
           ? { details: wireguardRuntime.publicDetails() }
           : {}),
+        // Whether the host has added the portal's name to the certificate yet.
+        ...(operator && row.setting_key === portalDomain.SETTING_KEY ? { portal: portalDomain.status() } : {}),
       })),
     ];
     res.json({ data });
@@ -150,6 +153,18 @@ router.put('/:key', requirePermission('settings.update'), validate(updateSetting
         return res.json({
           data: { key, value, scope: 'install', details: wireguardRuntime.publicDetails() },
         });
+      }
+
+      if (key === portalDomain.SETTING_KEY) {
+        const name = portalDomain.normalize(value);
+        await Organization.setInstallSetting(key, name);
+        const portal = await portalDomain.changed();
+        await auditLog.log({
+          userId: req.user.id, organizationId: req.orgId, action: 'update', entityType: 'settings',
+          summary: name ? `Customer portal name set to ${name}` : 'Customer portal name removed',
+          newValues: { portal_domain: name },
+        });
+        return res.json({ data: { key, value: name, scope: 'install', portal } });
       }
 
       await Organization.setInstallSetting(key, value);

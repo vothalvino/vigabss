@@ -29,7 +29,6 @@
 
 const crypto = require('crypto');
 const db = require('../config/database');
-const config = require('../config');
 const logger = require('../utils/logger').child({ service: 'documentSigningLink' });
 const { requireOrgId } = require('../utils/requireOrgId');
 const { AppError, NotFoundError, ValidationError } = require('../utils/errors');
@@ -71,7 +70,7 @@ function firstName(name) {
 }
 
 function linkUrl(token) {
-  return `${String(config.appUrl).replace(/\/+$/, '')}/firmar/${token}`;
+  return `${String(require('./portalDomain').portalBaseUrl()).replace(/\/+$/, '')}/firmar/${token}`;
 }
 
 /** The order, its customer and its documents; refuses one that cannot be signed. */
