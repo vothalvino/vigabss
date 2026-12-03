@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.60 — 2026-12-03
+
 - **The Standby servers page shows whether each standby holds the WireGuard
   keys.** A new column says when the keys were copied, that the main server
   has none, or why the copy failed. A failed copy also raises a standby alert
