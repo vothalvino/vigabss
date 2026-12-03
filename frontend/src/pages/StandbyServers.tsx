@@ -90,6 +90,7 @@ export function StandbyServers() {
 
   const [becomeCode, setBecomeCode] = useState('');
   const [becomePassword, setBecomePassword] = useState('');
+  const [becomeName, setBecomeName] = useState('');
   const [becomeConfirm, setBecomeConfirm] = useState(false);
   const [becomeBusy, setBecomeBusy] = useState(false);
   const [becomeError, setBecomeError] = useState<string | null>(null);
@@ -99,7 +100,7 @@ export function StandbyServers() {
     setBecomeBusy(true);
     setBecomeError(null);
     const res = await api.POST('/standby-servers/become-standby', {
-      body: { code: becomeCode.trim(), password: becomePassword, confirm: becomeConfirm },
+      body: { code: becomeCode.trim(), password: becomePassword, confirm: becomeConfirm, ...(becomeName.trim() ? { own_name: becomeName.trim() } : {}) },
     });
     setBecomeBusy(false);
     setBecomePassword('');
@@ -339,6 +340,18 @@ export function StandbyServers() {
                 onChange={(e) => setBecomeCode(e.target.value)}
                 style={{ width: '100%', fontFamily: 'var(--font-mono, monospace)', fontSize: '0.8rem', boxSizing: 'border-box' }}
               />
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.85rem' }}>
+              {t('standby.becomeName')}
+              <input
+                type="text"
+                autoComplete="off"
+                placeholder={t('standby.becomeNamePlaceholder')}
+                style={{ ...styles.filterSelect, maxWidth: 320 }}
+                value={becomeName}
+                onChange={(e) => setBecomeName(e.target.value)}
+              />
+              <span style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>{t('standby.becomeNameHint')}</span>
             </label>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.85rem' }}>
               {t('standby.becomePassword')}

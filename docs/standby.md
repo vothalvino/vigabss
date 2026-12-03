@@ -327,8 +327,8 @@ main server from its own web page:
    new main server, so use the old server's IP address (the browser warns that
    the certificate does not match) and sign in as the install operator.
 3. Open **Administration → Standby servers → Make this server a standby**,
-   paste the code, type your password, tick the confirmation and press the
-   button.
+   paste the code, optionally give the server a name of its own (see below),
+   type your password, tick the confirmation and press the button.
 
 Within a minute the old server takes a backup of its database (kept in its
 backups folder), pairs with the new main server, stops the application, and
@@ -345,10 +345,18 @@ appears as paired on the new main server.
 - A code made on the server itself is refused.
 - The pairing code is used up by an attempt, also by one that fails. Revoke
   the entry on the new main server and add it again for a new code.
-- The old server keeps the installation's name in its settings, and its
-  certificate for that name can no longer be renewed there. Its status page
-  stays reachable by IP address; the new main server's Standby servers page
-  shows the same information.
+- **Give it a name of its own** in the form's optional field: a DNS name
+  that already points at the old server's IP address. The server checks that
+  the name reaches it and gets a certificate for it before anything is
+  changed, and then answers under that name, like a newly installed standby.
+  If it is ever made the main server again, it takes the installation's name
+  back the ordinary way.
+- Without a name of its own the old server keeps the installation's name in
+  its settings, and its certificate for that name runs out because it can no
+  longer be renewed there. Its status page stays reachable by IP address,
+  with a browser warning; the new main server's Standby servers page shows
+  the same information. Made the main server again, it renews that
+  certificate once the name points at it.
 - It needs the web update button's agent on the old server
   (`VIGABSS_DEPLOY_AGENT`, on by default), which is what carries the request
   out.

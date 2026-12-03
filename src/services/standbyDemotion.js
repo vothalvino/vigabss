@@ -29,12 +29,17 @@ const { AppError } = require('../utils/errors');
 
 const FLAG_FILE = '/tmp/vigabss-become-standby';
 const ERROR_FILE = '/tmp/vigabss-become-standby-error';
+// A name of its own for this server as a standby, when the operator gave one.
+const NAME_FILE = '/tmp/vigabss-become-standby-name';
+const NAME_RE = /^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$/;
 // What the host accepts as a code; anything else is never written.
 const CODE_RE = /^vbs1_[A-Za-z0-9_-]{20,1000}$/;
 
 const httpError = (statusCode, code, message) => new AppError(message, statusCode, code);
 
-function status(files = { flag: FLAG_FILE, error: ERROR_FILE }) {
+const FILES = { flag: FLAG_FILE, error: ERROR_FILE, name: NAME_FILE };
+
+function status(files = FILES) {
   let requestedAt = null;
   let error = null;
   try { requestedAt = fs.statSync(files.flag).mtime.toISOString(); } catch (_err) { /* not requested */ }
@@ -43,9 +48,12 @@ function status(files = { flag: FLAG_FILE, error: ERROR_FILE }) {
 }
 
 /**
- * @param {{code?: string, password?: string, confirm?: boolean, userId: number}} input
+ * @param {{code?: string, password?: string, confirm?: boolean, ownName?: string, userId: number}} input
+ *   ownName: a DNS name that already leads to this server, for it to answer
+ *   under as a standby. Without one it keeps the installation's name, whose
+ *   certificate can no longer be renewed here.
  */
-async function request({ code, password, confirm, userId }, files = { flag: FLAG_FILE, error: ERROR_FILE }) {
+async function request({ code, password, confirm, ownName, userId }, files = FILES) {
   if (status(files).requested) return status(files);
   if (confirm !== true) {
     throw httpError(422, 'CONFIRM_REQUIRED', 'Confirm that the database on this server is to be replaced');
@@ -53,6 +61,10 @@ async function request({ code, password, confirm, userId }, files = { flag: FLAG
   const trimmed = typeof code === 'string' ? code.trim() : '';
   const decoded = CODE_RE.test(trimmed) ? standbyService.decodeCode(trimmed) : null;
   if (!decoded) throw httpError(422, 'NOT_A_PAIRING_CODE', 'That is not a pairing code. Copy it again from the other server');
+  const name = typeof ownName === 'string' ? ownName.trim().toLowerCase() : '';
+  if (name && (name.length > 253 || !NAME_RE.test(name))) {
+    throw httpError(422, 'NOT_A_HOST_NAME', 'The name for this server must be a host name such as standby.example.com');
+  }
 
   // Install-wide, like the page itself: the caller is looked up by their own id.
   const user = await User.findById(userId, User.UNSCOPED);
@@ -67,8 +79,13 @@ async function request({ code, password, confirm, userId }, files = { flag: FLAG
   }
 
   try { fs.unlinkSync(files.error); } catch (_err) { /* none */ }
+  // The name first: the host starts on seeing the code.
+  if (files.name) {
+    try { fs.unlinkSync(files.name); } catch (_err) { /* none */ }
+    if (name) fs.writeFileSync(files.name, `${name}\n`, { mode: 0o600 });
+  }
   fs.writeFileSync(files.flag, `${trimmed}\n`, { mode: 0o600 });
   return status(files);
 }
 
-module.exports = { request, status, FLAG_FILE, ERROR_FILE, CODE_RE };
+module.exports = { request, status, FLAG_FILE, ERROR_FILE, NAME_FILE, CODE_RE };

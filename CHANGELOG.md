@@ -5,6 +5,18 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **An old main server made a standby can have a name of its own.** The
+  **Make this server a standby** form has an optional field for a DNS name
+  that already points at that server. The server checks that the name reaches
+  it and gets a certificate for it before anything is changed, then answers
+  under it like a newly installed standby. Until now it kept the
+  installation's name, whose certificate could no longer be renewed there and
+  ran out.
+- **A server that kept the installation's name renews its certificate when it
+  is made the main server again.** Before, it treated the name as already its
+  own and did nothing, so an out-of-date certificate stayed until the regular
+  renewal ran.
+
 - **The tunnel watch task runs on round minutes.** It is counted from
   midnight, so it runs at :00, :10, :20 and so on instead of every 10 minutes
   from the second the router was set up.

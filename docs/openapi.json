@@ -29387,6 +29387,10 @@
                   "confirm": {
                     "type": "boolean",
                     "description": "Must be true: the database here is replaced"
+                  },
+                  "own_name": {
+                    "type": "string",
+                    "description": "Optional. A DNS name that already leads to this server, for it to answer under as a standby. Without one it keeps the installation's name, whose certificate can no longer be renewed here"
                   }
                 }
               }
@@ -29464,7 +29468,7 @@
             }
           },
           "422": {
-            "description": "Not a pairing code, or not confirmed",
+            "description": "Not a pairing code, not confirmed, or the name is not a host name",
             "content": {
               "application/json": {
                 "schema": {
