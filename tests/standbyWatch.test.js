@@ -141,3 +141,26 @@ describe('check', () => {
     expect(messageOutbox.queueEmail).not.toHaveBeenCalled();
   });
 });
+
+describe('a standby on another version', () => {
+  const main = { version: '1.2.0', channel: 'release', runningFor: 7200 };
+  const kinds = (over, m = main) => watch.problemsOf(row(over), NOW, m).map((p) => p.kind);
+
+  test('is reported once this server has run its version for over an hour', () => {
+    expect(kinds({ standby_version: '1.1.0' })).toEqual(['version']);
+    expect(kinds({ standby_version: '1.2.0' })).toEqual([]);
+    expect(kinds({ standby_version: null })).toEqual([]);
+  });
+
+  test('is not reported while this server has only just updated', () => {
+    expect(kinds({ standby_version: '1.1.0' }, { ...main, runningFor: 600 })).toEqual([]);
+  });
+
+  test('the message says a standby cannot match a server on unreleased builds', () => {
+    const [released] = watch.problemsOf(row({ standby_version: '1.1.0' }), NOW, main);
+    expect(released.body).toMatch(/update may be failing/);
+    const [unreleased] = watch.problemsOf(row({ standby_version: '1.1.0' }), NOW, { ...main, channel: 'main' });
+    expect(unreleased.body).toMatch(/unreleased builds/);
+    expect(unreleased.body).toMatch(/cannot match/);
+  });
+});

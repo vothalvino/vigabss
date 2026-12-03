@@ -5,6 +5,12 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Warnings about versions on a standby.** The Standby servers page marks a
+  standby that runs another version than the main server, and the install
+  operator gets a message when it stays so for more than an hour. That page
+  and Settings → Version warn when the server follows unreleased builds,
+  which a standby cannot match.
+
 - **A provider can be marked IP-restricted.** Payment gateways and PAC
   providers have a new tick box for providers that only accept calls from
   registered IP addresses. Once ticked, the form lists the addresses to

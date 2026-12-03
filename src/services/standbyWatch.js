@@ -23,13 +23,16 @@ const { opsAlertRecipients } = require('./opsContact');
 
 const DISCONNECTED_AFTER_SECONDS = 600;
 const BEHIND_AFTER_SECONDS = 900;
-const KINDS = ['disconnected', 'not_following', 'behind', 'backup', 'files', 'keys'];
+const KINDS = ['disconnected', 'not_following', 'behind', 'backup', 'files', 'keys', 'version'];
+// A standby updates itself within minutes of this server. Only after this
+// long on another version is it worth a message.
+const VERSION_AFTER_SECONDS = 60 * 60;
 
 const keyOf = (id, kind) => `standby:${id}:${kind}`;
 const minutes = (seconds) => Math.max(1, Math.round(seconds / 60));
 
 /** The problems a paired standby has right now, each with the words to send. */
-function problemsOf(row, now = Date.now()) {
+function problemsOf(row, now = Date.now(), main = {}) {
   const seen = row.last_seen_at || row.paired_at;
   const silentFor = seen ? (now - new Date(seen).getTime()) / 1000 : 0;
   if (silentFor > DISCONNECTED_AFTER_SECONDS) {
@@ -81,6 +84,19 @@ function problemsOf(row, now = Date.now()) {
       title: `Standby server "${row.name}" does not hold the WireGuard keys`,
       body: `The standby server "${row.name}" could not copy the WireGuard keys: ${row.wireguard_keys_error}. `
         + 'After a switch-over to it the routers could not open their tunnels.',
+    });
+  }
+  // `main.runningFor`: how long this server has run its version, in seconds.
+  if (main.version && row.standby_version && row.standby_version !== main.version
+      && main.runningFor > VERSION_AFTER_SECONDS) {
+    out.push({
+      kind: 'version',
+      title: `Standby server "${row.name}" runs another version`,
+      body: `The standby server "${row.name}" runs version ${row.standby_version}; this server runs ${main.version}. `
+        + (main.channel === 'main'
+          ? 'This server follows unreleased builds, and a standby can only update to a published release, so it cannot match. '
+          : 'It should have updated itself by now. Its update may be failing: check that the standby can reach the release downloads. ')
+        + 'After a switch-over it would start that other version on this database.',
     });
   }
   return out;
@@ -158,13 +174,17 @@ async function send({ standbyId, type, title, body }) {
 async function check({ now = Date.now() } = {}) {
   const [rows] = await db.query(
     `SELECT id, name, paired_at, last_seen_at, last_address, io_running, sql_running, seconds_behind,
-            last_error, last_backup_error, last_files_error, wireguard_keys_error
+            last_error, last_backup_error, last_files_error, wireguard_keys_error, standby_version
        FROM standby_servers WHERE status = 'paired'`);
 
   let alerted = 0;
   let cleared = 0;
   for (const row of rows) {
-    const problems = problemsOf(row, now);
+    const problems = problemsOf(row, now, {
+      version: require('../product').version,
+      channel: require('./updateCheck').channel(),
+      runningFor: process.uptime(),
+    });
     const present = new Set(problems.map((p) => p.kind));
 
     for (const problem of problems) {

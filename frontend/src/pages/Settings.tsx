@@ -923,6 +923,7 @@ interface DeployState {
 }
 
 interface SystemVersion {
+  channel?: 'release' | 'main';
   release_version: string | null;
   running_sha: string | null;
   latest_sha: string | null;
@@ -997,6 +998,11 @@ function VersionTab() {
   return (
     <div>
       <h3 style={sty.sectionTitle}>{t('version.title')}</h3>
+      {v.channel === 'main' && (
+        <p role="alert" style={{ margin: '0 0 1rem', padding: '0.6rem 0.75rem', borderRadius: 6, border: '1px solid var(--danger)', background: 'var(--danger-soft)', fontSize: '0.875rem', maxWidth: 760 }}>
+          <strong>{t('version.unreleasedTitle')}</strong> {t('version.unreleasedNote')}
+        </p>
+      )}
 
       <dl style={sty.verList}>
         <dt style={sty.verKey}>{t('version.release')}</dt>

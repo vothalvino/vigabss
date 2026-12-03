@@ -53,6 +53,15 @@ export function StandbyServers() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const listQ = useQuery({ queryKey: ['standby-servers'], queryFn: fetchStandbys, refetchInterval: 15000 });
+  // This server's version and whether it follows unreleased builds.
+  const metaQ = useQuery({
+    queryKey: ['standby-servers', 'meta'],
+    queryFn: async () => {
+      const res = await api.GET('/standby-servers', {});
+      if (res.error || !res.data) throw new Error('load failed');
+      return res.data.meta ?? null;
+    },
+  });
   // Providers that only accept registered IP addresses: a standby's address
   // has to be registered with them before it takes over.
   const restrictedQ = useQuery({
@@ -171,6 +180,12 @@ export function StandbyServers() {
       <p style={{ margin: '0 0 1rem', fontSize: '0.85rem', color: 'var(--text-secondary)', maxWidth: 760 }}>
         {t('standby.what')}
       </p>
+      {metaQ.data?.channel === 'main' && (
+        <div role="alert" style={{ margin: '0 0 1rem', padding: '0.6rem 0.75rem', borderRadius: 6, border: '1px solid var(--danger)', background: 'var(--danger-soft)', maxWidth: 760 }}>
+          <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 600 }}>{t('standby.unreleasedTitle')}</p>
+          <p style={{ margin: '4px 0 0', fontSize: '0.85rem' }}>{t('standby.unreleasedNote')}</p>
+        </div>
+      )}
       {(restrictedQ.data ?? []).length > 0 && (
         <div role="note" style={{ margin: '0 0 1rem', padding: '0.6rem 0.75rem', borderRadius: 6, border: '1px solid #f59e0b', background: 'var(--warning-soft)', maxWidth: 760 }}>
           <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 600 }}>{t('ipRestricted.standbyTitle')}</p>
@@ -291,7 +306,14 @@ export function StandbyServers() {
                     </td>
                     <td style={styles.td}>{s.last_seen_at ? fmtDate(s.last_seen_at) : '—'}</td>
                     <td style={styles.td}>{s.last_address ?? '—'}</td>
-                    <td style={styles.td}>{s.standby_version ?? '—'}</td>
+                    <td style={styles.td}>
+                      {s.standby_version ?? '—'}
+                      {s.status === 'paired' && s.version_differs && (
+                        <div style={{ color: 'var(--warning)', fontSize: '0.8rem', marginTop: 4 }}>
+                          {t('standby.versionDiffers', { version: metaQ.data?.main_version ?? '' })}
+                        </div>
+                      )}
+                    </td>
                     <td style={styles.td}>
                       {s.status !== 'revoked' && (
                         <button type="button" style={styles.btnDanger} onClick={() => void revoke(s)}>

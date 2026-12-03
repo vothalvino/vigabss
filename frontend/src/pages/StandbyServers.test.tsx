@@ -64,6 +64,21 @@ describe('StandbyServers', () => {
     expect(screen.getByText('This server has no WireGuard helper')).toBeInTheDocument();
   });
 
+  it('warns about a standby on another version and a server on unreleased builds', async () => {
+    GET.mockResolvedValue({ data: { data: [standby({ version_differs: true })], meta: { main_version: '9.9.9', channel: 'main' } } });
+    renderPage();
+    expect(await screen.findByText(/Not this server's version \(9\.9\.9\)/)).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toMatch(/unreleased builds/);
+  });
+
+  it('shows neither warning when versions match on releases', async () => {
+    GET.mockResolvedValue({ data: { data: [standby({ version_differs: false })], meta: { main_version: '1.0.0', channel: 'release' } } });
+    renderPage();
+    await screen.findByText('Second site');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/Not this server's version/)).toBeNull();
+  });
+
   it('adds a standby and shows its pairing code once', async () => {
     POST.mockResolvedValue({ data: { data: { standby: standby({ id: 9, status: 'pending' }), pairing_code: 'vbs1_secretcode', expires_in_minutes: 30 } } });
     renderPage();
