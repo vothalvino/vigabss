@@ -402,6 +402,29 @@ describe('assembleSnippet — return-route line in snippet output', () => {
     expect(snippet).toMatch(/gateway=/);
   });
 
+  test('the script adds a 10-minute task that looks the server name up again when the tunnel is silent', async () => {
+    setupUnreachable();
+    const before = config.wireguard.serverEndpoint;
+    config.wireguard.serverEndpoint = 'bss.example.com';
+    try {
+      const { snippet } = await bootstrap(BASE_NAS);
+      expect(snippet).toContain('/system/scheduler/add name=vigabss-tunnel-watch interval=10m policy=read,write,test comment=vigabss-server \\');
+      expect(snippet).toContain(':local p [/interface/wireguard/peers/find comment=\\"vigabss-server\\"]');
+      expect(snippet).toContain(':if ([:typeof \\$h] = \\"time\\") do={ :set stale (\\$h > 5m) }');
+      expect(snippet).toContain('/interface/wireguard/peers/set \\$p endpoint-address=bss.example.com } }"');
+    } finally { config.wireguard.serverEndpoint = before; }
+  });
+
+  test('a server given as an IP address gets no such task: there is no name to look up', async () => {
+    setupUnreachable();
+    const before = config.wireguard.serverEndpoint;
+    config.wireguard.serverEndpoint = '203.0.113.9';
+    try {
+      const { snippet } = await bootstrap(BASE_NAS);
+      expect(snippet).not.toContain('/system/scheduler');
+    } finally { config.wireguard.serverEndpoint = before; }
+  });
+
   test('a router behind NAT also gets its RADIUS settings, through the tunnel', async () => {
     setupUnreachable();
     wg.serverTunnelIp.mockReturnValue('10.255.0.1');

@@ -18,6 +18,7 @@
 
 'use strict';
 
+const net = require('net');
 const ros = require('./routerosService');
 const wg = require('./wireguardServerService');
 const { nasToConn } = require('./routerProvisioningService');
@@ -116,6 +117,8 @@ function snippetRadius(nas) {
  * @param {string} privateKey Plaintext NAS private key (decrypted from DB)
  * @returns {string}
  */
+const TUNNEL_WATCH_NAME = 'vigabss-tunnel-watch';
+
 function assembleSnippet(tunnel, serverCfg, subnets, privateKey, radius = null) {
   const ifaceName = tunnel.interface_name || `vigabss-nas-${tunnel.id}`;
   const tunnelIp  = tunnel.tunnel_address;
@@ -170,6 +173,23 @@ function assembleSnippet(tunnel, serverCfg, subnets, privateKey, radius = null) 
     lines.push(`  authentication-port=1812 accounting-port=1813 src-address=${tunnelIp} comment=vigabss-radius`);
     lines.push(`/radius/incoming/set accept=yes port=${radius.coaPort}`);
     lines.push('/ppp/aaa/set use-radius=yes accounting=yes interim-update=5m');
+  }
+
+  // A router looks the server's name up when the peer is set and then keeps
+  // the address it got. After the installation moves to another server (a
+  // switch-over to a standby) the name leads elsewhere, but the router would
+  // go on calling the old address. Every 10 minutes this sets the name again
+  // when the tunnel has been silent, which makes the router look it up anew.
+  // Nothing to do when the server is given as an IP address.
+  if (serverCfg.endpoint && !net.isIP(serverCfg.endpoint)) {
+    const peer = '[/interface/wireguard/peers/find comment=\\"vigabss-server\\"]';
+    lines.push('');
+    lines.push('# Follow the server when its name moves to another address: every 10 minutes,');
+    lines.push('# if the tunnel has been silent for 5, look the name up again');
+    lines.push(`/system/scheduler/add name=${TUNNEL_WATCH_NAME} interval=10m policy=read,write,test comment=vigabss-server \\`);
+    lines.push(`  on-event=":local p ${peer}; :if ([:len \\$p] > 0) do={ :local h [/interface/wireguard/peers/get \\$p last-handshake]; `
+      + ':local stale true; :if ([:typeof \\$h] = \\"time\\") do={ :set stale (\\$h > 5m) }; '
+      + `:if (\\$stale) do={ /interface/wireguard/peers/set \\$p endpoint-address=${serverCfg.endpoint} } }"`);
   }
 
   return lines.join('\n');
