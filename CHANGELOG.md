@@ -5,6 +5,11 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The router setup script no longer stops at its first command.** The
+  WireGuard keys in the script were written without quotes, and RouterOS
+  refuses a key that way ("expected end of command"), so nothing was set up.
+  The keys are now quoted.
+
 ## 0.1.0-alpha.61 — 2026-12-03
 
 - **A router finds the server again after its name moves.** Setting up a

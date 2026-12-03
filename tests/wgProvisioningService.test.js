@@ -449,6 +449,14 @@ describe('assembleSnippet — return-route line in snippet output', () => {
     } finally { config.wireguard.serverEndpoint = before; }
   });
 
+  test('the keys are quoted: RouterOS refuses a bare key ending in "="', async () => {
+    setupUnreachable();
+    const { snippet } = await bootstrap(BASE_NAS);
+    expect(snippet).toMatch(/\/interface\/wireguard\/add name=\S+ private-key="[^"]+" comment=vigabss-server/);
+    expect(snippet).toMatch(/ {2}public-key="[^"]*" \\/);
+    expect(snippet).not.toMatch(/-key=[A-Za-z0-9+/]/);
+  });
+
   test('a router behind NAT also gets its RADIUS settings, through the tunnel', async () => {
     setupUnreachable();
     wg.serverTunnelIp.mockReturnValue('10.255.0.1');
