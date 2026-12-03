@@ -612,12 +612,16 @@
     "enabled": "Enabled",
     "disabled": "Disabled",
     "wireguardPorts": "Endpoint: {{endpoint}} · NAS UDP {{nasPort}} · client UDP {{clientPort}}",
+    "portalPending": "Waiting for the server to check the name. This takes up to a minute.",
+    "portalActive": "Customers open the portal at {{url}}",
+    "portalError": "Not set up: {{reason}}",
     "keyLabels": {
       "resellerDefaultCreditLimit": "Default cash limit for resellers",
       "cashierMatchTolerance": "Cashier: difference that still counts as a match",
       "cashierMaxOpenHours": "Cashier: hours it may stay open",
       "cashierPickupThreshold": "Cashier: cash limit before a pickup",
-      "cashierPickupStrict": "Cashier: stop cash payments over the limit"
+      "cashierPickupStrict": "Cashier: stop cash payments over the limit",
+      "portalDomain": "Customer portal's own name"
     }
   },
   "common": {

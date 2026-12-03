@@ -8,7 +8,6 @@
 // =============================================================================
 
 const db = require('../config/database');
-const config = require('../config');
 const paymentGatewayService = require('./paymentGatewayService');
 const logger = require('../utils/logger');
 const { ValidationError, NotFoundError } = require('../utils/errors');
@@ -63,7 +62,8 @@ async function startEnrollment({ organizationId, clientId, returnUrl }) {
     metadata: { client_id: clientId, organization_id: organizationId },
   });
 
-  const base = (config.appUrl || 'http://localhost:3000').replace(/\/+$/, '');
+  // The customer comes back to the address they pay from: the portal's own name when there is one.
+  const base = (require('./portalDomain').portalBaseUrl() || 'http://localhost:3000').replace(/\/+$/, '');
   const successUrl = sameOriginUrl(returnUrl, base) || `${base}/portal/account?autopay=enabled&session_id={CHECKOUT_SESSION_ID}`;
   const cancelUrl = `${base}/portal/account?autopay=cancelled`;
 

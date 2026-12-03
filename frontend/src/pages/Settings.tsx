@@ -46,6 +46,8 @@ interface Setting {
   scope: 'org' | 'install';
   editable: boolean;
   details?: { enabled: boolean; endpoint: string | null; nasPort: number; clientPort: number };
+  /** portal_domain only: what the server made of the name. */
+  portal?: { domain: string | null; pending: boolean; error: string | null };
 }
 
 
@@ -121,6 +123,8 @@ function OrgConfigTab() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['settings'],
     queryFn: () => apiFetch<{ data: Setting[] }>(`${API_BASE}/settings`),
+    // While the server is still checking the portal's name, ask again.
+    refetchInterval: (q) => (q.state.data?.data.some(s => s.portal?.pending) ? 10000 : false),
   });
 
   const updateMutation = useMutation({
@@ -212,6 +216,15 @@ function OrgConfigTab() {
                           nasPort: setting.details.nasPort,
                           clientPort: setting.details.clientPort,
                         })}
+                      </div>
+                    )}
+                    {setting.portal?.domain && (
+                      <div style={{ ...sty.muted, marginTop: 4, fontSize: '0.78rem' }}>
+                        {setting.portal.error
+                          ? t('settingsPage.portalError', { reason: setting.portal.error })
+                          : setting.portal.pending
+                            ? t('settingsPage.portalPending')
+                            : t('settingsPage.portalActive', { url: `https://${setting.portal.domain}` })}
                       </div>
                     )}
                   </>

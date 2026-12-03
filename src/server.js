@@ -77,6 +77,9 @@ async function start() {
   // The CSP's img-src follows the configured map tile server (FE-11).
   require('./utils/mapTileOrigins').startMapTileOriginRefresh();
 
+  // The customer portal's own name: read it, and ask the host for its certificate.
+  require('./services/portalDomain').start().catch(() => {});
+
   // Start the cron scheduler. SCHEDULER_ENABLED=false keeps this process out
   // of cron (e.g. web-only pods); every task still runs once per tick across
   // the processes that do start it (scheduler.runClaimed / BullMQ job ids).
@@ -191,6 +194,7 @@ async function start() {
       radiusServer.stop();
       scheduler.stop();
       require('./utils/mapTileOrigins').stopMapTileOriginRefresh();
+      require('./services/portalDomain').stop();
       await trapDrain;
       // Let inline scheduled tasks finish before the database closes (ASY-28).
       await scheduler.drain(Math.max(0, parseInt(process.env.SHUTDOWN_TIMEOUT_MS || '25000', 10) - 5000));

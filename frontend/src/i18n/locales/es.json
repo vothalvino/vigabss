@@ -612,12 +612,16 @@
     "enabled": "Activado",
     "disabled": "Desactivado",
     "wireguardPorts": "Endpoint: {{endpoint}} · UDP NAS {{nasPort}} · UDP clientes {{clientPort}}",
+    "portalPending": "Esperando a que el servidor compruebe el nombre. Tarda hasta un minuto.",
+    "portalActive": "Los clientes abren el portal en {{url}}",
+    "portalError": "Sin configurar: {{reason}}",
     "keyLabels": {
       "resellerDefaultCreditLimit": "Límite de efectivo predeterminado para revendedores",
       "cashierMatchTolerance": "Caja: diferencia que aún cuenta como cuadrada",
       "cashierMaxOpenHours": "Caja: horas que puede seguir abierta",
       "cashierPickupThreshold": "Caja: límite de efectivo antes de un retiro",
-      "cashierPickupStrict": "Caja: impedir pagos en efectivo sobre el límite"
+      "cashierPickupStrict": "Caja: impedir pagos en efectivo sobre el límite",
+      "portalDomain": "Nombre propio del portal de clientes"
     }
   },
   "common": {
