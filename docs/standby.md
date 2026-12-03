@@ -11,8 +11,9 @@ standby the main server, and a standby that updates itself. See
 
 ## Install a standby
 
-You need a new Ubuntu 24.04 or 26.04 server with nothing installed, and a name
-or address for it (it serves a status page over HTTPS).
+You need a new Ubuntu 24.04 or 26.04 server with nothing installed, and a DNS
+name of its own for it, such as `standby.example.com`, pointing at its IP
+address. Not the main server's name: that one stays with the main server.
 
 1. On the main server, open **Administration → Standby servers**, type a name
    and press **Add standby**. The page shows a pairing code. It works once, for
@@ -23,8 +24,9 @@ or address for it (it serves a status page over HTTPS).
    curl -fsSL https://raw.githubusercontent.com/vothalvino/vigabss/main/install.sh | sudo STANDBY=1 bash
    ```
 
-   It asks for this server's domain and a contact email as usual, then for the
-   pairing code. The code is asked for instead of passed on the command line,
+   It asks for the standby's own domain name (`standby.example.com`) and a
+   contact email for its certificate, then for the pairing code. Giving it
+   the main server's name is refused. The code is asked for instead of passed on the command line,
    because a command line can be read by other accounts on the server.
 3. The installer pairs with the main server, copies the database and starts
    following it. Copying takes about as long as a backup of the main server.

@@ -12377,6 +12377,7 @@
     "revokeFailed": "No se pudo revocar el servidor.",
     "revokeConfirm": "¿Revocar {{name}}? Deja de recibir cambios de inmediato y ya no puede conectarse. Su copia de los datos permanece en ese servidor hasta que la borres allí.",
     "codeTitle": "Código de emparejamiento para {{name}}",
+    "codeOwnName": "Primero da al servidor nuevo su propio nombre DNS, por ejemplo respaldo.ejemplo.com, apuntando a su dirección IP. No el nombre de esta instalación.",
     "codeCommand": "En el servidor nuevo (un servidor Ubuntu recién creado, sin nada instalado), ejecuta:",
     "codeHelp": "Pega este código cuando el instalador pida el código de emparejamiento. Funciona una sola vez, durante {{minutes}} minutos.",
     "codeLabel": "Código de emparejamiento",

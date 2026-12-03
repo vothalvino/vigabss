@@ -12383,6 +12383,7 @@
     "revokeFailed": "The standby could not be revoked.",
     "revokeConfirm": "Revoke {{name}}? It stops receiving changes at once and can no longer sign in. Its copy of the data stays on that server until you erase it there.",
     "codeTitle": "Pairing code for {{name}}",
+    "codeOwnName": "First give the new server its own DNS name, for example standby.example.com, pointing at its IP address. Not this installation's name.",
     "codeCommand": "On the new server (a fresh Ubuntu server, nothing installed), run:",
     "codeHelp": "Paste this code when the installer asks for the pairing code. It works once, for {{minutes}} minutes.",
     "codeLabel": "Pairing code",

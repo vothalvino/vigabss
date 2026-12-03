@@ -5,6 +5,11 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The standby installer asks for the standby's own name.** It now says that
+  a standby needs its own DNS name (such as `standby.example.com`) and not
+  the main server's, and refuses the main server's name before the pairing
+  code is used. The page that shows the pairing code says the same.
+
 - **An old main server made a standby can have a name of its own.** The
   **Make this server a standby** form has an optional field for a DNS name
   that already points at that server. The server checks that the name reaches
