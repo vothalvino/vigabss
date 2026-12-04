@@ -925,6 +925,8 @@ interface DeployState {
 interface SystemVersion {
   channel?: 'release' | 'main';
   release_version: string | null;
+  /** Newest release tag, on the release channel. */
+  latest_release?: string | null;
   running_sha: string | null;
   latest_sha: string | null;
   update_available: boolean;
@@ -938,9 +940,9 @@ function VersionTab() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { data, isLoading, error } = useQuery({
-    // UpdateAvailableBanner shares this queryKey and caches the UNWRAPPED
+    // UpdateAvailableDialog shares this queryKey and caches the UNWRAPPED
     // SystemVersion — this queryFn must unwrap too. When they disagreed, a
-    // fresh banner-shaped cache entry made `data.data` undefined here and the
+    // fresh cache entry of the other shape made `data.data` undefined here and the
     // tab rendered an empty card until the entry went stale.
     queryKey: ['system-version'],
     queryFn: () => apiFetch<{ data: SystemVersion }>(`${API_BASE}/system/version`)
@@ -1035,9 +1037,11 @@ function VersionTab() {
           <>
             <dt style={sty.verKey}>{t('version.latest')}</dt>
             <dd style={sty.verVal}>
-              {v.latest_sha
-                ? <code style={sty.code}>{short(v.latest_sha)}</code>
-                : <span style={sty.muted}>{t('version.unreachable')}</span>}
+              {v.latest_release
+                ? <code style={sty.code}>{v.latest_release.replace(/^v/, '')}</code>
+                : v.latest_sha
+                  ? <code style={sty.code}>{short(v.latest_sha)}</code>
+                  : <span style={sty.muted}>{t('version.unreachable')}</span>}
             </dd>
 
             <dt style={sty.verKey}>{t('version.status')}</dt>
@@ -1167,7 +1171,10 @@ const VERSION_TAB: { id: SettingsTab; label: string } = { id: 'version', label: 
 
 export function Settings() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<SettingsTab>('orgConfig');
+  // The update dialog links straight to the Version tab with ?tab=version.
+  const [tab, setTab] = useState<SettingsTab>(() => (
+    new URLSearchParams(window.location.search).get('tab') === 'version' ? 'version' : 'orgConfig'
+  ));
   const { user } = useAuth();
   // Resolved by the backend (GET /auth/me), not guessed from users.role: the
   // version of the software is a property of the INSTALL, and role === 'admin'

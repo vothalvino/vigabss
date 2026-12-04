@@ -373,7 +373,7 @@ describe('Update now appears only when there is an update', () => {
   });
 });
 
-describe('shared queryKey with UpdateAvailableBanner', () => {
+describe('shared queryKey with UpdateAvailableDialog', () => {
   // The banner caches ['system-version'] as the UNWRAPPED SystemVersion. In the
   // real app both observers live in one QueryClient with staleTime 30s, so if
   // the tab expects a different shape it reads undefined off the banner's fresh

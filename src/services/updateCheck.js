@@ -97,8 +97,8 @@ function newestReleaseTag(tags) {
 
 // TWO DIFFERENT CADENCES, and conflating them made this feature useless.
 //
-// "Do not nag more than once a day" is about the BANNER, and is handled by its
-// dismissal (UpdateAvailableBanner keeps a per-day flag). "How stale may the
+// "Do not nag too often" is about the DIALOG, which asks once per page load
+// (UpdateAvailableDialog). "How stale may the
 // answer be" is this, and it was also set to a day — which meant the check ran
 // exactly ONCE PER DEPLOY: at the moment the operator had just deployed HEAD,
 // so the answer was guaranteed to be "up to date", and then froze for 24h.
