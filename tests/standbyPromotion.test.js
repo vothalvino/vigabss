@@ -162,7 +162,10 @@ describe('standby-agent.sh', () => {
     expect(execs).toEqual([
       expect.stringContaining('app test -f /tmp/vigabss-standby-promote >/dev/null'),
       expect.stringContaining('app test -f /tmp/vigabss-standby-update >/dev/null'),
-      expect.stringContaining('app rm -f /tmp/vigabss-standby-update >/dev/null'),
+      // Which channel to follow is asked the same way: does a file exist.
+      expect.stringContaining('app test -f /tmp/vigabss-standby-update-channel-main >/dev/null'),
+      expect.stringContaining('app test -f /tmp/vigabss-standby-update-channel-release >/dev/null'),
+      expect.stringContaining('app rm -f /tmp/vigabss-standby-update /tmp/vigabss-standby-update-channel-main'),
       expect.stringContaining('db-primary bash -s < "$app_dir/mysql/promote-standby.sh"'),
       expect.stringContaining("app sh -c 'cat > /tmp/vigabss-standby-promote-error; rm -f /tmp/vigabss-standby-promote'"),
     ]);

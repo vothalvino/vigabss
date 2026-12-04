@@ -29683,6 +29683,13 @@
                         "main_version": {
                           "type": "string"
                         },
+                        "main_channel": {
+                          "type": "string",
+                          "enum": [
+                            "release",
+                            "main"
+                          ]
+                        },
                         "database": {
                           "type": "object",
                           "properties": {
@@ -29937,6 +29944,13 @@
                       "properties": {
                         "main_version": {
                           "type": "string"
+                        },
+                        "main_channel": {
+                          "type": "string",
+                          "enum": [
+                            "release",
+                            "main"
+                          ]
                         }
                       }
                     }

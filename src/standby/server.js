@@ -21,6 +21,7 @@ const fs = require('fs');
 const path = require('path');
 const mysql = require('../config/mysqlDriver');
 const product = require('../product');
+const buildIdentity = require('../services/buildIdentity');
 const { createLinkListener } = require('./linkClient');
 const { readReplicationStatus } = require('./replicationStatus');
 const { backupIfDue, CHECK_MS: BACKUP_CHECK_MS } = require('./backup');
@@ -83,7 +84,8 @@ async function reportOnce({ settings, query, backup = {}, files = {}, keys = {},
     main_accepted_report: false,
     main_answer: null,
     main_version: null,
-    version: product.version,
+    main_channel: null,
+    version: buildIdentity.build(),
     last_backup_at: backup.last_backup_at ?? null,
     last_backup_bytes: backup.last_backup_bytes ?? null,
     last_backup_error: backup.last_backup_error ?? null,
@@ -100,7 +102,7 @@ async function reportOnce({ settings, query, backup = {}, files = {}, keys = {},
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${settings.token}` },
       body: JSON.stringify({
         io_running: status.io_running, sql_running: status.sql_running,
-        seconds_behind: status.seconds_behind, last_error: status.last_error, version: product.version,
+        seconds_behind: status.seconds_behind, last_error: status.last_error, version: buildIdentity.build(),
         last_backup_at: state.last_backup_at, last_backup_bytes: state.last_backup_bytes, last_backup_error: state.last_backup_error,
         last_files_at: state.last_files_at, last_files_count: state.last_files_count, last_files_error: state.last_files_error,
         wireguard_keys_at: state.wireguard_keys_at, wireguard_keys: state.wireguard_keys, wireguard_keys_error: state.wireguard_keys_error,
@@ -112,6 +114,7 @@ async function reportOnce({ settings, query, backup = {}, files = {}, keys = {},
     if (res.ok) {
       const body = await res.json().catch(() => null);
       state.main_version = body?.data?.main_version || null;
+      state.main_channel = body?.data?.main_channel || null;
     }
   } catch (err) {
     state.main_answer = err.name === 'TimeoutError' ? 'timeout' : 'unreachable';
@@ -186,7 +189,7 @@ async function start({ env = process.env, logger = require('../utils/logger').ch
     }
   };
 
-  let state = { following: false, configured: false, main_url: settings.mainUrl, checked_at: null, version: product.version };
+  let state = { following: false, configured: false, main_url: settings.mainUrl, checked_at: null, version: buildIdentity.build() };
   let backup = {};
   let files = {};
   let keys = {};
@@ -195,7 +198,10 @@ async function start({ env = process.env, logger = require('../utils/logger').ch
     // A copy that is being set up, or a switch-over in progress, is not the
     // moment to restart this program.
     const update = next.configured && !promotion.status().requested
-      ? requestUpdateIfBehind({ ownVersion: product.version, mainVersion: next.main_version })
+      ? requestUpdateIfBehind({
+        ownVersion: buildIdentity.build(), mainVersion: next.main_version,
+        ownChannel: buildIdentity.channel(), mainChannel: next.main_channel,
+      })
       : { behind: false, requested_at: null };
     state = { ...next, update };
   };

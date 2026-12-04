@@ -245,11 +245,12 @@ standbys too.
   has.
 - On a standby the update takes no backup and runs no migrations: schema
   changes arrive from the main server like any other change.
-- The standby installs the newest published release. A main server set to
-  follow unreleased builds (`VIGABSS_CHANNEL=main`) can stay on a version its
-  standbys do not reach.
-  The Standby servers page and Settings → Version warn when this server
-  follows unreleased builds.
+- A standby follows the same channel as its main server. Normally that is
+  published releases. When the main server is set to follow unreleased builds
+  (`VIGABSS_CHANNEL=main`), the standby switches to them as well and updates
+  to the main server's build; when the main server goes back to releases, so
+  does the standby. The Standby servers page and Settings → Version warn
+  while a server follows unreleased builds.
 - A standby still on another version is marked on the Standby servers page.
   When it stays so for more than an hour, the install operator gets a
   message: its update is failing.
