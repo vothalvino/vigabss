@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.62 — 2026-12-03
+
 - **A standby follows its main server's channel.** When the main server
   follows unreleased builds, its standbys switch to them too and update to
   the same build; when it goes back to releases, so do they. On unreleased
