@@ -21,7 +21,7 @@ import { apiFetch } from '@/api/apiFetch';
 import { useMutation } from '@/api/useMutation';
 
 interface SystemVersion {
-  channel?: 'release' | 'main';
+  channel?: 'stable' | 'beta' | 'alpha' | 'main';
   release_version: string | null;
   latest_release?: string | null;
   update_available: boolean;

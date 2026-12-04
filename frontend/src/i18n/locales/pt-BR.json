@@ -6988,6 +6988,31 @@
     "retry": "Tentar novamente"
   },
   "version": {
+    "channelTitle": "Canal de versões",
+    "channelHelp": "Quais versões este servidor instala e sobre quais avisa. Um canal inclui todos os mais estáveis, e o servidor nunca volta para uma versão anterior.",
+    "channels": {
+      "stable": {
+        "name": "Estável",
+        "help": "somente versões oficiais. Para produção."
+      },
+      "beta": {
+        "name": "Beta",
+        "help": "betas e candidatas, além das versões oficiais. Os recursos já estão definidos e as correções continuam chegando."
+      },
+      "alpha": {
+        "name": "Alfa",
+        "help": "todas as versões, incluindo as iniciais que ainda mudam. Para testes."
+      },
+      "main": {
+        "name": "Compilações não publicadas",
+        "help": "o código mais novo, não uma versão."
+      }
+    },
+    "channelPending": "Salvando o canal no servidor… Leva até um minuto.",
+    "channelNeedsAgent": "O canal poderá ser alterado aqui quando o agente de atualização do servidor tiver se reportado.",
+    "noneOnChannel": "Ainda não existe uma versão {{channel}}",
+    "staysUntilRelease": "Este servidor fica na versão instalada até existir uma versão para este canal.",
+    "aheadOfChannel": "Este servidor executa uma versão mais nova que a última deste canal. Ele fica nela até o canal alcançá-la.",
     "title": "Versão instalada",
     "loading": "Verificando…",
     "release": "Versão",
@@ -6996,7 +7021,7 @@
     "unknownBuild": "desconhecido",
     "unknownBuildNote": "Esta imagem não foi compilada pelo CI, portanto não carrega marca de commit. Implante uma compilação publicada para ver a versão exata.",
     "unreleasedTitle": "Este servidor segue compilações não publicadas.",
-    "unreleasedNote": "Ele se atualiza para o código mais novo conforme é escrito, não para versões testadas. Use isso apenas para desenvolvimento. Para voltar, remova VIGABSS_CHANNEL=main do .env.prod no servidor e reimplante.",
+    "unreleasedNote": "Ele se atualiza para o código mais novo conforme é escrito, não para versões testadas. Use isso apenas para desenvolvimento. Para voltar, escolha um canal de versões abaixo.",
     "checkState": "Verificação de atualizações",
     "checkOn": "Ativada",
     "checkOff": "Desativada — nenhuma requisição externa é feita",

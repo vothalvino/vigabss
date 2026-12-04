@@ -6988,6 +6988,31 @@
     "retry": "Try again"
   },
   "version": {
+    "channelTitle": "Release channel",
+    "channelHelp": "Which releases this server installs and tells you about. A channel includes every more stable one, and the server never goes back to an older release.",
+    "channels": {
+      "stable": {
+        "name": "Stable",
+        "help": "official releases only. For production."
+      },
+      "beta": {
+        "name": "Beta",
+        "help": "betas and release candidates, as well as official releases. Features are settled, fixes still arrive."
+      },
+      "alpha": {
+        "name": "Alpha",
+        "help": "every release, including early ones that are still changing. For testing."
+      },
+      "main": {
+        "name": "Unreleased builds",
+        "help": "the newest code, not a release."
+      }
+    },
+    "channelPending": "Saving the channel on the server… This takes up to a minute.",
+    "channelNeedsAgent": "The channel can be changed here once the update agent on the server has reported in.",
+    "noneOnChannel": "No {{channel}} release exists yet",
+    "staysUntilRelease": "This server stays on the installed version until a release for this channel exists.",
+    "aheadOfChannel": "This server runs a newer version than the latest release on this channel. It stays on it until the channel catches up.",
     "title": "Installed version",
     "loading": "Checking…",
     "release": "Release",
@@ -6996,7 +7021,7 @@
     "unknownBuild": "unknown",
     "unknownBuildNote": "This image was not built by CI, so it carries no commit stamp. Deploy a published build to see the exact version.",
     "unreleasedTitle": "This server follows unreleased builds.",
-    "unreleasedNote": "It updates to the newest code as it is written, not to tested releases. Use that only for development. To go back, remove VIGABSS_CHANNEL=main from .env.prod on the server and redeploy.",
+    "unreleasedNote": "It updates to the newest code as it is written, not to tested releases. Use that only for development. To go back, pick a release channel below.",
     "checkState": "Update check",
     "checkOn": "Enabled",
     "checkOff": "Disabled — no outbound requests are made",

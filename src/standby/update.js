@@ -35,13 +35,15 @@ function readTried(file) {
   }
 }
 
-const CHANNELS = ['release', 'main'];
+// 'release' is what a main server on an older version calls alpha.
+const CHANNELS = ['stable', 'beta', 'alpha', 'main'];
+const named = (channel) => (channel === 'release' ? 'alpha' : channel);
 /** The file that tells the host which channel to follow from now on. */
 const channelFile = (flag, channel) => `${flag}-channel-${channel}`;
 
 /**
  * Ask for an update when the main server runs another build, or follows
- * another channel (published releases, or unreleased builds). Never throws.
+ * another channel (stable, beta, alpha, or unreleased builds). Never throws.
  * @returns {{behind: boolean, requested_at: string|null}}
  */
 function requestUpdateIfBehind({
@@ -50,7 +52,7 @@ function requestUpdateIfBehind({
   if (typeof mainVersion !== 'string' || !VERSION_RE.test(mainVersion)) return { behind: false, requested_at: null };
   // A main server that does not say its channel is an older one: follow its
   // version on the channel this standby already has.
-  const channel = CHANNELS.includes(mainChannel) ? mainChannel : null;
+  const channel = CHANNELS.includes(named(mainChannel)) ? named(mainChannel) : null;
   const otherChannel = channel !== null && channel !== ownChannel;
   if (mainVersion === ownVersion && !otherChannel) return { behind: false, requested_at: null };
 

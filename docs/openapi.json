@@ -29134,7 +29134,9 @@
                         "channel": {
                           "type": "string",
                           "enum": [
-                            "release",
+                            "stable",
+                            "beta",
+                            "alpha",
                             "main"
                           ]
                         }
@@ -29686,7 +29688,9 @@
                         "main_channel": {
                           "type": "string",
                           "enum": [
-                            "release",
+                            "stable",
+                            "beta",
+                            "alpha",
                             "main"
                           ]
                         },
@@ -29948,7 +29952,9 @@
                         "main_channel": {
                           "type": "string",
                           "enum": [
-                            "release",
+                            "stable",
+                            "beta",
+                            "alpha",
                             "main"
                           ]
                         }
@@ -31082,6 +31088,120 @@
                       "$ref": "#/components/schemas/SystemVersion"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/system/channel": {
+      "put": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Follow another release channel (stable, beta or alpha); the host agent writes it",
+        "operationId": "setSystemChannel",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "description": "The channel to follow",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "channel"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "stable",
+                      "beta",
+                      "alpha"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SystemVersion"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not one of stable, beta or alpha",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The host update agent has not reported in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
                 }
               }
             }
@@ -111013,10 +111133,29 @@
           "channel": {
             "type": "string",
             "enum": [
-              "release",
+              "stable",
+              "beta",
+              "alpha",
               "main"
             ],
-            "description": "The channel redeploy follows (VIGABSS_CHANNEL)."
+            "description": "The channel redeploy follows (VIGABSS_CHANNEL): official releases only, also betas and release candidates, every release, or unreleased builds."
+          },
+          "channel_pending": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "stable",
+              "beta",
+              "alpha",
+              null
+            ],
+            "description": "A channel asked for that the host agent has not written yet."
+          },
+          "no_release_on_channel": {
+            "type": "boolean",
+            "description": "The stable or beta channel has no release of its kind yet."
           },
           "running_sha": {
             "type": [
@@ -111037,7 +111176,7 @@
               "string",
               "null"
             ],
-            "description": "Newest v* release tag, on the release channel."
+            "description": "Newest v* release tag the channel allows."
           },
           "update_available": {
             "type": "boolean"

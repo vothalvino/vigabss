@@ -11,10 +11,11 @@
 // =============================================================================
 
 const product = require('../product');
+const releaseChannel = require('./releaseChannel');
 
-/** The channel redeploy follows: 'main' only when set exactly so. */
+/** The channel redeploy follows: stable, beta, alpha or main. */
 function channel() {
-  return String(process.env.VIGABSS_CHANNEL || '').trim().toLowerCase() === 'main' ? 'main' : 'release';
+  return releaseChannel.current();
 }
 
 /** The build, as one word two servers can compare. */

@@ -138,6 +138,27 @@ DB_SERVICE="${VIGABSS_DB_SERVICE:-db-primary}"
 
 dc() { docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"; }
 
+# ── Release channel picked on Settings -> Version ────────────────────────────
+# The app cannot write .env.prod. It leaves an empty file named after one of
+# three channels; the word written here is one of those three, never anything
+# read from the container. The answer is a second file, so the page shows the
+# new channel without the app being started again.
+for CHANNEL_NAME in stable beta alpha; do
+  if dc exec -T app test -f "/tmp/vigabss-channel-want-${CHANNEL_NAME}" >/dev/null 2>&1; then
+    CHANNEL_TEMP="$(mktemp "${ENV_FILE}.tmp-XXXXXX")"
+    chmod 600 "$CHANNEL_TEMP"
+    { grep -vE '^[[:space:]]*(export[[:space:]]+)?VIGABSS_CHANNEL[[:space:]]*=' "$ENV_FILE" || true; } > "$CHANNEL_TEMP"
+    printf 'VIGABSS_CHANNEL=%s\n' "$CHANNEL_NAME" >> "$CHANNEL_TEMP"
+    chown --reference="$ENV_FILE" "$CHANNEL_TEMP"
+    chmod --reference="$ENV_FILE" "$CHANNEL_TEMP"
+    mv -f -- "$CHANNEL_TEMP" "$ENV_FILE"
+    dc exec -T app sh -c "rm -f /tmp/vigabss-channel-want-stable /tmp/vigabss-channel-want-beta /tmp/vigabss-channel-want-alpha /tmp/vigabss-channel-now-stable /tmp/vigabss-channel-now-beta /tmp/vigabss-channel-now-alpha && : > /tmp/vigabss-channel-now-${CHANNEL_NAME}" >/dev/null 2>&1 \
+      || echo "deploy-agent: the channel is set to '${CHANNEL_NAME}' but the app could not be told" >&2
+    echo "deploy-agent: this server now follows the '${CHANNEL_NAME}' channel"
+    break
+  fi
+done
+
 # Each query's stderr lands here so a failure can be REPORTED, not guessed at —
 # every call site below classifies it via err_report. The first version
 # discarded it (2>/dev/null) and printed "is the stack up?" while the stack was

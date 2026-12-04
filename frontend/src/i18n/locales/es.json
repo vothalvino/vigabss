@@ -6988,6 +6988,31 @@
     "retry": "Intentar de nuevo"
   },
   "version": {
+    "channelTitle": "Canal de versiones",
+    "channelHelp": "Qué versiones instala este servidor y sobre cuáles te avisa. Un canal incluye todos los más estables, y el servidor nunca regresa a una versión anterior.",
+    "channels": {
+      "stable": {
+        "name": "Estable",
+        "help": "solo versiones oficiales. Para producción."
+      },
+      "beta": {
+        "name": "Beta",
+        "help": "betas y candidatas, además de las versiones oficiales. Las funciones ya están definidas y siguen llegando correcciones."
+      },
+      "alpha": {
+        "name": "Alfa",
+        "help": "todas las versiones, incluidas las tempranas que aún cambian. Para pruebas."
+      },
+      "main": {
+        "name": "Compilaciones sin publicar",
+        "help": "el código más nuevo, no una versión."
+      }
+    },
+    "channelPending": "Guardando el canal en el servidor… Tarda hasta un minuto.",
+    "channelNeedsAgent": "El canal se podrá cambiar aquí cuando el agente de actualización del servidor se haya reportado.",
+    "noneOnChannel": "Todavía no existe una versión {{channel}}",
+    "staysUntilRelease": "Este servidor se queda en la versión instalada hasta que exista una versión para este canal.",
+    "aheadOfChannel": "Este servidor ejecuta una versión más nueva que la última de este canal. Se queda en ella hasta que el canal la alcance.",
     "title": "Versión instalada",
     "loading": "Comprobando…",
     "release": "Versión",
@@ -6996,7 +7021,7 @@
     "unknownBuild": "desconocido",
     "unknownBuildNote": "Esta imagen no fue compilada por CI, por lo que no lleva marca de commit. Despliega una compilación publicada para ver la versión exacta.",
     "unreleasedTitle": "Este servidor sigue compilaciones sin publicar.",
-    "unreleasedNote": "Se actualiza al código más nuevo conforme se escribe, no a versiones probadas. Úsalo solo para desarrollo. Para volver, quita VIGABSS_CHANNEL=main de .env.prod en el servidor y vuelve a desplegar.",
+    "unreleasedNote": "Se actualiza al código más nuevo conforme se escribe, no a versiones probadas. Úsalo solo para desarrollo. Para volver, elige un canal de versiones abajo.",
     "checkState": "Comprobación de actualizaciones",
     "checkOn": "Activada",
     "checkOff": "Desactivada — no se realiza ninguna petición externa",

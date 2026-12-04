@@ -87,7 +87,64 @@ describe('redeploy', () => {
     setUp();
     const res = updateSource({ VIGABSS_CHANNEL: 'nightly' });
     expect(res.status).not.toBe(0);
-    expect(res.stderr).toMatch(/must be 'release' or 'main'/);
+    expect(res.stderr).toMatch(/must be 'stable', 'beta', 'alpha' or 'main'/);
+  });
+
+  // origin: v0.1.0-rc.1 on commit one, v0.1.0 on two; more tags are added here.
+  const tagOrigin = (name, commit) => git(origin, 'tag', name, commit);
+
+  test('alpha takes every release, beta skips alphas, stable takes official ones only', () => {
+    setUp();
+    tagOrigin('v0.2.0-beta.1', commits.two);
+    tagOrigin('v0.2.0-alpha.3', commits.one);
+    expect(updateSource({ VIGABSS_CHANNEL: 'stable' }).release).toBe('v0.1.0');
+    expect(updateSource({ VIGABSS_CHANNEL: 'beta' }).release).toBe('v0.2.0-beta.1');
+    tagOrigin('v0.3.0-alpha.1', commits.three);
+    const alpha = updateSource({ VIGABSS_CHANNEL: 'alpha' });
+    expect(alpha.release).toBe('v0.3.0-alpha.1');
+    expect(alpha.head).toBe(commits.three);
+  });
+
+  test('"release", the older name, is alpha', () => {
+    setUp();
+    tagOrigin('v0.2.0-alpha.1', commits.three);
+    expect(updateSource({ VIGABSS_CHANNEL: 'release' }).release).toBe('v0.2.0-alpha.1');
+  });
+
+  test('a release candidate reaches beta, not stable', () => {
+    setUp();
+    tagOrigin('v0.2.0-rc.1', commits.one);
+    expect(updateSource({ VIGABSS_CHANNEL: 'stable' }).release).toBe('v0.1.0');
+    expect(updateSource({ VIGABSS_CHANNEL: 'beta' }).release).toBe('v0.2.0-rc.1');
+  });
+
+  test('a server never goes back: alpha switched to stable stays on its newer alpha', () => {
+    setUp();
+    tagOrigin('v0.2.0-alpha.1', commits.three);
+    expect(updateSource({ VIGABSS_CHANNEL: 'alpha' }).head).toBe(commits.three);
+    const res = updateSource({ VIGABSS_CHANNEL: 'stable' });
+    expect(res.status).toBe(0);
+    expect(res.stdout).toMatch(/no release newer than v0\.2\.0-alpha\.1; staying on it/);
+    expect(res.release).toBe('v0.2.0-alpha.1');
+    expect(res.head).toBe(commits.three);
+    // The next official release moves it on.
+    fs.writeFileSync(path.join(dir, 'work', 'four'), 'four');
+    git(path.join(dir, 'work'), 'add', 'four');
+    git(path.join(dir, 'work'), 'commit', '-m', 'four');
+    git(path.join(dir, 'work'), 'tag', 'v0.2.0');
+    git(path.join(dir, 'work'), 'push', '--tags', 'origin', 'main');
+    expect(updateSource({ VIGABSS_CHANNEL: 'stable' }).release).toBe('v0.2.0');
+  });
+
+  test('stable with no official release yet stays on what is installed, not main', () => {
+    setUp({ tags: false });
+    tagOrigin('v0.1.0-alpha.1', commits.one);
+    const before = git(app, 'rev-parse', 'HEAD');
+    const res = updateSource({ VIGABSS_CHANNEL: 'stable' });
+    expect(res.status).toBe(0);
+    expect(res.stdout).toMatch(/no stable release exists yet; staying on the installed build/);
+    expect(res.head).toBe(before);
+    expect(res.release).toBe('');
   });
 
   test('a release deploys its :<version> image', () => {
@@ -107,6 +164,16 @@ describe('install.sh', () => {
     setUp();
     const out = execFileSync('bash', ['-c', `${fn()}\nlatest_remote_release "$1"`, 'bash', `file://${origin}`], { encoding: 'utf8' }).trim();
     expect(out).toBe('v0.1.0');
+  });
+
+  test('picks by channel', () => {
+    setUp();
+    git(origin, 'tag', 'v0.2.0-beta.2', commits.three);
+    git(origin, 'tag', 'v0.3.0-alpha.1', commits.three);
+    const pick = (channel) => execFileSync('bash', ['-c', `${fn()}\nlatest_remote_release "$1" "$2"`, 'bash', `file://${origin}`, channel], { encoding: 'utf8' }).trim();
+    expect(pick('stable')).toBe('v0.1.0');
+    expect(pick('beta')).toBe('v0.2.0-beta.2');
+    expect(pick('alpha')).toBe('v0.3.0-alpha.1');
   });
 
   test('pulls the image of what it checked out, not :latest', () => {

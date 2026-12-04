@@ -321,7 +321,7 @@ services:
       VIGABSS_UPDATE_CHECK:   ${VIGABSS_UPDATE_CHECK:-1}
       # The banner compares against the channel redeploy follows: the newest
       # v* release, or main.
-      VIGABSS_CHANNEL:       ${VIGABSS_CHANNEL:-release}
+      VIGABSS_CHANNEL:       ${VIGABSS_CHANNEL:-alpha}
     volumes:
       # Named volume, NOT a host bind mount: the previous `./storage` bind mount
       # was root-owned on the host, so the non-root `vigabss` container user hit

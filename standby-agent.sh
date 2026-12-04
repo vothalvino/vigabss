@@ -388,15 +388,18 @@ main() {
       # Removed first: a redeploy that fails is asked for again by the standby
       # program some hours later, not by this timer every thirty seconds.
       # A standby follows the channel its main server follows. Which one is
-      # asked by which of two files exists; the words written are fixed.
+      # asked by which of four files exists; the words written are fixed.
       follow=""
-      if dc exec -T app test -f /tmp/vigabss-standby-update-channel-main >/dev/null 2>&1; then
-        follow="main"
-      elif dc exec -T app test -f /tmp/vigabss-standby-update-channel-release >/dev/null 2>&1; then
-        follow="release"
-      fi
-      dc exec -T app rm -f /tmp/vigabss-standby-update /tmp/vigabss-standby-update-channel-main \
-        /tmp/vigabss-standby-update-channel-release >/dev/null 2>&1 || exit 0
+      for name in stable beta alpha main; do
+        if dc exec -T app test -f "/tmp/vigabss-standby-update-channel-${name}" >/dev/null 2>&1; then
+          follow="$name"
+          break
+        fi
+      done
+      dc exec -T app rm -f /tmp/vigabss-standby-update /tmp/vigabss-standby-update-channel-stable \
+        /tmp/vigabss-standby-update-channel-beta /tmp/vigabss-standby-update-channel-alpha \
+        /tmp/vigabss-standby-update-channel-main /tmp/vigabss-standby-update-channel-release \
+        >/dev/null 2>&1 || exit 0
       if [[ -n "$follow" ]]; then
         echo "standby-agent: the main server follows the '$follow' channel; this standby follows it too"
         set_env VIGABSS_CHANNEL "$follow"

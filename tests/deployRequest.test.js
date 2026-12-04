@@ -694,3 +694,44 @@ describe('redeploy installs the deploy-agent units', () => {
     expect((fn.match(/return 0/g) || []).length).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe('PUT /system/channel', () => {
+  const releaseChannel = require('../src/services/releaseChannel');
+  const updateCheck = require('../src/services/updateCheck');
+  let asked;
+  beforeEach(() => {
+    asked = jest.spyOn(releaseChannel, 'request').mockImplementation(() => {});
+    jest.spyOn(updateCheck, 'getStatus').mockResolvedValue({ channel: 'alpha', channel_pending: 'stable' });
+  });
+  afterEach(() => jest.restoreAllMocks());
+  const put = (user, body) => as(user)(request(app).put('/api/v1/system/channel')).send(body);
+
+  it.each([['stable'], ['beta'], ['alpha']])('asks the host for %s', async (channel) => {
+    wire();
+    const res = await put(OPERATOR, { channel });
+    expect(res.status).toBe(200);
+    expect(asked).toHaveBeenCalledWith(channel);
+    expect(res.body.data.channel_pending).toBe('stable');
+  });
+
+  it.each([['main'], ['release'], ['nightly'], [''], [undefined], [['stable']]])('refuses %p', async (channel) => {
+    wire();
+    const res = await put(OPERATOR, { channel });
+    expect(res.status).toBe(422);
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it('refuses while the host agent has not reported in, as nobody would answer', async () => {
+    wire({ agentAlive: false });
+    const res = await put(OPERATOR, { channel: 'stable' });
+    expect(res.status).toBe(503);
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it('does not exist for a tenant admin', async () => {
+    wire({ user: { ...TENANT, is_install_operator: 0 } });
+    const res = await put(TENANT, { channel: 'stable' });
+    expect(res.status).toBe(404);
+    expect(asked).not.toHaveBeenCalled();
+  });
+});

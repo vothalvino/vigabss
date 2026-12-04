@@ -43,18 +43,18 @@
 
 const logger = require('../utils/logger').child({ service: 'updateCheck' });
 const product = require('../product');
+const releaseChannel = require('./releaseChannel');
 
 const ENV_FLAG = 'VIGABSS_UPDATE_CHECK';
 const REPO = process.env.VIGABSS_UPDATE_REPO || 'vothalvino/vigabss';
 const API = `https://api.github.com/repos/${REPO}/commits/main`;
 const TAGS_API = `https://api.github.com/repos/${REPO}/tags?per_page=100`;
 
-// The channel redeploy follows (VIGABSS_CHANNEL, default 'release'). Comparing
-// a release-channel install against main reported an update after every merge,
-// and pressing Update redeployed the same release. Anything but 'main' is the
-// release channel, as redeploy refuses any other value outright.
+// The channel redeploy follows (see services/releaseChannel.js). Comparing a
+// release-channel install against main reported an update after every merge,
+// and pressing Update redeployed the same release.
 function channel() {
-  return String(process.env.VIGABSS_CHANNEL || '').trim().toLowerCase() === 'main' ? 'main' : 'release';
+  return releaseChannel.current();
 }
 
 // redeploy picks `git tag --list 'v[0-9]*' --sort=-version:refname` with
@@ -87,10 +87,10 @@ function compareVersionTags(a, b) {
   return 0;
 }
 
-function newestReleaseTag(tags) {
+function newestReleaseTag(tags, onChannel = 'alpha') {
   const releases = (Array.isArray(tags) ? tags : [])
     .filter((t) => typeof t?.name === 'string' && /^v[0-9]/.test(t.name)
-      && typeof t?.commit?.sha === 'string');
+      && typeof t?.commit?.sha === 'string' && releaseChannel.allows(onChannel, t.name));
   releases.sort((a, b) => compareVersionTags(b.name, a.name));
   return releases[0] || null;
 }
@@ -183,6 +183,10 @@ function refresh() {
 }
 
 async function fetchLatestSha({ force = false } = {}) {
+  // An answer for another channel is no answer: the operator just switched.
+  if (cache.at > 0 && cache.channel !== channel()) {
+    cache = { at: 0, latestSha: null, latestRelease: null, error: null };
+  }
   if (force) {
     // Honour the floor even when forced, so the button cannot be used as a
     // hammer; within the floor the caller simply gets the cached answer, which
@@ -237,29 +241,42 @@ async function doFetch() {
   try {
     let sha = null;
     let release = null;
-    if (channel() === 'release') {
-      const tag = newestReleaseTag(await getJson(TAGS_API, controller.signal));
+    const following = channel();
+    let none = false;
+    if (following !== 'main') {
+      const tag = newestReleaseTag(await getJson(TAGS_API, controller.signal), following);
       if (tag) {
         sha = tag.commit.sha;
         release = tag.name;
       }
+      // Stable or beta with no release of its kind yet: nothing to offer,
+      // which is an answer, not a failed check. redeploy stays put then too.
+      none = !tag && following !== 'alpha';
     }
-    // The main channel, and the release channel before any release is tagged
-    // (redeploy follows main then too).
-    if (!release) {
+    // The main channel, and alpha before any release is tagged (redeploy
+    // follows main then too).
+    if (!release && !none) {
       const body = await getJson(API, controller.signal);
       sha = typeof body?.sha === 'string' ? body.sha : null;
+    }
+    if (none) {
+      cache = {
+        at: Date.now(), latestSha: null, latestRelease: null, error: null, channel: following, none: true,
+      };
+      return null;
     }
     // A 200 with no usable sha is a FAILED check, recorded as such — not a
     // success that happens to know nothing.
     cache = {
-      at: Date.now(), latestSha: sha, latestRelease: release, error: sha ? null : 'response carried no commit sha',
+      at: Date.now(), latestSha: sha, latestRelease: release, error: sha ? null : 'response carried no commit sha', channel: following,
     };
     return sha;
   } catch (err) {
     // Never throws to the caller: an unreachable github.com must not break the
     // page that asked. Cached as an error so it is not retried per request.
-    cache = { at: Date.now(), latestSha: null, latestRelease: null, error: err.message };
+    cache = {
+      at: Date.now(), latestSha: null, latestRelease: null, error: err.message, channel: channel(),
+    };
     logger.info({ err: err.message }, 'Update check could not reach GitHub');
     return null;
   } finally {
@@ -281,9 +298,11 @@ async function getStatus({ force = false } = {}) {
     return {
       release_version: product.version,
       channel: channel(),
+      channel_pending: releaseChannel.pending(),
       running_sha: running,
       latest_sha: null,
       latest_release: null,
+      no_release_on_channel: false,
       update_available: false,
       check_enabled: false,
       checked_at: null,
@@ -291,13 +310,19 @@ async function getStatus({ force = false } = {}) {
   }
 
   const latest = await fetchLatestSha({ force });
+  // A server never goes back: a channel whose newest release is older than
+  // the one installed (alpha switched to stable) has nothing to offer yet.
+  const older = Boolean(cache.latestRelease && product.version
+    && compareVersionTags(cache.latestRelease, `v${product.version}`) <= 0);
   return {
     release_version: product.version,
     channel: channel(),
+    channel_pending: releaseChannel.pending(),
     running_sha: running,
     latest_sha: latest,
     latest_release: cache.latestRelease,
-    update_available: Boolean(running && latest && running !== latest),
+    no_release_on_channel: Boolean(cache.none),
+    update_available: Boolean(running && latest && running !== latest && !older),
     check_enabled: true,
     checked_at: cache.at ? new Date(cache.at).toISOString() : null,
     // True when this response was served stale and a refresh is running behind

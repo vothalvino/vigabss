@@ -130,15 +130,29 @@ then redeploy any time, from any directory:
 sudo redeploy
 ```
 
-`redeploy` (and `install.sh`) follow a channel, set by `VIGABSS_CHANNEL` in
-`.env.prod`:
+`redeploy` (and `install.sh`) follow a release channel. The install operator
+picks it on **Settings → Version → Release channel**; it is stored as
+`VIGABSS_CHANNEL` in `.env.prod`:
 
-- `release` (the default): the newest `v*` release tag and its published image
-  (`ghcr.io/vothalvino/vigabss:<version>`). Until a release is tagged, this
-  follows `main`.
-- `main`: the head of `main` and the image CI published for that commit.
+- `stable`: official releases only (`v1.2.0`). For production.
+- `beta`: betas and release candidates as well (`v1.2.0-beta.1`,
+  `v1.2.0-rc.1`).
+- `alpha` (the default until an official release exists): every release,
+  including `v1.2.0-alpha.1`. `release` is the older name of this channel.
+- `main`: the head of `main` and the image CI published for that commit. Not a
+  release, and not offered on the page: set it in `.env.prod` by hand, for
+  development only.
 
-Set it in `.env.prod`, not as a `VIGABSS_CHANNEL=main sudo redeploy` prefix,
+A channel includes every more stable one, so a beta server gets the official
+release when it comes out. A server never goes back: one switched from alpha
+to stable stays on the alpha it has until an official release newer than it
+exists. Stable or beta with no release of their kind yet stay on what is
+installed. Each release's image is `ghcr.io/vothalvino/vigabss:<version>`.
+The update notice and **Update now** follow the same channel, and a standby
+server follows its main server's channel.
+
+On the command line, set the channel in `.env.prod`, not as a
+`VIGABSS_CHANNEL=main sudo redeploy` prefix,
 which `sudo` drops. CI publishes an image only after every test job passed.
 
 > **Why a wrapper and not `install -m 0755 …`?** A copy goes stale the moment
