@@ -129,7 +129,7 @@ describe('what it shows', () => {
     renderSettings();
     fireEvent.click(screen.getByRole('button', { name: /Version/i }));
     expect(await screen.findByText('0.1.0-alpha.62')).toBeInTheDocument();
-    expect(screen.getByText('Alpha')).toBeInTheDocument();
+    expect(screen.getAllByText('Alpha').some((el) => el.className === 'vigabss-brand__channel')).toBe(true);
     expect(screen.getByText('abcdef1')).toBeInTheDocument();
   });
 
@@ -393,5 +393,65 @@ describe('shared queryKey with UpdateAvailableDialog', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /Version/i }));
     expect(await screen.findByText('abcdef1')).toBeInTheDocument();
+  });
+});
+
+describe('release channel', () => {
+  const open = async () => {
+    renderSettings();
+    fireEvent.click(screen.getByRole('button', { name: /Version/i }));
+    return screen.findByRole('radio', { name: /Stable/ });
+  };
+
+  it('shows the three channels with the current one picked', async () => {
+    respondWith({ channel: 'beta' }, { agent_alive: true });
+    await open();
+    expect(screen.getByRole('radio', { name: /Beta/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /Stable/ })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: /Alpha/ })).not.toBeChecked();
+    expect(screen.queryByRole('radio', { name: /Unreleased/ })).not.toBeInTheDocument();
+  });
+
+  it('sends the choice and shows it as being saved', async () => {
+    respondWith({ channel: 'alpha' }, { agent_alive: true });
+    const stable = await open();
+    await waitFor(() => expect(stable).toBeEnabled());
+    mockFetch.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (String(url).includes('/system/channel')) {
+        return { ok: true, status: 200, json: async () => ({ data: { ...VERSION, channel: 'alpha', channel_pending: 'stable' } }) };
+      }
+      if (String(url).includes('/system/deploy')) {
+        return { ok: true, status: 200, json: async () => ({ data: { ...DEPLOY, agent_alive: true } }) };
+      }
+      void init;
+      return { ok: true, status: 200, json: async () => ({ data: { ...VERSION, channel: 'alpha', channel_pending: 'stable' } }) };
+    });
+    fireEvent.click(stable);
+    expect(await screen.findByText(/Saving the channel on the server/)).toBeInTheDocument();
+    const call = mockFetch.mock.calls.find(([u]) => String(u).includes('/system/channel'));
+    expect(call?.[1]).toMatchObject({ method: 'PUT', body: JSON.stringify({ channel: 'stable' }) });
+    expect(screen.getByRole('radio', { name: /Stable/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /Stable/ })).toBeDisabled();
+  });
+
+  it('cannot be changed while the update agent has not reported in', async () => {
+    respondWith({ channel: 'alpha' }, { agent_alive: false });
+    const stable = await open();
+    expect(stable).toBeDisabled();
+    expect(screen.getByText(/once the update agent on the server has reported in/)).toBeInTheDocument();
+  });
+
+  it('says so when the channel has no release yet', async () => {
+    respondWith({ channel: 'stable', latest_sha: null, latest_release: null, update_available: false, no_release_on_channel: true }, { agent_alive: true });
+    await open();
+    expect(screen.getByText('No Stable release exists yet')).toBeInTheDocument();
+    expect(screen.getAllByText(/stays on the installed version until a release for this channel exists/).length).toBeGreaterThan(0);
+  });
+
+  it('says so when the server is ahead of its channel', async () => {
+    respondWith({ channel: 'stable', latest_release: 'v0.0.9', update_available: false }, { agent_alive: true });
+    await open();
+    expect(screen.getAllByText(/runs a newer version than the latest release on this channel/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Update now' })).not.toBeInTheDocument();
   });
 });

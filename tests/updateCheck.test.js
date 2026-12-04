@@ -481,9 +481,9 @@ describe('GET /system/version is install-operator only', () => {
 describe('the release channel compares against the newest v* tag, as redeploy deploys', () => {
   const tag = (name, sha) => ({ name, commit: { sha } });
   const TAGS = [
-    tag('v0.1.0-alpha.2', 'c'.repeat(40)),
-    tag('v0.1.0-alpha.10', LATEST),
-    tag('v0.1.0-alpha.1', 'd'.repeat(40)),
+    tag('v9.0.0-alpha.2', 'c'.repeat(40)),
+    tag('v9.0.0-alpha.10', LATEST),
+    tag('v9.0.0-alpha.1', 'd'.repeat(40)),
     tag('not-a-release', 'e'.repeat(40)),
   ];
 
@@ -496,10 +496,10 @@ describe('the release channel compares against the newest v* tag, as redeploy de
     }));
   });
 
-  it('defaults to the release channel and reports the newest release', async () => {
+  it('defaults to the alpha channel and reports the newest release', async () => {
     const status = await updateCheck.getStatus();
-    expect(status.channel).toBe('release');
-    expect(status.latest_release).toBe('v0.1.0-alpha.10');
+    expect(status.channel).toBe('alpha');
+    expect(status.latest_release).toBe('v9.0.0-alpha.10');
     expect(status.latest_sha).toBe(LATEST);
     expect(status.update_available).toBe(true);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
@@ -529,12 +529,70 @@ describe('the release channel compares against the newest v* tag, as redeploy de
     expect(sorted).toEqual(['v0.1.0-alpha.2', 'v0.1.0-alpha.10', 'v0.9.1', 'v0.10.0', 'v1.0.0-beta', 'v1.0.0-rc.1', 'v1.0.0']);
   });
 
-  it('any value other than main is the release channel', () => {
-    for (const v of ['release', 'RELEASE', 'bogus', '']) {
+  it('reads the channel, with "release" and anything unknown as alpha', () => {
+    for (const v of ['release', 'RELEASE', 'bogus', '', 'alpha']) {
       process.env.VIGABSS_CHANNEL = v;
-      expect(updateCheck.channel()).toBe('release');
+      expect(updateCheck.channel()).toBe('alpha');
     }
     process.env.VIGABSS_CHANNEL = ' Main ';
     expect(updateCheck.channel()).toBe('main');
+    process.env.VIGABSS_CHANNEL = 'Stable';
+    expect(updateCheck.channel()).toBe('stable');
+    process.env.VIGABSS_CHANNEL = 'beta';
+    expect(updateCheck.channel()).toBe('beta');
+  });
+
+  describe('channels', () => {
+    const MIXED = [
+      tag('v9.0.0', 'a1'.repeat(20)),
+      tag('v9.1.0-beta.2', 'b2'.repeat(20)),
+      tag('v9.1.0-rc.1', 'c3'.repeat(20)),
+      tag('v9.2.0-alpha.4', 'd4'.repeat(20)),
+    ];
+    const serve = (tags) => fetchSpy.mockImplementation(async (url) => ({
+      ok: true, status: 200, json: async () => (url.includes('/tags') ? tags : { sha: 'f'.repeat(40) }),
+    }));
+
+    it.each([
+      ['stable', 'v9.0.0'],
+      ['beta', 'v9.1.0-rc.1'],
+      ['alpha', 'v9.2.0-alpha.4'],
+    ])('%s is offered %s', async (channel, release) => {
+      process.env.VIGABSS_CHANNEL = channel;
+      serve(MIXED);
+      const status = await updateCheck.getStatus();
+      expect(status.channel).toBe(channel);
+      expect(status.latest_release).toBe(release);
+      expect(status.update_available).toBe(true);
+    });
+
+    it('stable with no official release yet offers nothing, and does not look at main', async () => {
+      process.env.VIGABSS_CHANNEL = 'stable';
+      serve(MIXED.slice(1));
+      const status = await updateCheck.getStatus();
+      expect(status.latest_release).toBeNull();
+      expect(status.no_release_on_channel).toBe(true);
+      expect(status.update_available).toBe(false);
+      expect(fetchSpy.mock.calls.every(([url]) => !url.includes('/commits/main'))).toBe(true);
+      // An answer, so it is cached like one and not retried per request.
+      await updateCheck.getStatus();
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('never offers a release older than the one installed', async () => {
+      process.env.VIGABSS_CHANNEL = 'stable';
+      serve([tag('v0.0.1', 'a1'.repeat(20))]);
+      const status = await updateCheck.getStatus();
+      expect(status.latest_release).toBe('v0.0.1');
+      expect(status.update_available).toBe(false);
+    });
+
+    it('asks again when the channel changes, instead of serving the other channel\'s answer', async () => {
+      process.env.VIGABSS_CHANNEL = 'alpha';
+      serve(MIXED);
+      expect((await updateCheck.getStatus()).latest_release).toBe('v9.2.0-alpha.4');
+      process.env.VIGABSS_CHANNEL = 'stable';
+      expect((await updateCheck.getStatus()).latest_release).toBe('v9.0.0');
+    });
   });
 });

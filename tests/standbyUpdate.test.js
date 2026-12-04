@@ -60,30 +60,42 @@ describe('following the main server\'s channel', () => {
   const channelFile = (name) => `${files.flag}-channel-${name}`;
 
   test('the same version on another channel asks for an update and names the channel', () => {
-    const result = requestUpdateIfBehind({ ownVersion: '1.2.0', mainVersion: '1.2.0', ownChannel: 'release', mainChannel: 'main', files });
+    const result = requestUpdateIfBehind({ ownVersion: '1.2.0', mainVersion: '1.2.0', ownChannel: 'alpha', mainChannel: 'main', files });
     expect(result.behind).toBe(true);
     expect(fs.existsSync(files.flag)).toBe(true);
     expect(fs.existsSync(channelFile('main'))).toBe(true);
-    expect(fs.existsSync(channelFile('release'))).toBe(false);
+    expect(fs.existsSync(channelFile('alpha'))).toBe(false);
   });
 
   test('going back to releases replaces the earlier request', () => {
-    requestUpdateIfBehind({ ownVersion: '1.2.0', mainVersion: '1.2.0+abc1234', ownChannel: 'release', mainChannel: 'main', files });
-    requestUpdateIfBehind({ ownVersion: '1.2.0+abc1234', mainVersion: '1.2.0', ownChannel: 'main', mainChannel: 'release', files });
-    expect(fs.existsSync(channelFile('release'))).toBe(true);
+    requestUpdateIfBehind({ ownVersion: '1.2.0', mainVersion: '1.2.0+abc1234', ownChannel: 'alpha', mainChannel: 'main', files });
+    requestUpdateIfBehind({ ownVersion: '1.2.0+abc1234', mainVersion: '1.2.0', ownChannel: 'main', mainChannel: 'stable', files });
+    expect(fs.existsSync(channelFile('stable'))).toBe(true);
     expect(fs.existsSync(channelFile('main'))).toBe(false);
+  });
+
+  test.each([['stable'], ['beta'], ['alpha']])('a main server on %s is followed there', (mainChannel) => {
+    const own = mainChannel === 'alpha' ? 'beta' : 'alpha';
+    expect(requestUpdateIfBehind({ ownVersion: '1.2.0', mainVersion: '1.2.0', ownChannel: own, mainChannel, files }).behind).toBe(true);
+    expect(fs.existsSync(channelFile(mainChannel))).toBe(true);
+  });
+
+  test('"release", from a main server on an older version, means alpha', () => {
+    expect(requestUpdateIfBehind({ ownVersion: '1.2.0', mainVersion: '1.2.0', ownChannel: 'alpha', mainChannel: 'release', files }).behind).toBe(false);
+    requestUpdateIfBehind({ ownVersion: '1.2.0', mainVersion: '1.2.0', ownChannel: 'stable', mainChannel: 'release', files });
+    expect(fs.existsSync(channelFile('alpha'))).toBe(true);
   });
 
   test('another build on the same channel names no channel', () => {
     requestUpdateIfBehind({ ownVersion: '1.2.0+abc1234', mainVersion: '1.2.0+def5678', ownChannel: 'main', mainChannel: 'main', files });
     expect(fs.existsSync(files.flag)).toBe(true);
     expect(fs.existsSync(channelFile('main'))).toBe(false);
-    expect(fs.existsSync(channelFile('release'))).toBe(false);
+    expect(fs.existsSync(channelFile('alpha'))).toBe(false);
   });
 
-  test.each([[undefined], [null], ['beta'], ['main; rm -rf /']])('a channel of %p is not followed', (mainChannel) => {
-    expect(requestUpdateIfBehind({ ownVersion: '1.2.0', mainVersion: '1.2.0', ownChannel: 'release', mainChannel, files }).behind).toBe(false);
-    requestUpdateIfBehind({ ownVersion: '1.2.0', mainVersion: '1.3.0', ownChannel: 'release', mainChannel, files });
+  test.each([[undefined], [null], ['nightly'], ['main; rm -rf /']])('a channel of %p is not followed', (mainChannel) => {
+    expect(requestUpdateIfBehind({ ownVersion: '1.2.0', mainVersion: '1.2.0', ownChannel: 'alpha', mainChannel, files }).behind).toBe(false);
+    requestUpdateIfBehind({ ownVersion: '1.2.0', mainVersion: '1.3.0', ownChannel: 'alpha', mainChannel, files });
     expect(fs.existsSync(files.flag)).toBe(true);
     expect(fs.readdirSync(dir).filter((name) => name.includes('channel'))).toEqual([]);
   });
@@ -98,7 +110,11 @@ describe('the build two servers compare', () => {
   test('on releases it is the release version', () => {
     delete process.env.VIGABSS_CHANNEL;
     process.env.VIGABSS_GIT_SHA = 'abcdef1234567890';
-    expect(buildIdentity.channel()).toBe('release');
+    expect(buildIdentity.channel()).toBe('alpha');
+    process.env.VIGABSS_CHANNEL = 'release';
+    expect(buildIdentity.channel()).toBe('alpha');
+    process.env.VIGABSS_CHANNEL = 'stable';
+    expect(buildIdentity.channel()).toBe('stable');
     expect(buildIdentity.build()).toBe(version);
   });
 
@@ -114,9 +130,9 @@ describe('the build two servers compare', () => {
 
 describe('the host agent', () => {
   const agent = fs.readFileSync(path.join(__dirname, '..', 'standby-agent.sh'), 'utf8');
-  test('writes one of two fixed channel names, before the redeploy', () => {
-    expect(agent).toMatch(/follow="main"/);
-    expect(agent).toMatch(/follow="release"/);
+  test('writes one of four fixed channel names, before the redeploy', () => {
+    expect(agent).toContain('for name in stable beta alpha main; do');
+    expect(agent).toMatch(/follow="\$name"/);
     const set = agent.indexOf('set_env VIGABSS_CHANNEL "$follow"');
     expect(set).toBeGreaterThan(-1);
     expect(agent.indexOf('"$app_dir/redeploy.sh"', set)).toBeGreaterThan(set);

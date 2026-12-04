@@ -5,6 +5,13 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Release channels: Stable, Beta and Alpha.** The install operator picks
+  one on Settings → Version. Stable takes official releases only, Beta also
+  takes betas and release candidates, and Alpha takes every release, which
+  is what servers did until now and stays the default. The update pop-up and
+  Update now follow the channel, a standby follows its main server's channel,
+  and a server never goes back to an older release than the one it runs.
+
 - **A new release is announced in a pop-up, not a bar across the page.** When
   the install operator signs in or opens the app fresh, a pop-up names the
   new release and the one the server runs, with **Update now** and **Later**.

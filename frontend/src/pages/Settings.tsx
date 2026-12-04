@@ -922,8 +922,15 @@ interface DeployState {
   agent_hostname: string | null;
 }
 
+type ReleaseChannel = 'stable' | 'beta' | 'alpha';
+const RELEASE_CHANNELS: ReleaseChannel[] = ['stable', 'beta', 'alpha'];
+
 interface SystemVersion {
-  channel?: 'release' | 'main';
+  channel?: ReleaseChannel | 'main';
+  /** A channel asked for that the server has not applied yet. */
+  channel_pending?: ReleaseChannel | null;
+  /** Stable or beta, and no release of that kind exists yet. */
+  no_release_on_channel?: boolean;
   release_version: string | null;
   /** Newest release tag, on the release channel. */
   latest_release?: string | null;
@@ -952,9 +959,12 @@ function VersionTab() {
     // blocking on api.github.com. When it says a refresh is in flight, look
     // again shortly so the fresh answer arrives without the operator having to
     // do anything — otherwise "fast" would just mean "stale".
-    refetchInterval: (q) => (
-      (q.state.data as SystemVersion | undefined)?.refreshing ? 1500 : false
-    ),
+    refetchInterval: (q) => {
+      const d = q.state.data as SystemVersion | undefined;
+      // A channel change is applied by the server's update agent, which looks
+      // every half minute.
+      return d?.refreshing ? 1500 : d?.channel_pending ? 5000 : false;
+    },
   });
 
   // Polled only while something is in flight — an idle Settings page has no
@@ -978,6 +988,15 @@ function VersionTab() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['system-version'] }),
   });
 
+  const [channelError, setChannelError] = useState<string | null>(null);
+  const channelMutation = useMutation({
+    mutationFn: (channel: ReleaseChannel) => apiFetch<{ data: SystemVersion }>(`${API_BASE}/system/channel`, {
+      method: 'PUT', body: JSON.stringify({ channel }),
+    }),
+    onSuccess: (r) => { setChannelError(null); qc.setQueryData(['system-version'], r.data); },
+    onError: (e: Error) => setChannelError(e.message),
+  });
+
   const deployMutation = useMutation({
     mutationFn: () => apiFetch(`${API_BASE}/system/deploy`, { method: 'POST' }),
     onSuccess: () => { setDeployError(null); qc.invalidateQueries({ queryKey: ['system-deploy'] }); },
@@ -994,6 +1013,11 @@ function VersionTab() {
   const busy = dep?.request?.status === 'pending' || dep?.request?.status === 'running';
   const comparisonKnown = Boolean(v.running_sha && v.latest_sha);
   const isUpToDate = comparisonKnown && v.running_sha === v.latest_sha;
+  // The channel's newest release is older than the one installed (the channel
+  // was just made stricter): the server stays where it is.
+  const aheadOfChannel = comparisonKnown && !isUpToDate && !v.update_available && Boolean(v.latest_release);
+  const noneYet = v.no_release_on_channel === true;
+  const chosen = v.channel_pending || v.channel;
 
   const short = (sha: string | null) => (sha ? sha.slice(0, 7) : '—');
 
@@ -1041,7 +1065,9 @@ function VersionTab() {
                 ? <code style={sty.code}>{v.latest_release.replace(/^v/, '')}</code>
                 : v.latest_sha
                   ? <code style={sty.code}>{short(v.latest_sha)}</code>
-                  : <span style={sty.muted}>{t('version.unreachable')}</span>}
+                  : noneYet
+                    ? <span style={sty.muted}>{t('version.noneOnChannel', { channel: t(`version.channels.${v.channel}.name`) })}</span>
+                    : <span style={sty.muted}>{t('version.unreachable')}</span>}
             </dd>
 
             <dt style={sty.verKey}>{t('version.status')}</dt>
@@ -1050,7 +1076,11 @@ function VersionTab() {
                 ? <strong>{t('version.updateAvailable')}</strong>
                 : isUpToDate
                   ? t('version.upToDate')
-                  : t('version.comparisonUnknown')}
+                  : aheadOfChannel
+                    ? t('version.aheadOfChannel')
+                    : noneYet
+                      ? t('version.staysUntilRelease')
+                      : t('version.comparisonUnknown')}
             </dd>
 
             {v.checked_at && (
@@ -1087,6 +1117,38 @@ function VersionTab() {
         <p style={sty.verNote}>{t('version.unknownBuildNote')}</p>
       )}
 
+      {/* ── Release channel ─────────────────────────────────────────────────
+          Which releases this server installs and is told about. The update
+          agent on the server writes the choice, so it needs that agent. */}
+      <hr style={sty.verRule} />
+      <h3 style={sty.sectionTitle}>{t('version.channelTitle')}</h3>
+      <p style={sty.verNote}>{t('version.channelHelp')}</p>
+      <fieldset
+        style={{ border: 'none', padding: 0, margin: '0 0 0.75rem', display: 'grid', gap: '0.5rem', maxWidth: 760 }}
+        disabled={channelMutation.isPending || Boolean(v.channel_pending) || !dep?.agent_alive}
+      >
+        <legend style={{ position: 'absolute', left: -9999 }}>{t('version.channelTitle')}</legend>
+        {RELEASE_CHANNELS.map((name) => (
+          <label key={name} style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start', fontSize: '0.875rem' }}>
+            <input
+              type="radio"
+              name="release-channel"
+              value={name}
+              checked={chosen === name}
+              onChange={() => channelMutation.mutate(name)}
+              style={{ marginTop: 3 }}
+            />
+            <span>
+              <strong>{t(`version.channels.${name}.name`)}</strong>
+              {' — '}{t(`version.channels.${name}.help`)}
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {v.channel_pending && <p style={sty.verNote} role="status">{t('version.channelPending')}</p>}
+      {dep && !dep.agent_alive && <p style={sty.verNote}>{t('version.channelNeedsAgent')}</p>}
+      {channelError && <p style={sty.errorText}>{channelError}</p>}
+
       {/* ── Deploy from here ────────────────────────────────────────────────
           The button only appears when a host agent has actually checked in.
           Without that check this would queue a request nobody services while
@@ -1122,7 +1184,11 @@ function VersionTab() {
                 ? t('deploy.enableCheckFirst')
                 : isUpToDate
                   ? t('deploy.nothingToDeploy')
-                  : t('deploy.comparisonUnknown')}
+                  : aheadOfChannel
+                    ? t('version.aheadOfChannel')
+                    : noneYet
+                      ? t('version.staysUntilRelease')
+                      : t('deploy.comparisonUnknown')}
             </p>
           )}
 

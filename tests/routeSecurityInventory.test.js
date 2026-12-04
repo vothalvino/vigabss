@@ -54,6 +54,7 @@ const REVIEWED = {
   'POST /notifications/:id/read': 'rows filtered to user_id = the caller',
   'GET /system/version': 'installOperatorOnly',
   'POST /system/version/check': 'installOperatorOnly',
+  'PUT /system/channel': 'installOperatorOnly',
   'GET /system/deploy': 'installOperatorOnly',
   'POST /system/deploy': 'installOperatorOnly',
   'GET /events/stream': 'channel grants are resolved per user by realtimeAccess in the handler',

@@ -31,7 +31,9 @@
 #                       servers on the main server. Only on a new server.
 #   STANDBY_CODE        The pairing code, to skip that question. Prefer the
 #                       question: a command line can be read by other accounts.
-#   VIGABSS_CHANNEL     release (default): the newest v* release; main: the
+#   VIGABSS_CHANNEL     alpha (default): the newest v* release of any kind;
+#                       beta: betas and official releases; stable: official
+#                       releases only; main: the
 #                       head of main. Recorded in .env.prod for redeploy.
 #   INSTALL_DEPS_ONLY   Set to 1 to install only what the host needs (curl, Git,
 #                       OpenSSL, Docker, Docker Compose v2) and stop: nothing is
@@ -848,27 +850,41 @@ fi
 echo -e "${BOLD}── Downloading VigaBSS ────────────────────────────────────────────────${RESET}"
 echo ""
 
-# OPS-24: install the newest release (a v* tag) unless VIGABSS_CHANNEL=main.
-# Until a release is tagged, the release channel installs main. A rerun keeps
+# OPS-24: install the newest release (a v* tag) the channel allows, unless
+# VIGABSS_CHANNEL=main. Until a release is tagged, alpha installs main. A rerun keeps
 # the channel recorded in .env.prod unless VIGABSS_CHANNEL is given.
 _REQUESTED_CHANNEL="${VIGABSS_CHANNEL:-}"
 if [[ -z "$_REQUESTED_CHANNEL" && -f "$ENV_FILE" ]]; then
   VIGABSS_CHANNEL="$( { grep -E '^[[:space:]]*VIGABSS_CHANNEL[[:space:]]*=' "$ENV_FILE" || true; } | tail -n1 \
     | cut -d= -f2- | sed -E 's/[[:space:]]*#.*$//' | tr -d '\r"'"'"' \t')"
 fi
-VIGABSS_CHANNEL="${VIGABSS_CHANNEL:-release}"
-[[ "$VIGABSS_CHANNEL" == "release" || "$VIGABSS_CHANNEL" == "main" ]] \
-  || die "VIGABSS_CHANNEL must be 'release' or 'main', not '${VIGABSS_CHANNEL}'."
+VIGABSS_CHANNEL="${VIGABSS_CHANNEL:-alpha}"
+# 'release' is the older name of alpha.
+[[ "$VIGABSS_CHANNEL" == "release" ]] && VIGABSS_CHANNEL="alpha"
+case "$VIGABSS_CHANNEL" in
+  stable|beta|alpha|main) ;;
+  *) die "VIGABSS_CHANNEL must be 'stable', 'beta', 'alpha' or 'main', not '${VIGABSS_CHANNEL}'." ;;
+esac
 
-# The newest v* tag on the remote; '~' makes sort -V put v1.0.0-rc.1 before v1.0.0.
+# The newest v* tag on the remote that the channel allows: stable takes
+# official releases only, beta also betas and release candidates, alpha all.
+# '~' makes sort -V put v1.0.0-rc.1 before v1.0.0.
 latest_remote_release() {
-  git ls-remote --tags --refs "$1" 'v[0-9]*' 2>/dev/null \
+  local keep='.'
+  case "${2:-alpha}" in
+    stable) keep='refs/tags/[^-]+$' ;;
+    beta)   keep='refs/tags/[^-]+(-(beta|rc)([.0-9].*)?)?$' ;;
+  esac
+  git ls-remote --tags --refs "$1" 'v[0-9]*' 2>/dev/null | { grep -E -- "$keep" || true; } \
     | sed -E 's#.*refs/tags/##; s/-/~/' | sort -V | tail -n 1 | sed 's/~/-/'
 }
 
 SOURCE_RELEASE=""
-if [[ "$VIGABSS_CHANNEL" == "release" ]]; then
-  SOURCE_RELEASE="$(latest_remote_release "$REPO_URL")"
+if [[ "$VIGABSS_CHANNEL" != "main" ]]; then
+  SOURCE_RELEASE="$(latest_remote_release "$REPO_URL" "$VIGABSS_CHANNEL")"
+  if [[ -z "$SOURCE_RELEASE" && "$VIGABSS_CHANNEL" != "alpha" ]]; then
+    die "No ${VIGABSS_CHANNEL} release of VigaBSS exists yet. Install with VIGABSS_CHANNEL=alpha, or wait for one."
+  fi
   [[ -n "$SOURCE_RELEASE" ]] || warn "No VigaBSS release is tagged yet; installing main."
 fi
 

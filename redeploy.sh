@@ -616,14 +616,32 @@ verify_image_signature() {
   echo "    deploying ${digest_ref}"
 }
 
-# Release channel (OPS-24). By default redeploy deploys the newest v* release
-# tag and its published image (CI tags a release image :<version>), so an
-# install no longer tracks every commit to main. VIGABSS_CHANNEL=main (in
-# .env.prod) follows main and deploys the image of its head commit. Until a release is tagged the
-# release channel follows main too. Sets SOURCE_RELEASE to the tag deployed.
+# Release channels (OPS-24). redeploy deploys the newest v* release tag its
+# channel allows, and that release's published image (CI tags a release image
+# :<version>). VIGABSS_CHANNEL in .env.prod names the channel:
+#   stable  official releases only                  (v1.2.0)
+#   beta    betas, release candidates and official  (v1.2.0-beta.1, -rc.1)
+#   alpha   every release                           (also v1.2.0-alpha.1)
+#   main    the head commit of main, not a release
+# 'release' is the older name of alpha. A server never goes back to an older
+# release than the one it has, and stable or beta with no release of their
+# kind yet stay on what is installed. Alpha with no release at all follows
+# main. Sets SOURCE_RELEASE to the tag deployed.
 latest_release_tag() {
+  local dir="$1" channel="${2:-alpha}" tags
   # versionsort.suffix=- sorts v1.0.0-rc.1 before v1.0.0.
-  git -C "$1" -c versionsort.suffix=- tag --list 'v[0-9]*' --sort=-version:refname | head -n 1
+  tags="$(git -C "$dir" -c versionsort.suffix=- tag --list 'v[0-9]*' --sort=-version:refname)"
+  case "$channel" in
+    stable) tags="$(printf '%s\n' "$tags" | { grep -vE -- '-' || true; })" ;;
+    beta)   tags="$(printf '%s\n' "$tags" | { grep -E -- '^[^-]+(-(beta|rc)([.0-9].*)?)?$' || true; })" ;;
+  esac
+  printf '%s\n' "$tags" | head -n 1
+}
+
+# The newer of two release tags, by the same order as latest_release_tag.
+newer_release_tag() {
+  # '~' makes sort -V put v1.0.0-rc.1 before v1.0.0.
+  printf '%s\n%s\n' "$1" "$2" | sed 's/-/~/' | sort -V | tail -n 1 | sed 's/~/-/'
 }
 
 # The environment, or VIGABSS_CHANNEL in .env.prod: `sudo` drops a
@@ -634,26 +652,41 @@ resolve_channel() {
     line="$( { grep -E '^[[:space:]]*(export[[:space:]]+)?VIGABSS_CHANNEL[[:space:]]*=' "$ENV_FILE" || true; } 2>/dev/null | tail -n1 )"
     channel="$(printf '%s\n' "$line" | cut -d= -f2- | sed -E 's/[[:space:]]*#.*$//' | tr -d '\r"'"'"' \t' | tr '[:upper:]' '[:lower:]')"
   fi
-  printf '%s\n' "${channel:-release}"
+  [[ "$channel" == "release" ]] && channel="alpha"
+  printf '%s\n' "${channel:-alpha}"
 }
 
 update_source() {
-  local channel
+  local channel installed
   channel="$(resolve_channel)"
   SOURCE_RELEASE=""
   case "$channel" in
-    release|main) ;;
-    *) echo "error: VIGABSS_CHANNEL must be 'release' or 'main', not '${channel}'" >&2; return 1 ;;
+    stable|beta|alpha|main) ;;
+    *) echo "error: VIGABSS_CHANNEL must be 'stable', 'beta', 'alpha' or 'main', not '${channel}'" >&2; return 1 ;;
   esac
   git -C "$APP_DIR" fetch --tags origin || return 1
-  [[ "$channel" == "release" ]] && SOURCE_RELEASE="$(latest_release_tag "$APP_DIR")"
-  if [[ -n "$SOURCE_RELEASE" ]]; then
-    echo "==> Release channel: ${SOURCE_RELEASE}"
-    git -C "$APP_DIR" checkout --detach "refs/tags/${SOURCE_RELEASE}" || return 1
-  else
-    [[ "$channel" == "release" ]] && echo "==> Release channel: no release is tagged yet; following main"
+  if [[ "$channel" == "main" ]]; then
     git -C "$APP_DIR" checkout main || return 1
     git -C "$APP_DIR" pull --ff-only origin main || return 1
+    return 0
+  fi
+  SOURCE_RELEASE="$(latest_release_tag "$APP_DIR" "$channel")"
+  # The release installed now, when the checkout is exactly one.
+  installed="$(git -C "$APP_DIR" -c versionsort.suffix=- tag --points-at HEAD --list 'v[0-9]*' --sort=-version:refname 2>/dev/null | head -n 1)"
+  if [[ -n "$installed" && ( -z "$SOURCE_RELEASE" || "$(newer_release_tag "$installed" "$SOURCE_RELEASE")" != "$SOURCE_RELEASE" ) ]]; then
+    echo "==> Channel ${channel}: no release newer than ${installed}; staying on it"
+    SOURCE_RELEASE="$installed"
+    return 0
+  fi
+  if [[ -n "$SOURCE_RELEASE" ]]; then
+    echo "==> Channel ${channel}: ${SOURCE_RELEASE}"
+    git -C "$APP_DIR" checkout --detach "refs/tags/${SOURCE_RELEASE}" || return 1
+  elif [[ "$channel" == "alpha" ]]; then
+    echo "==> Channel alpha: no release is tagged yet; following main"
+    git -C "$APP_DIR" checkout main || return 1
+    git -C "$APP_DIR" pull --ff-only origin main || return 1
+  else
+    echo "==> Channel ${channel}: no ${channel} release exists yet; staying on the installed build"
   fi
 }
 

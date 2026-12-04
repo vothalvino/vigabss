@@ -33,6 +33,7 @@
 const { Router } = require('express');
 const { authenticate } = require('../middleware/auth');
 const updateCheck = require('../services/updateCheck');
+const releaseChannel = require('../services/releaseChannel');
 const { isInstallOperator } = require('../services/installOperator');
 const db = require('../config/database');
 const logger = require('../utils/logger').child({ service: 'routes/systemVersion' });
@@ -130,6 +131,35 @@ router.post('/version/check', installOperatorOnly, async (req, res, next) => {
   try {
     res.json({ data: await updateCheck.getStatus({ force: true }) });
   } catch (err) { next(err); }
+});
+
+/**
+ * Follow another release channel. The host's deploy agent writes it into
+ * .env.prod, so it is refused while that agent has not reported in: the
+ * choice would sit unanswered.
+ */
+router.put('/channel', installOperatorOnly, async (req, res, next) => {
+  try {
+    const channel = req.body?.channel;
+    if (typeof channel !== 'string' || !releaseChannel.RELEASE_CHANNELS.includes(channel)) {
+      return res.status(422).json({
+        error: { code: 'INVALID_CHANNEL', message: 'The channel must be stable, beta or alpha.' },
+      });
+    }
+    const state = await readDeployState();
+    if (!state.agent_alive) {
+      return res.status(503).json({
+        error: {
+          code: 'DEPLOY_AGENT_UNAVAILABLE',
+          message: 'The update agent on the server has not reported in, so the channel cannot be changed from here yet.',
+        },
+      });
+    }
+    const before = releaseChannel.current();
+    releaseChannel.request(channel);
+    logger.info({ userId: req.user.id, from: before, to: channel }, 'Release channel change requested');
+    return res.json({ data: await updateCheck.getStatus() });
+  } catch (err) { return next(err); }
 });
 
 router.get('/deploy', installOperatorOnly, async (req, res, next) => {
