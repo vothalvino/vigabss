@@ -14,12 +14,12 @@ const rateLimit = require('express-rate-limit');
 const { authenticate } = require('../middleware/auth');
 const { requirePermission } = require('../middleware/rbac');
 const standbyService = require('../services/standbyService');
+const buildIdentity = require('../services/buildIdentity');
 const standbyFiles = require('../services/standbyFiles');
 const standbyDemotion = require('../services/standbyDemotion');
 const wireguard = require('../services/wireguardServerService');
 const { isInstallOperator, OPERATOR_ONLY_MESSAGE } = require('../services/installOperator');
 const auditLog = require('../services/auditLog');
-const product = require('../product');
 
 // ── Install operator ─────────────────────────────────────────────────────────
 const adminRouter = Router();
@@ -43,7 +43,7 @@ adminRouter.get('/', requirePermission('settings.view'), async (_req, res, next)
       data: await standbyService.list(),
       // What a standby has to match, and whether it can: a server that follows
       // unreleased builds runs a version no standby can update to.
-      meta: { main_version: require('../product').version, channel: require('../services/updateCheck').channel() },
+      meta: { main_version: buildIdentity.build(), channel: buildIdentity.channel() },
     });
   } catch (err) { next(err); }
 });
@@ -174,7 +174,8 @@ linkRouter.post('/report', async (req, res, next) => {
     if (!standby) return undefined;
     await standbyService.report(standby.id, req.body || {}, { address: req.ip });
     // The standby compares this with its own version to know it needs updating.
-    return res.json({ data: { main_version: product.version } });
+    // The standby follows both: the build, and the channel it comes from.
+    return res.json({ data: { main_version: buildIdentity.build(), main_channel: buildIdentity.channel() } });
   } catch (err) { return next(err); }
 });
 

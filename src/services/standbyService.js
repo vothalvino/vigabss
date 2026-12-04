@@ -21,7 +21,7 @@
 const crypto = require('crypto');
 const db = require('../config/database');
 const config = require('../config');
-const { version: PRODUCT_VERSION } = require('../product');
+const buildIdentity = require('./buildIdentity');
 const { AppError } = require('../utils/errors');
 
 const PAIRING_TTL_MINUTES = 30;
@@ -74,7 +74,7 @@ function present(row, now = Date.now()) {
     standby_version: row.standby_version,
     // It updates itself to this server's version; until it has, a switch-over
     // would start older code on this database.
-    version_differs: connected && Boolean(row.standby_version) && row.standby_version !== PRODUCT_VERSION,
+    version_differs: connected && Boolean(row.standby_version) && row.standby_version !== buildIdentity.build(),
     // The daily backup the standby keeps on its own disk.
     last_backup_at: row.last_backup_at ?? null,
     last_backup_bytes: row.last_backup_bytes === null || row.last_backup_bytes === undefined ? null : Number(row.last_backup_bytes),
@@ -159,7 +159,8 @@ async function pair(code, { address } = {}) {
   return {
     standby_id: decoded.id,
     link_token: linkToken,
-    main_version: PRODUCT_VERSION,
+    main_version: buildIdentity.build(),
+    main_channel: buildIdentity.channel(),
     database: {
       name: process.env.DB_NAME || 'vigabss',
       user: process.env.DB_USER || 'vigabss',

@@ -156,11 +156,9 @@ describe('a standby on another version', () => {
     expect(kinds({ standby_version: '1.1.0' }, { ...main, runningFor: 600 })).toEqual([]);
   });
 
-  test('the message says a standby cannot match a server on unreleased builds', () => {
-    const [released] = watch.problemsOf(row({ standby_version: '1.1.0' }), NOW, main);
-    expect(released.body).toMatch(/update may be failing/);
-    const [unreleased] = watch.problemsOf(row({ standby_version: '1.1.0' }), NOW, { ...main, channel: 'main' });
-    expect(unreleased.body).toMatch(/unreleased builds/);
-    expect(unreleased.body).toMatch(/cannot match/);
+  test('the message says its update may be failing', () => {
+    const [problem] = watch.problemsOf(row({ standby_version: '1.1.0' }), NOW, main);
+    expect(problem.body).toMatch(/update may be failing/);
+    expect(problem.body).toMatch(/1\.1\.0/);
   });
 });

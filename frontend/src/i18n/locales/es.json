@@ -12417,7 +12417,7 @@
     "filesNone": "Aún no copiados",
     "colKeys": "Llaves de WireGuard",
     "unreleasedTitle": "Este servidor sigue compilaciones sin publicar",
-    "unreleasedNote": "Un servidor de respaldo solo puede actualizarse a una versión publicada, así que no puede igualar la versión de este servidor. Después de un cambio de servidor arrancaría código más antiguo sobre esta base de datos. Regresa este servidor a las versiones publicadas.",
+    "unreleasedNote": "Sus servidores de respaldo siguen las mismas compilaciones sin publicar, así que un cambio de servidor también cae en código sin probar. Regresa este servidor a las versiones publicadas, salvo que sea un servidor de desarrollo.",
     "versionDiffers": "No es la versión de este servidor ({{version}}). Se actualiza solo en unos minutos; si esto sigue, su actualización está fallando.",
     "keysCopied": "Copiadas, {{date}}",
     "keysNoneToCopy": "Este servidor no tiene",

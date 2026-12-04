@@ -12423,7 +12423,7 @@
     "filesNone": "Not copied yet",
     "colKeys": "WireGuard keys",
     "unreleasedTitle": "This server follows unreleased builds",
-    "unreleasedNote": "A standby can only update to a published release, so it cannot match this server's version. After a switch-over it would start older code on this database. Put this server back on releases.",
+    "unreleasedNote": "Its standby servers follow the same unreleased builds, so a switch-over also lands on untested code. Put this server back on releases unless this is a development server.",
     "versionDiffers": "Not this server's version ({{version}}). It updates by itself within a few minutes; if this stays, its update is failing.",
     "keysCopied": "Copied, {{date}}",
     "keysNoneToCopy": "This server has none",

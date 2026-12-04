@@ -93,9 +93,7 @@ function problemsOf(row, now = Date.now(), main = {}) {
       kind: 'version',
       title: `Standby server "${row.name}" runs another version`,
       body: `The standby server "${row.name}" runs version ${row.standby_version}; this server runs ${main.version}. `
-        + (main.channel === 'main'
-          ? 'This server follows unreleased builds, and a standby can only update to a published release, so it cannot match. '
-          : 'It should have updated itself by now. Its update may be failing: check that the standby can reach the release downloads. ')
+        + 'It should have updated itself by now. Its update may be failing: check that the standby can reach the release downloads. '
         + 'After a switch-over it would start that other version on this database.',
     });
   }
@@ -181,8 +179,7 @@ async function check({ now = Date.now() } = {}) {
   let cleared = 0;
   for (const row of rows) {
     const problems = problemsOf(row, now, {
-      version: require('../product').version,
-      channel: require('./updateCheck').channel(),
+      version: require('./buildIdentity').build(),
       runningFor: process.uptime(),
     });
     const present = new Set(problems.map((p) => p.kind));

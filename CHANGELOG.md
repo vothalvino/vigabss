@@ -5,6 +5,11 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A standby follows its main server's channel.** When the main server
+  follows unreleased builds, its standbys switch to them too and update to
+  the same build; when it goes back to releases, so do they. On unreleased
+  builds the two compare the commit as well as the version.
+
 - **The database driver may fetch the server's key only on the same machine.**
   mysql2 3.26 refuses to fetch MySQL's public key over a connection without
   TLS unless told it may. Every connection now goes through one wrapper that
@@ -14,8 +19,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 - **Warnings about versions on a standby.** The Standby servers page marks a
   standby that runs another version than the main server, and the install
   operator gets a message when it stays so for more than an hour. That page
-  and Settings → Version warn when the server follows unreleased builds,
-  which a standby cannot match.
+  and Settings → Version warn when the server follows unreleased builds.
 
 - **A provider can be marked IP-restricted.** Payment gateways and PAC
   providers have a new tick box for providers that only accept calls from

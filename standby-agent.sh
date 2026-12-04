@@ -56,7 +56,7 @@
 set -euo pipefail
 
 main() {
-  local script_path script_dir app_dir compose_file env_file marker adopt_marker become_marker lock_file host_nginx=0
+  local script_path script_dir app_dir compose_file env_file marker adopt_marker become_marker lock_file follow host_nginx=0
   local -a compose_args
   script_path="${BASH_SOURCE[0]}"
   script_dir="${script_path%/*}"
@@ -387,7 +387,20 @@ main() {
       dc exec -T app test -f /tmp/vigabss-standby-update >/dev/null 2>&1 || exit 0
       # Removed first: a redeploy that fails is asked for again by the standby
       # program some hours later, not by this timer every thirty seconds.
-      dc exec -T app rm -f /tmp/vigabss-standby-update >/dev/null 2>&1 || exit 0
+      # A standby follows the channel its main server follows. Which one is
+      # asked by which of two files exists; the words written are fixed.
+      follow=""
+      if dc exec -T app test -f /tmp/vigabss-standby-update-channel-main >/dev/null 2>&1; then
+        follow="main"
+      elif dc exec -T app test -f /tmp/vigabss-standby-update-channel-release >/dev/null 2>&1; then
+        follow="release"
+      fi
+      dc exec -T app rm -f /tmp/vigabss-standby-update /tmp/vigabss-standby-update-channel-main \
+        /tmp/vigabss-standby-update-channel-release >/dev/null 2>&1 || exit 0
+      if [[ -n "$follow" ]]; then
+        echo "standby-agent: the main server follows the '$follow' channel; this standby follows it too"
+        set_env VIGABSS_CHANNEL "$follow"
+      fi
       echo "standby-agent: the main server runs another version; updating this standby (redeploy)"
       if "$app_dir/redeploy.sh"; then
         echo "standby-agent: this standby is up to date"
