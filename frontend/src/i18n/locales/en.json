@@ -6974,9 +6974,18 @@
     "lastReport": "Last report",
     "accuracyCol": "Accuracy"
   },
-  "updateBanner": {
-    "message": "A newer VigaBSS build is available — running {{running}}, latest is {{latest}}.",
-    "dismiss": "Dismiss until tomorrow"
+  "updateDialog": {
+    "title": "VigaBSS {{latest}} is available",
+    "titleUnreleased": "A newer VigaBSS build is available",
+    "running": "This server runs {{running}}.",
+    "body": "Updating restarts VigaBSS. It takes a few minutes, and people who are signed in may see errors until it finishes.",
+    "updating": "Updating… This takes a few minutes. The page reloads by itself when the new version is running.",
+    "agentMissing": "The update agent on the server has not reported in, so the update cannot be started from here yet.",
+    "failed": "The update did not finish. The server keeps running the version it had.",
+    "later": "Later",
+    "details": "See details",
+    "updateNow": "Update now",
+    "retry": "Try again"
   },
   "version": {
     "title": "Installed version",
@@ -6991,7 +7000,7 @@
     "checkState": "Update check",
     "checkOn": "Enabled",
     "checkOff": "Disabled — no outbound requests are made",
-    "latest": "Latest build",
+    "latest": "Latest version",
     "unreachable": "could not reach github.com",
     "status": "Status",
     "updateAvailable": "A newer build is available",
@@ -8104,9 +8113,6 @@
     },
     "modal": {
       "close": "Close"
-    },
-    "updateAvailableBanner": {
-      "sudoRedeploy": "sudo redeploy"
     },
     "aIAssistantSettings": {
       "closeModal": "Close modal",

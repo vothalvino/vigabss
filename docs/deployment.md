@@ -675,7 +675,7 @@ not writable through the API, so there is no web UI for it.
 
 ### Symptoms of it being on the wrong account
 
-The Settings → Version tab and the update banner disappear, install-wide
+The Settings → Version tab and the update pop-up disappear, install-wide
 settings show as read-only, and `POST /system/deploy` answers 404. That is the
 gate refusing you, not a broken install — set `INSTALL_OPERATOR_USER_IDS` and
 restart.

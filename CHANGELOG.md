@@ -5,6 +5,13 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A new release is announced in a pop-up, not a bar across the page.** When
+  the install operator signs in or opens the app fresh, a pop-up names the
+  new release and the one the server runs, with **Update now** and **Later**.
+  Update now starts the update, shows that it is running and reloads the page
+  when the new version is in place. The Version tab also names the latest
+  release.
+
 ## 0.1.0-alpha.62 — 2026-12-03
 
 - **A standby follows its main server's channel.** When the main server

@@ -6974,9 +6974,18 @@
     "lastReport": "Último relato",
     "accuracyCol": "Precisão"
   },
-  "updateBanner": {
-    "message": "Há uma compilação mais recente do VigaBSS — em execução {{running}}, a mais recente é {{latest}}.",
-    "dismiss": "Ocultar até amanhã"
+  "updateDialog": {
+    "title": "O VigaBSS {{latest}} está disponível",
+    "titleUnreleased": "Há uma compilação mais recente do VigaBSS",
+    "running": "Este servidor executa a versão {{running}}.",
+    "body": "A atualização reinicia o VigaBSS. Leva alguns minutos, e quem estiver conectado pode ver erros até terminar.",
+    "updating": "Atualizando… Leva alguns minutos. A página recarrega sozinha quando a nova versão estiver em execução.",
+    "agentMissing": "O agente de atualização do servidor não se reportou, então a atualização ainda não pode ser iniciada daqui.",
+    "failed": "A atualização não terminou. O servidor continua com a versão que tinha.",
+    "later": "Mais tarde",
+    "details": "Ver detalhes",
+    "updateNow": "Atualizar agora",
+    "retry": "Tentar novamente"
   },
   "version": {
     "title": "Versão instalada",
@@ -6991,7 +7000,7 @@
     "checkState": "Verificação de atualizações",
     "checkOn": "Ativada",
     "checkOff": "Desativada — nenhuma requisição externa é feita",
-    "latest": "Compilação mais recente",
+    "latest": "Versão mais recente",
     "unreachable": "não foi possível contatar o github.com",
     "status": "Status",
     "updateAvailable": "Há uma compilação mais recente",
@@ -8098,9 +8107,6 @@
     },
     "modal": {
       "close": "Fechar"
-    },
-    "updateAvailableBanner": {
-      "sudoRedeploy": "sudo redeploy"
     },
     "aIAssistantSettings": {
       "closeModal": "Fechar janela",

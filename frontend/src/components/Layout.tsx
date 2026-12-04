@@ -10,7 +10,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { api } from '@/api/client';
 import { DrDrillBanner } from '@/components/DrDrillBanner';
 import { EmailVerificationBanner } from '@/components/EmailVerificationBanner';
-import { UpdateAvailableBanner } from '@/components/UpdateAvailableBanner';
+import { UpdateAvailableDialog } from '@/components/UpdateAvailableDialog';
 import { AdminIpAllowlistBanner } from '@/components/AdminIpAllowlistBanner';
 import { CashierReminder } from '@/components/CashierReminder';
 import { SignOutWithCashierDialog } from '@/components/SignOutWithCashierDialog';
@@ -560,7 +560,7 @@ export function Layout() {
         </header>
         <DrDrillBanner />
         <EmailVerificationBanner />
-        <UpdateAvailableBanner />
+        <UpdateAvailableDialog />
         <AdminIpAllowlistBanner />
         <CashierReminder />
         {tabbed && activeRoute && <PageTabs tabset={activeTabset} tabs={activeTabs} activePath={activeRoute.path} back={setupBack} />}
