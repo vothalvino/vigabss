@@ -204,7 +204,7 @@ async function convertLeadOnConnection(conn, leadId, orgId, overrides = {}, {
     name: lead.name,
     email: lead.email || null,
     phone: lead.phone || null,
-    client_type: overrides.client_type || (lead.company ? 'business' : 'residential'),
+    client_type: overrides.client_type || lead.client_type || 'residential',
     locale: orgLocale === 'MX' ? 'MX' : null,
     tax_id: orgLocale === 'MX' ? (lead.rfc || null) : null,
     curp: orgLocale === 'MX' ? (lead.curp || null) : null,

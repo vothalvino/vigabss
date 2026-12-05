@@ -115,11 +115,11 @@ async function seed() {
     await conn.execute(`
       INSERT IGNORE INTO clients (id, organization_id, name, email, phone, client_type, status, city, state, country)
       VALUES
-        (1, ?, 'John Doe',      'john@example.com',    '+15551234567', 'personal', 'active', 'Austin', 'TX', 'US'),
-        (2, ?, 'Jane Smith',    'jane@example.com',    '+15559876543', 'personal', 'active', 'Austin', 'TX', 'US'),
-        (3, ?, 'Acme Corp',     'billing@acme.com',    '+15555551234', 'company',  'active', 'Austin', 'TX', 'US'),
-        (4, ?, 'Bob Wilson',    'bob@example.com',     '+15551112222', 'personal', 'active', 'Austin', 'TX', 'US'),
-        (5, ?, 'Alice Johnson', 'alice@example.com',   '+15553334444', 'personal', 'active', 'Austin', 'TX', 'US')
+        (1, ?, 'John Doe',      'john@example.com',    '+15551234567', 'residential', 'active', 'Austin', 'TX', 'US'),
+        (2, ?, 'Jane Smith',    'jane@example.com',    '+15559876543', 'residential', 'active', 'Austin', 'TX', 'US'),
+        (3, ?, 'Acme Corp',     'billing@acme.com',    '+15555551234', 'business', 'active', 'Austin', 'TX', 'US'),
+        (4, ?, 'Bob Wilson',    'bob@example.com',     '+15551112222', 'residential', 'active', 'Austin', 'TX', 'US'),
+        (5, ?, 'Alice Johnson', 'alice@example.com',   '+15553334444', 'residential', 'active', 'Austin', 'TX', 'US')
     `, Array(5).fill(seedOrganizationId));
 
     // 6. Contracts

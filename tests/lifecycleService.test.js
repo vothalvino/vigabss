@@ -309,6 +309,33 @@ describe('convertLead', () => {
     expect(update[1]).toEqual([99, 5, 1]);
   });
 
+  // The client type is chosen on the lead and copied to the client. Before
+  // the lead had a type it was guessed from the company name.
+  function typeOfNewClient() {
+    const insert = conn.query.mock.calls.find(([sql]) => /INSERT INTO clients/.test(sql));
+    const cols = insert[0].match(/\(([^)]*)\)/)[1].split(',').map(c => c.replace(/[`\s]/g, ''));
+    return insert[1][cols.indexOf('client_type')];
+  }
+
+  test.each(['residential', 'business', 'corporate', 'government', 'wholesale'])(
+    'the new client takes the lead\'s client type: %s', async (type) => {
+      wireConversion({ lead: { ...LEAD, client_type: type } });
+      await lifecycleService.convertLead(5, 1, {});
+      expect(typeOfNewClient()).toBe(type);
+    });
+
+  test('a company name alone does not make the client a business', async () => {
+    wireConversion({ lead: { ...LEAD, client_type: 'residential' } });
+    await lifecycleService.convertLead(5, 1, {});
+    expect(typeOfNewClient()).toBe('residential');
+  });
+
+  test('a type given at conversion wins over the lead\'s', async () => {
+    wireConversion({ lead: { ...LEAD, client_type: 'business' } });
+    await lifecycleService.convertLead(5, 1, { client_type: 'government' });
+    expect(typeOfNewClient()).toBe('government');
+  });
+
   test('rejects converting a lead that is already converted', async () => {
     wireConversion({ lead: { ...LEAD, converted_client_id: 99 } });
     await expect(lifecycleService.convertLead(5, 1)).rejects.toThrow(/already been converted/i);

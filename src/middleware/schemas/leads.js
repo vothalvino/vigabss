@@ -4,12 +4,15 @@
 
 const SOURCES = ['website', 'referral', 'phone', 'walk_in', 'social', 'campaign', 'other'];
 const STATUSES = ['new', 'contacted', 'qualified', 'proposal', 'won', 'lost'];
+const { CLIENT_TYPES } = require('./clients');
 
 const createLead = {
   name: { type: 'string', required: true, min: 1, max: 200 },
   email: { type: 'email' },
   phone: { type: 'string', max: 30 },
   company: { type: 'string', max: 200 },
+  // Chosen at the first contact and copied to the client on conversion.
+  client_type: { type: 'string', enum: CLIENT_TYPES },
   source: { type: 'string', enum: SOURCES },
   status: { type: 'string', enum: STATUSES },
   estimated_value: { type: 'number', min: 0 },
@@ -42,7 +45,7 @@ const patchLead = updateLead;
 
 const convertLead = {
   // Optional overrides when materialising the lead into a client record.
-  client_type: { type: 'string', enum: ['personal', 'company', 'residential', 'business', 'corporate', 'government', 'wholesale'] },
+  client_type: { type: 'string', enum: CLIENT_TYPES },
 };
 
 // Optional overrides for POST /:id/geocode — omitted fields fall back to the

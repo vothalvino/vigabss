@@ -123,6 +123,7 @@ describe('ClientDetail page', () => {
     renderDetail();
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Acme Corp' })).toBeInTheDocument());
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Support' }));
     fireEvent.click(screen.getByRole('button', { name: 'Tickets' }));
 
     await waitFor(() => expect(screen.getByText('No internet')).toBeInTheDocument());
@@ -130,17 +131,22 @@ describe('ClientDetail page', () => {
     expect(link).toHaveAttribute('href', '/tickets/42');
   });
 
-  it('tabs are icon-only but keep their accessible names', async () => {
+  it('tabs are sorted into four named groups, and a group lists its own tabs', async () => {
     renderDetail();
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Acme Corp' })).toBeInTheDocument());
 
-    // Inactive tab: icon only, name exposed via aria-label/title.
-    const invoicesTab = screen.getByRole('button', { name: 'Invoices' });
-    expect(invoicesTab).toHaveAttribute('title', 'Invoices');
-    expect(invoicesTab).not.toHaveTextContent('Invoices');
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Service', 'Billing', 'Support', 'Details']);
+    // Service is open first, on Contracts.
+    expect(screen.getByRole('tab', { name: 'Service' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: 'Contracts' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: 'Invoices' })).not.toBeInTheDocument();
 
-    // Active tab (default: Contracts) shows its label next to the icon.
-    expect(screen.getByRole('button', { name: 'Contracts' })).toHaveTextContent('Contracts');
+    fireEvent.click(screen.getByRole('tab', { name: 'Billing' }));
+    expect(screen.getByRole('button', { name: 'Invoices' })).toHaveAttribute('aria-pressed', 'true');
+    for (const name of ['Payments', 'Credit Notes', 'Ledger']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole('button', { name: 'Contracts' })).not.toBeInTheDocument();
   });
 
   it('navigates directly to the new pending contract activation page after creation', async () => {
@@ -175,6 +181,7 @@ describe('ClientDetail page', () => {
     renderDetail();
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Acme Corp' })).toBeInTheDocument());
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Billing' }));
     fireEvent.click(screen.getByRole('button', { name: 'Credit Notes' }));
 
     await waitFor(() => expect(screen.getByText('CN-001')).toBeInTheDocument());
@@ -206,6 +213,7 @@ describe('ClientDetail page', () => {
     renderDetail();
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Acme Corp' })).toBeInTheDocument());
 
+    fireEvent.click(screen.getByRole('tab', { name: 'Billing' }));
     fireEvent.click(screen.getByRole('button', { name: 'Credit Notes' }));
 
     await waitFor(() => expect(screen.getByText('CN-001')).toBeInTheDocument());

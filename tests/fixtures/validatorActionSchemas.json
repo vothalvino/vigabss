@@ -40,7 +40,6 @@
   "inventorySerials.js:pickupDisposition",
   "inventorySerials.js:registerSerial",
   "inventorySerials.js:uninstallEquipment",
-  "leads.js:convertLead",
   "legalDocuments.js:generateDocuments",
   "legalDocuments.js:signDocument",
   "nas.js:confirmWgRoutes",

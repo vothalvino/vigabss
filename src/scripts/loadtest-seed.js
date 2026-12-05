@@ -193,7 +193,7 @@ async function seedLoadTestFixture() {
         `Load Client ${i}`,
         `client${i}@loadtest.local`,
         `+1555${String(i).padStart(7, '0').slice(-7)}`,
-        i % 10 === 0 ? 'company' : 'personal',
+        i % 10 === 0 ? 'business' : 'residential',
         'active',
         'Austin',
         'TX',

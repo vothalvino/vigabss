@@ -67,7 +67,7 @@ async function seedE2e() {
     const [[{ n }]] = await conn.query("SELECT COUNT(*) AS n FROM clients WHERE organization_id = ? AND name LIKE 'Bulk Client %'", [DEMO_ORGANIZATION_ID]);
     for (let i = Number(n) + 1; i <= 120; i++) {
       await conn.query(
-        "INSERT INTO clients (organization_id, name, email, client_type, status, country) VALUES (?, ?, ?, 'personal', 'active', 'US')",
+        "INSERT INTO clients (organization_id, name, email, client_type, status, country) VALUES (?, ?, ?, 'residential', 'active', 'US')",
         [DEMO_ORGANIZATION_ID, `Bulk Client ${String(i).padStart(3, '0')}`, `bulk${i}@e2e.test`],
       );
     }
@@ -81,7 +81,7 @@ async function seedE2e() {
     const [[other]] = await conn.query("SELECT id FROM clients WHERE organization_id = ? AND name = 'Other Org Client'", [OTHER_ORGANIZATION_ID]);
     if (!other) {
       await conn.query(
-        "INSERT INTO clients (organization_id, name, email, client_type, status, country) VALUES (?, 'Other Org Client', 'other@e2e.test', 'personal', 'active', 'US')",
+        "INSERT INTO clients (organization_id, name, email, client_type, status, country) VALUES (?, 'Other Org Client', 'other@e2e.test', 'residential', 'active', 'US')",
         [OTHER_ORGANIZATION_ID],
       );
     }

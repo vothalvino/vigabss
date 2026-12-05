@@ -66,7 +66,7 @@ const CLIENT_ROW = {
   name: 'Juan Pérez',
   email: 'juan@example.com',
   phone: '55-1234-5678',
-  client_type: 'personal',
+  client_type: 'residential',
   locale: 'MX',
   tax_id: 'PEPJ800101XXX',
   address: 'Calle 1 #10',

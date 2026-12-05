@@ -26,11 +26,11 @@ INSERT INTO organizations (id, name, locale, status) VALUES (9001, 'Test ISP MX'
 
 -- Client (global)
 INSERT INTO clients (id, organization_id, name, client_type, locale, status)
-VALUES (9000, 9000, 'Global Client', 'personal', 'global', 'active');
+VALUES (9000, 9000, 'Global Client', 'residential', 'global', 'active');
 
 -- Client (MX)
 INSERT INTO clients (id, organization_id, name, client_type, locale, status)
-VALUES (9001, 9001, 'MX Client', 'personal', 'MX', 'active');
+VALUES (9001, 9001, 'MX Client', 'residential', 'MX', 'active');
 
 -- Plan
 INSERT INTO plans (id, organization_id, name, download_speed_mbps, upload_speed_mbps, price, status)
@@ -203,7 +203,7 @@ CALL assert_sql_error('45000', 'UPDATE organizations SET locale = ''global'' WHE
 
 -- B3. Client without MX data — locale change should work (after cleanup)
 INSERT INTO clients (id, organization_id, name, client_type, locale, status)
-VALUES (9002, 9000, 'MX Client 2', 'personal', 'MX', 'active');
+VALUES (9002, 9000, 'MX Client 2', 'residential', 'MX', 'active');
 UPDATE clients SET locale = 'global' WHERE id = 9002;
 CALL assert_true(ROW_COUNT() = 1, 'B3: Client locale downgrade allowed when no MX records');
 DELETE FROM clients WHERE id = 9002;

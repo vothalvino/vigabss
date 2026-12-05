@@ -11,7 +11,7 @@ class Lead extends BaseModel {
 
   static get fillable() {
     return [
-      'organization_id', 'name', 'email', 'phone', 'company', 'source', 'status',
+      'organization_id', 'name', 'email', 'phone', 'company', 'client_type', 'source', 'status',
       'estimated_value', 'currency', 'assigned_to', 'address', 'city', 'state',
       'zip_code', 'latitude', 'longitude', 'desired_plan_id',
       'rfc', 'curp', 'razon_social', 'regimen_fiscal', 'codigo_postal_fiscal',
@@ -24,7 +24,7 @@ class Lead extends BaseModel {
 
   // reseller_id is written only by the reseller app (routes/resellerApp.js),
   // never through the staff lead form; staff may filter the list by it.
-  static get filterableColumns() { return ['reseller_id']; }
+  static get filterableColumns() { return ['reseller_id', 'client_type']; }
 
   static get hasOrgScope() { return true; }
 

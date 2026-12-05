@@ -37,7 +37,7 @@ erDiagram
         bigint organization_id FK
         varchar name
         varchar email
-        enum client_type "personal | company"
+        enum client_type "residential | business | corporate | government | wholesale"
         enum locale "global | MX"
         varchar tax_id
         enum status
