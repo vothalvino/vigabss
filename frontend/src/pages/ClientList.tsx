@@ -10,6 +10,7 @@
 // Links to /clients/:id for the detail view.
 // =============================================================================
 
+import { clientTypeName } from '@/lib/clientTypes';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -344,8 +345,8 @@ export function ClientList() {
                         </td>
                         <td style={styles.td}>{c.email || '—'}</td>
                         <td style={styles.td}>{c.phone || '—'}</td>
-                        <td style={{ ...styles.td, textTransform: 'capitalize' }}>
-                          {c.client_type || '—'}
+                        <td style={styles.td}>
+                          {clientTypeName(t, c.client_type)}
                         </td>
                         <td style={styles.td}>
                           {[c.city, c.state].filter(Boolean).join(', ') || '—'}

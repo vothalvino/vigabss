@@ -6496,6 +6496,106 @@
     "equipmentInstallFailed": "Failed to install equipment",
     "fiscalIncomplete": "This client’s MX fiscal profile is incomplete (RFC, régimen fiscal, C.P.). The installation invoice can be created but NOT stamped until it is completed — open the client’s MX Profile."
   },
+  "clientTabs": {
+    "groupsLabel": "Client sections",
+    "groups": {
+      "service": "Service",
+      "billing": "Billing",
+      "support": "Support",
+      "details": "Details"
+    },
+    "activity": "Activity",
+    "contracts": "Contracts",
+    "invoices": "Invoices",
+    "payments": "Payments",
+    "creditNotes": "Credit Notes",
+    "devices": "Devices",
+    "tickets": "Tickets",
+    "ledger": "Ledger",
+    "contacts": "Contacts",
+    "profile": "Profile",
+    "customFields": "Custom Fields",
+    "documents": "Documents",
+    "duplicates": "Duplicates",
+    "communication": "Communication"
+  },
+  "clientTypes": {
+    "label": "Client type",
+    "residential": {
+      "name": "Home",
+      "help": "A household"
+    },
+    "business": {
+      "name": "Business",
+      "help": "A shop or small office"
+    },
+    "corporate": {
+      "name": "Company",
+      "help": "A larger company, often with several sites"
+    },
+    "government": {
+      "name": "Government",
+      "help": "A public office, school or municipality"
+    },
+    "wholesale": {
+      "name": "Wholesale",
+      "help": "Another provider that buys to resell"
+    }
+  },
+  "recordForm": {
+    "contact": "Contact",
+    "businessName": "Business name",
+    "serviceAddress": "Service address",
+    "mapPosition": "Map position",
+    "mapPositionSet": "set",
+    "mapPositionEmpty": "not set",
+    "followUp": "Sales follow-up",
+    "tax": "Tax details",
+    "taxLeadHelp": "Copied to the client's tax profile when the lead becomes a client.",
+    "account": "Account and risk",
+    "filled": "{{count}} filled",
+    "optional": "optional",
+    "newLead": "New lead",
+    "newClient": "New client",
+    "editTitle": "Edit {{name}}",
+    "nameRequired": "Name is required.",
+    "saving": "Saving…",
+    "create": "Create",
+    "save": "Save",
+    "statuses": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "suspended": "Suspended"
+    },
+    "risk": {
+      "unrated": "Not rated",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "locales": {
+      "global": "General",
+      "MX": "Mexico (SAT rules)"
+    },
+    "localeLabel": "Tax rules",
+    "sources": {
+      "website": "Website",
+      "referral": "Referral",
+      "phone": "Phone call",
+      "walk_in": "Walk-in",
+      "social": "Social media",
+      "campaign": "Campaign",
+      "other": "Other"
+    },
+    "stages": {
+      "new": "New",
+      "contacted": "Contacted",
+      "qualified": "Qualified",
+      "proposal": "Proposal",
+      "won": "Won",
+      "lost": "Lost"
+    }
+  },
   "leads": {
     "addressField": "Address",
     "cityField": "City",

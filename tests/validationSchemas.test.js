@@ -27,6 +27,25 @@ describe('Client validation schemas', () => {
     expect(next).toHaveBeenCalledWith();
   });
 
+  test('a client is one of five types; the two older names are refused', () => {
+    for (const type of ['residential', 'business', 'corporate', 'government', 'wholesale']) {
+      expect(run(createClient, { name: 'X', client_type: type })).toHaveBeenCalledWith();
+    }
+    for (const type of ['personal', 'company', 'vip']) {
+      expect(run(createClient, { name: 'X', client_type: type }))
+        .toHaveBeenCalledWith(expect.objectContaining({ statusCode: 422 }));
+    }
+  });
+
+  test('a lead takes the same five types, on create, edit and conversion', () => {
+    const { createLead, updateLead, convertLead } = require('../src/middleware/schemas/leads');
+    for (const schema of [createLead, updateLead, convertLead]) {
+      expect(run(schema, { name: 'X', client_type: 'wholesale' })).toHaveBeenCalledWith();
+      expect(run(schema, { name: 'X', client_type: 'company' }))
+        .toHaveBeenCalledWith(expect.objectContaining({ statusCode: 422 }));
+    }
+  });
+
   test('createClient rejects invalid locale', () => {
     const next = run(createClient, { name: 'Test', locale: 'US' });
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 422 }));

@@ -22,8 +22,13 @@ import {
   inputStyle,
   submitBtn,
   cancelBtn,
+  twoCol,
+  threeCol,
 } from '@/components/ClientFormModal';
 import { queryKeys } from '@/api/queryKeys';
+import { ClientTypePicker } from '@/components/ClientTypePicker';
+import { FormSection } from '@/components/FormSection';
+import { clientTypeName, isHousehold, mayHaveCurp } from '@/lib/clientTypes';
 import { ResellerListNotice, resellersOnly, useResellerOptions } from './resellers/resellerOptions';
 
 interface Lead {
@@ -32,6 +37,7 @@ interface Lead {
   email: string | null;
   phone: string | null;
   company: string | null;
+  client_type?: string | null;
   source: string;
   status: string;
   estimated_value: number | null;
@@ -65,6 +71,7 @@ interface LeadFormBody {
   email?: string;
   phone?: string;
   company?: string;
+  client_type: string;
   source: string;
   status: string;
   estimated_value?: number;
@@ -238,6 +245,7 @@ function LeadFormModal({
     email: initial?.email ?? '',
     phone: initial?.phone ?? '',
     company: initial?.company ?? '',
+    client_type: initial?.client_type ?? 'residential',
     source: initial?.source ?? 'other',
     status: initial?.status ?? 'new',
     estimated_value: initial?.estimated_value ?? undefined,
@@ -306,8 +314,8 @@ function LeadFormModal({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.name.trim()) { setError('Name is required.'); return; }
-    const body: LeadSubmitBody = { name: form.name.trim(), source: form.source, status: form.status };
+    if (!form.name.trim()) { setError(t('recordForm.nameRequired')); return; }
+    const body: LeadSubmitBody = { name: form.name.trim(), client_type: form.client_type, source: form.source, status: form.status };
 
     // Optional string fields: on create there's nothing to clear yet, so a
     // blank field is simply omitted. On edit, a field the technician just
@@ -346,125 +354,164 @@ function LeadFormModal({
     mutation.mutate(body);
   }
 
-  const title = mode === 'create' ? 'New Lead' : `Edit ${initial?.name ?? 'Lead'}`;
+  const title = mode === 'create' ? t('recordForm.newLead') : t('recordForm.editTitle', { name: initial?.name ?? '' });
+  const household = isHousehold(form.client_type);
+  const hasPosition = form.latitude !== undefined && form.longitude !== undefined;
+  const hasTax = Boolean(form.rfc || form.curp || form.razon_social || form.regimen_fiscal || form.codigo_postal_fiscal);
   return (
     <div style={overlay} role="dialog" aria-modal="true" aria-label={title}>
-      <div style={{ ...modalBox, width: 480, maxHeight: '90vh', overflowY: 'auto' }}>
+      <div style={{ ...modalBox, width: 560, maxHeight: '90vh', overflowY: 'auto' }}>
         <h3 style={{ margin: '0 0 1rem' }}>{title}</h3>
         {error && <div style={errorBox}>{error}</div>}
         <form onSubmit={handleSubmit}>
-          <label style={labelStyle}>{t('ui.leadList.name')}</label>
-          <input style={inputStyle} type="text" value={form.name} autoFocus
-            onChange={e => setForm(p => ({ ...p, name: e.target.value }))} required />
+          <ClientTypePicker value={form.client_type} onChange={next => setForm(p => ({ ...p, client_type: next }))} />
 
-          <label style={labelStyle}>{t('ui.leadList.email')}</label>
-          <input style={inputStyle} type="email" value={form.email}
-            onChange={e => setForm(p => ({ ...p, email: e.target.value }))} />
-
-          <label style={labelStyle}>{t('ui.leadList.phone')}</label>
-          <input style={inputStyle} type="text" value={form.phone}
-            onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} />
-
-          <label style={labelStyle}>{t('ui.leadList.company')}</label>
-          <input style={inputStyle} type="text" value={form.company}
-            onChange={e => setForm(p => ({ ...p, company: e.target.value }))} />
-
-          <label style={labelStyle}>{t('leads.addressField', 'Address')}</label>
-          <input style={inputStyle} type="text" value={form.address}
-            onChange={e => setForm(p => ({ ...p, address: e.target.value }))} />
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <div>
-              <label style={labelStyle}>{t('leads.cityField', 'City')}</label>
-              <input style={inputStyle} type="text" value={form.city}
-                onChange={e => setForm(p => ({ ...p, city: e.target.value }))} />
+          <FormSection title={t('recordForm.contact')}>
+            <label style={labelStyle} htmlFor="lead-name">{t('ui.leadList.name')}</label>
+            <input id="lead-name" style={inputStyle} type="text" value={form.name} autoFocus
+              onChange={e => setForm(p => ({ ...p, name: e.target.value }))} required />
+            {!household && (
+              <>
+                <label style={labelStyle} htmlFor="lead-company">{t('recordForm.businessName')}</label>
+                <input id="lead-company" style={inputStyle} type="text" value={form.company}
+                  onChange={e => setForm(p => ({ ...p, company: e.target.value }))} />
+              </>
+            )}
+            <div style={twoCol}>
+              <div>
+                <label style={labelStyle} htmlFor="lead-phone">{t('ui.leadList.phone')}</label>
+                <input id="lead-phone" style={inputStyle} type="text" value={form.phone}
+                  onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} />
+              </div>
+              <div>
+                <label style={labelStyle} htmlFor="lead-email">{t('ui.leadList.email')}</label>
+                <input id="lead-email" style={inputStyle} type="email" value={form.email}
+                  onChange={e => setForm(p => ({ ...p, email: e.target.value }))} />
+              </div>
             </div>
-            <div>
-              <label style={labelStyle}>{t('leads.stateField', 'State')}</label>
-              <input style={inputStyle} type="text" value={form.state}
-                onChange={e => setForm(p => ({ ...p, state: e.target.value }))} />
+          </FormSection>
+
+          <FormSection title={t('recordForm.serviceAddress')}>
+            <label style={labelStyle} htmlFor="lead-address">{t('leads.addressField', 'Address')}</label>
+            <input id="lead-address" style={inputStyle} type="text" value={form.address}
+              onChange={e => setForm(p => ({ ...p, address: e.target.value }))} />
+            <div style={threeCol}>
+              <div>
+                <label style={labelStyle} htmlFor="lead-city">{t('leads.cityField', 'City')}</label>
+                <input id="lead-city" style={inputStyle} type="text" value={form.city}
+                  onChange={e => setForm(p => ({ ...p, city: e.target.value }))} />
+              </div>
+              <div>
+                <label style={labelStyle} htmlFor="lead-state">{t('leads.stateField', 'State')}</label>
+                <input id="lead-state" style={inputStyle} type="text" value={form.state}
+                  onChange={e => setForm(p => ({ ...p, state: e.target.value }))} />
+              </div>
+              <div>
+                <label style={labelStyle} htmlFor="lead-zip">{t('leads.zipCodeField', 'ZIP / Postal Code')}</label>
+                <input id="lead-zip" style={inputStyle} type="text" value={form.zip_code}
+                  onChange={e => setForm(p => ({ ...p, zip_code: e.target.value }))} />
+              </div>
             </div>
-          </div>
-
-          <label style={labelStyle}>{t('leads.zipCodeField', 'ZIP / Postal Code')}</label>
-          <input style={inputStyle} type="text" value={form.zip_code}
-            onChange={e => setForm(p => ({ ...p, zip_code: e.target.value }))} />
-
-          <label style={labelStyle}>{t('ui.leadList.source')}</label>
-          <select style={inputStyle} value={form.source}
-            onChange={e => setForm(p => ({ ...p, source: e.target.value }))}>
-            {SOURCES.map(s => <option key={s} value={s}>{s}</option>)}
-          </select>
-
-          <label style={labelStyle}>{t('ui.leadList.pipelineStage')}</label>
-          <select style={inputStyle} value={form.status}
-            onChange={e => setForm(p => ({ ...p, status: e.target.value }))}>
-            {STAGES.map(s => <option key={s} value={s}>{s}</option>)}
-          </select>
-
-          <label style={labelStyle}>{t('ui.leadList.estimatedValue')}</label>
-          <input style={inputStyle} type="number" min={0} step="0.01" value={form.estimated_value ?? ''}
-            onChange={e => setForm(p => ({ ...p, estimated_value: e.target.value ? Number(e.target.value) : undefined }))} />
-
-          <div style={{ display: 'flex', gap: 8 }}>
-            <div style={{ flex: 1 }}>
-              <label style={labelStyle}>{t('leads.latitude')}</label>
-              <input style={inputStyle} type="number" step="0.0000001" min={-90} max={90}
-                value={form.latitude ?? ''} placeholder="19.4326"
-                onChange={e => setForm(p => ({ ...p, latitude: e.target.value === '' ? undefined : Number(e.target.value) }))} />
+            <div style={twoCol}>
+              <div>
+                <label style={labelStyle} htmlFor="lead-plan">{t('leads.desiredPlan')}</label>
+                <select id="lead-plan" style={inputStyle} value={form.desired_plan_id ?? ''}
+                  onChange={e => setForm(p => ({ ...p, desired_plan_id: e.target.value ? Number(e.target.value) : undefined }))}>
+                  <option value="">{t('leads.desiredPlanNone')}</option>
+                  {plans.map(pl => <option key={pl.id} value={pl.id}>{pl.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={labelStyle} htmlFor="lead-source">{t('ui.leadList.source')}</label>
+                <select id="lead-source" style={inputStyle} value={form.source}
+                  onChange={e => setForm(p => ({ ...p, source: e.target.value }))}>
+                  {SOURCES.map(s => <option key={s} value={s}>{t(`recordForm.sources.${s}`)}</option>)}
+                </select>
+              </div>
             </div>
-            <div style={{ flex: 1 }}>
-              <label style={labelStyle}>{t('leads.longitude')}</label>
-              <input style={inputStyle} type="number" step="0.0000001" min={-180} max={180}
-                value={form.longitude ?? ''} placeholder="-99.1332"
-                onChange={e => setForm(p => ({ ...p, longitude: e.target.value === '' ? undefined : Number(e.target.value) }))} />
+          </FormSection>
+
+          <FormSection collapsible title={t('recordForm.mapPosition')}
+            hint={hasPosition ? t('recordForm.mapPositionSet') : t('recordForm.mapPositionEmpty')}>
+            <div style={twoCol}>
+              <div>
+                <label style={labelStyle} htmlFor="lead-lat">{t('leads.latitude')}</label>
+                <input id="lead-lat" style={inputStyle} type="number" step="0.0000001" min={-90} max={90}
+                  value={form.latitude ?? ''} placeholder="19.4326"
+                  onChange={e => setForm(p => ({ ...p, latitude: e.target.value === '' ? undefined : Number(e.target.value) }))} />
+              </div>
+              <div>
+                <label style={labelStyle} htmlFor="lead-lng">{t('leads.longitude')}</label>
+                <input id="lead-lng" style={inputStyle} type="number" step="0.0000001" min={-180} max={180}
+                  value={form.longitude ?? ''} placeholder="-99.1332"
+                  onChange={e => setForm(p => ({ ...p, longitude: e.target.value === '' ? undefined : Number(e.target.value) }))} />
+              </div>
             </div>
-          </div>
-          {mode === 'edit' && (
-            <button type="button" style={{ ...cancelBtn, marginTop: 4, padding: '4px 10px' }}
-              disabled={geocoding} onClick={geocodeFromAddress}>
-              {geocoding ? t('leads.geocoding') : t('leads.geocodeFromAddress')}
-            </button>
-          )}
+            {mode === 'edit' && (
+              <button type="button" style={{ ...cancelBtn, marginTop: 8, padding: '4px 10px' }}
+                disabled={geocoding} onClick={geocodeFromAddress}>
+                {geocoding ? t('leads.geocoding') : t('leads.geocodeFromAddress')}
+              </button>
+            )}
+          </FormSection>
 
           {isMxOrg && (
-            <fieldset style={{ border: '1px solid var(--border-color, #d1d5db)', borderRadius: 8, padding: '8px 12px', margin: '10px 0 0' }}>
-              <legend style={{ fontSize: '0.8rem', padding: '0 6px', color: 'var(--text-secondary)' }}>{t('ui.leadList.fiscalSatSeCopiaAl')}</legend>
-              <label style={labelStyle}>RFC</label>
-              <input style={inputStyle} type="text" maxLength={13} value={form.rfc ?? ''} placeholder={t('ui.leadList.xaxx010101000')}
-                onChange={e => setForm(p => ({ ...p, rfc: e.target.value.toUpperCase() }))} />
-              <label style={labelStyle}>CURP</label>
-              <input style={inputStyle} type="text" maxLength={18} value={form.curp ?? ''}
-                onChange={e => setForm(p => ({ ...p, curp: e.target.value.toUpperCase() }))} />
-              <label style={labelStyle}>{t('ui.leadList.razonSocial')}</label>
-              <input style={inputStyle} type="text" maxLength={254} value={form.razon_social ?? ''}
+            <FormSection collapsible defaultOpen={hasTax} title={t('recordForm.tax')} hint={hasTax ? undefined : t('recordForm.optional')}>
+              <p style={{ margin: '8px 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t('recordForm.taxLeadHelp')}</p>
+              <div style={twoCol}>
+                <div>
+                  <label style={labelStyle} htmlFor="lead-rfc">RFC</label>
+                  <input id="lead-rfc" style={inputStyle} type="text" maxLength={13} value={form.rfc ?? ''} placeholder={t('ui.leadList.xaxx010101000')}
+                    onChange={e => setForm(p => ({ ...p, rfc: e.target.value.toUpperCase() }))} />
+                </div>
+                {mayHaveCurp(form.client_type) && (
+                  <div>
+                    <label style={labelStyle} htmlFor="lead-curp">CURP</label>
+                    <input id="lead-curp" style={inputStyle} type="text" maxLength={18} value={form.curp ?? ''}
+                      onChange={e => setForm(p => ({ ...p, curp: e.target.value.toUpperCase() }))} />
+                  </div>
+                )}
+              </div>
+              <label style={labelStyle} htmlFor="lead-razon">{t('ui.leadList.razonSocial')}</label>
+              <input id="lead-razon" style={inputStyle} type="text" maxLength={254} value={form.razon_social ?? ''}
                 onChange={e => setForm(p => ({ ...p, razon_social: e.target.value }))} />
-              <div style={{ display: 'flex', gap: 8 }}>
-                <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>{t('ui.leadList.regimenFiscal')}</label>
-                  <input style={inputStyle} type="text" maxLength={3} value={form.regimen_fiscal ?? ''} placeholder="612"
+              <div style={twoCol}>
+                <div>
+                  <label style={labelStyle} htmlFor="lead-regimen">{t('ui.leadList.regimenFiscal')}</label>
+                  <input id="lead-regimen" style={inputStyle} type="text" maxLength={3} value={form.regimen_fiscal ?? ''} placeholder="612"
                     onChange={e => setForm(p => ({ ...p, regimen_fiscal: e.target.value }))} />
                 </div>
-                <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>{t('ui.leadList.cPFiscal')}</label>
-                  <input style={inputStyle} type="text" maxLength={5} value={form.codigo_postal_fiscal ?? ''} placeholder="03100"
+                <div>
+                  <label style={labelStyle} htmlFor="lead-cp-fiscal">{t('ui.leadList.cPFiscal')}</label>
+                  <input id="lead-cp-fiscal" style={inputStyle} type="text" maxLength={5} value={form.codigo_postal_fiscal ?? ''} placeholder="03100"
                     onChange={e => setForm(p => ({ ...p, codigo_postal_fiscal: e.target.value }))} />
                 </div>
               </div>
-            </fieldset>
+            </FormSection>
           )}
 
-          <label style={labelStyle}>{t('leads.desiredPlan')}</label>
-          <select style={inputStyle} value={form.desired_plan_id ?? ''}
-            onChange={e => setForm(p => ({ ...p, desired_plan_id: e.target.value ? Number(e.target.value) : undefined }))}>
-            <option value="">{t('leads.desiredPlanNone')}</option>
-            {plans.map(pl => <option key={pl.id} value={pl.id}>{pl.name}</option>)}
-          </select>
+          <FormSection collapsible defaultOpen={mode === 'edit'} title={t('recordForm.followUp')}
+            hint={t(`recordForm.stages.${form.status}`)}>
+            <div style={twoCol}>
+              <div>
+                <label style={labelStyle} htmlFor="lead-stage">{t('ui.leadList.pipelineStage')}</label>
+                <select id="lead-stage" style={inputStyle} value={form.status}
+                  onChange={e => setForm(p => ({ ...p, status: e.target.value }))}>
+                  {STAGES.map(s => <option key={s} value={s}>{t(`recordForm.stages.${s}`)}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={labelStyle} htmlFor="lead-value">{t('ui.leadList.estimatedValue')}</label>
+                <input id="lead-value" style={inputStyle} type="number" min={0} step="0.01" value={form.estimated_value ?? ''}
+                  onChange={e => setForm(p => ({ ...p, estimated_value: e.target.value ? Number(e.target.value) : undefined }))} />
+              </div>
+            </div>
+          </FormSection>
 
           <div style={{ display: 'flex', gap: 8, marginTop: '1.25rem', justifyContent: 'flex-end' }}>
             <button type="button" onClick={onClose} style={cancelBtn}>{t('ui.leadList.cancel')}</button>
             <button type="submit" style={submitBtn} disabled={mutation.isPending}>
-              {mutation.isPending ? 'Saving…' : mode === 'create' ? 'Create' : 'Save'}
+              {mutation.isPending ? t('recordForm.saving') : mode === 'create' ? t('recordForm.create') : t('recordForm.save')}
             </button>
           </div>
         </form>
@@ -794,7 +841,7 @@ export function LeadList() {
           <thead>
             <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border-strong)' }}>
               <th style={{ padding: '8px' }}>{t('ui.leadList.name2')}</th>
-              <th style={{ padding: '8px' }}>{t('ui.leadList.company')}</th>
+              <th style={{ padding: '8px' }}>{t('clientTypes.label')}</th>
               <th style={{ padding: '8px' }}>{t('ui.leadList.source')}</th>
               <th style={{ padding: '8px' }}>{t('ui.leadList.stage')}</th>
               <th style={{ padding: '8px', textAlign: 'right' }}>{t('ui.leadList.estValue')}</th>
@@ -821,9 +868,12 @@ export function LeadList() {
                     </span>
                   )}
                 </td>
-                <td style={{ padding: '8px' }}>{l.company ?? '—'}</td>
-                <td style={{ padding: '8px', textTransform: 'capitalize' }}>{l.source.replace('_', ' ')}</td>
-                <td style={{ padding: '8px', textTransform: 'capitalize' }}>{l.status}</td>
+                <td style={{ padding: '8px' }}>
+                  {clientTypeName(t, l.client_type ?? 'residential')}
+                  {l.company && <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{l.company}</div>}
+                </td>
+                <td style={{ padding: '8px' }}>{t(`recordForm.sources.${l.source}`, l.source)}</td>
+                <td style={{ padding: '8px' }}>{t(`recordForm.stages.${l.status}`, l.status)}</td>
                 <td style={{ padding: '8px', textAlign: 'right', fontFamily: 'monospace' }}>{l.estimated_value ?? '—'}</td>
                 <td style={{ padding: '8px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                   <button type="button" style={{ ...cancelBtn, padding: '4px 10px', marginRight: 6 }}

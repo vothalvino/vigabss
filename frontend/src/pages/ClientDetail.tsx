@@ -1,13 +1,14 @@
 // =============================================================================
 // VigaBSS 5.0 — Client Detail
 // =============================================================================
-// Shows a single client with tabbed sub-sections:
-//   Contracts | Invoices | Payments | Devices | Ledger
+// Shows a single client; its tabs are grouped in ./clients/clientTabs.
 //
 // P3.3 — Uses a single GraphQL query to fetch all nested data in one round-trip,
 // eliminating the 5+ sequential REST calls that were previously needed.
 // =============================================================================
 
+import { clientTypeName } from '@/lib/clientTypes';
+import { TAB_GROUPS, groupOfTab, type TabId } from './clients/clientTabs';
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -269,31 +270,6 @@ function StatusBadge({ status, colorMap }: { status: string; colorMap?: Record<s
     </span>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Tab types
-// ---------------------------------------------------------------------------
-
-type TabId = 'activity' | 'contracts' | 'invoices' | 'payments' | 'creditNotes' | 'devices' | 'tickets' | 'ledger' | 'contacts' | 'profile' | 'customFields' | 'documents' | 'duplicates' | 'communication';
-
-// Tabs render icon-only (the label appears on the ACTIVE tab and as the
-// hover/AT name of the rest) so the 14-tab bar fits without wrapping.
-const TABS: { id: TabId; icon: string; label: string }[] = [
-  { id: 'activity',  icon: '📅', label: 'Activity' },
-  { id: 'contracts', icon: '📄', label: 'Contracts' },
-  { id: 'invoices',  icon: '🧾', label: 'Invoices' },
-  { id: 'payments',  icon: '💳', label: 'Payments' },
-  { id: 'creditNotes', icon: '↩️', label: 'Credit Notes' },
-  { id: 'devices',   icon: '🖧', label: 'Devices' },
-  { id: 'tickets',   icon: '🎫', label: 'Tickets' },
-  { id: 'ledger',    icon: '📒', label: 'Ledger' },
-  { id: 'contacts',  icon: '👤', label: 'Contacts' },
-  { id: 'profile',   icon: '🧭', label: 'Profile' },
-  { id: 'customFields', icon: '🏷️', label: 'Custom Fields' },
-  { id: 'documents', icon: '📎', label: 'Documents' },
-  { id: 'duplicates', icon: '🔍', label: 'Duplicates' },
-  { id: 'communication', icon: '📵', label: 'DND / Comms' },
-];
 
 // ---------------------------------------------------------------------------
 // Tab panels — receive pre-loaded data as props (no sub-queries needed)
@@ -835,7 +811,7 @@ function ClientInfoCard({ client, accountGroup }: { client: Client; accountGroup
       <div style={styles.infoGrid}>
         <InfoRow label={t('ui.clientDetail.email')}    value={client.email}       />
         <InfoRow label={t('ui.clientDetail.phone')}    value={client.phone}       />
-        <InfoRow label={t('ui.clientDetail.type')}     value={client.clientType}  capitalize />
+        <InfoRow label={t('ui.clientDetail.type')}     value={clientTypeName(t, client.clientType)} />
         <InfoRow label={t('ui.clientDetail.taxId')}   value={client.taxId}       mono />
         <InfoRow label={t('ui.clientDetail.location')} value={location || null}   />
         <InfoRow label={t('clientList.accountGroup')} value={accountGroup} />
@@ -1128,6 +1104,8 @@ export function ClientDetail() {
   // credit — NOT the ledger (client.ledger below is history/audit trail
   // only and can be missing entries; see clientBalanceService's module doc).
   // Several currencies are shown one by one, never added (GQL-10).
+  const activeGroup = groupOfTab(activeTab);
+
   const balanceParts = client.mixedCurrency
     ? (client.balances ?? []).map(b => ({ amount: parseFloat(b.balance), currency: b.currency }))
     : [{ amount: parseFloat(client.balance || '0'), currency: client.balanceCurrency || 'MXN' }];
@@ -1195,21 +1173,31 @@ export function ClientDetail() {
       {/* Info card */}
       <ClientInfoCard client={client} accountGroup={accountGroupName} />
 
-      {/* Tabs — icon-only; the active tab also shows its name */}
-      <div style={styles.tabBar}>
-        {TABS.map(tab => (
+      {/* Tabs: four groups, then the tabs of the open group */}
+      <div style={styles.tabBar} role="tablist" aria-label={t('clientTabs.groupsLabel')}>
+        {TAB_GROUPS.map(group => (
           <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            title={tab.label}
-            aria-label={tab.label}
-            style={{
-              ...styles.tabBtn,
-              ...(activeTab === tab.id ? styles.tabBtnActive : {}),
-            }}
+            key={group.id}
+            type="button"
+            role="tab"
+            aria-selected={activeGroup.id === group.id}
+            onClick={() => setActiveTab(group.tabs[0])}
+            style={{ ...styles.tabBtn, ...(activeGroup.id === group.id ? styles.tabBtnActive : {}) }}
           >
-            <span aria-hidden="true" style={{ fontSize: '1.05rem' }}>{tab.icon}</span>
-            {activeTab === tab.id && <span style={{ marginLeft: 6 }}>{tab.label}</span>}
+            {t(`clientTabs.groups.${group.id}`)}
+          </button>
+        ))}
+      </div>
+      <div style={styles.subTabBar}>
+        {activeGroup.tabs.map(tabId => (
+          <button
+            key={tabId}
+            type="button"
+            aria-pressed={activeTab === tabId}
+            onClick={() => setActiveTab(tabId)}
+            style={{ ...styles.subTabBtn, ...(activeTab === tabId ? styles.subTabBtnActive : {}) }}
+          >
+            {t(`clientTabs.${tabId}`)}
           </button>
         ))}
       </div>
@@ -1452,9 +1440,32 @@ const styles = {
     borderBottom: '2px solid var(--accent)',
     fontWeight: 600,
   },
+  subTabBar: {
+    display: 'flex',
+    flexWrap: 'wrap' as const,
+    gap: '0.4rem',
+    padding: '0.6rem 0',
+  },
+  subTabBtn: {
+    padding: '0.3rem 0.8rem',
+    borderRadius: 999,
+    border: '1px solid var(--border)',
+    background: 'var(--bg-card)',
+    color: 'var(--text-secondary)',
+    cursor: 'pointer',
+    fontSize: '0.82rem',
+    fontFamily: 'var(--font-sans)',
+    fontWeight: 500,
+  },
+  subTabBtnActive: {
+    background: 'var(--accent-soft)',
+    borderColor: 'var(--accent)',
+    color: 'var(--accent)',
+    fontWeight: 600,
+  },
   tabContent: {
     background: 'var(--bg-card)',
-    borderRadius: '0 0 8px 8px',
+    borderRadius: 8,
     boxShadow: '0 0 0 1px var(--border)',
     minHeight: 200,
   },

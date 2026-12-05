@@ -281,6 +281,33 @@ describe('LeadList page', () => {
     ));
   });
 
+  it('a new lead chooses its client type first, and the type is saved with it', async () => {
+    mockApiPost.mockResolvedValue({ error: undefined });
+    renderPage();
+    await screen.findByText('Jane Prospect');
+    fireEvent.click(screen.getByText('+ New Lead'));
+
+    // Home is chosen to start with, and a home has no business name.
+    expect(screen.getByRole('radio', { name: 'Home' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByLabelText('Business name')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Company' }));
+    fireEvent.change(screen.getByLabelText('Business name'), { target: { value: 'Acme SA' } });
+    fireEvent.change(screen.getByLabelText('Name *'), { target: { value: 'Ana Buyer' } });
+    fireEvent.click(screen.getByText('Create'));
+
+    await waitFor(() => expect(mockApiPost).toHaveBeenCalledWith(
+      '/leads',
+      expect.objectContaining({ body: expect.objectContaining({ name: 'Ana Buyer', client_type: 'corporate', company: 'Acme SA' }) }),
+    ));
+  });
+
+  it('the list names each lead\'s client type', async () => {
+    renderPage();
+    await screen.findByText('Jane Prospect');
+    expect(screen.getByRole('columnheader', { name: 'Client type' })).toBeInTheDocument();
+  });
+
   it('shows the empty state when there are no leads', async () => {
     mockApiGet.mockImplementation((path: string) => {
       if (path === '/leads/pipeline') {

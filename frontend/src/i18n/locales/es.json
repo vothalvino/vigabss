@@ -6496,6 +6496,106 @@
     "equipmentInstallFailed": "Error al instalar el equipo",
     "fiscalIncomplete": "El perfil fiscal MX de este cliente está incompleto (RFC, régimen fiscal, C.P.). La factura de instalación puede crearse pero NO timbrarse hasta completarlo — abre el Perfil MX del cliente."
   },
+  "clientTabs": {
+    "groupsLabel": "Secciones del cliente",
+    "groups": {
+      "service": "Servicio",
+      "billing": "Facturación",
+      "support": "Soporte",
+      "details": "Datos"
+    },
+    "activity": "Actividad",
+    "contracts": "Contratos",
+    "invoices": "Facturas",
+    "payments": "Pagos",
+    "creditNotes": "Notas de crédito",
+    "devices": "Equipos",
+    "tickets": "Tickets",
+    "ledger": "Estado de cuenta",
+    "contacts": "Contactos",
+    "profile": "Perfil",
+    "customFields": "Campos personalizados",
+    "documents": "Documentos",
+    "duplicates": "Duplicados",
+    "communication": "Comunicación"
+  },
+  "clientTypes": {
+    "label": "Tipo de cliente",
+    "residential": {
+      "name": "Hogar",
+      "help": "Una casa o familia"
+    },
+    "business": {
+      "name": "Negocio",
+      "help": "Una tienda u oficina pequeña"
+    },
+    "corporate": {
+      "name": "Empresa",
+      "help": "Una empresa más grande, a menudo con varias sedes"
+    },
+    "government": {
+      "name": "Gobierno",
+      "help": "Una oficina pública, escuela o municipio"
+    },
+    "wholesale": {
+      "name": "Mayoreo",
+      "help": "Otro proveedor que compra para revender"
+    }
+  },
+  "recordForm": {
+    "contact": "Contacto",
+    "businessName": "Nombre del negocio",
+    "serviceAddress": "Domicilio del servicio",
+    "mapPosition": "Ubicación en el mapa",
+    "mapPositionSet": "definida",
+    "mapPositionEmpty": "sin definir",
+    "followUp": "Seguimiento de venta",
+    "tax": "Datos fiscales",
+    "taxLeadHelp": "Se copian al perfil fiscal del cliente cuando el prospecto se convierte en cliente.",
+    "account": "Cuenta y riesgo",
+    "filled": "{{count}} con datos",
+    "optional": "opcional",
+    "newLead": "Nuevo prospecto",
+    "newClient": "Nuevo cliente",
+    "editTitle": "Editar {{name}}",
+    "nameRequired": "El nombre es obligatorio.",
+    "saving": "Guardando…",
+    "create": "Crear",
+    "save": "Guardar",
+    "statuses": {
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "suspended": "Suspendido"
+    },
+    "risk": {
+      "unrated": "Sin calificar",
+      "low": "Bajo",
+      "medium": "Medio",
+      "high": "Alto"
+    },
+    "locales": {
+      "global": "General",
+      "MX": "México (reglas del SAT)"
+    },
+    "localeLabel": "Reglas fiscales",
+    "sources": {
+      "website": "Sitio web",
+      "referral": "Recomendación",
+      "phone": "Llamada",
+      "walk_in": "Visita en oficina",
+      "social": "Redes sociales",
+      "campaign": "Campaña",
+      "other": "Otro"
+    },
+    "stages": {
+      "new": "Nuevo",
+      "contacted": "Contactado",
+      "qualified": "Calificado",
+      "proposal": "Propuesta",
+      "won": "Ganado",
+      "lost": "Perdido"
+    }
+  },
   "leads": {
     "addressField": "Dirección",
     "cityField": "Ciudad",

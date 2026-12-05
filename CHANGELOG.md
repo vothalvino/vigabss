@@ -5,6 +5,20 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Five client types, chosen on the lead.** A client is a Home, a Business,
+  a Company, a Government office or a Wholesale buyer (Hogar, Negocio,
+  Empresa, Gobierno and Mayoreo in Spanish). The type is picked first on the
+  lead form and copied to the client when the lead is converted; it is no
+  longer guessed from the company name. The two older names, personal and
+  company, become Home and Business (migration 051).
+- **Shorter lead and client forms.** Both forms start with the client type
+  and group the rest under Contact and Service address. Map position, tax
+  details, sales follow-up and account settings are folded away until opened.
+  A home has no business name field, and only homes and businesses have a
+  CURP field. Sources, stages, statuses and risk ratings are translated.
+- **Client page tabs in four groups.** The fourteen icon tabs are now
+  Service, Billing, Support and Details, each listing its own tabs by name.
+
 ## 0.1.0-alpha.63 — 2026-12-05
 
 - **Release channels: Stable, Beta and Alpha.** The install operator picks

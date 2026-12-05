@@ -17,7 +17,7 @@ CALL test_begin('UNIQUE Constraint Tests');
 INSERT INTO organizations (id, name, locale, status) VALUES (7000, 'Unique Test Org', 'global', 'active');
 INSERT INTO organizations (id, name, locale, status) VALUES (7001, 'Unique Test Org MX', 'MX', 'active');
 INSERT INTO clients (id, organization_id, name, client_type, locale, status)
-VALUES (7000, 7000, 'Unique Test Client', 'personal', 'global', 'active');
+VALUES (7000, 7000, 'Unique Test Client', 'residential', 'global', 'active');
 INSERT INTO sites (id, organization_id, name, site_type, status)
 VALUES (7000, 7000, 'Unique Test POP', 'pop', 'active');
 INSERT INTO plans (id, organization_id, name, download_speed_mbps, upload_speed_mbps, price, status)

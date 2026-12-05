@@ -90543,8 +90543,6 @@
           "client_type": {
             "type": "string",
             "enum": [
-              "personal",
-              "company",
               "residential",
               "business",
               "corporate",
@@ -90648,8 +90646,6 @@
           "client_type": {
             "type": "string",
             "enum": [
-              "personal",
-              "company",
               "residential",
               "business",
               "corporate",
@@ -90764,8 +90760,6 @@
           "client_type": {
             "type": "string",
             "enum": [
-              "personal",
-              "company",
               "residential",
               "business",
               "corporate",
@@ -90977,6 +90971,26 @@
           "country": {
             "type": "string",
             "maximum": 2
+          }
+        }
+      },
+      "clients_CLIENT_TYPES": {
+        "type": "object",
+        "properties": {
+          "0": {
+            "type": "string"
+          },
+          "1": {
+            "type": "string"
+          },
+          "2": {
+            "type": "string"
+          },
+          "3": {
+            "type": "string"
+          },
+          "4": {
+            "type": "string"
           }
         }
       },
@@ -96679,6 +96693,16 @@
             "type": "string",
             "maximum": 200
           },
+          "client_type": {
+            "type": "string",
+            "enum": [
+              "residential",
+              "business",
+              "corporate",
+              "government",
+              "wholesale"
+            ]
+          },
           "source": {
             "type": "string",
             "enum": [
@@ -96795,6 +96819,16 @@
             "type": "string",
             "maximum": 200
           },
+          "client_type": {
+            "type": "string",
+            "enum": [
+              "residential",
+              "business",
+              "corporate",
+              "government",
+              "wholesale"
+            ]
+          },
           "source": {
             "type": "string",
             "enum": [
@@ -96908,6 +96942,16 @@
             "type": "string",
             "maximum": 200
           },
+          "client_type": {
+            "type": "string",
+            "enum": [
+              "residential",
+              "business",
+              "corporate",
+              "government",
+              "wholesale"
+            ]
+          },
           "source": {
             "type": "string",
             "enum": [
@@ -97007,8 +97051,6 @@
           "client_type": {
             "type": "string",
             "enum": [
-              "personal",
-              "company",
               "residential",
               "business",
               "corporate",

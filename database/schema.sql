@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS clients (
     phone           VARCHAR(30)     NULL,
     phone_contact_epoch BIGINT UNSIGNED NOT NULL DEFAULT 1
                         COMMENT 'Monotonic phone identity used to fence SMS and WhatsApp consent (migration 460)',
-    client_type     ENUM('personal', 'company', 'residential', 'business', 'corporate', 'government', 'wholesale') NOT NULL DEFAULT 'personal',
+    client_type     ENUM('residential', 'business', 'corporate', 'government', 'wholesale') NOT NULL DEFAULT 'residential',
     locale          ENUM('global', 'MX') NOT NULL DEFAULT 'global'
                         COMMENT 'Regional compliance switch: global = no country-specific requirements; MX = SAT CFDI 4.0 + IFT/CRT compliance required',
     tax_id          VARCHAR(50)     NULL,
@@ -191,6 +191,8 @@ CREATE TABLE IF NOT EXISTS leads (
     email               VARCHAR(255)    NULL,
     phone               VARCHAR(30)     NULL,
     company             VARCHAR(200)    NULL,
+    client_type         ENUM('residential', 'business', 'corporate', 'government', 'wholesale')
+                            NOT NULL DEFAULT 'residential' COMMENT 'Kind of client this prospect would be; copied to the client on conversion',
     source              ENUM('website','referral','phone','walk_in','social','campaign','other')
                             NOT NULL DEFAULT 'other' COMMENT 'How the lead was captured',
     status              ENUM('new','contacted','qualified','proposal','won','lost')

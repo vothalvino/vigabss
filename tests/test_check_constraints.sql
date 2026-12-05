@@ -16,7 +16,7 @@ CALL test_begin('CHECK Constraint Tests');
 -- =========================================================================
 INSERT INTO organizations (id, name, locale, status) VALUES (8000, 'Check Test Org', 'global', 'active');
 INSERT INTO clients (id, organization_id, name, client_type, locale, status)
-VALUES (8000, 8000, 'Check Test Client', 'personal', 'MX', 'active');
+VALUES (8000, 8000, 'Check Test Client', 'residential', 'MX', 'active');
 INSERT INTO sites (id, organization_id, name, site_type, status)
 VALUES (8000, 8000, 'Check Test POP', 'pop', 'active');
 INSERT INTO plans (id, organization_id, name, download_speed_mbps, upload_speed_mbps, price, status)

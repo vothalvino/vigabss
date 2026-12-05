@@ -69,7 +69,7 @@ contract basis.
 | `tax_id` | RFC (MX) or tax identification number | Article 9(I) when required by fiscal law | Operator tax-record schedule |
 | `address`, `city`, `state`, `zip_code`, `country` | Physical address | Consent / Article 9(I) or (IV), as applicable | Operator policy tied to the documented purpose |
 | `notes` | Free-text notes entered by operator | Consent or a documented Article 9 exception | Delete when no longer necessary for the stated purpose |
-| `client_type` | personal / company | Consent / Article 9(IV) legal relationship | Operator policy tied to the legal relationship |
+| `client_type` | residential / business / corporate / government / wholesale | Consent / Article 9(IV) legal relationship | Operator policy tied to the legal relationship |
 
 ### Table: `contacts`
 

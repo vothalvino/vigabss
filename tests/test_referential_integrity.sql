@@ -19,7 +19,7 @@ INSERT INTO organizations (id, name, locale, status) VALUES (6000, 'RI Test Org'
 INSERT INTO users (id, organization_id, first_name, last_name, email, password_hash, role, status)
 VALUES (6000, 6000, 'RI', 'User', 'ri-test@example.com', 'hash', 'admin', 'active');
 INSERT INTO clients (id, organization_id, name, client_type, locale, status)
-VALUES (6000, 6000, 'RI Test Client', 'personal', 'global', 'active');
+VALUES (6000, 6000, 'RI Test Client', 'residential', 'global', 'active');
 INSERT INTO sites (id, organization_id, name, site_type, status)
 VALUES (6000, 6000, 'RI Test POP', 'pop', 'active');
 INSERT INTO plans (id, organization_id, name, download_speed_mbps, upload_speed_mbps, price, status)

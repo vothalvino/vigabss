@@ -46,7 +46,6 @@
   "pages/IpPoolList.tsx": 1,
   "pages/Ipv6ManagementPage.tsx": 9,
   "pages/LateFeeRuleList.tsx": 5,
-  "pages/LeadList.tsx": 19,
   "pages/MaintenanceWindowList.tsx": 8,
   "pages/MessageTemplateList.tsx": 1,
   "pages/NasList.tsx": 1,

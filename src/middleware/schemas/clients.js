@@ -2,7 +2,9 @@
 // VigaBSS 5.0 — Client Validation Schemas
 // =============================================================================
 
-const CLIENT_TYPES = ['personal', 'company', 'residential', 'business', 'corporate', 'government', 'wholesale'];
+// residential = a home, business = a shop or small office, corporate = a
+// company, government, wholesale = another provider buying to resell.
+const CLIENT_TYPES = ['residential', 'business', 'corporate', 'government', 'wholesale'];
 const RISK_RATINGS = ['low', 'medium', 'high', 'unrated'];
 
 const createClient = {
@@ -95,5 +97,5 @@ const patchClient = Object.fromEntries(
 
 module.exports = {
   createClient, updateClient, patchClient, createContact, updateMxProfile,
-  setCustomField, mergeClient, geocodeClient,
+  setCustomField, mergeClient, geocodeClient, CLIENT_TYPES,
 };
