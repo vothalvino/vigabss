@@ -19,6 +19,7 @@ const net = require('net');
 const crypto = require('crypto');
 const { ConflictError } = require('../utils/errors');
 const { TECHNOLOGIES, effectiveTechnology } = require('../utils/accessTechnology');
+const { CLIENT_TYPES } = require('../middleware/schemas/clients');
 const logger = require('../utils/logger').child({ service: 'provisioning' });
 
 // Connection types that authenticate through RADIUS (PPPoE).
@@ -113,32 +114,60 @@ async function generatePppoeCredentials(runner, { seed } = {}) {
 /**
  * The active IP pool a contract of this technology takes its address from.
  * A pool for exactly that technology comes before one that serves both; a
- * pool for the other technology is never used. Within each, the oldest pool.
+ * pool for the other technology is never used.
+ *
+ * A pool can also be set aside for one kind of client (ip_pools.service_type)
+ * and for one site. A pool set aside for another kind of client is never
+ * used; a pool for the client's own kind comes before a mixed one, and a pool
+ * at the contract's site before the others. Last, the oldest pool.
  *
  * @param {object} runner DB pool or transaction connection.
  * @param {object} opts
  * @param {'4'|'6'} opts.ipVersion
  * @param {number|null} opts.organizationId
  * @param {'wisp'|'ftth'} [opts.technology='wisp']
+ * @param {string|null} [opts.clientType] The client's type; unknown = any kind of pool.
+ * @param {number|null} [opts.siteId] The contract's site, when it has one.
  * @returns {Promise<number|null>} Pool id or null when none is configured.
  */
-async function findActivePool(runner, { ipVersion, organizationId, technology = 'wisp' }) {
+async function findActivePool(runner, { ipVersion, organizationId, technology = 'wisp', clientType = null, siteId = null }) {
   const tech = technology === 'ftth' ? 'ftth' : 'wisp';
+  const type = CLIENT_TYPES.includes(clientType) ? clientType : null;
   const params = [String(ipVersion), tech];
+  // A pool reserved for one kind of client serves only that kind; a mixed pool
+  // (or one with no kind set) serves everyone. With no client type known, the
+  // kind is not looked at.
+  let typeClause = '';
+  if (type) {
+    typeClause = " AND (service_type IS NULL OR service_type IN (?, 'mixed'))";
+    params.push(type);
+  }
   let orgClause = '';
   if (organizationId) {
     orgClause = ' AND (organization_id = ? OR organization_id IS NULL)';
     params.push(organizationId);
   }
-  params.push(tech);
+  // Order: the client's own kind, then the contract's own site, then the exact
+  // technology, then the oldest pool.
+  params.push(type, siteId ? Number(siteId) : null, tech);
   const [rows] = await runner.query(
     `SELECT id FROM ip_pools
        WHERE ip_version = ? AND status = 'active' AND deleted_at IS NULL
-         AND access_technology IN (?, 'both')${orgClause}
-       ORDER BY (access_technology = ?) DESC, id LIMIT 1`,
+         AND access_technology IN (?, 'both')${typeClause}${orgClause}
+       ORDER BY (service_type <=> ?) DESC, (site_id <=> ?) DESC, (access_technology = ?) DESC, id LIMIT 1`,
     params,
   );
   return rows[0] ? rows[0].id : null;
+}
+
+/** The type of the contract's client (residential, business, ...), or null when it cannot be read. */
+async function contractClientType(runner, contract) {
+  if (!contract.client_id) return null;
+  const [rows] = await runner.query(
+    'SELECT client_type FROM clients WHERE id = ? AND deleted_at IS NULL AND (? IS NULL OR organization_id = ?) LIMIT 1',
+    [contract.client_id, contract.organization_id ?? null, contract.organization_id ?? null],
+  );
+  return rows && rows[0] ? rows[0].client_type : null;
 }
 
 /** The technology of a contract row, reading its plan when the contract carries none. */
@@ -247,10 +276,13 @@ async function provisionNewContract(runner, contract, { seed, pppoeUsername, ppp
       ({ username, password } = await generatePppoeCredentials(runner, { seed }));
     }
     // Addresses come from a pool of the contract's own technology (migration 020).
+    // ... and, where one is set aside, of the client's own type and the
+    // contract's own site.
     const technology = await contractTechnology(runner, contract);
-    const ipv4PoolId = await findActivePool(runner, { ipVersion: '4', organizationId, technology });
+    const want = { organizationId, technology, clientType: await contractClientType(runner, contract), siteId: contract.site_id ?? null };
+    const ipv4PoolId = await findActivePool(runner, { ipVersion: '4', ...want });
     const ipv6PoolId = isDual(contract.connection_type)
-      ? await findActivePool(runner, { ipVersion: '6', organizationId, technology })
+      ? await findActivePool(runner, { ipVersion: '6', ...want })
       : null;
 
     const [ins] = await runner.query(
@@ -318,7 +350,13 @@ async function enableIpv6Line(runner, contract) {
   const radius = radiusRows[0];
   let ipv6PoolId = radius.ipv6_pool_id;
   if (!ipv6PoolId) {
-    ipv6PoolId = await findActivePool(runner, { ipVersion: '6', organizationId, technology: await contractTechnology(runner, contract) });
+    ipv6PoolId = await findActivePool(runner, {
+      ipVersion: '6',
+      organizationId,
+      technology: await contractTechnology(runner, contract),
+      clientType: await contractClientType(runner, contract),
+      siteId: contract.site_id ?? null,
+    });
   }
 
   await runner.query(

@@ -228,6 +228,7 @@ describe('E2E Payment Flow: client → plan → contract → invoice → payment
           .mockResolvedValueOnce([{ insertId: 1, affectedRows: 1 }]) // INSERT contracts
           .mockResolvedValueOnce([[{ name: 'Acme' }]])               // SELECT client name
           .mockResolvedValueOnce([[]])                               // radius username uniqueness
+          .mockResolvedValueOnce([[{ client_type: 'residential' }]]) // the client's type
           .mockResolvedValueOnce([[]])                               // IPv4 pool lookup (none)
           .mockResolvedValueOnce([{ insertId: 50, affectedRows: 1 }]), // INSERT radius
         beginTransaction: jest.fn().mockResolvedValue(undefined),

@@ -96418,6 +96418,7 @@
               "business",
               "corporate",
               "government",
+              "wholesale",
               "mixed"
             ]
           },
@@ -96431,7 +96432,7 @@
           },
           "default_prefix_len": {
             "type": "number",
-            "minimum": 48,
+            "minimum": 32,
             "maximum": 128
           },
           "excluded_ranges": {
@@ -96543,6 +96544,7 @@
               "business",
               "corporate",
               "government",
+              "wholesale",
               "mixed"
             ]
           },
@@ -96556,7 +96558,7 @@
           },
           "default_prefix_len": {
             "type": "number",
-            "minimum": 48,
+            "minimum": 32,
             "maximum": 128
           },
           "excluded_ranges": {

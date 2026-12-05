@@ -16,20 +16,31 @@ const provisioning = require('../src/services/subscriberProvisioningService');
 const read = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8');
 
 /** ip_pools as a list; answers the pool query the way MySQL would. */
-function runnerWith(pools) {
+function runnerWith(pools, clientType = null) {
   const calls = [];
   return {
     calls,
     async query(sql, params) {
       calls.push([sql.replace(/\s+/g, ' ').trim(), params]);
+      if (/FROM clients/.test(sql)) return [clientType ? [{ client_type: clientType }] : []];
       if (!/FROM ip_pools/.test(sql)) return [[]];
-      const [version, tech] = params;
-      const org = params.length === 4 ? params[2] : null;
+      const rest = [...params];
+      const version = rest.shift();
+      const tech = rest.shift();
+      const typed = /service_type IS NULL/.test(sql);
+      const type = typed ? rest.shift() : null;
+      const org = /organization_id = \?/.test(sql) ? rest.shift() : null;
+      const [orderType, orderSite] = rest;
+      const kind = (p) => p.service_type ?? null;
       const rows = pools
         .filter((p) => p.ip_version === version && (p.status ?? 'active') === 'active')
         .filter((p) => p.access_technology === tech || p.access_technology === 'both')
+        .filter((p) => !typed || kind(p) === null || kind(p) === type || kind(p) === 'mixed')
         .filter((p) => org === null || p.organization_id === org || p.organization_id === null)
-        .sort((a, b) => (Number(b.access_technology === tech) - Number(a.access_technology === tech)) || (a.id - b.id));
+        .sort((a, b) => (Number(kind(b) === orderType) - Number(kind(a) === orderType))
+          || (Number((b.site_id ?? null) === orderSite) - Number((a.site_id ?? null) === orderSite))
+          || (Number(b.access_technology === tech) - Number(a.access_technology === tech))
+          || (a.id - b.id));
       return [rows.slice(0, 1).map((p) => ({ id: p.id }))];
     },
   };
@@ -65,8 +76,59 @@ describe('which pool a contract takes', () => {
     const runner = runnerWith([pool(1, 'both')]);
     await provisioning.findActivePool(runner, { ipVersion: '6', organizationId: 3, technology: 'ftth' });
     const [sql, params] = runner.calls[0];
-    expect(sql).toBe("SELECT id FROM ip_pools WHERE ip_version = ? AND status = 'active' AND deleted_at IS NULL AND access_technology IN (?, 'both') AND (organization_id = ? OR organization_id IS NULL) ORDER BY (access_technology = ?) DESC, id LIMIT 1");
-    expect(params).toEqual(['6', 'ftth', 3, 'ftth']);
+    expect(sql).toBe("SELECT id FROM ip_pools WHERE ip_version = ? AND status = 'active' AND deleted_at IS NULL AND access_technology IN (?, 'both') AND (organization_id = ? OR organization_id IS NULL) ORDER BY (service_type <=> ?) DESC, (site_id <=> ?) DESC, (access_technology = ?) DESC, id LIMIT 1");
+    expect(params).toEqual(['6', 'ftth', 3, null, null, 'ftth']);
+  });
+});
+
+describe('a pool set aside for one kind of client, or one site', () => {
+  const pick = (pools, opts) => provisioning.findActivePool(runnerWith(pools), { ipVersion: '4', organizationId: 3, technology: 'ftth', ...opts });
+
+  test('a pool for the client\'s own type comes before a mixed one', async () => {
+    const pools = [pool(1, 'both', { service_type: 'mixed' }), pool(2, 'both', { service_type: 'business' })];
+    await expect(pick(pools, { clientType: 'business' })).resolves.toBe(2);
+    await expect(pick(pools, { clientType: 'residential' })).resolves.toBe(1);
+  });
+
+  test('never a pool set aside for another type', async () => {
+    const pools = [pool(1, 'both', { service_type: 'government' }), pool(2, 'both', { service_type: 'wholesale' })];
+    await expect(pick(pools, { clientType: 'residential' })).resolves.toBeNull();
+    await expect(pick(pools, { clientType: 'wholesale' })).resolves.toBe(2);
+  });
+
+  test('a pool with no type set serves everyone', async () => {
+    await expect(pick([pool(1, 'both', { service_type: null })], { clientType: 'corporate' })).resolves.toBe(1);
+  });
+
+  test('with no client type known, the type of the pool is not looked at', async () => {
+    await expect(pick([pool(1, 'both', { service_type: 'government' })], {})).resolves.toBe(1);
+  });
+
+  test('a pool at the contract\'s site comes before the others, and the type before the site', async () => {
+    const pools = [pool(1, 'both'), pool(2, 'both', { site_id: 9 }), pool(3, 'both', { site_id: 4 })];
+    await expect(pick(pools, { siteId: 4 })).resolves.toBe(3);
+    await expect(pick(pools, {})).resolves.toBe(1);
+    const typed = [pool(1, 'both', { site_id: 4, service_type: 'mixed' }), pool(2, 'both', { site_id: 9, service_type: 'business' })];
+    await expect(pick(typed, { clientType: 'business', siteId: 4 })).resolves.toBe(2);
+  });
+
+  test('a new contract asks with its client\'s type and its own site', async () => {
+    const pools = [pool(1, 'both'), pool(2, 'both', { service_type: 'business', site_id: 4 })];
+    const runner = runnerWith(pools, 'business');
+    const out = await provisioning.provisionNewContract(runner, {
+      id: 50, client_id: 7, organization_id: 3, connection_type: 'pppoe', access_technology: 'ftth', site_id: 4,
+    }, { pppoeUsername: 'u1', pppoePassword: 'p1' });
+    expect(out.pppoe.ipv4_pool_id).toBe(2);
+  });
+
+  test('every client type can have a pool of its own, down to a /32 hand-out size', () => {
+    const { CLIENT_TYPES } = require('../src/middleware/schemas/clients');
+    const { createIpPool, updateIpPool } = require('../src/middleware/schemas/ipPools');
+    for (const schema of [createIpPool, updateIpPool]) {
+      expect(schema.service_type.enum).toEqual([...CLIENT_TYPES, 'mixed']);
+      expect(schema.default_prefix_len.min).toBe(32);
+    }
+    expect(read('database', 'schema.sql')).toMatch(/service_type ENUM\('residential','business','corporate','government','wholesale','mixed'\)/);
   });
 });
 
@@ -85,7 +147,8 @@ describe('where it is stored and set', () => {
 
   test('a new PPPoE account and a later IPv6 line both ask for the contract\'s technology', () => {
     const src = read('src', 'services', 'subscriberProvisioningService.js');
-    expect(src.match(/findActivePool\(runner, \{ ipVersion: '[46]', organizationId, technology/g)).toHaveLength(3);
+    expect(src.match(/await findActivePool\(runner, \{/g)).toHaveLength(3);
+    expect(src.match(/technology: await contractTechnology\(runner, contract\)|const technology = await contractTechnology\(runner, contract\)/g)).toHaveLength(2);
     expect(src).not.toMatch(/findActivePool\(runner, \{ ipVersion: '[46]', organizationId \}\)/);
   });
 

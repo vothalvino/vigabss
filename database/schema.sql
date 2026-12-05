@@ -1515,7 +1515,7 @@ CREATE TABLE IF NOT EXISTS ip_pools (
     dns_secondary VARCHAR(45)   NULL     COMMENT 'Secondary DNS server',
     site_id     BIGINT UNSIGNED NULL     COMMENT 'Site / POP the pool is served from',
     nas_id      BIGINT UNSIGNED NULL     COMMENT 'NAS device serving this pool; NULL = not tied to a specific NAS',
-    service_type ENUM('residential','business','corporate','government','mixed') NULL DEFAULT 'mixed'
+    service_type ENUM('residential','business','corporate','government','wholesale','mixed') NULL DEFAULT 'mixed'
                                          COMMENT 'Subscriber class this pool is intended to serve',
     access_technology ENUM('wisp','ftth','both') NOT NULL DEFAULT 'both' COMMENT 'Subscribers of which access technology take addresses from this pool (migration 020)',
     default_prefix_len TINYINT UNSIGNED  NULL
