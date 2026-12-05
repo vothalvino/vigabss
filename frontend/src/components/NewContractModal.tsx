@@ -146,6 +146,7 @@ export function NewContractModal({ lockedClientId, lockedClientName, onClose, on
               <label style={labelStyle}>{t('ui.newContractModal.ipAddress')}</label>
               <input type="text" maxLength={45} style={inputStyle} value={form.ip_address}
                 onChange={e => setField('ip_address', e.target.value)} placeholder="e.g. 192.168.1.100" />
+              <p style={{ margin: '0.2rem 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t('ui.newContractModal.ipAddressHint')}</p>
             </div>
           </div>
 

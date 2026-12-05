@@ -8215,7 +8215,8 @@
       "dual": "Dual",
       "startDate": "Fecha de inicio *",
       "billingDay128": "Día de facturación (1–28)",
-      "ipAddress": "Dirección IP",
+      "ipAddress": "IP fija (opcional)",
+      "ipAddressHint": "Déjelo vacío para lo estándar: la dirección se toma del pool cada vez que el cliente se conecta.",
       "priceOverrideBlankPlanDefault": "Precio especial (vacío = predeterminado del plan)",
       "generateCfdiInvoiceAutomatically": "Generar factura CFDI automáticamente",
       "cancel": "Cancelar"

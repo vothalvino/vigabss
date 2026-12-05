@@ -8221,7 +8221,8 @@
       "dual": "Dual",
       "startDate": "Start Date *",
       "billingDay128": "Billing Day (1–28)",
-      "ipAddress": "IP Address",
+      "ipAddress": "Fixed IP address (optional)",
+      "ipAddressHint": "Leave blank for the standard: the address is given from the pool each time the client connects.",
       "priceOverrideBlankPlanDefault": "Price Override (blank = plan default)",
       "generateCfdiInvoiceAutomatically": "Generate CFDI invoice automatically",
       "cancel": "Cancel"
