@@ -117,6 +117,7 @@ describe('subscriberProvisioningService', () => {
     test('creates a RADIUS account with generated credentials for pppoe', async () => {
       const runner = makeRunner([
         [[]],                       // username uniqueness check
+        [[{ client_type: 'residential' }]], // the client's type
         [[{ id: 11 }]],             // ipv4 pool lookup
         [{ insertId: 99 }],         // radius insert
       ]);
@@ -137,6 +138,7 @@ describe('subscriberProvisioningService', () => {
     test('attaches an IPv6 pool for dual-stack pppoe', async () => {
       const runner = makeRunner([
         [[]],                       // username uniqueness check
+        [[{ client_type: 'residential' }]], // the client's type
         [[{ id: 11 }]],             // ipv4 pool lookup
         [[{ id: 22 }]],             // ipv6 pool lookup
         [{ insertId: 100 }],        // radius insert
@@ -171,6 +173,7 @@ describe('subscriberProvisioningService', () => {
     test('uses caller-supplied username+password when both are provided, skipping generatePppoeCredentials', async () => {
       const runner = makeRunner([
         [[]],                       // assertUsernameAvailable — free
+        [[{ client_type: 'residential' }]], // the client's type
         [[{ id: 11 }]],             // ipv4 pool lookup
         [{ insertId: 200 }],        // radius insert
       ]);
@@ -181,9 +184,9 @@ describe('subscriberProvisioningService', () => {
       );
       expect(result.pppoe.username).toBe('carried-over');
       expect(result.pppoe.password).toBe('S3cretPass!');
-      // Exactly 3 queries total (uniqueness check + pool lookup + insert) —
+      // Exactly 4 queries total (uniqueness check + client type + pool lookup + insert) —
       // generatePppoeCredentials's own retry-loop query never ran.
-      expect(runner.query).toHaveBeenCalledTimes(3);
+      expect(runner.query).toHaveBeenCalledTimes(4);
       const uniquenessCheck = runner.calls[0];
       expect(uniquenessCheck.sql).toMatch(/^SELECT id FROM radius WHERE username = \? LIMIT 1$/);
       expect(uniquenessCheck.params).toEqual(['carried-over']);

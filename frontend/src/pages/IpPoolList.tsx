@@ -110,8 +110,8 @@ const DEFAULT_PAGE_SIZE = 25;
 const IP_VERSIONS = ['4', '6'];
 const STATUSES = ['active', 'inactive'];
 const STATUS_FILTER_OPTIONS = ['', ...STATUSES];
-const SERVICE_TYPES = ['residential', 'business', 'corporate', 'government', 'mixed'];
-const PREFIX_LENGTHS = [48, 56, 64];
+const SERVICE_TYPES = ['residential', 'business', 'corporate', 'government', 'wholesale', 'mixed'];
+const PREFIX_LENGTHS = [44, 48, 56, 60, 64];
 const DHCPV6_MODES = ['stateful', 'stateless', 'slaac'];
 
 // ---------------------------------------------------------------------------
@@ -424,6 +424,7 @@ function IpPoolModal({ pool, sites, nas, onClose, onSaved }: IpPoolModalProps) {
               ))}
             </select>
           </label>
+          <p style={{ margin: '-0.4rem 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t('ip_pools.service_type_hint')}</p>
 
           <label style={modalStyles.label}>
             {t('accessTechnology.poolLabel')}

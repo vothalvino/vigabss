@@ -3027,16 +3027,18 @@
   },
   "ip_pools": {
     "nas_label": "NAS",
-    "service_type_label": "Tipo de servicio",
-    "default_prefix_len_label": "Longitud de prefijo predeterminada",
+    "service_type_label": "Tipo de cliente que atiende",
+    "service_type_hint": "Un contrato nuevo toma primero un pool reservado para el tipo de su cliente y para su sitio, y después uno mixto. Nunca usa un pool reservado para otro tipo.",
+    "default_prefix_len_label": "Tamaño que recibe cada cliente",
     "excluded_ranges_label": "Rangos excluidos",
     "utilization_column": "Utilización",
     "service_types": {
-      "residential": "Residencial",
-      "business": "Empresarial",
-      "corporate": "Corporativo",
+      "residential": "Hogar",
+      "business": "Negocio",
+      "corporate": "Empresa",
       "government": "Gobierno",
-      "mixed": "Mixto"
+      "wholesale": "Mayoreo",
+      "mixed": "Mixto (cualquier cliente)"
     },
     "dhcpv6_mode_label": "Modo DHCPv6",
     "slaac_prefix_label": "Prefijo SLAAC",
