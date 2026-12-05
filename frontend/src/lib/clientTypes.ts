@@ -1,6 +1,6 @@
 // The five kinds of client, in the order the forms offer them. The names shown
 // to people come from the `clientTypes.*` translations (Hogar, Negocio,
-// Empresa, Gobierno, Mayoreo in Spanish).
+// Empresa, Gobierno, Mayorista in Spanish).
 import type { TFunction } from 'i18next';
 
 export const CLIENT_TYPES = ['residential', 'business', 'corporate', 'government', 'wholesale'] as const;

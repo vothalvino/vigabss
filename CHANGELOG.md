@@ -6,10 +6,12 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 ## Unreleased
 
 - **A contract's IP address is dynamic unless you choose Fixed.** Both contract forms have an IP address choice, set to Dynamic (from the pool). The address field appears only when Fixed is chosen, or when the connection type is Static or Dual, which always need one.
+- **One button creates a site's IPv6 pools.** On IP Pools, "Pools for a site" asks for the site and its /44 block and creates the three pools of the addressing plan (Business, Home on wireless, Home on fibre), each handing out a /56. If any of the three would overlap an existing pool, none is created.
+- **Wholesale clients are called Mayorista in Spanish** (was Mayoreo).
 - **A new contract takes an IP pool set aside for its client's type and its site.** A pool can be reserved for Home, Business, Company, Government or Wholesale clients (Wholesale is new), or left mixed. A new PPPoE account now takes a pool for its client's type first, then a mixed one, and never a pool reserved for another type; among those, a pool at the contract's site comes first. Until now the pool's type was only a label. An IPv6 pool can hand out blocks as large as a /32, so a wholesale pool can give each partner a /44. See `docs/ipv6-addressing-plan.md` for a full worked plan.
 - **Five client types, chosen on the lead.** A client is a Home, a Business,
   a Company, a Government office or a Wholesale buyer (Hogar, Negocio,
-  Empresa, Gobierno and Mayoreo in Spanish). The type is picked first on the
+  Empresa, Gobierno and Mayorista in Spanish). The type is picked first on the
   lead form and copied to the client when the lead is converted; it is no
   longer guessed from the company name. The two older names, personal and
   company, become Home and Business (migration 051).

@@ -56,4 +56,10 @@ const updateIpPool = {
   region_name: { type: 'string', max: 100 },
 };
 
-module.exports = { createIpPool, updateIpPool };
+// The three IPv6 pools of a site, made from its /44 (sitePoolPlanService).
+const sitePlan = {
+  site_id: { type: 'number', required: true, min: 1 },
+  network: { type: 'string', required: true, min: 4, max: 49 },
+};
+
+module.exports = { createIpPool, updateIpPool, sitePlan };
