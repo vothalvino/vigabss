@@ -208,4 +208,28 @@ describe('NewContractModal', () => {
     expect(body).not.toHaveProperty('contract_template_mx_id');
     expect(api.GET).not.toHaveBeenCalledWith('/document-templates');
   });
+
+  it('the address is dynamic by default, and the address field shows only for a fixed one', async () => {
+    renderModal();
+    const choice = await screen.findByLabelText('IP address');
+    expect(choice).toHaveValue('dynamic');
+    expect(screen.queryByLabelText('Fixed IP address')).not.toBeInTheDocument();
+
+    fireEvent.change(choice, { target: { value: 'fixed' } });
+    fireEvent.change(screen.getByLabelText('Fixed IP address'), { target: { value: '10.0.0.9' } });
+    fireEvent.change(choice, { target: { value: 'dynamic' } });
+    expect(screen.queryByLabelText('Fixed IP address')).not.toBeInTheDocument();
+    // Going back to fixed starts empty: the hidden value was dropped.
+    fireEvent.change(choice, { target: { value: 'fixed' } });
+    expect(screen.getByLabelText('Fixed IP address')).toHaveValue('');
+  });
+
+  it('a static connection always asks for its address', async () => {
+    renderModal();
+    const choice = await screen.findByLabelText('IP address');
+    fireEvent.change(screen.getByRole('option', { name: 'Static' }).closest('select')!, { target: { value: 'static' } });
+    expect(choice).toBeDisabled();
+    expect(choice).toHaveValue('fixed');
+    expect(screen.getByLabelText('Fixed IP address')).toBeInTheDocument();
+  });
 });

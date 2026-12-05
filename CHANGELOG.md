@@ -5,7 +5,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
-- **The new contract form says a fixed IP address is optional.** Leaving it blank is the standard: the client gets an address from the pool on each connection.
+- **A contract's IP address is dynamic unless you choose Fixed.** Both contract forms have an IP address choice, set to Dynamic (from the pool). The address field appears only when Fixed is chosen, or when the connection type is Static or Dual, which always need one.
 - **A new contract takes an IP pool set aside for its client's type and its site.** A pool can be reserved for Home, Business, Company, Government or Wholesale clients (Wholesale is new), or left mixed. A new PPPoE account now takes a pool for its client's type first, then a mixed one, and never a pool reserved for another type; among those, a pool at the contract's site comes first. Until now the pool's type was only a label. An IPv6 pool can hand out blocks as large as a /32, so a wholesale pool can give each partner a /44. See `docs/ipv6-addressing-plan.md` for a full worked plan.
 - **Five client types, chosen on the lead.** A client is a Home, a Business,
   a Company, a Government office or a Wholesale buyer (Hogar, Negocio,

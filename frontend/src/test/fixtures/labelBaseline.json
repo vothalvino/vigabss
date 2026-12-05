@@ -2,7 +2,7 @@
   "components/ClientPicker.tsx": 1,
   "components/GenerateQuoteModal.tsx": 7,
   "components/LeadPicker.tsx": 1,
-  "components/NewContractModal.tsx": 7,
+  "components/NewContractModal.tsx": 6,
   "pages/AiSupportPage.tsx": 6,
   "pages/AlertChannelList.tsx": 2,
   "pages/AlertEscalationChainList.tsx": 2,

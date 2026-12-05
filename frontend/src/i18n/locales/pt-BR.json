@@ -6598,6 +6598,12 @@
       "lost": "Perdido"
     }
   },
+  "contractAddress": {
+    "label": "Endereço IP",
+    "dynamic": "Dinâmico (do pool)",
+    "fixed": "Fixo",
+    "fixedLabel": "Endereço IP fixo"
+  },
   "leads": {
     "addressField": "Endereço",
     "cityField": "Cidade",
@@ -8215,8 +8221,7 @@
       "dual": "Dual",
       "startDate": "Data de início *",
       "billingDay128": "Dia de faturamento (1–28)",
-      "ipAddress": "IP fixo (opcional)",
-      "ipAddressHint": "Deixe em branco para o padrão: o endereço vem do pool cada vez que o cliente se conecta.",
+      "ipAddress": "Endereço IP",
       "priceOverrideBlankPlanDefault": "Preço especial (em branco = padrão do plano)",
       "generateCfdiInvoiceAutomatically": "Gerar fatura CFDI automaticamente",
       "cancel": "Cancelar"

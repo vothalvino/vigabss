@@ -6598,6 +6598,12 @@
       "lost": "Lost"
     }
   },
+  "contractAddress": {
+    "label": "IP address",
+    "dynamic": "Dynamic (from the pool)",
+    "fixed": "Fixed",
+    "fixedLabel": "Fixed IP address"
+  },
   "leads": {
     "addressField": "Address",
     "cityField": "City",
@@ -8221,8 +8227,7 @@
       "dual": "Dual",
       "startDate": "Start Date *",
       "billingDay128": "Billing Day (1–28)",
-      "ipAddress": "Fixed IP address (optional)",
-      "ipAddressHint": "Leave blank for the standard: the address is given from the pool each time the client connects.",
+      "ipAddress": "IP address",
       "priceOverrideBlankPlanDefault": "Price Override (blank = plan default)",
       "generateCfdiInvoiceAutomatically": "Generate CFDI invoice automatically",
       "cancel": "Cancel"
