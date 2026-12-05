@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.63 — 2026-12-05
+
 - **Release channels: Stable, Beta and Alpha.** The install operator picks
   one on Settings → Version. Stable takes official releases only, Beta also
   takes betas and release candidates, and Alpha takes every release, which
