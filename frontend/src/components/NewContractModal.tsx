@@ -58,13 +58,17 @@ export function NewContractModal({ lockedClientId, lockedClientName, onClose, on
   const TODAY = localToday();
   const [form, setForm] = useState({
     plan_id: '', connection_type: 'pppoe', start_date: TODAY,
-    billing_day: '1', ip_address: '', price_override: '', facturar: false,
+    billing_day: '1', ip_address: '', fixed_ip: false, price_override: '', facturar: false,
     contract_template_mx_id: '',
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   const { data: plans = [], isError: plansError } = useQuery({ queryKey: ['plans-lookup'], queryFn: fetchPlans, staleTime: 60_000 });
+
+  // A static connection always has a fixed address; PPPoE has one only when asked for.
+  const staticType = form.connection_type === 'static' || form.connection_type === 'dual';
+  const fixedIp = staticType || form.fixed_ip;
 
   function setField(name: string, value: unknown) {
     setForm(prev => ({ ...prev, [name]: value }));
@@ -82,7 +86,7 @@ export function NewContractModal({ lockedClientId, lockedClientName, onClose, on
         connection_type: form.connection_type,
         start_date: form.start_date,
         billing_day: form.billing_day ? Math.min(28, Math.max(1, Number(form.billing_day))) : undefined,
-        ip_address: form.ip_address || undefined,
+        ip_address: (fixedIp && form.ip_address) || undefined,
         price_override: form.price_override ? Number(form.price_override) : undefined,
       };
       // `facturar` controls an MX/CFDI flow. Global organizations should not
@@ -143,10 +147,20 @@ export function NewContractModal({ lockedClientId, lockedClientName, onClose, on
                 onChange={e => setField('billing_day', e.target.value)} placeholder="e.g. 1" />
             </div>
             <div>
-              <label style={labelStyle}>{t('ui.newContractModal.ipAddress')}</label>
-              <input type="text" maxLength={45} style={inputStyle} value={form.ip_address}
-                onChange={e => setField('ip_address', e.target.value)} placeholder="e.g. 192.168.1.100" />
+              <label style={labelStyle} htmlFor="contract-addressing">{t('contractAddress.label')}</label>
+              <select id="contract-addressing" style={inputStyle} value={fixedIp ? 'fixed' : 'dynamic'} disabled={staticType}
+                onChange={e => setForm(prev => ({ ...prev, fixed_ip: e.target.value === 'fixed', ip_address: e.target.value === 'fixed' ? prev.ip_address : '' }))}>
+                <option value="dynamic">{t('contractAddress.dynamic')}</option>
+                <option value="fixed">{t('contractAddress.fixed')}</option>
+              </select>
             </div>
+            {fixedIp && (
+              <div>
+                <label style={labelStyle} htmlFor="contract-fixed-ip">{t('contractAddress.fixedLabel')}</label>
+                <input id="contract-fixed-ip" type="text" maxLength={45} style={inputStyle} value={form.ip_address}
+                  onChange={e => setField('ip_address', e.target.value)} placeholder="e.g. 192.168.1.100" />
+              </div>
+            )}
           </div>
 
           <label style={labelStyle}>{t('ui.newContractModal.priceOverrideBlankPlanDefault')}</label>

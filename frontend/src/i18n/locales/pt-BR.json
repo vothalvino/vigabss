@@ -6598,6 +6598,12 @@
       "lost": "Perdido"
     }
   },
+  "contractAddress": {
+    "label": "Endereço IP",
+    "dynamic": "Dinâmico (do pool)",
+    "fixed": "Fixo",
+    "fixedLabel": "Endereço IP fixo"
+  },
   "leads": {
     "addressField": "Endereço",
     "cityField": "Cidade",

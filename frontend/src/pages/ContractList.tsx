@@ -300,6 +300,7 @@ function NewContractModal({ plans, isMxOrg, onClose, onCreated }: NewContractMod
     start_date: TODAY,
     billing_day: '1',
     ip_address: '',
+    fixed_ip: false,
     price_override: '',
     facturar: false,
     contract_template_mx_id: '',
@@ -310,6 +311,10 @@ function NewContractModal({ plans, isMxOrg, onClose, onCreated }: NewContractMod
   function setField(name: string, value: unknown) {
     setForm(prev => ({ ...prev, [name]: value }));
   }
+
+  // A static connection always has a fixed address; PPPoE has one only when asked for.
+  const staticType = form.connection_type === 'static' || form.connection_type === 'dual';
+  const fixedIp = staticType || form.fixed_ip;
 
   // A plan offered over WISP and FTTH needs the contract to say which.
   const planOfferedOverBoth = plans.find(p => String(p.id) === form.plan_id)?.access_technology === 'both';
@@ -330,7 +335,7 @@ function NewContractModal({ plans, isMxOrg, onClose, onCreated }: NewContractMod
         ...(planOfferedOverBoth && form.access_technology ? { access_technology: form.access_technology } : {}),
         start_date: form.start_date,
         billing_day: form.billing_day ? Math.min(28, Math.max(1, Number(form.billing_day))) : undefined,
-        ip_address: form.ip_address || undefined,
+        ip_address: (fixedIp && form.ip_address) || undefined,
         price_override: form.price_override ? Number(form.price_override) : undefined,
       };
       // `facturar` is an MX fiscal option. Omitting it outside MX keeps the
@@ -457,18 +462,32 @@ function NewContractModal({ plans, isMxOrg, onClose, onCreated }: NewContractMod
             />
           </label>
 
-          {/* IP address */}
+          {/* IP address: dynamic unless a fixed one is asked for */}
           <label style={modalStyles.label}>
-            {t('ui.contractList.ipAddress')}
-            <input
-              style={modalStyles.input}
-              type="text"
-              value={form.ip_address}
-              onChange={e => setField('ip_address', e.target.value)}
-              placeholder="e.g. 192.168.1.100"
-              maxLength={45}
-            />
+            {t('contractAddress.label')}
+            <select
+              style={modalStyles.select}
+              value={fixedIp ? 'fixed' : 'dynamic'}
+              disabled={staticType}
+              onChange={e => setForm(prev => ({ ...prev, fixed_ip: e.target.value === 'fixed', ip_address: e.target.value === 'fixed' ? prev.ip_address : '' }))}
+            >
+              <option value="dynamic">{t('contractAddress.dynamic')}</option>
+              <option value="fixed">{t('contractAddress.fixed')}</option>
+            </select>
           </label>
+          {fixedIp && (
+            <label style={modalStyles.label}>
+              {t('contractAddress.fixedLabel')}
+              <input
+                style={modalStyles.input}
+                type="text"
+                value={form.ip_address}
+                onChange={e => setField('ip_address', e.target.value)}
+                placeholder="e.g. 192.168.1.100"
+                maxLength={45}
+              />
+            </label>
+          )}
 
           {/* Price override */}
           <label style={modalStyles.label}>
