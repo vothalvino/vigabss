@@ -6680,6 +6680,28 @@
     "dedicated": "Dedicado (capacidad y direcciones propias)",
     "hint": "En un plan dedicado, un cliente Empresa, Gobierno o Mayorista recibe un bloque de direcciones propio del pool reservado para su tipo. En un plan compartido, un cliente Empresa o Gobierno se atiende desde el pool de negocio. Un cliente Mayorista solo puede tener un plan dedicado."
   },
+  "portBlocks": {
+    "open": "Bloques de puertos",
+    "title": "Bloques de puertos — {{name}}",
+    "intro": "Cada dirección privada de este pool sale por una dirección pública y un rango fijo de puertos. Así, una dirección pública y un puerto llevan a la dirección privada sin ningún registro de conexiones.",
+    "loading": "Cargando…",
+    "error": "No se pudo leer el plan de bloques de puertos.",
+    "private": "Direcciones privadas: {{subnet}} ({{count}})",
+    "each": "{{ports}} puertos para cada cliente; {{perPublic}} clientes en cada dirección pública",
+    "capacity": "Espacio para {{capacity}} clientes en {{publics}} direcciones públicas",
+    "tooSmall": "No hay suficientes direcciones públicas: se necesitan {{needed}} y el pool tiene {{have}}. Agregue direcciones públicas o reduzca los puertos por cliente.",
+    "findTitle": "Buscar un bloque",
+    "address": "Dirección IP",
+    "port": "Puerto",
+    "find": "Buscar",
+    "findHint": "Escriba una dirección privada sola, o una dirección pública con un puerto.",
+    "nobody": "Ningún cliente de este pool tiene esa dirección y puerto.",
+    "routerTitle": "Ponerlo en el router",
+    "routerHint": "Descarga los comandos para MikroTik RouterOS 7. Ejecute el archivo en el router; al ejecutarlo de nuevo se reemplazan las reglas que creó antes.",
+    "wan": "Lista de interfaces hacia internet",
+    "download": "Descargar los comandos",
+    "close": "Cerrar"
+  },
   "leads": {
     "addressField": "Dirección",
     "cityField": "Ciudad",

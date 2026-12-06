@@ -5,6 +5,7 @@
 // paginated table, "New NAT Pool" create modal, and per-row Edit and Delete.
 // =============================================================================
 
+import { PortBlocksModal } from './natPools/PortBlocksModal';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
@@ -224,6 +225,7 @@ export function NatManagementList() {
   const [statusFilter, setStatusFilter] = useState('active');
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<NatPool | null>(null);
+  const [portBlocks, setPortBlocks] = useState<NatPool | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
 
@@ -325,6 +327,9 @@ export function NatManagementList() {
                     <td style={styles.td}>{p.max_ports_per_subscriber}</td>
                     <td style={styles.td}><StatusBadge status={p.status} colors={STATUS_COLORS} /></td>
                     <td style={styles.td}>
+                      {p.nat_type !== '1to1' && (
+                        <button style={{ ...styles.btnSecondary, fontSize: '0.78rem', padding: '0.25rem 0.6rem', marginRight: 4 }} onClick={() => setPortBlocks(p)}>{t('portBlocks.open')}</button>
+                      )}
                       <button style={{ ...styles.btnSecondary, fontSize: '0.78rem', padding: '0.25rem 0.6rem', marginRight: 4 }} onClick={() => setEditing(p)}>{t('ui.natManagementList.edit')}</button>
                       <button style={{ ...styles.btnDanger, fontSize: '0.78rem', padding: '0.25rem 0.6rem' }} onClick={() => setDeleteConfirm(p.id)}>{t('ui.natManagementList.delete')}</button>
                     </td>
@@ -375,6 +380,7 @@ export function NatManagementList() {
           </div>
         </div>
       )}
+      {portBlocks && <PortBlocksModal poolId={portBlocks.id} poolName={portBlocks.name} onClose={() => setPortBlocks(null)} />}
     </div>
   );
 }
