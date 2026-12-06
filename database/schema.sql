@@ -17147,7 +17147,7 @@ CREATE TABLE IF NOT EXISTS ip_attribution_case_evidence (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     organization_id BIGINT UNSIGNED NOT NULL,
     gov_data_request_id BIGINT UNSIGNED NOT NULL,
-    evidence_type ENUM('cgnat_binding','direct_public_assignment','direct_ipv6_assignment') NOT NULL,
+    evidence_type ENUM('cgnat_binding','direct_public_assignment','direct_ipv6_assignment','flow_collector_mapping') NOT NULL,
     binding_id BIGINT UNSIGNED NULL,
     connection_log_id BIGINT UNSIGNED NULL,
     source_integrity_hash CHAR(64) NOT NULL,

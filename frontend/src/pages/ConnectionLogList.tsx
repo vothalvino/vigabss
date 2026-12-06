@@ -399,7 +399,7 @@ function hasCompleteAttributionEvidence(match: AttributionEvidence): boolean {
   );
   if (!commonEvidence) return false;
   if (['direct_public_assignment', 'direct_ipv6_assignment', 'direct_public'].includes(match.attributionMethod ?? '')) return true;
-  if (!['cgnat_binding', 'cgnat_mapping', 'cgnat'].includes(match.attributionMethod ?? '')) return false;
+  if (!['cgnat_binding', 'cgnat_mapping', 'cgnat', 'flow_collector_mapping'].includes(match.attributionMethod ?? '')) return false;
   return Boolean(
     match.privateIp
     && match.publicPortStart !== null

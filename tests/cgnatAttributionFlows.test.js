@@ -318,6 +318,7 @@ describe('case-bound lookup method and candidate boundaries', () => {
     db.query.mockImplementation(async (sql) => {
       if (/FROM gov_data_requests/.test(sql)) return [[requestCase()]];
       if (/FROM cgnat_attribution_bindings binding/.test(sql)) return [[]];
+      if (/FROM nat_pools/.test(sql)) return [[]];
       if (/FROM connection_logs cl/.test(sql)) throw new Error('direct query must not run');
       throw new Error(`Unexpected lookup SQL: ${sql}`);
     });

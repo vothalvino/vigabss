@@ -188,6 +188,7 @@ describe('OpenAPI spec generation', () => {
     expect(lookup.properties.attribution.oneOf).toEqual([
       { $ref: '#/components/schemas/DirectPublicAttribution' },
       { $ref: '#/components/schemas/CgnatAttribution' },
+      { $ref: '#/components/schemas/FlowCollectorAttribution' },
     ]);
     expect(spec.components.schemas.DirectPublicAttribution.additionalProperties).toBe(false);
     expect(spec.components.schemas.CgnatAttribution.additionalProperties).toBe(false);

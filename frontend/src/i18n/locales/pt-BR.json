@@ -7754,6 +7754,7 @@
         "cgnat": "Vínculo CGNAT",
         "cgnat_mapping": "Vínculo CGNAT",
         "cgnat_binding": "Vínculo CGNAT",
+        "flow_collector_mapping": "Registro do coletor",
         "unknown": "Não informado"
       },
       "evidence": {

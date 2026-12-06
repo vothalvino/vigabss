@@ -153,6 +153,7 @@ describe('CGNAT RADIUS-anchor receipt certainty', () => {
     db.query.mockImplementation(async (sql) => {
       if (/FROM gov_data_requests/.test(sql)) return [[requestCase({ cgnat: true })]];
       if (/FROM cgnat_attribution_bindings binding/.test(sql)) return [[]];
+      if (/FROM nat_pools/.test(sql)) return [[]];
       throw new Error(`Unexpected CGNAT certainty SQL: ${sql}`);
     });
 

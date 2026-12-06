@@ -114437,6 +114437,254 @@
           }
         }
       },
+      "FlowCollectorAttribution": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "connection_log_id",
+          "client_id",
+          "contract_id",
+          "username",
+          "radius_session_id",
+          "session_instance_id",
+          "public_ipv4",
+          "assigned_at",
+          "released_at",
+          "certain_from",
+          "certain_until",
+          "assignment_evidence_id",
+          "assignment_evidence_event_at",
+          "assignment_evidence_received_at",
+          "assignment_evidence_integrity_hash",
+          "closure_evidence_id",
+          "closure_evidence_event_at",
+          "closure_evidence_received_at",
+          "closure_evidence_integrity_hash",
+          "last_accounting_event_at",
+          "accounting_received_at",
+          "evidence_hash",
+          "private_ipv4",
+          "public_port_start",
+          "public_port_end",
+          "protocol",
+          "binding_type",
+          "allocated_at",
+          "exporter_id",
+          "nat_pool_id",
+          "session_evidence_hash"
+        ],
+        "properties": {
+          "connection_log_id": {
+            "type": "integer"
+          },
+          "client_id": {
+            "type": "integer"
+          },
+          "client_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contract_id": {
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          },
+          "radius_session_id": {
+            "type": "string"
+          },
+          "session_instance_id": {
+            "type": "string"
+          },
+          "public_ipv4": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "ipv4",
+            "description": "null for IPv6"
+          },
+          "ip_address": {
+            "type": "string"
+          },
+          "ip_version": {
+            "type": "integer",
+            "enum": [
+              4,
+              6
+            ]
+          },
+          "ipv6_matched_by": {
+            "type": "string",
+            "enum": [
+              "ipv6_address",
+              "ipv6_delegated_prefix",
+              "framed_ipv6_prefix"
+            ],
+            "description": "IPv6 only: the field that held the address (the WAN address, the delegated prefix or the framed prefix)"
+          },
+          "ipv6_delegated_prefix": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "framed_ipv6_prefix": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ipv6_address": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "assigned_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "released_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "certain_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "certain_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "assignment_evidence_id": {
+            "type": "integer"
+          },
+          "assignment_evidence_event_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "assignment_evidence_received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "assignment_evidence_integrity_hash": {
+            "type": "string"
+          },
+          "closure_evidence_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "closure_evidence_event_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "closure_evidence_received_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "closure_evidence_integrity_hash": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_accounting_event_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "accounting_received_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "evidence_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "private_ipv4": {
+            "type": "string",
+            "format": "ipv4"
+          },
+          "private_port_start": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "private_port_end": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "public_port_start": {
+            "type": "integer"
+          },
+          "public_port_end": {
+            "type": "integer"
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "tcp",
+              "udp"
+            ]
+          },
+          "binding_type": {
+            "type": "string",
+            "description": "The router event that made the mapping: create or block_allocate"
+          },
+          "allocated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "allocation_device_recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "exporter_id": {
+            "type": "string",
+            "description": "The router, as named in the collector"
+          },
+          "nat_pool_id": {
+            "type": "integer"
+          },
+          "collector_searched_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "collector_lost_records": {
+            "type": "integer",
+            "description": "Always 0: an answer read from hours with missing records is not used"
+          },
+          "session_evidence_hash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
       "IpAttributionLookupResult": {
         "type": "object",
         "additionalProperties": false,
@@ -114527,6 +114775,7 @@
               "direct_public_assignment",
               "direct_ipv6_assignment",
               "cgnat_binding",
+              "flow_collector_mapping",
               null
             ]
           },
@@ -114537,6 +114786,9 @@
               },
               {
                 "$ref": "#/components/schemas/CgnatAttribution"
+              },
+              {
+                "$ref": "#/components/schemas/FlowCollectorAttribution"
               }
             ],
             "description": "Present only for a unique matched result"
