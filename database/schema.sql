@@ -461,6 +461,7 @@ CREATE TABLE IF NOT EXISTS plans (
     status          ENUM('active', 'inactive', 'archived') NOT NULL DEFAULT 'active',
     stack_type      ENUM('ipv4_only','ipv6_only','dual_stack') NOT NULL DEFAULT 'dual_stack' COMMENT 'IP stack type: IPv4-only, IPv6-only, or dual-stack (migration 243)',
     access_technology ENUM('wisp','ftth','both') NOT NULL DEFAULT 'wisp' COMMENT 'Access technology this plan is offered over: wireless, fibre or both (migration 018)',
+    service_class ENUM('shared','dedicated') NOT NULL DEFAULT 'shared' COMMENT 'shared = ordinary home or business service; dedicated = own capacity and addresses (migration 053)',
     session_timeout_seconds INT UNSIGNED NULL COMMENT 'RADIUS Session-Timeout for subscribers on this plan (migration 225)',
     idle_timeout_seconds    INT UNSIGNED NULL COMMENT 'RADIUS Idle-Timeout for subscribers on this plan (migration 225)',
     simultaneous_use        INT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Max concurrent sessions per subscriber on this plan (migration 225)',

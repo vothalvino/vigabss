@@ -17,9 +17,10 @@
 
 const net = require('net');
 const crypto = require('crypto');
-const { ConflictError } = require('../utils/errors');
+const { ConflictError, AppError } = require('../utils/errors');
 const { TECHNOLOGIES, effectiveTechnology } = require('../utils/accessTechnology');
 const { CLIENT_TYPES } = require('../middleware/schemas/clients');
+const poolAssignmentService = require('./poolAssignmentService');
 const logger = require('../utils/logger').child({ service: 'provisioning' });
 
 // Connection types that authenticate through RADIUS (PPPoE).
@@ -160,14 +161,79 @@ async function findActivePool(runner, { ipVersion, organizationId, technology = 
   return rows[0] ? rows[0].id : null;
 }
 
-/** The type of the contract's client (residential, business, ...), or null when it cannot be read. */
-async function contractClientType(runner, contract) {
-  if (!contract.client_id) return null;
+/** Client types that get an address block of their own on a dedicated plan. */
+const DEDICATED_TYPES = ['corporate', 'government', 'wholesale'];
+
+/**
+ * Which kind of pool a contract draws from, read from its client's type and
+ * its plan's class (migration 053):
+ *   - on a dedicated plan, the pool set aside for the client's own type;
+ *   - on a shared plan, a company or government client is served from the
+ *     business pool, like any small business; the others from their own.
+ * `dedicated` is true when the contract also gets a block of its own.
+ *
+ * @returns {Promise<{ clientType: string|null, poolType: string|null, dedicated: boolean }>}
+ */
+async function contractPoolKind(runner, contract) {
+  if (!contract.client_id) return { clientType: null, poolType: null, dedicated: false };
   const [rows] = await runner.query(
-    'SELECT client_type FROM clients WHERE id = ? AND deleted_at IS NULL AND (? IS NULL OR organization_id = ?) LIMIT 1',
-    [contract.client_id, contract.organization_id ?? null, contract.organization_id ?? null],
+    `/* includes deleted rows: an archived plan still says how its contracts are served */
+     SELECT c.client_type, p.service_class
+       FROM clients c
+       LEFT JOIN plans p ON p.id = ?
+      WHERE c.id = ? AND c.deleted_at IS NULL AND (? IS NULL OR c.organization_id = ?) LIMIT 1`,
+    [contract.plan_id ?? null, contract.client_id, contract.organization_id ?? null, contract.organization_id ?? null],
   );
-  return rows && rows[0] ? rows[0].client_type : null;
+  const row = rows && rows[0];
+  const clientType = row && CLIENT_TYPES.includes(row.client_type) ? row.client_type : null;
+  if (!clientType) return { clientType: null, poolType: null, dedicated: false };
+  // A wholesale client buys capacity to resell: only a dedicated plan fits.
+  // Every new contract passes here, inside the transaction that creates it.
+  if (clientType === 'wholesale' && contract.plan_id && row.service_class !== 'dedicated') {
+    throw new AppError(
+      'A wholesale client can only be put on a dedicated plan. Choose a dedicated plan, or mark this plan as dedicated.',
+      422, 'WHOLESALE_NEEDS_DEDICATED_PLAN',
+    );
+  }
+  const dedicated = row.service_class === 'dedicated' && DEDICATED_TYPES.includes(clientType);
+  const poolType = !dedicated && (clientType === 'corporate' || clientType === 'government') ? 'business' : clientType;
+  return { clientType, poolType, dedicated };
+}
+
+/**
+ * Reserve the contract's own IPv6 block (a /48 for a company or government
+ * line, a /44 for a wholesale partner) from the pool set aside for that client
+ * type, and record it against the contract in ip_assignments. The pool at the
+ * contract's site comes first. A missing or full pool does not stop the
+ * contract: the block is then reserved by hand from the pool.
+ *
+ * @returns {Promise<{ assigned: boolean, prefix?: string, prefix_len?: number, pool_id?: number, reason?: string }>}
+ */
+async function reserveDedicatedBlock(runner, contract, clientType) {
+  const organizationId = contract.organization_id ?? null;
+  const [pools] = await runner.query(
+    `SELECT * FROM ip_pools
+      WHERE ip_version = '6' AND status = 'active' AND deleted_at IS NULL
+        AND service_type = ? AND default_prefix_len IS NOT NULL
+        AND organization_id <=> ?
+      ORDER BY (site_id <=> ?) DESC, id
+      FOR UPDATE`,
+    [clientType, organizationId, contract.site_id ?? null],
+  );
+  if (!pools.length) return { assigned: false, reason: 'no_pool' };
+  for (const pool of pools) {
+    try {
+      const row = await poolAssignmentService.assignNextFreeIpv6Prefix(
+        pool, { contractId: contract.id, clientId: contract.client_id, type: 'static' }, runner.query.bind(runner),
+      );
+      const [address, len] = String(row.ip_address).split('/');
+      return { assigned: true, prefix: row.ip_address, address, prefix_len: Number(len) || pool.default_prefix_len, pool_id: pool.id };
+    } catch (err) {
+      if (err.status !== 422) throw err;
+      // This pool is full or unreadable; try the next one of the same type.
+    }
+  }
+  return { assigned: false, reason: 'pool_full' };
 }
 
 /** The technology of a contract row, reading its plan when the contract carries none. */
@@ -265,6 +331,20 @@ async function provisionNewContract(runner, contract, { seed, pppoeUsername, ppp
   const result = { connection_type: contract.connection_type };
   const organizationId = contract.organization_id ?? null;
 
+  // A dedicated line gets an IPv6 block of its own, recorded on the contract.
+  // The client and plan are read once, where the addresses are chosen.
+  let kind = { clientType: null, poolType: null, dedicated: false };
+  let block = null;
+  const chooseAddresses = async () => {
+    kind = await contractPoolKind(runner, contract);
+    if (kind.dedicated && isDual(contract.connection_type)) {
+      block = await reserveDedicatedBlock(runner, contract, kind.clientType);
+      result.ipv6_block = block;
+      if (!block.assigned) logger.warn({ contractId: contract.id, reason: block.reason }, 'No dedicated IPv6 block could be reserved; reserve one from the pool');
+    }
+  };
+  if (!isPppoe(contract.connection_type)) await chooseAddresses();
+
   if (isPppoe(contract.connection_type)) {
     let username;
     let password;
@@ -279,9 +359,12 @@ async function provisionNewContract(runner, contract, { seed, pppoeUsername, ppp
     // ... and, where one is set aside, of the client's own type and the
     // contract's own site.
     const technology = await contractTechnology(runner, contract);
-    const want = { organizationId, technology, clientType: await contractClientType(runner, contract), siteId: contract.site_id ?? null };
+    await chooseAddresses();
+    const want = { organizationId, technology, clientType: kind.poolType, siteId: contract.site_id ?? null };
     const ipv4PoolId = await findActivePool(runner, { ipVersion: '4', ...want });
-    const ipv6PoolId = isDual(contract.connection_type)
+    // A line with a block of its own is sent that block, not a pool to draw from.
+    const ownBlock = block && block.assigned ? block : null;
+    const ipv6PoolId = isDual(contract.connection_type) && !ownBlock
       ? await findActivePool(runner, { ipVersion: '6', ...want })
       : null;
 
@@ -296,10 +379,11 @@ async function provisionNewContract(runner, contract, { seed, pppoeUsername, ppp
       // alone, so 'active' here meant free unbounded internet pre-activation.
       // ip_address: the contract form is the only UI for a PPPoE static IP,
       // and RADIUS sends radius.ip_address as Framed-IP-Address (NPR-02).
-      `INSERT INTO radius (organization_id, client_id, contract_id, username, password, ipv4_pool_id, ipv6_pool_id, ip_address, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'inactive')`,
+      `INSERT INTO radius (organization_id, client_id, contract_id, username, password, ipv4_pool_id, ipv6_pool_id, ip_address, ipv6_delegated_prefix, ipv6_prefix_len, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'inactive')`,
       [organizationId, contract.client_id, contract.id, username, password, ipv4PoolId, ipv6PoolId,
-        net.isIPv4(String(contract.ip_address || '')) ? contract.ip_address : null],
+        net.isIPv4(String(contract.ip_address || '')) ? contract.ip_address : null,
+        ownBlock ? ownBlock.address : null, ownBlock ? ownBlock.prefix_len : null],
     );
 
     result.pppoe = {
@@ -354,7 +438,7 @@ async function enableIpv6Line(runner, contract) {
       ipVersion: '6',
       organizationId,
       technology: await contractTechnology(runner, contract),
-      clientType: await contractClientType(runner, contract),
+      clientType: (await contractPoolKind(runner, contract)).poolType,
       siteId: contract.site_id ?? null,
     });
   }

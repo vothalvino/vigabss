@@ -163,7 +163,7 @@ describe('subscriberProvisioningService', () => {
     });
 
     test('rejects a duplicate static IP on creation', async () => {
-      const runner = makeRunner([[[{ id: 1 }]]]); // contract already owns the IP
+      const runner = makeRunner([[[]], [[{ id: 1 }]]]); // client and plan; then: contract already owns the IP
       await expect(svc.provisionNewContract(
         runner,
         { id: 8, client_id: 2, connection_type: 'static', ip_address: '192.0.2.10' },

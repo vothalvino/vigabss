@@ -101851,6 +101851,13 @@
               "ftth",
               "both"
             ]
+          },
+          "service_class": {
+            "type": "string",
+            "enum": [
+              "shared",
+              "dedicated"
+            ]
           }
         },
         "required": [
@@ -101950,6 +101957,13 @@
               "ftth",
               "both"
             ]
+          },
+          "service_class": {
+            "type": "string",
+            "enum": [
+              "shared",
+              "dedicated"
+            ]
           }
         }
       },
@@ -102042,6 +102056,13 @@
               "wisp",
               "ftth",
               "both"
+            ]
+          },
+          "service_class": {
+            "type": "string",
+            "enum": [
+              "shared",
+              "dedicated"
             ]
           }
         }

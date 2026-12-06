@@ -6603,7 +6603,8 @@
     "label": "Endereço IP",
     "dynamic": "Dinâmico (do pool)",
     "fixed": "Fixo",
-    "fixedLabel": "Endereço IP fixo"
+    "fixedLabel": "Endereço IP fixo",
+    "reserved": "Bloco reservado"
   },
   "sitePools": {
     "open": "Pools para um site",
@@ -6672,6 +6673,12 @@
       "v6": "Blocos IPv6 entregues ({{pools}} pools)",
       "nearlyFull": "Pools com 80% ou mais"
     }
+  },
+  "planClass": {
+    "label": "Tipo de serviço",
+    "shared": "Compartilhado (residencial e negócio)",
+    "dedicated": "Dedicado (capacidade e endereços próprios)",
+    "hint": "Em um plano dedicado, um cliente Empresa, Governo ou Atacado recebe um bloco de endereços próprio do pool reservado para o seu tipo. Em um plano compartilhado, um cliente Empresa ou Governo é atendido pelo pool de negócio. Um cliente Atacado só pode ter um plano dedicado."
   },
   "leads": {
     "addressField": "Endereço",

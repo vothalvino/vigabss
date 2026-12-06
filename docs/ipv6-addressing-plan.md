@@ -92,10 +92,19 @@ rules, in order:
 The same rules pick the IPv4 pool. Set the client type on the lead or client
 before creating the contract.
 
-**Fixed blocks.** For a Business, Company, Government or Wholesale client,
-open the pool and use **Assign next** to reserve the next free block of the
-pool's size, or enter the delegated prefix on the client's RADIUS account.
-Reverse DNS names are kept under **PTR Records**.
+**Shared and dedicated plans.** Each plan is shared or dedicated (**Kind of
+service** on the plan form). A Company or Government client on a shared plan
+is served from the Business pool and gets a `/56` like any small business. On
+a dedicated plan it is served from the pool for its own type. A Wholesale
+client can only be put on a dedicated plan.
+
+**Fixed blocks.** A Company, Government or Wholesale contract on a dedicated
+dual-stack plan reserves the next free block of its pool (`/48` or `/44`) when
+it is created. The block is recorded against the contract, shown on the
+contract page and on the IP address overview, and sent by RADIUS as the
+client's fixed block. For any other case, open the pool and use **Assign
+next**, or enter the delegated prefix on the client's RADIUS account. Reverse
+DNS names are kept under **PTR Records**.
 
 **Checks.** **Network → IPv6 Management** splits a block into equal parts and
 lists pools that overlap.
