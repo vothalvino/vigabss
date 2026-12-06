@@ -6680,6 +6680,28 @@
     "dedicated": "Dedicado (capacidade e endereços próprios)",
     "hint": "Em um plano dedicado, um cliente Empresa, Governo ou Atacado recebe um bloco de endereços próprio do pool reservado para o seu tipo. Em um plano compartilhado, um cliente Empresa ou Governo é atendido pelo pool de negócio. Um cliente Atacado só pode ter um plano dedicado."
   },
+  "portBlocks": {
+    "open": "Blocos de portas",
+    "title": "Blocos de portas — {{name}}",
+    "intro": "Cada endereço privado deste pool sai por um endereço público e uma faixa fixa de portas. Assim, um endereço público e uma porta levam ao endereço privado sem nenhum registro de conexões.",
+    "loading": "Carregando…",
+    "error": "Não foi possível ler o plano de blocos de portas.",
+    "private": "Endereços privados: {{subnet}} ({{count}})",
+    "each": "{{ports}} portas para cada cliente; {{perPublic}} clientes em cada endereço público",
+    "capacity": "Espaço para {{capacity}} clientes em {{publics}} endereços públicos",
+    "tooSmall": "Não há endereços públicos suficientes: são necessários {{needed}} e o pool tem {{have}}. Adicione endereços públicos ou reduza as portas por cliente.",
+    "findTitle": "Buscar um bloco",
+    "address": "Endereço IP",
+    "port": "Porta",
+    "find": "Buscar",
+    "findHint": "Informe um endereço privado sozinho, ou um endereço público com uma porta.",
+    "nobody": "Nenhum cliente deste pool tem esse endereço e porta.",
+    "routerTitle": "Colocar no roteador",
+    "routerHint": "Baixa os comandos para MikroTik RouterOS 7. Execute o arquivo no roteador; ao executar de novo, as regras criadas antes são substituídas.",
+    "wan": "Lista de interfaces voltada para a internet",
+    "download": "Baixar os comandos",
+    "close": "Fechar"
+  },
   "leads": {
     "addressField": "Endereço",
     "cityField": "Cidade",

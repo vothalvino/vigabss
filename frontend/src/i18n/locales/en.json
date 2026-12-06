@@ -6680,6 +6680,28 @@
     "dedicated": "Dedicated (own capacity and addresses)",
     "hint": "On a dedicated plan, a Company, Government or Wholesale client gets an address block of its own from the pool set aside for its type. On a shared plan, a Company or Government client is served from the business pool. A Wholesale client can only be put on a dedicated plan."
   },
+  "portBlocks": {
+    "open": "Port blocks",
+    "title": "Port blocks — {{name}}",
+    "intro": "Each private address of this pool leaves through one public address and one fixed range of ports. A public address and port then lead back to the private address without any connection log.",
+    "loading": "Loading…",
+    "error": "The port block plan could not be read.",
+    "private": "Private addresses: {{subnet}} ({{count}})",
+    "each": "{{ports}} ports for each client; {{perPublic}} clients on each public address",
+    "capacity": "Room for {{capacity}} clients on {{publics}} public addresses",
+    "tooSmall": "There are not enough public addresses: {{needed}} are needed and the pool has {{have}}. Add public addresses or lower the ports per client.",
+    "findTitle": "Find a block",
+    "address": "IP address",
+    "port": "Port",
+    "find": "Find",
+    "findHint": "Enter a private address alone, or a public address with a port.",
+    "nobody": "No client of this pool owns that address and port.",
+    "routerTitle": "Put it on the router",
+    "routerHint": "Downloads the commands for MikroTik RouterOS 7. Run the file on the router; running it again replaces the rules it made before.",
+    "wan": "Interface list facing the internet",
+    "download": "Download the commands",
+    "close": "Close"
+  },
   "leads": {
     "addressField": "Address",
     "cityField": "City",
