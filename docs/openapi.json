@@ -34307,6 +34307,947 @@
         }
       }
     },
+    "/flow-collector": {
+      "get": {
+        "tags": [
+          "Record Collector"
+        ],
+        "summary": "Get the connection to the record collector and its state (install operator only; key reported as set/unset)",
+        "operationId": "getFlowCollector",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The connection and the collector's state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "settings": {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string"
+                            },
+                            "has_api_key": {
+                              "type": "boolean"
+                            },
+                            "router_endpoint": {
+                              "type": "string"
+                            },
+                            "tunnel_address": {
+                              "type": "string"
+                            },
+                            "ipfix_port": {
+                              "type": "integer"
+                            },
+                            "configured": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "status": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "ok": {
+                              "type": "boolean"
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "error": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "string"
+                            },
+                            "storage": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "source": {
+                                    "type": "string"
+                                  },
+                                  "hours": {
+                                    "type": "integer"
+                                  },
+                                  "bytes": {
+                                    "type": "integer"
+                                  },
+                                  "oldest": {
+                                    "type": "integer",
+                                    "nullable": true
+                                  },
+                                  "newest": {
+                                    "type": "integer",
+                                    "nullable": true
+                                  },
+                                  "lostRecords": {
+                                    "type": "integer"
+                                  }
+                                }
+                              }
+                            },
+                            "sources": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "address": {
+                                    "type": "string"
+                                  },
+                                  "public_key": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "packets": {
+                                    "type": "integer"
+                                  },
+                                  "records": {
+                                    "type": "integer"
+                                  },
+                                  "lastSeen": {
+                                    "type": "integer",
+                                    "nullable": true
+                                  }
+                                }
+                              }
+                            },
+                            "unknown": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "address": {
+                                    "type": "string"
+                                  },
+                                  "packets": {
+                                    "type": "integer"
+                                  },
+                                  "lastSeen": {
+                                    "type": "integer"
+                                  }
+                                }
+                              }
+                            },
+                            "wireguard": {
+                              "type": "object",
+                              "properties": {
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "public_key": {
+                                  "type": "string"
+                                },
+                                "listen_port": {
+                                  "type": "integer",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Install operator only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Record Collector"
+        ],
+        "summary": "Update the connection to the record collector (install operator only; omit = keep, empty = remove)",
+        "operationId": "updateFlowCollector",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "api_key": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "router_endpoint": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "tunnel_address": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "ipfix_port": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The connection and the collector's state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "settings": {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string"
+                            },
+                            "has_api_key": {
+                              "type": "boolean"
+                            },
+                            "router_endpoint": {
+                              "type": "string"
+                            },
+                            "tunnel_address": {
+                              "type": "string"
+                            },
+                            "ipfix_port": {
+                              "type": "integer"
+                            },
+                            "configured": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "status": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "ok": {
+                              "type": "boolean"
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "error": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "string"
+                            },
+                            "storage": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "source": {
+                                    "type": "string"
+                                  },
+                                  "hours": {
+                                    "type": "integer"
+                                  },
+                                  "bytes": {
+                                    "type": "integer"
+                                  },
+                                  "oldest": {
+                                    "type": "integer",
+                                    "nullable": true
+                                  },
+                                  "newest": {
+                                    "type": "integer",
+                                    "nullable": true
+                                  },
+                                  "lostRecords": {
+                                    "type": "integer"
+                                  }
+                                }
+                              }
+                            },
+                            "sources": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "address": {
+                                    "type": "string"
+                                  },
+                                  "public_key": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "packets": {
+                                    "type": "integer"
+                                  },
+                                  "records": {
+                                    "type": "integer"
+                                  },
+                                  "lastSeen": {
+                                    "type": "integer",
+                                    "nullable": true
+                                  }
+                                }
+                              }
+                            },
+                            "unknown": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "address": {
+                                    "type": "string"
+                                  },
+                                  "packets": {
+                                    "type": "integer"
+                                  },
+                                  "lastSeen": {
+                                    "type": "integer"
+                                  }
+                                }
+                              }
+                            },
+                            "wireguard": {
+                              "type": "object",
+                              "properties": {
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "public_key": {
+                                  "type": "string"
+                                },
+                                "listen_port": {
+                                  "type": "integer",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Install operator only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The connection is not set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A value is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The collector cannot be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/flow-collector/sources": {
+      "put": {
+        "tags": [
+          "Record Collector"
+        ],
+        "summary": "Replace the list of routers the collector accepts records from (install operator only)",
+        "operationId": "setFlowCollectorSources",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "sources"
+                ],
+                "properties": {
+                  "sources": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "address"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "address": {
+                          "type": "string"
+                        },
+                        "public_key": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The connection and the collector's state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "settings": {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string"
+                            },
+                            "has_api_key": {
+                              "type": "boolean"
+                            },
+                            "router_endpoint": {
+                              "type": "string"
+                            },
+                            "tunnel_address": {
+                              "type": "string"
+                            },
+                            "ipfix_port": {
+                              "type": "integer"
+                            },
+                            "configured": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        "status": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "ok": {
+                              "type": "boolean"
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "error": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "string"
+                            },
+                            "storage": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "source": {
+                                    "type": "string"
+                                  },
+                                  "hours": {
+                                    "type": "integer"
+                                  },
+                                  "bytes": {
+                                    "type": "integer"
+                                  },
+                                  "oldest": {
+                                    "type": "integer",
+                                    "nullable": true
+                                  },
+                                  "newest": {
+                                    "type": "integer",
+                                    "nullable": true
+                                  },
+                                  "lostRecords": {
+                                    "type": "integer"
+                                  }
+                                }
+                              }
+                            },
+                            "sources": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "address": {
+                                    "type": "string"
+                                  },
+                                  "public_key": {
+                                    "type": "string",
+                                    "nullable": true
+                                  },
+                                  "packets": {
+                                    "type": "integer"
+                                  },
+                                  "records": {
+                                    "type": "integer"
+                                  },
+                                  "lastSeen": {
+                                    "type": "integer",
+                                    "nullable": true
+                                  }
+                                }
+                              }
+                            },
+                            "unknown": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "address": {
+                                    "type": "string"
+                                  },
+                                  "packets": {
+                                    "type": "integer"
+                                  },
+                                  "lastSeen": {
+                                    "type": "integer"
+                                  }
+                                }
+                              }
+                            },
+                            "wireguard": {
+                              "type": "object",
+                              "properties": {
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "public_key": {
+                                  "type": "string"
+                                },
+                                "listen_port": {
+                                  "type": "integer",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Install operator only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The connection is not set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A value is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The collector cannot be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/flow-collector/routeros": {
+      "get": {
+        "tags": [
+          "Record Collector"
+        ],
+        "summary": "RouterOS 7 commands that connect one router to the collector (install operator only)",
+        "operationId": "getFlowCollectorRouterScript",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "address",
+            "in": "query",
+            "required": true,
+            "description": "The router's address inside the tunnel",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The script",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Install operator only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The connection is not set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A value is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The collector cannot be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/whatsapp-settings/test": {
       "post": {
         "tags": [
