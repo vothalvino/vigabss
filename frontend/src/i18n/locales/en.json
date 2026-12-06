@@ -880,6 +880,7 @@
     "coverageZones": "Coverage Zones",
     "sites": "Network sites",
     "nas": "NAS Devices",
+    "ipam": "Overview",
     "ipPools": "IP Pools",
     "ipAssignments": "IP Assignments",
     "vlans": "VLANs",
@@ -6621,6 +6622,56 @@
     "done": "These pools were created:",
     "required": "Choose a site and enter its /44 block.",
     "failed": "The pools could not be created."
+  },
+  "ipam": {
+    "title": "IP addresses",
+    "managePools": "Manage pools",
+    "loading": "Loading…",
+    "error": "The pools could not be loaded.",
+    "empty": "There are no pools yet. Create one with \"Manage pools\", or use \"Pools for a site\".",
+    "noMatch": "No pool matches.",
+    "noSite": "No site (regional, wholesale and shared pools)",
+    "poolCount_one": "{{count}} pool",
+    "poolCount_other": "{{count}} pools",
+    "version": "IP version",
+    "search": "Find a pool, block or site",
+    "pool": "Pool",
+    "block": "Block → size per client",
+    "serves": "Serves",
+    "usage": "In use",
+    "usageLabel": "{{assigned}} of {{usable}} ({{percent}}%)",
+    "inactive": "inactive",
+    "showAddresses": "Show addresses",
+    "hideAddresses": "Hide addresses",
+    "address": "Address",
+    "kind": "Kind",
+    "usedBy": "Used by",
+    "notes": "Notes",
+    "contract": "Contract #{{id}}",
+    "device": "Device #{{id}}",
+    "noAddresses": "Nothing has been handed out from this pool.",
+    "addressesError": "The addresses could not be loaded.",
+    "moreAddresses": "Showing {{shown}} of {{total}}.",
+    "seeAll": "See all",
+    "versions": {
+      "all": "All",
+      "4": "IPv4",
+      "6": "IPv6"
+    },
+    "technologies": {
+      "wisp": "wireless",
+      "ftth": "fibre"
+    },
+    "kinds": {
+      "static": "Fixed",
+      "dynamic": "Dynamic",
+      "reserved": "Reserved"
+    },
+    "tiles": {
+      "v4": "IPv4 addresses in use ({{pools}} pools)",
+      "v6": "IPv6 blocks handed out ({{pools}} pools)",
+      "nearlyFull": "Pools 80% full or more"
+    }
   },
   "leads": {
     "addressField": "Address",

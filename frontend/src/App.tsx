@@ -135,6 +135,7 @@ const MaintenanceWindowList = lazy(() => import('@/pages/MaintenanceWindowList')
 const AlertChannelList = lazy(() => import('@/pages/AlertChannelList').then((m) => ({ default: m.AlertChannelList })));
 const AlertSuppressionList = lazy(() => import('@/pages/AlertSuppressionList').then((m) => ({ default: m.AlertSuppressionList })));
 const IpPoolList = lazy(() => import('@/pages/IpPoolList').then((m) => ({ default: m.IpPoolList })));
+const IpamPage = lazy(() => import('@/pages/IpamPage').then((m) => ({ default: m.IpamPage })));
 const IpAssignmentList = lazy(() => import('@/pages/IpAssignmentList').then((m) => ({ default: m.IpAssignmentList })));
 const VlanList = lazy(() => import('@/pages/VlanList').then((m) => ({ default: m.VlanList })));
 const ServiceAreaList = lazy(() => import('@/pages/ServiceAreaList').then((m) => ({ default: m.ServiceAreaList })));
@@ -382,6 +383,7 @@ export function App() {
                 <Route path="nas/:id" element={<NasDetail />} />
                 <Route path="mac-move-events" element={<MacMoveEvents />} />
                 <Route path="pppoe-service-profiles" element={<PppoeServiceProfileList />} />
+                <Route path="ipam" element={<IpamPage />} />
                 <Route path="ip-pools" element={<IpPoolList />} />
                 <Route path="ip-assignments" element={<IpAssignmentList />} />
                 <Route path="vlans" element={<VlanList />} />

@@ -198,7 +198,7 @@ export const TABSETS: TabsetDef[] = [
   { id: 'topology', section: 'network', labelKey: 'nav.topologyMap', paths: ['/topology-map'] },
   { id: 'subscribers', section: 'network', labelKey: 'nav.tabsets.subscribers', paths: ['/radius-sessions', '/connection-logs', '/pppoe-diagnostics', '/session-accounting', '/suspension-console'] },
   { id: 'equipment', section: 'network', labelKey: 'nav.tabsets.equipment', paths: ['/sites', '/devices', '/nas', '/olt-management', '/onu-management', '/wireless', '/cpe-management'] },
-  { id: 'addresses', section: 'network', labelKey: 'nav.tabsets.addresses', paths: ['/ip-pools', '/ip-assignments', '/vlans', '/nat-management', '/ipv6-management'] },
+  { id: 'addresses', section: 'network', labelKey: 'nav.tabsets.addresses', paths: ['/ipam', '/ip-pools', '/ip-assignments', '/vlans', '/nat-management', '/ipv6-management'] },
   // Network, setup: configured once, then left alone.
   { id: 'polling', section: 'network', setup: true, labelKey: 'nav.tabsets.polling', hintKey: 'nav.setupHints.polling', paths: ['/snmp-profiles', '/device-polling-configs', '/poller-nodes', '/poller-performance', '/snmp-metrics', '/snmp-traps', '/trap-forwarding-rules'] },
   { id: 'alerts', section: 'network', setup: true, labelKey: 'nav.tabsets.alerts', hintKey: 'nav.setupHints.alerts', paths: ['/alert-channels', '/alert-escalation-chains', '/alert-suppression-rules'] },
@@ -297,6 +297,7 @@ export const ROUTES: RouteDef[] = [
   { path: '/outages', keywords: ['down', 'caida', 'fuera de servicio'], labelKey: 'nav.outages', section: 'network', guard: 'any', roles: ['technician', 'support'], viewPermissions: ['outages.view'] },
   { path: '/radius-sessions', keywords: ['pppoe', 'sesiones', 'online'], labelKey: 'nav.radiusSessions', tabLabelKey: 'nav.tabNames.sessions', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['connection_logs.view', 'connection_logs.summary'] },
   { path: '/nas', keywords: ['mikrotik', 'router', 'bras'], labelKey: 'nav.nas', tabLabelKey: 'nav.tabNames.nas', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['devices.view'] },
+  { path: '/ipam', keywords: ['ipam', 'ipv4', 'ipv6', 'direcciones'], labelKey: 'nav.ipam', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['ip_pools.utilization'] },
   { path: '/ip-pools', labelKey: 'nav.ipPools', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['ip_pools.view'] },
   { path: '/wg-tunnels', keywords: ['wireguard', 'vpn'], labelKey: 'nav.myWgTunnels', section: 'network', guard: 'any', viewPermissions: ['wireguard.peers.view'] },
   { path: '/speed-tests', labelKey: 'nav.speedTests', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['speed_tests.view'] },

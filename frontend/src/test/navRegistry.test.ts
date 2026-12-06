@@ -240,7 +240,7 @@ describe('tab sets', () => {
   it('Network shows its everyday sets as rows, then one row for setup', () => {
     const rows = visibleRailRows(admin, 'network');
     expect(rows.map(r => r.key)).toEqual(['monitor', 'topology', 'subscribers', 'equipment', 'addresses', 'setup']);
-    expect(rows.map(r => r.to)).toEqual(['/noc-dashboard', '/topology-map', '/radius-sessions', '/sites', '/ip-pools', '/network/setup']);
+    expect(rows.map(r => r.to)).toEqual(['/noc-dashboard', '/topology-map', '/radius-sessions', '/sites', '/ipam', '/network/setup']);
     // The setup row stands for the setup page and every page on it.
     const setup = rows[rows.length - 1];
     expect(setup.labelKey).toBe('nav.setup.network.title');
