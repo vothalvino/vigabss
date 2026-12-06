@@ -6,6 +6,9 @@
 // PUT /flow-collector            — partial update (omit = keep, "" = remove)
 // PUT /flow-collector/sources    — replace the list of routers it accepts
 // GET /flow-collector/routeros   — RouterOS 7 commands for one router (text)
+// POST /flow-collector/setup-code — set up a new collector: its place on the
+//                                  WireGuard hub and the code its installer
+//                                  asks for (shown once)
 //
 // Install operator only: the collector is install-wide, and the key reads
 // every stored record. Mounted behind adminIpAllowlist.
@@ -69,6 +72,16 @@ router.put('/sources', async (req, res, next) => {
     await flowCollector.setSources(list);
     await audit(req, `Record collector routers set: ${list.map(s => String(s.name)).join(', ') || 'none'}`);
     return res.json({ data: await overview() });
+  } catch (err) { return sendKnown(res, next, err); }
+});
+
+router.post('/setup-code', async (req, res, next) => {
+  try {
+    const { code } = await flowCollector.createSetupCode();
+    // Not the code: it holds the collector's keys.
+    await audit(req, 'Record collector setup code created; any collector set up before is disconnected');
+    res.set('Cache-Control', 'no-store');
+    return res.json({ data: { code, ...(await overview()) } });
   } catch (err) { return sendKnown(res, next, err); }
 });
 

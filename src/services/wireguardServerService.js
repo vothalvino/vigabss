@@ -256,8 +256,11 @@ function publicKeyFromPrivate(privateKeyB64) {
  */
 async function allocateTunnelIp() {
   const { network, broadcast } = subnetToRange(config.wireguard.serverSubnet);
+  // The record collector's place on the hub is an address in the same pool.
   const [rows] = await db.query(
-    'SELECT tunnel_address FROM nas_wg_tunnels WHERE deleted_at IS NULL',
+    `SELECT tunnel_address FROM nas_wg_tunnels WHERE deleted_at IS NULL
+     UNION ALL
+     SELECT setting_value FROM settings WHERE setting_key = 'flow_collector_link_address'`,
   );
   const used = new Set(rows.map((r) => r.tunnel_address));
   // Skip network (.0), the reserved server-interface address (network+1, e.g.

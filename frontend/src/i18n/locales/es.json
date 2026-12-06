@@ -6738,6 +6738,16 @@
     "download": "Descargar los comandos",
     "publicKey": "Clave pública del router",
     "add": "Agregar router",
+    "setupTitle": "Instalar un colector",
+    "setupHint": "Crea un código de instalación, luego ejecuta el instalador de VigaFLOW en el servidor del colector y pega el código cuando lo pida. El colector se conecta a este servidor por el concentrador WireGuard, que debe estar encendido.",
+    "setupCreate": "Crear código de instalación",
+    "setupReplaceWarning": "Ya hay un colector conectado. Un código nuevo lo desconecta hasta que se ejecute de nuevo su instalador con el código nuevo. Sus registros guardados se conservan.",
+    "setupReplaceConfirm": "Crear un código nuevo y desconectar el colector actual",
+    "setupCancel": "Cancelar",
+    "setupCode": "Código de instalación",
+    "setupCopy": "Copiar el código",
+    "setupSteps": "Este código solo se muestra ahora y contiene las llaves del colector: no lo envíes por chat ni por correo. En el servidor del colector ejecuta sudo ./install.sh desde la carpeta de VigaFLOW, pega el código y luego pon abajo, en \"Dirección a la que se conectan los routers\", la dirección pública de ese servidor.",
+    "linked": "Este colector se alcanza por el concentrador WireGuard; su dirección y su llave las puso el código de instalación.",
     "close": "Cerrar"
   },
   "leads": {

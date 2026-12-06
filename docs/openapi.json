@@ -34350,6 +34350,10 @@
                             },
                             "configured": {
                               "type": "boolean"
+                            },
+                            "linked": {
+                              "type": "boolean",
+                              "description": "Reached through this install's WireGuard hub"
                             }
                           }
                         },
@@ -34570,6 +34574,10 @@
                             },
                             "configured": {
                               "type": "boolean"
+                            },
+                            "linked": {
+                              "type": "boolean",
+                              "description": "Reached through this install's WireGuard hub"
                             }
                           }
                         },
@@ -34876,6 +34884,10 @@
                             },
                             "configured": {
                               "type": "boolean"
+                            },
+                            "linked": {
+                              "type": "boolean",
+                              "description": "Reached through this install's WireGuard hub"
                             }
                           }
                         },
@@ -35075,6 +35087,130 @@
           },
           "502": {
             "description": "The collector cannot be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/flow-collector/setup-code": {
+      "post": {
+        "tags": [
+          "Record Collector"
+        ],
+        "summary": "Set up a new collector: give it a place on the WireGuard hub and return the code its installer asks for (install operator only; the code is returned once; a collector set up before is disconnected)",
+        "operationId": "createFlowCollectorSetupCode",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The setup code, with the connection and the collector's state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "settings": {
+                          "type": "object"
+                        },
+                        "status": {
+                          "type": "object",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Install operator only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The WireGuard hub is off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A value is wrong",
             "content": {
               "application/json": {
                 "schema": {

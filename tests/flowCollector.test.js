@@ -33,7 +33,7 @@ beforeEach(() => { jest.clearAllMocks(); stored(); });
 describe('the settings', () => {
   test('the key is never in what the screen gets', async () => {
     const view = await svc.getView();
-    expect(view).toEqual({ url: 'http://10.254.0.1:8480', has_api_key: true, router_endpoint: 'flow.example.net', tunnel_address: '10.254.0.1', ipfix_port: 4739, configured: true });
+    expect(view).toEqual({ url: 'http://10.254.0.1:8480', has_api_key: true, router_endpoint: 'flow.example.net', tunnel_address: '10.254.0.1', ipfix_port: 4739, configured: true, linked: false });
     expect(JSON.stringify(view)).not.toContain(KEY);
   });
 
@@ -151,5 +151,98 @@ describe('the routes', () => {
 
   test('the audit entry names fields, never values', () => {
     expect(src).toContain('`Record collector settings changed: ${result.changed.join(\', \')}`');
+  });
+});
+
+describe('setting up a new collector', () => {
+  const HUB_KEY = `${'H'.repeat(43)}=`;
+  const NEW_KEY = `${'N'.repeat(43)}=`;
+  const hub = { serverEnabled: true, serverEndpoint: 'bss.example.net', serverPublicKey: HUB_KEY, serverListenPort: 51820 };
+  const wgWith = () => ({
+    serverTunnelIp: () => '10.255.0.1',
+    allocateTunnelIp: jest.fn(async () => '10.255.0.9'),
+    generateKeypair: () => ({ privateKey: `${'P'.repeat(43)}=`, publicKey: NEW_KEY }),
+    syncPeer: jest.fn(async () => ({ applied: true })),
+    removePeer: jest.fn(async () => ({ applied: true })),
+  });
+  const writes = () => Object.fromEntries(db.query.mock.calls.filter(([sql]) => /^INSERT/.test(sql)).map(([, params]) => params));
+  const decode = code => JSON.parse(Buffer.from(code, 'base64url').toString('utf8'));
+
+  test('gives it a place on the hub and points the connection at it', async () => {
+    db.query.mockImplementation(async sql => (/^SELECT/.test(sql) ? [[]] : [{ affectedRows: 1 }]));
+    const wg = wgWith();
+    const { code } = await svc.createSetupCode({ wg, wireguard: hub });
+
+    expect(wg.syncPeer).toHaveBeenCalledWith({ publicKey: NEW_KEY, tunnelIp: '10.255.0.9' });
+    expect(wg.removePeer).not.toHaveBeenCalled();
+    const stored = writes();
+    expect(stored).toMatchObject({
+      flow_collector_link_public_key: NEW_KEY, flow_collector_link_address: '10.255.0.9',
+      flow_collector_url: 'http://10.255.0.9:8480', flow_collector_tunnel_address: '10.254.0.1',
+    });
+    const sent = decode(code);
+    expect(sent).toEqual({
+      v: 1, api_key: expect.stringMatching(/^[A-Za-z0-9_-]{48}$/), private_key: `${'P'.repeat(43)}=`,
+      link_address: '10.255.0.9', hub_address: '10.255.0.1', hub_public_key: HUB_KEY,
+      hub_endpoint: 'bss.example.net', hub_port: 51820,
+      tunnel_address: '10.254.0.1', listen_port: 51820, ipfix_port: 4739, api_port: 8480,
+    });
+    // The API key is stored encrypted; the private key is stored nowhere.
+    expect(stored.flow_collector_api_key).toBe(`enc(${sent.api_key})`);
+    expect(JSON.stringify(stored)).not.toContain('PPPP');
+  });
+
+  test('a new code cuts off the collector set up before and keeps its address', async () => {
+    stored({ flow_collector_link_public_key: WG, flow_collector_link_address: '10.255.0.4', flow_collector_ipfix_port: '2055' });
+    const wg = wgWith();
+    const sent = decode((await svc.createSetupCode({ wg, wireguard: hub })).code);
+    expect(wg.removePeer).toHaveBeenCalledWith({ publicKey: WG, subnets: ['10.255.0.4/32'] });
+    expect(wg.allocateTunnelIp).not.toHaveBeenCalled();
+    expect(sent).toMatchObject({ link_address: '10.255.0.4', ipfix_port: 2055 });
+    expect(sent.api_key).not.toBe(KEY);
+  });
+
+  test.each([
+    ['the hub is off', { ...hub, serverEnabled: false }],
+    ['the hub has no address', { ...hub, serverEndpoint: '' }],
+    ['the hub has no key yet', { ...hub, serverPublicKey: '' }],
+  ])('is refused while %s', async (_name, wireguard) => {
+    const wg = wgWith();
+    await expect(svc.createSetupCode({ wg, wireguard })).rejects.toMatchObject({ statusCode: 409, code: 'FLOW_COLLECTOR_HUB_OFF' });
+    expect(wg.syncPeer).not.toHaveBeenCalled();
+    expect(db.query.mock.calls.filter(([sql]) => /^INSERT/.test(sql))).toHaveLength(0);
+  });
+
+  test('is refused when the routers\' tunnel would sit on the hub\'s range', async () => {
+    stored({ flow_collector_tunnel_address: '10.255.7.1' });
+    await expect(svc.createSetupCode({ wg: wgWith(), wireguard: hub })).rejects.toMatchObject({ statusCode: 422 });
+  });
+
+  test('the place on the hub cannot be set through the settings form', async () => {
+    const result = await svc.save({ link_public_key: NEW_KEY, link_address: '10.255.0.200', router_endpoint: 'flow.example.net' });
+    expect(result.changed).toEqual(['router_endpoint']);
+  });
+
+  test('after a restart the peer is put back from the stored settings', async () => {
+    stored({ flow_collector_link_public_key: WG, flow_collector_link_address: '10.255.0.4' });
+    const wg = wgWith();
+    expect(await svc.rehydrateLink({ wg })).toEqual({ applied: true });
+    expect(wg.syncPeer).toHaveBeenCalledWith({ publicKey: WG, tunnelIp: '10.255.0.4' });
+    stored();
+    expect(await svc.rehydrateLink({ wg: wgWith() })).toEqual({ applied: false });
+  });
+
+  test('the hub never gives the collector\'s address to a router', () => {
+    const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'services', 'wireguardServerService.js'), 'utf8');
+    const body = source.slice(source.indexOf('async function allocateTunnelIp'), source.indexOf('async function syncPeer'));
+    expect(body).toMatch(/UNION ALL\s+SELECT setting_value FROM settings WHERE setting_key = 'flow_collector_link_address'/);
+  });
+
+  test('the route answers once, uncached, and audits without the code', () => {
+    const route = fs.readFileSync(path.join(__dirname, '..', 'src', 'routes', 'flowCollector.js'), 'utf8');
+    const body = route.slice(route.indexOf("router.post('/setup-code'"), route.indexOf("router.get('/routeros'"));
+    expect(body).toMatch(/Cache-Control', 'no-store'/);
+    expect(body).toMatch(/audit\(req, 'Record collector setup code created/);
+    expect(body).not.toMatch(/audit\(req, [^)]*code\b[^']*\$\{/);
   });
 });

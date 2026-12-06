@@ -71,6 +71,7 @@ const REVIEWED = {
   'PUT /flow-collector': 'install-wide; install operator only',
   'PUT /flow-collector/sources': 'install-wide; install operator only',
   'GET /flow-collector/routeros': 'install-wide; install operator only',
+  'POST /flow-collector/setup-code': 'install-wide; install operator only',
   'PUT /backup-settings': 'install-wide; requirePermission needs an organization context',
   'POST /backup-settings/test': 'install-wide; requirePermission needs an organization context',
   'POST /backup-settings/run-now': 'install-wide; requirePermission needs an organization context',

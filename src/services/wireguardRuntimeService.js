@@ -38,6 +38,9 @@ async function activate() {
     if (lastError) throw lastError;
     await nasPeers.rehydrateNasPeers();
     await userPeers.rehydrateUserPeers();
+    // The record collector's place on the hub. Never fatal: without it only
+    // the collector is out of reach.
+    await require('./flowCollectorService').rehydrateLink().catch(() => {});
     // Tunnel clients opening this site keep their own address. Never fatal:
     // without it they reach the site as they always did.
     await portalForwarder.start().catch(() => {});
