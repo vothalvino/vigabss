@@ -6603,7 +6603,8 @@
     "label": "IP address",
     "dynamic": "Dynamic (from the pool)",
     "fixed": "Fixed",
-    "fixedLabel": "Fixed IP address"
+    "fixedLabel": "Fixed IP address",
+    "reserved": "Reserved block"
   },
   "sitePools": {
     "open": "Pools for a site",
@@ -6672,6 +6673,12 @@
       "v6": "IPv6 blocks handed out ({{pools}} pools)",
       "nearlyFull": "Pools 80% full or more"
     }
+  },
+  "planClass": {
+    "label": "Kind of service",
+    "shared": "Shared (home and business)",
+    "dedicated": "Dedicated (own capacity and addresses)",
+    "hint": "On a dedicated plan, a Company, Government or Wholesale client gets an address block of its own from the pool set aside for its type. On a shared plan, a Company or Government client is served from the business pool. A Wholesale client can only be put on a dedicated plan."
   },
   "leads": {
     "addressField": "Address",

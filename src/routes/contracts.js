@@ -27,7 +27,7 @@ const routerProvisioningService = require('../services/routerProvisioningService
 const contractActivationService = require('../services/contractActivationService');
 const mxRegisteredTemplateService = require('../services/mxRegisteredContractTemplateService');
 const testWindowService = require('../services/testWindowService');
-const { assertPlanSelectable, technologyForNewContract, assertPlanKeepsTechnology } = require('../services/planAvailability');
+const { assertPlanSelectable, assertPlanFitsClient, technologyForNewContract, assertPlanKeepsTechnology } = require('../services/planAvailability');
 const { terminateContract, purgeFreeradiusRows } = require('../services/contractTerminationService');
 const contractTransitionService = require('../services/contractTransitionService');
 const customerPathService = require('../services/customerPathService');
@@ -146,6 +146,7 @@ async function updateContractHandler(req, res, next) {
     // if that plan has since been archived.
     if (req.body.plan_id !== undefined && Number(req.body.plan_id) !== Number(old.plan_id)) {
       await assertPlanSelectable(db, req.body.plan_id, req.orgId);
+      await assertPlanFitsClient(db, req.body.plan_id, old.client_id, req.orgId);
     }
 
     if (req.body.contract_template_mx_id !== undefined) {
@@ -877,6 +878,7 @@ router.post('/:id/renew', requirePermission('contracts.update'), async (req, res
     if (req.body.plan_id && Number(req.body.plan_id) !== Number(contract.plan_id)) {
       await assertPlanSelectable(db, req.body.plan_id, req.orgId);
       await assertPlanKeepsTechnology(db, contract, req.body.plan_id, req.orgId);
+      await assertPlanFitsClient(db, req.body.plan_id, contract.client_id, req.orgId);
     }
 
     // A terminal/suspended contract with no first-activation marker was never

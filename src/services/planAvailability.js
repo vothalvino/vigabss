@@ -37,7 +37,7 @@ const { TECHNOLOGIES, PLAN_TECHNOLOGIES, effectiveTechnology } = require('../uti
  *   belongs to a different organization
  */
 async function assertPlanSelectable(executor, planId, orgId = null) {
-  let sql = 'SELECT id, access_technology FROM plans WHERE id = ? AND deleted_at IS NULL';
+  let sql = 'SELECT id, access_technology, service_class FROM plans WHERE id = ? AND deleted_at IS NULL';
   const params = [planId];
   if (orgId !== null && orgId !== undefined) {
     sql += ' AND (organization_id = ? OR organization_id IS NULL)';
@@ -51,6 +51,36 @@ async function assertPlanSelectable(executor, planId, orgId = null) {
     );
   }
   return rows[0];
+}
+
+/**
+ * A wholesale client buys capacity to resell, so it can only be put on a
+ * dedicated plan. Every other client type may take any plan: a company or a
+ * government office on a shared plan is served like a small business.
+ *
+ * @param {object} executor - DB pool or transaction connection
+ * @param {number} planId
+ * @param {number} clientId
+ * @param {number|null} [orgId]
+ * @throws {AppError} 422 WHOLESALE_NEEDS_DEDICATED_PLAN
+ */
+async function assertPlanFitsClient(executor, planId, clientId, orgId = null) {
+  if (!planId || !clientId) return;
+  const [rows] = await executor.query(
+    `/* includes deleted rows: only the plan's class is read; assertPlanSelectable decides whether it can be sold */
+     SELECT c.client_type, p.service_class
+       FROM clients c
+       JOIN plans p ON p.id = ?
+      WHERE c.id = ? AND (? IS NULL OR c.organization_id = ?)`,
+    [planId, clientId, orgId ?? null, orgId ?? null],
+  );
+  const row = rows && rows[0];
+  if (row && row.client_type === 'wholesale' && row.service_class !== 'dedicated') {
+    throw new AppError(
+      'A wholesale client can only be put on a dedicated plan. Choose a dedicated plan, or mark this plan as dedicated.',
+      422, 'WHOLESALE_NEEDS_DEDICATED_PLAN',
+    );
+  }
 }
 
 /** A live plan's access_technology ('wisp' | 'ftth' | 'both'), or null when it is not visible to this organization. */
@@ -111,4 +141,4 @@ async function assertPlanKeepsTechnology(executor, contract, newPlanId, orgId = 
   return current;
 }
 
-module.exports = { assertPlanSelectable, planTechnology, technologyForNewContract, assertPlanKeepsTechnology };
+module.exports = { assertPlanSelectable, assertPlanFitsClient, planTechnology, technologyForNewContract, assertPlanKeepsTechnology };

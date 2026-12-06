@@ -419,6 +419,7 @@ async function assignNextFreeIp(poolId, { contractId, clientId, type = 'dynamic'
 
 module.exports = {
   assignNextFreeIp,
+  assignNextFreeIpv6Prefix,
   detectOverlap,
   assertNoOverlap,
   parseIpv4Pool,

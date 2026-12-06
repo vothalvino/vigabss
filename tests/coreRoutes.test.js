@@ -172,7 +172,8 @@ describe('Contract Routes — /api/v1/contracts', () => {
         .mockResolvedValueOnce([[{ id: 5 }]])                       // assertPlanSelectable — plan 5 is live
         .mockResolvedValueOnce([[{ locale: 'global', contract_environment: 'sandbox' }]]) // source resolution
         .mockResolvedValueOnce([{ insertId: 2, affectedRows: 1 }])  // INSERT contracts
-        .mockResolvedValueOnce([[{ name: 'Acme' }]]);               // SELECT client name (seed)
+        .mockResolvedValueOnce([[{ name: 'Acme' }]])                // SELECT client name (seed)
+        .mockResolvedValueOnce([[{ client_type: 'residential', service_class: 'shared' }]]); // client type and plan class
       db.getConnection.mockResolvedValue(conn);
       db.query
         .mockResolvedValueOnce([[{ id: 10 }]])                        // Client.findById — in-org
@@ -272,7 +273,8 @@ describe('Contract Routes — /api/v1/contracts', () => {
         .mockResolvedValueOnce([[{ id: 5 }]])                       // assertPlanSelectable — plan 5 is live and in-org/global
         .mockResolvedValueOnce([[{ locale: 'global', contract_environment: 'sandbox' }]]) // source resolution
         .mockResolvedValueOnce([{ insertId: 3, affectedRows: 1 }])  // INSERT contracts
-        .mockResolvedValueOnce([[{ name: 'Acme' }]]);               // SELECT client name (seed)
+        .mockResolvedValueOnce([[{ name: 'Acme' }]])                // SELECT client name (seed)
+        .mockResolvedValueOnce([[{ client_type: 'residential', service_class: 'shared' }]]); // client type and plan class
       db.getConnection.mockResolvedValue(conn);
       db.query
         .mockResolvedValueOnce([[{ id: 10 }]])                        // Client.findById — in-org

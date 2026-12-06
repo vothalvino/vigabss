@@ -16,13 +16,13 @@ const provisioning = require('../src/services/subscriberProvisioningService');
 const read = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8');
 
 /** ip_pools as a list; answers the pool query the way MySQL would. */
-function runnerWith(pools, clientType = null) {
+function runnerWith(pools, clientType = null, serviceClass = 'shared') {
   const calls = [];
   return {
     calls,
     async query(sql, params) {
       calls.push([sql.replace(/\s+/g, ' ').trim(), params]);
-      if (/FROM clients/.test(sql)) return [clientType ? [{ client_type: clientType }] : []];
+      if (/FROM clients/.test(sql)) return [clientType ? [{ client_type: clientType, service_class: serviceClass }] : []];
       if (!/FROM ip_pools/.test(sql)) return [[]];
       const rest = [...params];
       const version = rest.shift();
@@ -119,6 +119,32 @@ describe('a pool set aside for one kind of client, or one site', () => {
       id: 50, client_id: 7, organization_id: 3, connection_type: 'pppoe', access_technology: 'ftth', site_id: 4,
     }, { pppoeUsername: 'u1', pppoePassword: 'p1' });
     expect(out.pppoe.ipv4_pool_id).toBe(2);
+  });
+
+  const contractFor = (extra = {}) => ({
+    id: 50, client_id: 7, plan_id: 2, organization_id: 3, connection_type: 'pppoe', access_technology: 'ftth', ...extra,
+  });
+  const creds = { pppoeUsername: 'u1', pppoePassword: 'p1' };
+
+  test('a company or government client on a shared plan is served from the business pool', async () => {
+    const pools = [pool(1, 'both', { service_type: 'corporate' }), pool(2, 'both', { service_type: 'government' }), pool(3, 'both', { service_type: 'business' })];
+    for (const type of ['corporate', 'government']) {
+      const out = await provisioning.provisionNewContract(runnerWith(pools, type, 'shared'), contractFor(), creds);
+      expect(out.pppoe.ipv4_pool_id).toBe(3);
+    }
+  });
+
+  test('on a dedicated plan it is served from the pool for its own type', async () => {
+    const pools = [pool(1, 'both', { service_type: 'corporate' }), pool(2, 'both', { service_type: 'government' }), pool(3, 'both', { service_type: 'business' })];
+    const out = await provisioning.provisionNewContract(runnerWith(pools, 'government', 'dedicated'), contractFor(), creds);
+    expect(out.pppoe.ipv4_pool_id).toBe(2);
+  });
+
+  test('a home client on a dedicated plan still takes the home pool, and no block of its own', async () => {
+    const pools = [pool(1, 'both', { service_type: 'residential' }), pool(2, 'both', { service_type: 'corporate' })];
+    const out = await provisioning.provisionNewContract(runnerWith(pools, 'residential', 'dedicated'), contractFor({ connection_type: 'pppoe_dual' }), creds);
+    expect(out.pppoe.ipv4_pool_id).toBe(1);
+    expect(out.ipv6_block).toBeUndefined();
   });
 
   test('every client type can have a pool of its own, down to a /32 hand-out size', () => {

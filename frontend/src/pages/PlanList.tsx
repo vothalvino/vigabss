@@ -52,6 +52,7 @@ interface Plan {
   trial_price?: string | number | null;
   stack_type?: string | null;
   access_technology?: string | null;
+  service_class?: string | null;
 }
 
 interface PlansResponse {
@@ -81,6 +82,7 @@ interface PlanBody {
   trial_price?: number;
   stack_type?: string;
   access_technology?: string;
+  service_class?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -169,6 +171,7 @@ function PlanModal({ plan, onClose, onSaved }: PlanModalProps) {
     trial_price: plan?.trial_price != null ? String(plan.trial_price) : '',
     stack_type: plan?.stack_type ?? 'dual_stack',
     access_technology: plan?.access_technology ?? 'wisp',
+    service_class: plan?.service_class ?? 'shared',
   });
   const [error, setError] = useState('');
 
@@ -188,6 +191,7 @@ function PlanModal({ plan, onClose, onSaved }: PlanModalProps) {
         overage_mode: form.overage_mode || 'none',
         stack_type: form.stack_type || 'dual_stack',
         access_technology: form.access_technology || 'wisp',
+        service_class: form.service_class || 'shared',
       };
       if (form.description) body.description = form.description;
       if (form.data_cap_gb) body.data_cap_gb = Number(form.data_cap_gb);
@@ -358,6 +362,15 @@ function PlanModal({ plan, onClose, onSaved }: PlanModalProps) {
             </select>
           </label>
           <p style={{ margin: '-0.4rem 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t('accessTechnology.planHint')}</p>
+
+          <label style={modalStyles.label}>
+            {t('planClass.label')}
+            <select style={modalStyles.select} value={form.service_class} onChange={e => setField('service_class', e.target.value)}>
+              <option value="shared">{t('planClass.shared')}</option>
+              <option value="dedicated">{t('planClass.dedicated')}</option>
+            </select>
+          </label>
+          <p style={{ margin: '-0.4rem 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t('planClass.hint')}</p>
 
           <label style={modalStyles.label}>
             {t('ui.planList.radiusVendor')}

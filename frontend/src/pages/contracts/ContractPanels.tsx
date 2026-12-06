@@ -1,6 +1,7 @@
 // The panels the contract page shows under its header: the technology
 // transition and the connection check. Kept together so the contract page
 // mounts them with one line.
+import { ContractAddressBlocks } from '@/components/ContractAddressBlocks';
 import { can } from '@/auth/permissions';
 import { useAuth } from '@/auth/AuthContext';
 import { ContractTransition } from './ContractTransition';
@@ -12,6 +13,7 @@ export function ContractPanels(props: TransitionProps) {
   const { user } = useAuth();
   return (
     <>
+      <ContractAddressBlocks contractId={Number(props.contractId)} />
       <ContractTransition {...props} />
       {can(user, 'contracts.view') && <ContractNetworkPath contractId={props.contractId} canKeep={can(user, 'contracts.update')} />}
     </>
