@@ -6738,6 +6738,16 @@
     "download": "Baixar os comandos",
     "publicKey": "Chave pública do roteador",
     "add": "Adicionar roteador",
+    "setupTitle": "Instalar um coletor",
+    "setupHint": "Crie um código de instalação, depois execute o instalador do VigaFLOW no servidor do coletor e cole o código quando ele pedir. O coletor se conecta a este servidor pelo concentrador WireGuard, que precisa estar ligado.",
+    "setupCreate": "Criar código de instalação",
+    "setupReplaceWarning": "Já existe um coletor conectado. Um código novo o desconecta até que o instalador dele seja executado de novo com o código novo. Os registros guardados são mantidos.",
+    "setupReplaceConfirm": "Criar um código novo e desconectar o coletor atual",
+    "setupCancel": "Cancelar",
+    "setupCode": "Código de instalação",
+    "setupCopy": "Copiar o código",
+    "setupSteps": "Este código só é mostrado agora e contém as chaves do coletor: não o envie por chat nem por e-mail. No servidor do coletor execute sudo ./install.sh na pasta do VigaFLOW, cole o código e depois preencha abaixo, em \"Endereço ao qual os roteadores se conectam\", o endereço público desse servidor.",
+    "linked": "Este coletor é alcançado pelo concentrador WireGuard; o endereço e a chave dele foram definidos pelo código de instalação.",
     "close": "Fechar"
   },
   "leads": {

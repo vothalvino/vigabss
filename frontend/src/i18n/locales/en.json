@@ -6738,6 +6738,16 @@
     "download": "Download the commands",
     "publicKey": "Router's public key",
     "add": "Add router",
+    "setupTitle": "Install a collector",
+    "setupHint": "Create a setup code, then run the VigaFLOW installer on the collector's server and paste the code when it asks. The collector connects to this server through the WireGuard hub, which must be on.",
+    "setupCreate": "Create setup code",
+    "setupReplaceWarning": "A collector is already connected. A new code disconnects it until its installer is run again with the new code. Its stored records are kept.",
+    "setupReplaceConfirm": "Create a new code and disconnect the current collector",
+    "setupCancel": "Cancel",
+    "setupCode": "Setup code",
+    "setupCopy": "Copy the code",
+    "setupSteps": "This code is shown only now and holds the collector's keys: do not send it by chat or email. On the collector's server run sudo ./install.sh from the VigaFLOW folder, paste the code, then set \"Address routers connect to\" below to that server's public address.",
+    "linked": "This collector is reached through the WireGuard hub; its address and key were set by the setup code.",
     "close": "Close"
   },
   "leads": {

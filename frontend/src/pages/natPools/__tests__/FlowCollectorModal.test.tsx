@@ -57,6 +57,30 @@ describe('FlowCollectorModal', () => {
     expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ sources: [{ name: 'core1', address: '10.254.0.5', public_key: KEY }, { name: 'edge2', address: '10.254.0.6' }] });
   });
 
+  it('creates a setup code and shows it once', async () => {
+    fetchMock.mockResolvedValueOnce({ data: { settings: { ...settings, url: '', has_api_key: false, configured: false }, status: null } });
+    fetchMock.mockResolvedValueOnce({ data: { code: 'SETUP-CODE-123', settings: { ...settings, linked: true }, status: up } });
+    render(<FlowCollectorModal onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Create setup code' }));
+    expect(await screen.findByDisplayValue('SETUP-CODE-123')).toBeInTheDocument();
+    expect(fetchMock.mock.calls[1]).toEqual(['/flow-collector/setup-code', { method: 'POST' }]);
+    expect(screen.getByText(/reached through the WireGuard hub/)).toBeInTheDocument();
+  });
+
+  it('asks before a new code disconnects the collector in use', async () => {
+    fetchMock.mockResolvedValue({ data: { settings, status: up } });
+    render(<FlowCollectorModal onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Create setup code' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/already connected/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Create setup code' }));
+    fetchMock.mockResolvedValueOnce({ data: { code: 'NEW-CODE', settings: { ...settings, linked: true }, status: up } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create a new code and disconnect the current collector' }));
+    expect(await screen.findByDisplayValue('NEW-CODE')).toBeInTheDocument();
+  });
+
   it('says when the collector cannot be reached', async () => {
     fetchMock.mockResolvedValue({ data: { settings, status: { ok: false, error: 'The collector did not answer' } } });
     render(<FlowCollectorModal onClose={vi.fn()} />);

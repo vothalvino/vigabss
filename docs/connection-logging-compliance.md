@@ -1032,3 +1032,19 @@ the collector does not answer (`collector_unreachable`) or no session held the
 private address (`no_session_for_private_address`). A match has the method
 `flow_collector_mapping`, and its pinned evidence has the same type
 (migration 054).
+
+### Installing the collector
+
+NAT Management → Record collector → "Create setup code" (install operator
+only, WireGuard hub on). VigaBSS allocates the collector an address in the
+hub's NAS range, generates its key pair and API key, adds it as a hub peer and
+sets the connection to `http://<that address>:8480`. The code carries the
+collector's private key and the API key; it is returned once and not stored,
+and the audit entry does not contain it. The hub peer is restored from the
+settings table after a restart, and the hub never hands that address to a NAS.
+
+On the collector's server, VigaFLOW's `install.sh` asks for the code and sets
+up the service and one WireGuard interface: the link to VigaBSS and the port
+routers connect to. A new code removes the earlier collector's hub peer and
+replaces its API key.
+

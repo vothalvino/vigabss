@@ -14,14 +14,20 @@
 // collector, and the export of NAT events through it.
 // =============================================================================
 
+const crypto = require('crypto');
 const net = require('net');
 const { URL, URLSearchParams } = require('url');
+const config = require('../config');
 const db = require('../config/database');
 const { encrypt, decrypt } = require('../utils/encryption');
 
 const TIMEOUT_MS = 8000;
 const DEFAULT_IPFIX_PORT = 4739;
 const ROUTER_TAG = 'vigaflow';
+/** What a new collector is set up with, unless the operator chose otherwise. */
+const DEFAULT_TUNNEL_ADDRESS = '10.254.0.1';
+const COLLECTOR_API_PORT = 8480;
+const COLLECTOR_LISTEN_PORT = 51820;
 
 const FIELDS = {
   url: { key: 'flow_collector_url', secret: false },
@@ -29,6 +35,9 @@ const FIELDS = {
   router_endpoint: { key: 'flow_collector_router_endpoint', secret: false },
   tunnel_address: { key: 'flow_collector_tunnel_address', secret: false },
   ipfix_port: { key: 'flow_collector_ipfix_port', secret: false },
+  // The collector's peer on the WireGuard hub. Set by createSetupCode only.
+  link_public_key: { key: 'flow_collector_link_public_key', secret: false, managed: true },
+  link_address: { key: 'flow_collector_link_address', secret: false, managed: true },
 };
 const FIELD_NAMES = Object.keys(FIELDS);
 const SOURCE_NAME = /^[A-Za-z0-9_-]{1,64}$/;
@@ -78,6 +87,8 @@ function viewOf(stored) {
     tunnel_address: stored.tunnel_address || '',
     ipfix_port: Number(stored.ipfix_port) || DEFAULT_IPFIX_PORT,
     configured: Boolean(stored.url && stored.api_key),
+    // Reached through this install's WireGuard hub, after a setup code.
+    linked: Boolean(stored.link_public_key && stored.link_address),
   };
 }
 
@@ -94,7 +105,7 @@ async function getView() {
 async function save(input = {}) {
   const updates = {};
   for (const field of FIELD_NAMES) {
-    if (!Object.prototype.hasOwnProperty.call(input, field)) continue;
+    if (FIELDS[field].managed || !Object.prototype.hasOwnProperty.call(input, field)) continue;
     const value = input[field];
     if (value === null || value === '') { updates[field] = ''; continue; }
     const text = typeof value === 'number' ? String(value) : (typeof value === 'string' ? value.trim() : value);
@@ -102,6 +113,11 @@ async function save(input = {}) {
     if (problem) throw invalid(`${field} ${problem}`);
     updates[field] = field === 'url' ? text.replace(/\/+$/, '') : text;
   }
+  await store(updates);
+  return { changed: Object.keys(updates) };
+}
+
+async function store(updates) {
   for (const [field, value] of Object.entries(updates)) {
     const toStore = value && FIELDS[field].secret ? encrypt(value) : value;
     await db.withPrimaryContext(() => db.query(
@@ -110,7 +126,73 @@ async function save(input = {}) {
       [FIELDS[field].key, toStore],
     ));
   }
-  return { changed: Object.keys(updates) };
+}
+
+const slash16 = ip => String(ip).split('.').slice(0, 2).join('.');
+
+/**
+ * Set up a new collector: give it a place on this install's WireGuard hub, a
+ * key pair and an API key, point the connection at it, and return the setup
+ * code its installer asks for. The code holds the collector's private key and
+ * the API key; it is returned once and never stored.
+ *
+ * A collector set up before is cut off: its hub peer is removed and its API
+ * key replaced.
+ *
+ * @param {{ wg?: object, wireguard?: object }} [deps] for tests
+ * @returns {Promise<{ code: string }>}
+ * @throws 409 FLOW_COLLECTOR_HUB_OFF when the hub is off or has no address
+ */
+async function createSetupCode({ wg = require('./wireguardServerService'), wireguard = config.wireguard } = {}) {
+  if (!wireguard.serverEnabled || !wireguard.serverEndpoint || !WG_KEY.test(String(wireguard.serverPublicKey || ''))) {
+    throw Object.assign(new Error('Turn on the WireGuard hub first: the collector connects to this server through it'), { statusCode: 409, code: 'FLOW_COLLECTOR_HUB_OFF' });
+  }
+  const stored = await readStored();
+  const hubAddress = wg.serverTunnelIp();
+  const tunnelAddress = stored.tunnel_address || DEFAULT_TUNNEL_ADDRESS;
+  if (slash16(tunnelAddress) === slash16(hubAddress)) {
+    throw invalid(`The collector's address inside the routers' tunnel (${tunnelAddress}) is in the range of the WireGuard hub; choose another, for example ${DEFAULT_TUNNEL_ADDRESS}`);
+  }
+  if (stored.link_public_key && stored.link_address) {
+    await wg.removePeer({ publicKey: stored.link_public_key, subnets: [`${stored.link_address}/32`] });
+  }
+  // The address is kept across a new code, so the connection's address stays.
+  const linkAddress = stored.link_address && slash16(stored.link_address) === slash16(hubAddress)
+    ? stored.link_address : await wg.allocateTunnelIp();
+  const pair = wg.generateKeypair();
+  const apiKey = crypto.randomBytes(36).toString('base64url');
+  const ipfixPort = Number(stored.ipfix_port) || DEFAULT_IPFIX_PORT;
+
+  await store({
+    link_public_key: pair.publicKey, link_address: linkAddress,
+    url: `http://${linkAddress}:${COLLECTOR_API_PORT}`, api_key: apiKey,
+    tunnel_address: tunnelAddress,
+  });
+  await wg.syncPeer({ publicKey: pair.publicKey, tunnelIp: linkAddress });
+
+  const code = Buffer.from(JSON.stringify({
+    v: 1,
+    api_key: apiKey,
+    private_key: pair.privateKey,
+    link_address: linkAddress,
+    hub_address: hubAddress,
+    hub_public_key: wireguard.serverPublicKey,
+    hub_endpoint: wireguard.serverEndpoint,
+    hub_port: Number(wireguard.serverListenPort),
+    tunnel_address: tunnelAddress,
+    listen_port: COLLECTOR_LISTEN_PORT,
+    ipfix_port: ipfixPort,
+    api_port: COLLECTOR_API_PORT,
+  })).toString('base64url');
+  return { code };
+}
+
+/** Put the collector's peer back on the hub after a restart. */
+async function rehydrateLink({ wg = require('./wireguardServerService') } = {}) {
+  const stored = await readStored();
+  if (!stored.link_public_key || !stored.link_address) return { applied: false };
+  await wg.syncPeer({ publicKey: stored.link_public_key, tunnelIp: stored.link_address });
+  return { applied: true };
 }
 
 /**
@@ -218,4 +300,4 @@ function routerOsScript({ address }, { view, wireguard }) {
   ].join('\n')}\n`;
 }
 
-module.exports = { getView, save, status, setSources, lookup, routerOsScript, call, FIELDS, DEFAULT_IPFIX_PORT };
+module.exports = { getView, save, status, setSources, lookup, routerOsScript, call, createSetupCode, rehydrateLink, FIELDS, DEFAULT_IPFIX_PORT };

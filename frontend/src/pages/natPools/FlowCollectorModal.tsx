@@ -15,7 +15,7 @@ import { apiFetch, ApiRequestError } from '@/api/apiFetch';
 import { authedFetch } from '@/api/client';
 import { styles, modalStyles } from '../crudStyles';
 
-interface Settings { url: string; has_api_key: boolean; router_endpoint: string; tunnel_address: string; ipfix_port: number; configured: boolean }
+interface Settings { url: string; has_api_key: boolean; router_endpoint: string; tunnel_address: string; ipfix_port: number; configured: boolean; linked?: boolean }
 interface Source { name: string; address: string; public_key?: string | null; records?: number; lastSeen?: number | null }
 interface Status {
   ok: boolean; error?: string; version?: string;
@@ -41,6 +41,9 @@ export function FlowCollectorModal({ onClose }: { onClose: () => void }) {
   const [router, setRouter] = useState(EMPTY_ROUTER);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  // The setup code is shown once, here, and kept nowhere else.
+  const [setupCode, setSetupCode] = useState('');
+  const [confirmReplace, setConfirmReplace] = useState(false);
 
   const show = useCallback((overview: Overview) => {
     setData(overview);
@@ -87,6 +90,21 @@ export function FlowCollectorModal({ onClose }: { onClose: () => void }) {
     if (form.ipfix_port.trim() !== String(s.ipfix_port)) body.ipfix_port = form.ipfix_port.trim();
     if (form.api_key.trim()) body.api_key = form.api_key.trim();
     void send(() => apiFetch<{ data: Overview }>('/flow-collector', { method: 'PUT', body: JSON.stringify(body) }));
+  }
+
+  async function createSetupCode() {
+    // A collector that is already connected is cut off by a new code: ask first.
+    if (data?.settings.configured && !confirmReplace) { setConfirmReplace(true); return; }
+    setBusy(true); setError(''); setSaved(false);
+    try {
+      const res = await apiFetch<{ data: Overview & { code: string } }>('/flow-collector/setup-code', { method: 'POST' });
+      show(res.data);
+      setSetupCode(res.data.code);
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false); setConfirmReplace(false);
+    }
   }
 
   const sources = data?.status?.sources ?? [];
@@ -144,8 +162,33 @@ export function FlowCollectorModal({ onClose }: { onClose: () => void }) {
 
           {data && (
             <>
+              <div style={{ display: 'grid', gap: 8 }}>
+                <strong>{t('flowCollector.setupTitle')}</strong>
+                <span style={hint}>{t('flowCollector.setupHint')}</span>
+                {confirmReplace && <p style={{ ...modalStyles.error, margin: 0 }} role="alert">{t('flowCollector.setupReplaceWarning')}</p>}
+                <div style={row}>
+                  <button type="button" style={confirmReplace ? styles.btnPrimary : styles.btnSecondary} disabled={busy} onClick={createSetupCode}>
+                    {confirmReplace ? t('flowCollector.setupReplaceConfirm') : t('flowCollector.setupCreate')}
+                  </button>
+                  {confirmReplace && <button type="button" style={styles.btnSecondary} onClick={() => setConfirmReplace(false)}>{t('flowCollector.setupCancel')}</button>}
+                </div>
+                {setupCode && (
+                  <>
+                    <label style={modalStyles.label}>
+                      {t('flowCollector.setupCode')}
+                      <textarea readOnly rows={4} style={{ ...modalStyles.input, ...mono, fontSize: '0.75rem', wordBreak: 'break-all' }} value={setupCode} onFocus={e => e.target.select()} />
+                    </label>
+                    <div style={row}>
+                      <button type="button" style={styles.btnSecondary} onClick={() => { void navigator.clipboard?.writeText(setupCode); }}>{t('flowCollector.setupCopy')}</button>
+                    </div>
+                    <span style={hint}>{t('flowCollector.setupSteps')}</span>
+                  </>
+                )}
+              </div>
+
               <form onSubmit={saveSettings} style={{ display: 'grid', gap: 8 }}>
                 <strong>{t('flowCollector.connection')}</strong>
+                {data.settings.linked && <span style={hint}>{t('flowCollector.linked')}</span>}
                 <div style={row}>
                   {field('url', t('flowCollector.url'))}
                   {field('api_key', t('flowCollector.apiKey'), { type: 'password', autoComplete: 'off', placeholder: data.settings.has_api_key ? t('flowCollector.keySet') : undefined })}
