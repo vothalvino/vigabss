@@ -7760,6 +7760,7 @@
         "cgnat": "CGNAT mapping",
         "cgnat_mapping": "CGNAT mapping",
         "cgnat_binding": "CGNAT binding",
+        "flow_collector_mapping": "Record collector mapping",
         "unknown": "Not reported"
       },
       "evidence": {

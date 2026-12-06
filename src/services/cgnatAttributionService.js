@@ -21,6 +21,7 @@ const User = require('../models/User');
 const { resolveOrgPrincipal } = require('./orgPrincipalService');
 const { governmentRequestRowHashMatches } = require('../utils/govDataRequestIntegrity');
 const { canonicalIpv6, containingIpv6Prefixes, isGloballyRoutableIpv6 } = require('../utils/ipAddress');
+const flowCollectorService = require('./flowCollectorService');
 const {
   ValidationError, ForbiddenError, NotFoundError, ConflictError,
 } = require('../utils/errors');
@@ -1483,6 +1484,95 @@ function directAttribution(organizationId, row) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Record collector (VigaFLOW): when no CGNAT binding is held here, the
+// collector is asked which private address the router gave that public
+// address and port at the instant. The collector knows addresses and ports
+// only; the subscriber comes from the access session that held the private
+// address then, under the direct-assignment rules.
+//
+// The collector serves the whole install, so it is asked only about a public
+// address inside one of this organization's own NAT pools. An answer read
+// from hours with records known to be missing is not used: a lost release
+// and a lost later mapping would name the wrong subscriber.
+//
+// Returns null when this path does not apply (no pool, collector not set,
+// nothing held), so the caller answers as before.
+// ---------------------------------------------------------------------------
+async function lookupViaFlowCollector(organizationId, lookup, authorizedCase, base, { actorId, pin }) {
+  const [pools] = await db.query(
+    `SELECT id FROM nat_pools
+      WHERE organization_id = ? AND deleted_at IS NULL
+        AND INET_ATON(?) BETWEEN INET_ATON(external_ip_start) AND INET_ATON(external_ip_end)
+      ORDER BY id ASC LIMIT 1`,
+    [organizationId, lookup.public_ipv4],
+  );
+  if (!pools.length) return null;
+  const none = (status, reason, count = 0) => ({ ...base, status, reason, candidate_count: count, attributionMethod: null });
+  let answer;
+  try {
+    answer = await flowCollectorService.lookup({
+      publicIp: lookup.public_ipv4, port: lookup.public_port, at: lookup.observed_at, protocol: lookup.protocol,
+    });
+  } catch (err) {
+    if (err.code === 'FLOW_COLLECTOR_NOT_SET') return null;
+    return none('unavailable', 'collector_unreachable');
+  }
+  if (Number(answer?.lost_records) > 0) return none('unavailable', 'collector_records_lost');
+  const mapping = answer?.mapping;
+  if (!answer?.found || !answer.held || !mapping || !net.isIPv4(String(mapping.private_ip || ''))) return null;
+  const mappedAt = new Date(mapping.at);
+  if (Number.isNaN(mappedAt.getTime()) || mappedAt.getTime() > lookup.observed_at.getTime()) return null;
+
+  const privateLookup = { ...lookup, public_ipv4: mapping.private_ip };
+  const sessions = await findDirectAssignments(organizationId, privateLookup);
+  if (sessions.length === 0) return none('unavailable', 'no_session_for_private_address');
+  if (sessions.length !== 1) return none('ambiguous', 'multiple_attribution_candidates', sessions.length);
+  const blockers = await countOverlappingUnverifiedSessions(organizationId, privateLookup, sessions[0]);
+  if (blockers > 0) return none('ambiguous', 'overlapping_unverified_session', 1 + blockers);
+
+  const session = directAttribution(organizationId, sessions[0]);
+  const collectorMapping = {
+    private_ipv4: mapping.private_ip,
+    private_port_start: Number(mapping.private_port) || null,
+    private_port_end: Number(mapping.private_port) || null,
+    public_port_start: Number(mapping.public_port_start),
+    public_port_end: Number(mapping.public_port_end),
+    protocol: PROTOCOL_NAMES[lookup.protocol],
+    binding_type: String(mapping.event),
+    allocated_at: mappedAt.toISOString(),
+    allocation_device_recorded_at: mappedAt.toISOString(),
+    exporter_id: String(answer.source || ''),
+    nat_pool_id: Number(pools[0].id),
+    collector_searched_from: answer.searched_from ? new Date(answer.searched_from).toISOString() : null,
+    collector_lost_records: 0,
+  };
+  const attribution = {
+    ...session,
+    public_ipv4: lookup.public_ipv4,
+    ip_address: lookup.ip_address,
+    ...collectorMapping,
+    session_evidence_hash: session.evidence_hash,
+    evidence_hash: crypto.createHash('sha256').update(canonicalJson({
+      organization_id: organizationId, session_evidence_hash: session.evidence_hash,
+      public_ipv4: lookup.public_ipv4, mapping: collectorMapping,
+    })).digest('hex'),
+  };
+  assertAuthorizedCaseSubject(authorizedCase, attribution);
+  let evidenceSnapshotHash = null;
+  if (pin) evidenceSnapshotHash = await pinCaseEvidence(organizationId, lookup.gov_data_request_id, actorId, lookup, {
+    evidenceType: 'flow_collector_mapping',
+    connectionLogId: attribution.connection_log_id,
+    sourceIntegrityHash: attribution.evidence_hash,
+    evidenceSnapshot: attribution,
+  });
+  return {
+    ...base, status: 'matched', reason: null, candidate_count: 1,
+    attributionMethod: 'flow_collector_mapping', attribution,
+    evidence_snapshot_hash: evidenceSnapshotHash,
+  };
+}
+
 async function lookupAttribution(organizationId, body, { actorId = null, pin = true } = {}) {
   positiveInteger(organizationId, 'organization_id');
   const lookup = normalizeLookup(body);
@@ -1632,6 +1722,10 @@ async function lookupAttribution(organizationId, body, { actorId = null, pin = t
       .update(String(authorizedCase.legal_basis).trim()).digest('hex'),
     request_row_hash: authorizedCase.row_hash,
   };
+  if (lookup.public_port !== null && candidates.length === 0) {
+    const viaCollector = await lookupViaFlowCollector(organizationId, lookup, authorizedCase, base, { actorId, pin });
+    if (viaCollector) return viaCollector;
+  }
   const totalCandidates = candidates.length + directRows.length;
   if (totalCandidates === 0) {
     return { ...base, status: 'unavailable', reason: lookup.public_port === null ? 'no_direct_assignment' : 'no_attribution_evidence', candidate_count: 0, attributionMethod: null };
@@ -1807,7 +1901,9 @@ function attributionToCsv(result) {
     'access_session_last_accounting_at', 'access_session_last_accounting_received_at',
     'access_session_stop_evidence_id', 'access_session_stop_event_at',
     'access_session_stop_observed_at',
-    'access_session_stop_integrity_hash', 'evidence_hash', 'integrity_hash',
+    'access_session_stop_integrity_hash',
+    'collector_searched_from', 'collector_lost_records', 'session_evidence_hash',
+    'evidence_hash', 'integrity_hash',
   ];
   const row = {
     gov_data_request_id: result.gov_data_request_id,

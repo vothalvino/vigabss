@@ -3866,6 +3866,7 @@ function generateSpec() {
         IpAttributionAuthorization: ipAttributionAuthorizationSchema(),
         DirectPublicAttribution: directPublicAttributionSchema(),
         CgnatAttribution: cgnatAttributionSchema(),
+        FlowCollectorAttribution: flowCollectorAttributionSchema(),
         IpAttributionLookupResult: ipAttributionLookupResultSchema(),
         ConnectionLoggingReadiness: connectionLoggingReadinessSchema(),
         TrapForwardingRuleSafe: trapForwardingRuleSafeSchema(),
@@ -4693,6 +4694,29 @@ function directPublicAttributionSchema() {
     } };
 }
 
+/** A match made through the record collector: the session's evidence plus the router's mapping. */
+function flowCollectorAttributionSchema() {
+  const session = directPublicAttributionSchema();
+  const mappingFields = {
+    private_ipv4: { type: 'string', format: 'ipv4' },
+    private_port_start: nullableInteger(), private_port_end: nullableInteger(),
+    public_port_start: { type: 'integer' }, public_port_end: { type: 'integer' },
+    protocol: { type: 'string', enum: ['tcp', 'udp'] },
+    binding_type: { type: 'string', description: 'The router event that made the mapping: create or block_allocate' },
+    allocated_at: { type: 'string', format: 'date-time' },
+    allocation_device_recorded_at: { type: 'string', format: 'date-time' },
+    exporter_id: { type: 'string', description: 'The router, as named in the collector' },
+    nat_pool_id: { type: 'integer' },
+    collector_searched_from: nullableString('date-time'),
+    collector_lost_records: { type: 'integer', description: 'Always 0: an answer read from hours with missing records is not used' },
+    session_evidence_hash: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+  };
+  return { type: 'object', additionalProperties: false,
+    required: [...session.required, 'private_ipv4', 'public_port_start', 'public_port_end',
+      'protocol', 'binding_type', 'allocated_at', 'exporter_id', 'nat_pool_id', 'session_evidence_hash'],
+    properties: { ...session.properties, ...mappingFields } };
+}
+
 function cgnatAttributionSchema() {
   const integer = { type: 'integer' };
   const dateTime = { type: 'string', format: 'date-time' };
@@ -4767,10 +4791,11 @@ function ipAttributionLookupResultSchema() {
           public_port: nullableInteger(), protocol: nullableString(), observed_at: { type: 'string', format: 'date-time' } } },
       status: { type: 'string', enum: ['matched', 'unavailable', 'ambiguous'] },
       reason: nullableString(), candidate_count: { type: 'integer', minimum: 0 },
-      attributionMethod: { type: ['string', 'null'], enum: ['direct_public_assignment', 'direct_ipv6_assignment', 'cgnat_binding', null] },
+      attributionMethod: { type: ['string', 'null'], enum: ['direct_public_assignment', 'direct_ipv6_assignment', 'cgnat_binding', 'flow_collector_mapping', null] },
       attribution: { oneOf: [
         { $ref: '#/components/schemas/DirectPublicAttribution' },
         { $ref: '#/components/schemas/CgnatAttribution' },
+        { $ref: '#/components/schemas/FlowCollectorAttribution' },
       ], description: 'Present only for a unique matched result' },
       evidence_snapshot_hash: nullableString(),
       authorization: { $ref: '#/components/schemas/IpAttributionAuthorization' },

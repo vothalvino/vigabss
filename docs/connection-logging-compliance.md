@@ -1011,3 +1011,24 @@ Synthetic API fixtures exercise validation and tenant-isolation paths and
 provide evidence for those tests; they do not prove a production NAS,
 FreeRADIUS instance, border exporter, NAT device, or collector is configured.
 Keep the real-device acceptance check in the launch record.
+
+## Attribution through the record collector
+
+When a lookup carries a port and protocol and VigaBSS holds no CGNAT binding
+for it, VigaBSS asks the record collector (VigaFLOW) which private address the
+router gave that public address and port at the instant. The collector is
+asked only about a public address inside one of the organization's NAT pools,
+and only when its connection is set under NAT Management → Record collector.
+
+The collector answers with addresses and ports only. The subscriber comes from
+the access session that held the private address at the instant, under the
+direct-assignment rules: assignment evidence at or before the instant, closure
+after it or a live session, complete attribution evidence, and no other
+session that could also have held the address.
+
+The answer is not used when the collector read it from hours with records
+known to be missing (`collector_records_lost`), and the lookup says so when
+the collector does not answer (`collector_unreachable`) or no session held the
+private address (`no_session_for_private_address`). A match has the method
+`flow_collector_mapping`, and its pinned evidence has the same type
+(migration 054).
