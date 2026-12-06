@@ -880,6 +880,7 @@
     "coverageZones": "Zonas de cobertura",
     "sites": "Sitios de red",
     "nas": "Dispositivos NAS",
+    "ipam": "Resumen",
     "ipPools": "Pools de IP",
     "ipAssignments": "Asignaciones de IP",
     "vlans": "VLANs",
@@ -6621,6 +6622,56 @@
     "done": "Se crearon estos pools:",
     "required": "Elija un sitio y escriba su bloque /44.",
     "failed": "No se pudieron crear los pools."
+  },
+  "ipam": {
+    "title": "Direcciones IP",
+    "managePools": "Administrar pools",
+    "loading": "Cargando…",
+    "error": "No se pudieron cargar los pools.",
+    "empty": "Aún no hay pools. Cree uno con \"Administrar pools\" o use \"Pools para un sitio\".",
+    "noMatch": "Ningún pool coincide.",
+    "noSite": "Sin sitio (pools regionales, mayoristas y compartidos)",
+    "poolCount_one": "{{count}} pool",
+    "poolCount_other": "{{count}} pools",
+    "version": "Versión de IP",
+    "search": "Buscar un pool, bloque o sitio",
+    "pool": "Pool",
+    "block": "Bloque → tamaño por cliente",
+    "serves": "Atiende",
+    "usage": "En uso",
+    "usageLabel": "{{assigned}} de {{usable}} ({{percent}}%)",
+    "inactive": "inactivo",
+    "showAddresses": "Ver direcciones",
+    "hideAddresses": "Ocultar direcciones",
+    "address": "Dirección",
+    "kind": "Tipo",
+    "usedBy": "Usada por",
+    "notes": "Notas",
+    "contract": "Contrato #{{id}}",
+    "device": "Equipo #{{id}}",
+    "noAddresses": "No se ha entregado nada de este pool.",
+    "addressesError": "No se pudieron cargar las direcciones.",
+    "moreAddresses": "Se muestran {{shown}} de {{total}}.",
+    "seeAll": "Ver todas",
+    "versions": {
+      "all": "Todas",
+      "4": "IPv4",
+      "6": "IPv6"
+    },
+    "technologies": {
+      "wisp": "inalámbrico",
+      "ftth": "fibra"
+    },
+    "kinds": {
+      "static": "Fija",
+      "dynamic": "Dinámica",
+      "reserved": "Reservada"
+    },
+    "tiles": {
+      "v4": "Direcciones IPv4 en uso ({{pools}} pools)",
+      "v6": "Bloques IPv6 entregados ({{pools}} pools)",
+      "nearlyFull": "Pools al 80% o más"
+    }
   },
   "leads": {
     "addressField": "Dirección",

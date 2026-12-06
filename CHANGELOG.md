@@ -5,6 +5,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **IP address overview.** Network → IP addresses opens on a new Overview page: every IPv4 and IPv6 pool grouped by site, the block and the size each client gets, who the pool serves, and a bar showing how full it is. Tiles give the totals in use and the number of pools 80% full or more. Filter by IP version or search by pool, block or site; open a pool to see the addresses handed out and the contract or device using each.
 - **A contract's IP address is dynamic unless you choose Fixed.** Both contract forms have an IP address choice, set to Dynamic (from the pool). The address field appears only when Fixed is chosen, or when the connection type is Static or Dual, which always need one.
 - **One button creates a site's IPv6 pools.** On IP Pools, "Pools for a site" asks for the site and its /44 block and creates the three pools of the addressing plan (Business, Home on wireless, Home on fibre), each handing out a /56. If any of the three would overlap an existing pool, none is created.
 - **Wholesale clients are called Mayorista in Spanish** (was Mayoreo).

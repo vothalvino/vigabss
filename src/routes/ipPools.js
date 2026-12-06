@@ -66,6 +66,12 @@ router.get('/utilization', requirePermission('ip_pools.utilization'), async (req
         network: pool.network,
         subnet_mask: pool.subnet_mask,
         ip_version: pool.ip_version,
+        // What the address overview groups and labels a pool by.
+        site_id: pool.site_id ?? null,
+        service_type: pool.service_type ?? null,
+        access_technology: pool.access_technology ?? 'both',
+        default_prefix_len: pool.default_prefix_len ?? null,
+        status: pool.status,
         total_usable: usable,
         assigned,
         available,
