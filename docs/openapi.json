@@ -17243,6 +17243,162 @@
         }
       }
     },
+    "/ip-pools/site-plan": {
+      "post": {
+        "tags": [
+          "IP Pools"
+        ],
+        "summary": "Create the three IPv6 pools of a site (business, home wireless, home fibre) from its /44",
+        "operationId": "createSiteIpPools",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "description": "Site and its /44",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "site_id",
+                  "network"
+                ],
+                "properties": {
+                  "site_id": {
+                    "type": "integer"
+                  },
+                  "network": {
+                    "type": "string",
+                    "example": "2001:db8:1000::/44"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The pools created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "network": {
+                            "type": "string"
+                          },
+                          "service_type": {
+                            "type": "string"
+                          },
+                          "access_technology": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Site not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "One of the three blocks overlaps an existing pool; nothing was created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The block is not an IPv6 /44",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/ip-pools/utilization": {
       "get": {
         "tags": [
@@ -96607,6 +96763,24 @@
             "maximum": 100
           }
         }
+      },
+      "ipPools_sitePlan": {
+        "type": "object",
+        "properties": {
+          "site_id": {
+            "type": "number",
+            "minimum": 1
+          },
+          "network": {
+            "type": "string",
+            "minimum": 4,
+            "maximum": 49
+          }
+        },
+        "required": [
+          "site_id",
+          "network"
+        ]
       },
       "lateFeeRules_createLateFeeRule": {
         "type": "object",

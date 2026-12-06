@@ -3037,7 +3037,7 @@
       "business": "Negocio",
       "corporate": "Empresa",
       "government": "Gobierno",
-      "wholesale": "Mayoreo",
+      "wholesale": "Mayorista",
       "mixed": "Mixto (cualquier cliente)"
     },
     "dhcpv6_mode_label": "Modo DHCPv6",
@@ -6540,7 +6540,7 @@
       "help": "Una oficina pública, escuela o municipio"
     },
     "wholesale": {
-      "name": "Mayoreo",
+      "name": "Mayorista",
       "help": "Otro proveedor que compra para revender"
     }
   },
@@ -6603,6 +6603,24 @@
     "dynamic": "Dinámica (del pool)",
     "fixed": "Fija",
     "fixedLabel": "Dirección IP fija"
+  },
+  "sitePools": {
+    "open": "Pools para un sitio",
+    "title": "Pools IPv6 para un sitio",
+    "intro": "Indique el sitio y su bloque /44. De él se crean tres pools, y cada cliente recibe un /56. Las dos primeras porciones del bloque quedan libres para el equipo del sitio y como reserva.",
+    "site": "Sitio",
+    "chooseSite": "— elija un sitio —",
+    "block": "El bloque /44 del sitio",
+    "business": "Negocio: 512 clientes, inalámbrico o fibra",
+    "homeWisp": "Hogar inalámbrico: 1,024 clientes",
+    "homeFtth": "Hogar con fibra: 2,048 clientes",
+    "create": "Crear los tres pools",
+    "creating": "Creando…",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "done": "Se crearon estos pools:",
+    "required": "Elija un sitio y escriba su bloque /44.",
+    "failed": "No se pudieron crear los pools."
   },
   "leads": {
     "addressField": "Dirección",

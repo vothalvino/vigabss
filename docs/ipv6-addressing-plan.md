@@ -61,7 +61,11 @@ A site that outgrows this takes a second `/44` next to the first.
 
 ## Entering it in VigaBSS
 
-Create the pools under **Network → IP Pools**. For each pool set:
+For a site, use **Network → IP Pools → Pools for a site**: choose the site,
+enter its `/44`, and the three pools of the table above are created for you.
+
+To create a pool by hand (regional and wholesale pools, or a different
+layout), use **New pool** and set:
 
 | Field | Value |
 | :--- | :--- |

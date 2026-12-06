@@ -9,7 +9,8 @@ const { authenticate } = require('../middleware/auth');
 const { orgScope } = require('../middleware/orgScope');
 const { requirePermission } = require('../middleware/rbac');
 const { validate } = require('../middleware/validate');
-const { createIpPool, updateIpPool } = require('../middleware/schemas/ipPools');
+const { createIpPool, updateIpPool, sitePlan } = require('../middleware/schemas/ipPools');
+const sitePoolPlanService = require('../services/sitePoolPlanService');
 const poolAssignmentService = require('../services/poolAssignmentService');
 const { computeUsableCount } = require('../services/poolUtilizationService');
 const db = require('../config/database');
@@ -136,6 +137,20 @@ router.post('/:id/assign-next', requirePermission('ip_pools.assign'), async (req
   } catch (err) {
     if (err.status === 404) return res.status(404).json({ error: err.message });
     if (err.status === 422) return res.status(422).json({ error: err.message });
+    next(err);
+  }
+});
+
+// POST /site-plan — the three IPv6 pools of a site (business, home wireless,
+// home fibre), worked out from the site's /44. All three or none.
+router.post('/site-plan', requirePermission('ip_pools.create'), validate(sitePlan), async (req, res, next) => {
+  try {
+    const pools = await sitePoolPlanService.createSitePools({
+      orgId: req.orgId, siteId: req.body.site_id, network: req.body.network,
+    });
+    res.status(201).json({ data: pools });
+  } catch (err) {
+    if ([404, 409, 422].includes(err.status)) return res.status(err.status).json({ error: err.message });
     next(err);
   }
 });

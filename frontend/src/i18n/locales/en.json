@@ -6604,6 +6604,24 @@
     "fixed": "Fixed",
     "fixedLabel": "Fixed IP address"
   },
+  "sitePools": {
+    "open": "Pools for a site",
+    "title": "IPv6 pools for a site",
+    "intro": "Give the site and its /44 block. Three pools are created from it, each handing a /56 to every client. The first two slices of the block are left free for site equipment and reserve.",
+    "site": "Site",
+    "chooseSite": "— choose a site —",
+    "block": "The site's /44 block",
+    "business": "Business: 512 clients, wireless or fibre",
+    "homeWisp": "Home on wireless: 1,024 clients",
+    "homeFtth": "Home on fibre: 2,048 clients",
+    "create": "Create the three pools",
+    "creating": "Creating…",
+    "cancel": "Cancel",
+    "close": "Close",
+    "done": "These pools were created:",
+    "required": "Choose a site and enter its /44 block.",
+    "failed": "The pools could not be created."
+  },
   "leads": {
     "addressField": "Address",
     "cityField": "City",

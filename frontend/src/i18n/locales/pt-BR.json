@@ -6604,6 +6604,24 @@
     "fixed": "Fixo",
     "fixedLabel": "Endereço IP fixo"
   },
+  "sitePools": {
+    "open": "Pools para um site",
+    "title": "Pools IPv6 para um site",
+    "intro": "Informe o site e o seu bloco /44. Dele são criados três pools, e cada cliente recebe um /56. As duas primeiras fatias do bloco ficam livres para o equipamento do site e como reserva.",
+    "site": "Site",
+    "chooseSite": "— escolha um site —",
+    "block": "O bloco /44 do site",
+    "business": "Negócio: 512 clientes, sem fio ou fibra",
+    "homeWisp": "Residencial sem fio: 1.024 clientes",
+    "homeFtth": "Residencial com fibra: 2.048 clientes",
+    "create": "Criar os três pools",
+    "creating": "Criando…",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "done": "Estes pools foram criados:",
+    "required": "Escolha um site e informe o seu bloco /44.",
+    "failed": "Não foi possível criar os pools."
+  },
   "leads": {
     "addressField": "Endereço",
     "cityField": "Cidade",

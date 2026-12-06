@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { styles, modalStyles, RequiredMark, capitalize } from './crudStyles';
 import { StatusBadge, type StatusColors } from '@/components/ui/StatusBadge';
+import { SitePoolsModal } from './ipPools/SitePoolsModal';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -617,6 +618,7 @@ export function IpPoolList() {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
   const [showNew, setShowNew] = useState(false);
+  const [showSitePools, setShowSitePools] = useState(false);
   const [editPool, setEditPool] = useState<IpPool | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
@@ -673,7 +675,10 @@ export function IpPoolList() {
       <div style={styles.header}>
         <h1 style={styles.pageTitle}>{t('ui.ipPoolList.ipPools')}</h1>
         {meta && <span style={styles.countBadge}>{meta.total} {t('ui.ipPoolList.total')}</span>}
-        <button style={{ ...styles.btnPrimary, marginLeft: 'auto' }} onClick={() => setShowNew(true)}>
+        <button style={{ ...styles.btnSecondary, marginLeft: 'auto' }} onClick={() => setShowSitePools(true)}>
+          {t('sitePools.open')}
+        </button>
+        <button style={styles.btnPrimary} onClick={() => setShowNew(true)}>
           {t('ui.ipPoolList.newPool')}
         </button>
       </div>
@@ -775,6 +780,9 @@ export function IpPoolList() {
 
       {showNew && (
         <IpPoolModal pool={null} sites={sites} nas={nasOptions} onClose={() => setShowNew(false)} onSaved={invalidate} />
+      )}
+      {showSitePools && (
+        <SitePoolsModal sites={sites} onClose={() => setShowSitePools(false)} onCreated={invalidate} />
       )}
       {editPool && (
         <IpPoolModal pool={editPool} sites={sites} nas={nasOptions} onClose={() => setEditPool(null)} onSaved={invalidate} />
