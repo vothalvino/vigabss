@@ -28,8 +28,11 @@ class Quote extends BaseModel {
     requireOrgId(orgId, 'Quote.getItems');
     const db = require('../config/database');
     const [rows] = await db.query(
-      `SELECT qi.* FROM quote_items qi
+      `SELECT qi.*,
+              TRIM(CONCAT(du.first_name, ' ', du.last_name)) AS discount_by_name
+         FROM quote_items qi
          JOIN quotes q ON q.id = qi.quote_id
+         LEFT JOIN users du ON du.id = qi.discount_by
         WHERE qi.quote_id = ? AND q.organization_id <=> ? AND q.deleted_at IS NULL
           AND qi.deleted_at IS NULL
         ORDER BY qi.id`,

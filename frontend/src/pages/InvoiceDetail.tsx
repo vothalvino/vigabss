@@ -13,6 +13,9 @@ import { useTimedMessage } from '@/hooks/useTimedMessage';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
+import { DocumentDiscountForm, DiscountGivenBy, type DiscountLine } from '@/components/DocumentDiscount';
+import { apiFetch } from '@/api/apiFetch';
+import { styles as crudStyles } from './crudStyles';
 import { useTranslation } from 'react-i18next';
 import { api, tokenStore, authedFetch } from '@/api/client';
 import type { InvoiceItemRow, InvoiceRow, PaymentAllocationRow } from '@/api/rows';
@@ -787,6 +790,17 @@ export function InvoiceDetail() {
     onError: (err: Error) => showToast(`Error: ${err.message}`),
   });
 
+  const removeDiscount = useMutation({
+    mutationFn: (itemId: number) => apiFetch(`/invoices/${id}/discounts/${itemId}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['invoice', id] });
+      qc.invalidateQueries({ queryKey: ['invoice-items', id] });
+      qc.invalidateQueries({ queryKey: ['invoices'] });
+      showToast(t('documentDiscount.removed'));
+    },
+    onError: (err: Error) => showToast(err.message),
+  });
+
   const addItemMutation = useMutation({
     mutationFn: async (form: { description: string; quantity: string; unit_price: string; inventory_item_id?: number }) => {
       const quantity = parseFloat(form.quantity);
@@ -1136,7 +1150,16 @@ export function InvoiceDetail() {
                 <tbody>
                   {(itemsQ.data ?? []).map(item => (
                     <tr key={item.id} style={{ borderBottom: '1px solid #f9fafb' }}>
-                      <td style={{ padding: '8px 10px' }}>{item.description}</td>
+                      <td style={{ padding: '8px 10px' }}>
+                        {item.description}
+                        <DiscountGivenBy line={item as DiscountLine} />
+                        {(item as DiscountLine).discount_reason && canUpdate && !['void', 'cancelled'].includes(invoice.status) && (
+                          <button type="button" style={{ ...crudStyles.btnSecondary, marginTop: 4, padding: '2px 8px', fontSize: '0.75rem' }}
+                            disabled={removeDiscount.isPending} onClick={() => removeDiscount.mutate(item.id)}>
+                            {t('documentDiscount.remove')}
+                          </button>
+                        )}
+                      </td>
                       <td style={{ padding: '8px 10px' }}>{item.quantity}</td>
                       <td style={{ padding: '8px 10px', fontVariantNumeric: 'tabular-nums' }}>{formatMoney(item.unit_price, invoice.currency)}</td>
                       <td style={{ padding: '8px 10px', color: 'var(--text-muted)' }}>{taxPercent(item.tax_rate)}</td>
@@ -1157,6 +1180,9 @@ export function InvoiceDetail() {
                 pending={addItemMutation.isPending}
                 error={addItemError}
               />
+            )}
+            {canUpdate && !['void', 'cancelled'].includes(invoice.status) && (itemsQ.data ?? []).length > 0 && (
+              <DocumentDiscountForm kind="invoices" id={invoice.id} onDone={() => showToast(t('documentDiscount.done'))} />
             )}
           </div>
 

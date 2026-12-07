@@ -11104,6 +11104,135 @@
         }
       }
     },
+    "/invoices/{id}/discounts": {
+      "post": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Give a discount on an invoice: an amount or a percent of the subtotal, with a reason. Adds a negative line that records why and who",
+        "operationId": "addInvoiceDiscount",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "invoices_documentDiscount",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "InvoiceItem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{id}/discounts/{itemId}": {
+      "delete": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Take a discount back from an invoice",
+        "operationId": "removeInvoiceDiscount",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          }
+        }
+      }
+    },
+    "/quotes/{id}/discounts": {
+      "post": {
+        "tags": [
+          "Quotes"
+        ],
+        "summary": "Give a discount on a quote: an amount or a percent of the subtotal, with a reason. Adds a negative line that records why and who",
+        "operationId": "addQuoteDiscount",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "invoices_documentDiscount",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "QuoteItem",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/promotions/install-options": {
       "get": {
         "tags": [
@@ -100029,6 +100158,32 @@
           }
         }
       },
+      "invoices_documentDiscount": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "percent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "reason": {
+            "type": "string",
+            "minimum": 3,
+            "maximum": 255
+          },
+          "label": {
+            "type": "string",
+            "maximum": 30
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
       "invoices_createInvoice": {
         "type": "object",
         "properties": {
@@ -114659,6 +114814,18 @@
               "null"
             ]
           },
+          "discount_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "discount_by": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "total": {
             "type": [
               "string",
@@ -114701,6 +114868,8 @@
           "inventory_item_id",
           "clave_prod_serv",
           "clave_unidad",
+          "discount_reason",
+          "discount_by",
           "total",
           "created_at",
           "updated_at",

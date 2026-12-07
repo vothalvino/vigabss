@@ -1735,6 +1735,8 @@ CREATE TABLE IF NOT EXISTS invoice_items (
     inventory_item_id BIGINT UNSIGNED NULL COMMENT 'Inventory item this line sold, if any — drives automatic stock drawdown (migration 390)',
     clave_prod_serv VARCHAR(10)    NULL COMMENT 'SAT c_ClaveProdServ for CFDI conversion; NULL = org default (81161700) (migration 408)',
     clave_unidad    VARCHAR(5)     NULL COMMENT 'SAT c_ClaveUnidad for CFDI conversion; NULL = org default (E48) (migration 408)',
+    discount_reason VARCHAR(255)   NULL COMMENT 'Set on a discount line: why the discount was given. NULL = an ordinary line (migration 063)',
+    discount_by     BIGINT UNSIGNED NULL COMMENT 'The user who gave the discount (migration 063)',
     total       DECIMAL(10, 2)  GENERATED ALWAYS AS (quantity * unit_price) STORED COMMENT 'quantity * unit_price',
     created_at  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -1747,6 +1749,8 @@ CREATE TABLE IF NOT EXISTS invoice_items (
     KEY idx_invoice_items_inventory_item (inventory_item_id),
     CONSTRAINT fk_invoice_items_invoice FOREIGN KEY (invoice_id)
         REFERENCES invoices (id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_invoice_items_discount_by FOREIGN KEY (discount_by)
+        REFERENCES users (id) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_invoice_items_tax_rate FOREIGN KEY (tax_rate_id)
         REFERENCES tax_rates (id) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_invoice_items_inventory_item FOREIGN KEY (inventory_item_id)
@@ -1765,6 +1769,8 @@ CREATE TABLE IF NOT EXISTS quote_items (
     unit_price  DECIMAL(10, 2)  NOT NULL,
     tax_rate_id BIGINT UNSIGNED NULL COMMENT 'Per-line-item tax rate override; NULL = inherit from parent quote',
     inventory_item_id BIGINT UNSIGNED NULL COMMENT 'Inventory item this line represents — carried through to invoice_items on quote->invoice conversion (migration 390)',
+    discount_reason VARCHAR(255)   NULL COMMENT 'Set on a discount line: why the discount was given. NULL = an ordinary line (migration 063)',
+    discount_by     BIGINT UNSIGNED NULL COMMENT 'The user who gave the discount (migration 063)',
     total       DECIMAL(10, 2)  GENERATED ALWAYS AS (quantity * unit_price) STORED COMMENT 'quantity * unit_price',
     created_at  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -1777,6 +1783,8 @@ CREATE TABLE IF NOT EXISTS quote_items (
     KEY idx_quote_items_inventory_item (inventory_item_id),
     CONSTRAINT fk_quote_items_quote FOREIGN KEY (quote_id)
         REFERENCES quotes (id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_quote_items_discount_by FOREIGN KEY (discount_by)
+        REFERENCES users (id) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_quote_items_tax_rate FOREIGN KEY (tax_rate_id)
         REFERENCES tax_rates (id) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_quote_items_inventory_item FOREIGN KEY (inventory_item_id)

@@ -38,6 +38,15 @@ const updateInvoice = {
   status: { type: 'string', enum: ['draft', 'issued', 'cancelled', 'void'] },
 };
 
+// A discount: an amount or a percent of the subtotal, and why (required).
+const documentDiscount = {
+  amount: { type: 'number', min: 0 },
+  percent: { type: 'number', min: 0, max: 100 },
+  reason: { type: 'string', required: true, min: 3, max: 255 },
+  // The translated word for "Discount" that starts the line text.
+  label: { type: 'string', max: 30 },
+};
+
 const addInvoiceItem = {
   description: { type: 'string', required: true, min: 1, max: 500 },
   quantity: { type: 'number', required: true, min: 0 },
@@ -67,4 +76,4 @@ const stampInvoice = {
   forma_pago: { type: 'string', max: 2 },
 };
 
-module.exports = { createInvoice, updateInvoice, patchInvoice, addInvoiceItem, generateInvoice, stampInvoice };
+module.exports = { documentDiscount, createInvoice, updateInvoice, patchInvoice, addInvoiceItem, generateInvoice, stampInvoice };
