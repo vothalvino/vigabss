@@ -4,6 +4,7 @@
 
 const crypto = require('crypto');
 
+jest.mock('../src/services/promotionService', () => require('./helpers/noPromotions'));
 jest.mock('../src/config/database', () => ({
   query: jest.fn(),
   queryReplica: jest.fn(),

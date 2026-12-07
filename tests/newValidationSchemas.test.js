@@ -1451,13 +1451,12 @@ describe('FacturaPublica validation schemas', () => {
 describe('Promotion validation schemas', () => {
   const { createPromotion, updatePromotion } = require('../src/middleware/schemas/promotions');
 
-  test('createPromotion requires name, discount_type, discount_value', () => {
+  // The discount a promotion needs depends on its kind, which the route
+  // checks (promotionService.assertCoherent); the schema only requires a name.
+  test('createPromotion requires name', () => {
     const next = run(createPromotion, {});
     expectReject(next);
-    const fields = errorFields(next);
-    expect(fields).toContain('name');
-    expect(fields).toContain('discount_type');
-    expect(fields).toContain('discount_value');
+    expect(errorFields(next)).toEqual(['name']);
   });
 
   test('createPromotion rejects invalid discount_type', () => {

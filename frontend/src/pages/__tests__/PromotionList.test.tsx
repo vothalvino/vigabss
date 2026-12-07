@@ -1,65 +1,109 @@
 // =============================================================================
-// VigaBSS 5.0 — PromotionList page tests
+// VigaBSS 5.0 — Promotions page tests
 // =============================================================================
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { PromotionList } from '../PromotionList';
 
-const mockApiGet = vi.fn();
-vi.mock('@/api/client', () => ({
-  api: { GET: (...args: unknown[]) => mockApiGet(...args) },
-  tokenStore: { getAccess: () => 'tok', setAccess: vi.fn(), getRefresh: () => null, setRefresh: vi.fn(), clear: vi.fn() },
-}));
+const fetchMock = vi.fn();
+vi.mock('@/api/apiFetch', () => ({ apiFetch: (...a: unknown[]) => fetchMock(...a) }));
+vi.mock('@/api/addonCatalog', () => ({ fetchSellableInventoryItems: () => Promise.resolve([{ id: 4, name: 'Router AX', sku: null, sale_price: '900.00', unit_cost: null, quantity_on_hand: 3 }]) }));
 
-const promo1 = {
-  id: 1, name: 'Summer 2026', code: 'SUMMER20', description: null, discount_type: 'percentage',
-  discount_value: 20, promotion_type: 'coupon', applies_to: 'invoice', max_uses: null,
-  max_uses_per_client: null, min_order_value: null, duration_months: null, starts_at: null,
-  ends_at: null, is_active: 1,
+import { PromotionList, describePromotion } from '../PromotionList';
+import { InstallPromotionSelect, ContractPromotionCard } from '@/components/promotions/InstallPromotion';
+
+const install = {
+  id: 1, name: 'Verano', description: null, kind: 'install', install_discount_type: 'percentage', install_discount_value: '100.00',
+  monthly_discount_type: 'percentage', monthly_discount_value: '50.00', monthly_discount_months: 3, inventory_item_id: null,
+  discount_type: null, discount_value: null, starts_at: null, ends_at: '2026-12-31T23:59:59.000Z', is_active: 1, times_used: 2,
 };
+const wrap = (ui: React.ReactElement) => render(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>,
+);
+const t = (key: string, opts?: Record<string, unknown>) => `${key}${opts ? JSON.stringify(opts) : ''}`;
 
-function renderList() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter>
-        <PromotionList />
-      </MemoryRouter>
-    </QueryClientProvider>
-  );
-}
+describe('describePromotion', () => {
+  it('says what an install promotion gives', () => {
+    expect(describePromotion(install as never, t)).toBe('promotions.gives.install{"amount":"100%"} · promotions.gives.monthly{"amount":"50%","count":3}');
+  });
+  it('says what a product promotion gives', () => {
+    expect(describePromotion({ ...install, kind: 'product', discount_type: 'fixed_amount', discount_value: 150 } as never, t)).toBe('promotions.gives.product{"amount":"$150.00"}');
+  });
+});
 
-describe('PromotionList page', () => {
+describe('Promotions page', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    mockApiGet.mockImplementation((path: string) => {
-      if (path === '/promotions')
-        return Promise.resolve({ data: { data: [promo1], meta: { total: 1, page: 1, limit: 25, totalPages: 1 } }, error: undefined });
-      return Promise.resolve({ data: { data: [] }, error: undefined });
+    fetchMock.mockReset();
+    fetchMock.mockImplementation((path: string) => Promise.resolve(
+      path.startsWith('/promotions?') ? { data: [install], meta: { total: 1, page: 1, totalPages: 1 } } : { data: {} },
+    ));
+  });
+
+  it('lists a promotion with what it gives and how many contracts have it', async () => {
+    wrap(<PromotionList />);
+    expect(await screen.findByText('Verano')).toBeTruthy();
+    expect(screen.getByText('Installation −100% · Monthly −50% for 3 invoices')).toBeTruthy();
+    expect(screen.getByText('2026-12-31')).toBeTruthy();
+  });
+
+  it('saves an install promotion with only the fields of its kind', async () => {
+    wrap(<PromotionList />);
+    fireEvent.click(await screen.findByRole('button', { name: 'New promotion' }));
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Instalación gratis' } });
+    fireEvent.change(screen.getByLabelText('Installation charge'), { target: { value: 'percentage' } });
+    fireEvent.change(screen.getByLabelText(/^Percent/), { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(fetchMock.mock.calls.some(c => c[1]?.method === 'POST')).toBe(true));
+    const [path, init] = fetchMock.mock.calls.find(c => c[1]?.method === 'POST')!;
+    expect(path).toBe('/promotions');
+    expect(JSON.parse(init.body)).toMatchObject({
+      name: 'Instalación gratis', kind: 'install', install_discount_type: 'percentage', install_discount_value: 100,
+      monthly_discount_type: null, monthly_discount_months: null, inventory_item_id: null, discount_type: null,
     });
   });
 
-  it('renders the page heading', async () => {
-    renderList();
-    await waitFor(() => expect(screen.getByText('🏷️ Promotions')).toBeInTheDocument());
+  it('asks for a discount before saving an install promotion', async () => {
+    wrap(<PromotionList />);
+    fireEvent.click(await screen.findByRole('button', { name: 'New promotion' }));
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Vacía' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(fetchMock.mock.calls.some(c => c[1]?.method === 'POST')).toBe(false);
   });
 
-  it('renders a promotion row with its code and discount', async () => {
-    renderList();
-    await waitFor(() => expect(screen.getByText('Summer 2026')).toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText('SUMMER20')).toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText('20%')).toBeInTheDocument());
+  it('a product promotion asks for the product', async () => {
+    wrap(<PromotionList />);
+    fireEvent.click(await screen.findByRole('button', { name: 'New promotion' }));
+    fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'product' } });
+    expect(await screen.findByRole('option', { name: /Router AX/ })).toBeTruthy();
+    expect(screen.queryByLabelText('Installation charge')).toBeNull();
+  });
+});
+
+describe('the promotion on a contract', () => {
+  beforeEach(() => fetchMock.mockReset());
+
+  it('the picker is hidden when no promotion is in force', async () => {
+    fetchMock.mockResolvedValue({ data: [] });
+    const { container } = wrap(<InstallPromotionSelect value="" onChange={() => {}} />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/promotions/install-options'));
+    expect(container.querySelector('select')).toBeNull();
   });
 
-  it('shows empty message when no promotions', async () => {
-    mockApiGet.mockImplementation((path: string) => {
-      if (path === '/promotions')
-        return Promise.resolve({ data: { data: [], meta: { total: 0, page: 1, limit: 25, totalPages: 0 } }, error: undefined });
-      return Promise.resolve({ data: { data: [] }, error: undefined });
-    });
-    renderList();
-    await waitFor(() => expect(screen.getByText(/No promotions found/)).toBeInTheDocument());
+  it('the picker offers the promotions in force', async () => {
+    fetchMock.mockResolvedValue({ data: [install] });
+    const onChange = vi.fn();
+    wrap(<InstallPromotionSelect value="" onChange={onChange} />);
+    fireEvent.change(await screen.findByLabelText('Promotion'), { target: { value: '1' } });
+    expect(onChange).toHaveBeenCalledWith('1');
+  });
+
+  it('the card shows the terms and how much is used', async () => {
+    fetchMock.mockResolvedValue({ data: { ...install, install_discount_amount: '500.00', months_applied: 1 } });
+    wrap(<ContractPromotionCard contractId={9} />);
+    expect(await screen.findByText('Promotion: Verano')).toBeTruthy();
+    expect(screen.getByText('Installation: 500.00 taken off · Monthly discount: 1 of 3 invoices')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith('/contracts/9/promotion');
   });
 });

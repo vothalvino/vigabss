@@ -14,6 +14,7 @@ const Organization = require('../models/Organization');
 const logger = require('../utils/logger').child({ service: 'billing' });
 const { InvoiceGenerationError, AppError } = require('../utils/errors');
 const auditLog = require('./auditLog');
+const promotionService = require('./promotionService');
 const { drawdownForSale } = require('./inventoryDrawdownService');
 const { buildUnverifiableSessionOverlap } = require('../utils/accountingUsageCompleteness');
 const { utcDay, addDays, addMonths, onDayOfMonth } = require('../utils/calendarDate');
@@ -680,7 +681,14 @@ async function generateInvoice(billingPeriod, contract, plan, orgId) {
 
     // Get the effective price (override or plan price; use trial_price if in trial)
     const inTrial = isContractInTrial(contract, plan);
-    const price = inTrial ? parseFloat(plan.trial_price || 0) : (contract.price_override || plan.price);
+    const listPrice = inTrial ? parseFloat(plan.trial_price || 0) : (contract.price_override || plan.price);
+    // The install promotion of the contract lowers its first invoices. A trial
+    // invoice is left alone, so it does not use up one of the promotion months.
+    const promo = inTrial
+      ? { price: money.round(listPrice), discount: 0 }
+      : await promotionService.applyToMonthlyPrice(conn.execute.bind(conn), contract.id, listPrice);
+    const price = promo.discount > 0 ? promo.price : listPrice;
+    const promoNote = promo.discount > 0 ? ` (${promo.name} ${promo.month}/${promo.months}: -${promo.discount.toFixed(2)})` : '';
     // Default to the organization's currency (not a hardcoded 'USD') when the
     // plan itself has none set.
     const currency = plan.currency || await Organization.getCurrency(orgId);
@@ -725,7 +733,7 @@ async function generateInvoice(billingPeriod, contract, plan, orgId) {
     await conn.execute(
       `INSERT INTO invoice_items (invoice_id, description, quantity, unit_price, amount)
        VALUES (?, ?, 1, ?, ?)`,
-      [invoiceId, `${plan.name} — ${fmtDateOnly(billingPeriod.period_start)} to ${fmtDateOnly(billingPeriod.period_end)}`, price, price],
+      [invoiceId, `${plan.name} — ${fmtDateOnly(billingPeriod.period_start)} to ${fmtDateOnly(billingPeriod.period_end)}${promoNote}`, price, price],
     );
 
     // Extra line items (overage, add-ons) accumulate here; the invoice's
@@ -1460,6 +1468,7 @@ module.exports = {
   recordPaymentCredit, reversePaymentCredit,
   reversePaymentAllocations, restorePaymentAllocations, refreshInvoicePaidStatus, refreshAllThenSync,
   applyLineItemToTotals, applyQuoteLineItemToTotals,
+  serviceStartDate, resolveFullPlan, addonLineForPeriod, CONTRACT_CYCLE_MONTHS,
   applyCreditNoteLineItemToTotals,
   releaseInvoiceAllocations, invoiceTaxFraction, resolveTaxContext, assertTaxCoherent,
   normalizePostalCode, postalSpecMatch, resolveRegionRate,

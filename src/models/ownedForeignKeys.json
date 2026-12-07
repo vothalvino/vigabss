@@ -106,6 +106,9 @@
   "contract_addons": {
     "contract_id": "contracts"
   },
+  "contract_promotions": {
+    "contract_id": "contracts"
+  },
   "contract_topology_paths": {
     "contract_id": "contracts"
   },

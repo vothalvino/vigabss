@@ -1626,7 +1626,6 @@
     }
   },
   "invoiceList": {
-    "billedAhead": "Facturado por adelantado",
     "title": "Facturas",
     "generateInvoice": "+ Generar factura",
     "table": {
@@ -1642,6 +1641,82 @@
     "noInvoices": "No se encontraron facturas.",
     "loading": "Cargando…",
     "error": "Error al cargar facturas."
+  },
+  "nextBilling": {
+    "title": "Próxima factura",
+    "notBilled": "Este contrato no se está facturando: solo se factura un contrato activo.",
+    "billOn": "Se genera el",
+    "period": "Cubre",
+    "total": "Total",
+    "trial": "precio de prueba",
+    "promotion": "{{name}}, factura {{month}} de {{months}}: {{discount}} de descuento",
+    "sum": "{{subtotal}} más {{tax}} de IVA",
+    "invoicedThrough": "ya facturado hasta el {{date}}",
+    "overage": "el excedente de datos, si lo hay, se agrega al cerrar el periodo"
+  },
+  "promotions": {
+    "title": "Promociones",
+    "intro": "Una promoción de instalación se elige al crear un contrato y baja el cargo de instalación, las primeras facturas mensuales, o ambos. Una promoción de producto baja el precio de un producto mientras está vigente.",
+    "new": "Nueva promoción",
+    "edit": "Editar promoción",
+    "editBtn": "Editar",
+    "remove": "Quitar",
+    "removeConfirm": "¿Quitar la promoción \"{{name}}\"? Los contratos que ya la tienen conservan sus condiciones.",
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "loading": "Cargando…",
+    "loadFailed": "No se pudieron cargar las promociones.",
+    "saveFailed": "No se pudo guardar la promoción.",
+    "none": "Aún no hay promociones.",
+    "needsDiscount": "Elige un descuento en el cargo de instalación, en el precio mensual, o en ambos.",
+    "name": "Nombre",
+    "kind": "Tipo",
+    "kinds": {
+      "install": "Instalación nueva",
+      "product": "Producto"
+    },
+    "kindHint": {
+      "install": "Se ofrece al crear un contrato. El contrato conserva estas condiciones aunque la promoción cambie después.",
+      "product": "El producto se ofrece al precio más bajo en cotizaciones y facturas mientras la promoción está vigente."
+    },
+    "installDiscount": "Cargo de instalación",
+    "monthlyDiscount": "Precio mensual",
+    "productDiscount": "Descuento",
+    "noDiscount": "Sin descuento",
+    "percent": "Porcentaje",
+    "fixed": "Monto",
+    "percentOff": "Porcentaje",
+    "amountOff": "Monto, sin IVA",
+    "months": "Por cuántas facturas",
+    "product": "Producto",
+    "chooseProduct": "Elige un producto",
+    "startsAt": "Desde",
+    "endsAt": "Hasta",
+    "datesHint": "Deja las fechas vacías para una promoción sin inicio ni fin.",
+    "description": "Notas",
+    "active": "Activa",
+    "whatItGives": "Qué da",
+    "used": "Contratos",
+    "status": "Estado",
+    "on": "Activa",
+    "off": "Apagada",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "gives": {
+      "install": "Instalación −{{amount}}",
+      "monthly_one": "Mensualidad −{{amount}} por {{count}} factura",
+      "monthly_other": "Mensualidad −{{amount}} por {{count}} facturas",
+      "product": "Producto −{{amount}}"
+    },
+    "onContract": {
+      "label": "Promoción",
+      "none": "Sin promoción",
+      "title": "Promoción",
+      "installPending": "Descuento de instalación aún sin usar",
+      "installUsed": "Instalación: se descontaron {{amount}}",
+      "monthsUsed": "Descuento mensual: {{used}} de {{total}} facturas"
+    }
   },
   "quoteDetail": {
     "removeItem": "Quitar",

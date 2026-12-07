@@ -4,6 +4,8 @@
 // End-to-end workflow tests simulating the full billing → CFDI → suspension cycle.
 // =============================================================================
 
+// Promotions are not part of this workflow; its mocks are answered in sequence.
+jest.mock('../src/services/promotionService', () => require('./helpers/noPromotions'));
 jest.mock('../src/config/database', () => ({
   query: jest.fn(),
   execute: jest.fn(),

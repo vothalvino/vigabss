@@ -4,6 +4,8 @@
 
 const createContract = {
   client_id: { type: 'number', required: true, min: 1 },
+  // An install promotion in force; its terms are copied onto the contract (migration 059).
+  promotion_id: { type: 'number', min: 1 },
   plan_id: { type: 'number', required: true, min: 1 },
   contract_template_mx_id: { type: 'number', min: 1 },
   // Technology transition: the contract this one takes over from (migration 021).
