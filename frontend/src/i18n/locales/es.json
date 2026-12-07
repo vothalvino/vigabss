@@ -1640,6 +1640,8 @@
     "error": "Error al cargar facturas."
   },
   "quoteDetail": {
+    "removeItem": "Quitar",
+    "removeItemNamed": "Quitar {{name}}",
     "breadcrumb": "Cotizaciones",
     "loading": "Cargando…",
     "loadingItems": "Cargando artículos…",
@@ -1701,6 +1703,7 @@
     },
     "toasts": {
       "itemAdded": "Artículo agregado.",
+      "itemRemoved": "Concepto quitado.",
       "approved": "Cotización aprobada.",
       "rejected": "Cotización rechazada.",
       "converted": "Cotización convertida en factura.",

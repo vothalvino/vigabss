@@ -1640,6 +1640,8 @@
     "error": "Failed to load invoices."
   },
   "quoteDetail": {
+    "removeItem": "Remove",
+    "removeItemNamed": "Remove {{name}}",
     "breadcrumb": "Quotes",
     "loading": "Loading…",
     "loadingItems": "Loading items…",
@@ -1701,6 +1703,7 @@
     },
     "toasts": {
       "itemAdded": "Line item added.",
+      "itemRemoved": "Line item removed.",
       "approved": "Quote approved.",
       "rejected": "Quote rejected.",
       "converted": "Quote converted to invoice.",

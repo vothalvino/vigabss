@@ -1640,6 +1640,8 @@
     "error": "Falha ao carregar faturas."
   },
   "quoteDetail": {
+    "removeItem": "Remover",
+    "removeItemNamed": "Remover {{name}}",
     "breadcrumb": "Orçamentos",
     "loading": "Carregando…",
     "loadingItems": "Carregando itens…",
@@ -1701,6 +1703,7 @@
     },
     "toasts": {
       "itemAdded": "Item adicionado.",
+      "itemRemoved": "Item removido.",
       "approved": "Orçamento aprovado.",
       "rejected": "Orçamento rejeitado.",
       "converted": "Orçamento convertido em fatura.",
