@@ -245,10 +245,20 @@ describe('tab sets', () => {
     const setup = rows[rows.length - 1];
     expect(setup.labelKey).toBe('nav.setup.network.title');
     expect(setup.tabset).toBeUndefined();
-    const setupPages = TABSETS.filter(set => set.section === 'network' && set.setup).flatMap(set => set.paths);
+    // This admin does not run the install, so the operator's pages are left out.
+    const operatorOnly = new Set(ROUTES.filter(r => r.installOperatorOnly).map(r => r.path));
+    const setupPages = TABSETS.filter(set => set.section === 'network' && set.setup).flatMap(set => set.paths).filter(p => !operatorOnly.has(p));
     expect(setup.paths).toEqual(['/network/setup', ...setupPages]);
     // Between them the rows reach every Network page.
-    expect(rows.flatMap(r => r.paths).filter(p => p !== '/network/setup').sort()).toEqual(ROUTES.filter(r => r.section === 'network').map(r => r.path).sort());
+    expect(rows.flatMap(r => r.paths).filter(p => p !== '/network/setup').sort()).toEqual(ROUTES.filter(r => r.section === 'network' && !r.installOperatorOnly).map(r => r.path).sort());
+  });
+
+  it('the record collector is in Network setup for the install operator only', () => {
+    const operator = { ...admin, is_install_operator: true };
+    const setupOf = (user: typeof admin) => visibleRailRows(user, 'network').find(r => r.key === 'setup')!.paths;
+    expect(setupOf(operator)).toContain('/flow-collector');
+    expect(setupOf(admin)).not.toContain('/flow-collector');
+    expect(TABSETS.find(set => set.id === 'addressing')!.paths).toContain('/flow-collector');
   });
 
   it('the setup page lists each setup set as a card with a line on what it is for', () => {

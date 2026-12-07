@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The record collector has its own page and a menu entry.** It is under Network → Network setup, in the Addressing group, and comes up in the menu search. Only the install operator sees the entry. The "Record collector" button on the NAT / CGNAT tab now opens that page, and is shown only to the install operator.
+
 ## 0.1.0-alpha.65 — 2026-12-07
 
 - **Branches and notices for the website.** An organization's page has a new Website tab with the website feed and two lists: its branches (address, phone, opening hours, map link) and its notices (title, text, first and last day shown). The feed carries the branches marked for the website and the notices in force that day. Removing a row asks first (migration 058).

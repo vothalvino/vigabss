@@ -206,7 +206,7 @@ export const TABSETS: TabsetDef[] = [
   { id: 'fibrePlant', section: 'network', setup: true, labelKey: 'nav.tabsets.fibrePlant', hintKey: 'nav.setupHints.fibrePlant', paths: ['/pon-port-management', '/fiber-plant-management'] },
   { id: 'cpeSetup', section: 'network', setup: true, labelKey: 'nav.tabsets.cpeSetup', hintKey: 'nav.setupHints.cpeSetup', paths: ['/cpe-profiles', '/cpe-diagnostics'] },
   { id: 'sessionsSpeed', section: 'network', setup: true, labelKey: 'nav.tabsets.sessionsSpeed', hintKey: 'nav.setupHints.sessionsSpeed', paths: ['/pppoe-service-profiles', '/subscriber-certificates', '/mac-move-events', '/qos-bandwidth', '/suspension-rules'] },
-  { id: 'addressing', section: 'network', setup: true, labelKey: 'nav.tabsets.addressing', hintKey: 'nav.setupHints.addressing', paths: ['/dhcp-servers', '/ptr-records', '/transition-mechanisms'] },
+  { id: 'addressing', section: 'network', setup: true, labelKey: 'nav.tabsets.addressing', hintKey: 'nav.setupHints.addressing', paths: ['/dhcp-servers', '/ptr-records', '/transition-mechanisms', '/flow-collector'] },
   { id: 'equipmentTools', section: 'network', setup: true, labelKey: 'nav.tabsets.equipmentTools', hintKey: 'nav.setupHints.equipmentTools', paths: ['/device-groups', '/discovery-scans', '/device-import', '/wireless-metrics'] },
   { id: 'access', section: 'network', setup: true, labelKey: 'nav.tabsets.access', hintKey: 'nav.setupHints.access', paths: ['/wg-tunnels'] },
 ];
@@ -314,6 +314,7 @@ export const ROUTES: RouteDef[] = [
   { path: '/vlans', labelKey: 'nav.vlans', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['vlans.view'] },
   { path: '/dhcp-servers', labelKey: 'nav.dhcpServers', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['dhcp_servers.view'] },
   { path: '/nat-management', labelKey: 'nav.natManagement', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['nat_pools.view'] },
+  { path: '/flow-collector', keywords: ['vigaflow', 'cgnat', 'nat', 'collector', 'colector', 'registros'], labelKey: 'nav.flowCollector', section: 'network', guard: 'technician', installOperatorOnly: true, viewPermissions: ['settings.view'] },
   { path: '/ptr-records', labelKey: 'nav.ptrRecords', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['ptr_records.view'] },
   { path: '/ipv6-management', labelKey: 'nav.ipv6Management', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['ra_guard.view', 'ipv6.management'] },
   { path: '/transition-mechanisms', labelKey: 'nav.transitionMechanisms', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['transition_mechanisms.view'] },
