@@ -1626,7 +1626,6 @@
     }
   },
   "invoiceList": {
-    "billedAhead": "Facturado por adelantado",
     "title": "Facturas",
     "generateInvoice": "+ Generar factura",
     "table": {
@@ -1642,6 +1641,18 @@
     "noInvoices": "No se encontraron facturas.",
     "loading": "Cargando…",
     "error": "Error al cargar facturas."
+  },
+  "nextBilling": {
+    "title": "Próxima factura",
+    "notBilled": "Este contrato no se está facturando: solo se factura un contrato activo.",
+    "billOn": "Se genera el",
+    "period": "Cubre",
+    "total": "Total",
+    "trial": "precio de prueba",
+    "promotion": "{{name}}, factura {{month}} de {{months}}: {{discount}} de descuento",
+    "sum": "{{subtotal}} más {{tax}} de IVA",
+    "invoicedThrough": "ya facturado hasta el {{date}}",
+    "overage": "el excedente de datos, si lo hay, se agrega al cerrar el periodo"
   },
   "promotions": {
     "title": "Promociones",

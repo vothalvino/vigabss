@@ -10707,6 +10707,42 @@
         }
       }
     },
+    "/contracts/{id}/next-billing": {
+      "get": {
+        "tags": [
+          "Contracts"
+        ],
+        "summary": "What the contract will be billed next: the period, the day its invoice is made, the lines and the total. Read-only",
+        "operationId": "getContractNextBilling",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ContractNextBilling",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/contracts/{id}/promotion": {
       "get": {
         "tags": [

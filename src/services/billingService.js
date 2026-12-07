@@ -1468,6 +1468,7 @@ module.exports = {
   recordPaymentCredit, reversePaymentCredit,
   reversePaymentAllocations, restorePaymentAllocations, refreshInvoicePaidStatus, refreshAllThenSync,
   applyLineItemToTotals, applyQuoteLineItemToTotals,
+  serviceStartDate, resolveFullPlan, addonLineForPeriod, CONTRACT_CYCLE_MONTHS,
   applyCreditNoteLineItemToTotals,
   releaseInvoiceAllocations, invoiceTaxFraction, resolveTaxContext, assertTaxCoherent,
   normalizePostalCode, postalSpecMatch, resolveRegionRate,

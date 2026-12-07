@@ -5,6 +5,9 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A contract shows its next invoice.** The contract page says the day the next invoice is made, the period it covers and the total, line by line: the plan (at its trial or promotion price when one applies), the add-ons, and the tax. When the client paid ahead it also says how far the contract is already invoiced. Nothing is created by looking.
+- **The "Billed ahead" tag is gone from the Invoices list.** An invoice made early because the client paid ahead is an ordinary paid invoice; the contract page now says how far the contract is invoiced.
+
 - **Promotions now do something.** The Promotions page saved a form nothing read. A promotion is now one of two kinds, and the form shows only what its kind uses:
   - **New install:** chosen on a new contract. It lowers the installation charge, the monthly price of the first invoices, or both. The contract keeps the terms it was given even if the promotion is changed or ended later, and its page shows the promotion and how much of it is used. A charge the promotion brings to zero raises no installation invoice. A trial invoice does not use up one of the promotion's months.
   - **Product:** tied to one inventory product, with a percent or amount off. It can be created and is listed; offering the lower price in quotes and invoices comes next.

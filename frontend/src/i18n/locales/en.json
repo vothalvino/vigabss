@@ -1626,7 +1626,6 @@
     }
   },
   "invoiceList": {
-    "billedAhead": "Billed ahead",
     "title": "Invoices",
     "generateInvoice": "+ Generate Invoice",
     "table": {
@@ -1642,6 +1641,18 @@
     "noInvoices": "No invoices found.",
     "loading": "Loading…",
     "error": "Failed to load invoices."
+  },
+  "nextBilling": {
+    "title": "Next invoice",
+    "notBilled": "This contract is not being billed: only an active contract is invoiced.",
+    "billOn": "Made on",
+    "period": "Covers",
+    "total": "Total",
+    "trial": "trial price",
+    "promotion": "{{name}}, invoice {{month}} of {{months}}: {{discount}} off",
+    "sum": "{{subtotal}} plus {{tax}} tax",
+    "invoicedThrough": "already invoiced through {{date}}",
+    "overage": "data overage, if any, is added when the period ends"
   },
   "promotions": {
     "title": "Promotions",

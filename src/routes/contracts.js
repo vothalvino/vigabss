@@ -18,6 +18,7 @@ const {
 } = require('../middleware/schemas/contracts');
 const db = require('../config/database');
 const promotionService = require('../services/promotionService');
+const nextBillingService = require('../services/nextBillingService');
 const { businessToday } = require('../utils/businessDate');
 const suspensionService = require('../services/suspensionService');
 const radiusService = require('../services/radiusService');
@@ -454,6 +455,11 @@ router.get('/', requirePermission('contracts.view'), async (req, res, next) => {
   }
 });
 router.get('/:id', requirePermission('contracts.view'), ctrl.get);
+// What this contract will be billed next: the period, the day, the amount.
+router.get('/:id/next-billing', requirePermission('contracts.view'), async (req, res, next) => {
+  try { res.json({ data: await nextBillingService.forContract(req.orgId, req.params.id) }); } catch (err) { next(err); }
+});
+
 // The promotion terms this contract was given, and how much of them is used.
 router.get('/:id/promotion', requirePermission('contracts.view'), async (req, res, next) => {
   try {
