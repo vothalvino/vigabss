@@ -10,6 +10,6 @@ describe('legal document placeholder help', () => {
     expect(LEGAL_DOCUMENT_PLACEHOLDER_HELP).toBe(
       LEGAL_DOCUMENT_PLACEHOLDERS.map(path => `{{${path}}}`).join(' '),
     );
-    expect(LEGAL_DOCUMENT_PLACEHOLDERS).toHaveLength(27);
+    expect(LEGAL_DOCUMENT_PLACEHOLDERS).toHaveLength(28);
   });
 });

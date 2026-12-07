@@ -44,7 +44,7 @@ export function PortalLayout() {
     queryFn: async () => {
       const res = await portalAuthedFetch('/api/v1/portal/legal-info');
       if (!res.ok) throw new Error('legal info fetch failed');
-      return res.json() as Promise<{ data: { locale: string; carta_derechos_url: string; organization_name?: string | null } }>;
+      return res.json() as Promise<{ data: { locale: string; carta_derechos_url: string; codigo_practicas_url?: string | null; codigo_etica_url?: string | null; organization_name?: string | null } }>;
     },
     staleTime: 60 * 60 * 1000,
     retry: false,
@@ -65,7 +65,13 @@ export function PortalLayout() {
     retry: false,
   });
   usePortalTabIcon(logo.data);
-  const cartaUrl = legalInfo.data?.data.locale === 'MX' ? legalInfo.data.data.carta_derechos_url : null;
+  const isMxClient = legalInfo.data?.data.locale === 'MX';
+  const cartaUrl = isMxClient ? legalInfo.data!.data.carta_derechos_url : null;
+  // The operator's two published codes, each shown only when it has one.
+  const codeLinks = isMxClient ? [
+    { url: legalInfo.data!.data.codigo_practicas_url, label: t('portalLayout.codigoPracticasLink') },
+    { url: legalInfo.data!.data.codigo_etica_url, label: t('portalLayout.codigoEticaLink') },
+  ].filter((l): l is { url: string; label: string } => /^https?:\/\//i.test(l.url ?? '')) : [];
 
   // The Data packs tab is for subscribers whose plan has a data allowance (or
   // who still hold a pack). Same query key as the Data packs page.
@@ -203,6 +209,9 @@ export function PortalLayout() {
             {t('portalLayout.cartaDerechosLink')}
           </a>
         )}
+        {codeLinks.map(l => (
+          <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" style={styles.footerLink}>{l.label}</a>
+        ))}
       </footer>
     </div>
   );

@@ -89,6 +89,7 @@ const SUPPORTED_PLACEHOLDERS = Object.freeze([
   'plan.download',
   'plan.upload',
   'plan.price',
+  'plan.tariff_registration_number',
   'order.number',
   'order.address',
   'org.name',
@@ -279,6 +280,7 @@ async function buildContext(run, { orgId, clientId, contractId, orderId }) {
       download: plan?.download_speed_mbps ?? null,
       upload: plan?.upload_speed_mbps ?? null,
       price: plan?.price ?? null,
+      tariff_registration_number: plan?.tariff_registration_number ?? null,
     },
     order: { number: order?.order_number ?? null, address: order?.address ?? null },
     org: {

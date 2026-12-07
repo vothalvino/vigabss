@@ -21,6 +21,10 @@ const VERB = /^(create|update|patch|bulk|add|edit|set|upsert|replace)(?=[A-Z_])/
 const TABLE_OVERRIDES = {
   'numberingManagement.js:createPortability': 'number_portability_records',
   'numberingManagement.js:updatePortability': 'number_portability_records',
+  'organizations.js:createBranch': 'organization_branches',
+  'organizations.js:updateBranch': 'organization_branches',
+  'organizations.js:createNotice': 'organization_notices',
+  'organizations.js:updateNotice': 'organization_notices',
   'plans.js:createSpeedWindow': 'plan_speed_windows',
   'plans.js:createAccessWindow': 'plan_access_windows',
 };

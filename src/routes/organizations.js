@@ -10,7 +10,10 @@ const { authenticate } = require('../middleware/auth');
 const { orgScope } = require('../middleware/orgScope');
 const { requirePermission } = require('../middleware/rbac');
 const { validate } = require('../middleware/validate');
-const { createOrganization, updateOrganization, patchOrganization, updateSetting, updateOrgMxProfile } = require('../middleware/schemas/organizations');
+const {
+  createOrganization, updateOrganization, patchOrganization, updateSetting, updateOrgMxProfile,
+  createBranch, updateBranch, createNotice, updateNotice,
+} = require('../middleware/schemas/organizations');
 const db = require('../config/database');
 const { getQuotaWithUsage } = require('../services/quotaService');
 const { isInstallOperator, OPERATOR_ONLY_MESSAGE } = require('../services/installOperator');
@@ -26,6 +29,8 @@ const { updateEmailSettings, testEmailSettings: testEmailSettingsSchema } = requ
 const auditLog = require('../services/auditLog');
 const { emailSettingsTestLimiter, uploadLimiter } = require('../middleware/rateLimit');
 const organizationLogo = require('../services/organizationLogoService');
+const websiteFeed = require('../services/websiteFeedService');
+const websiteContent = require('../services/websiteContentService');
 const { AppError } = require('../utils/errors');
 const privacyNoticeService = require('../services/privacyNoticeService');
 const logger = require('../utils/logger').child({ service: 'routes/organizations' });
@@ -336,6 +341,88 @@ router.put('/:id/settings/:key', orgScope, requirePermission('settings.update'),
 });
 
 // Quota sub-routes
+// Website feed (migration 057): the address the organization's own website
+// loads its plans, contact details and legal links from.
+router.get('/:id/website-feed', orgScope, requirePermission('organizations.view'), assertCallerOwnsTargetOrg, async (req, res, next) => {
+  try {
+    const data = await websiteFeed.state(req.params.id);
+    if (!data) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Organization not found' } });
+    return res.json({ data });
+  } catch (err) { return next(err); }
+});
+
+// Turn the feed on, or replace its address (the one used before stops working).
+router.post('/:id/website-feed', orgScope, requirePermission('organizations.update'), assertCallerOwnsTargetOrg, async (req, res, next) => {
+  try {
+    const data = await websiteFeed.createKey(req.params.id);
+    if (!data) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Organization not found' } });
+    await auditLog.log({
+      userId: req.user?.id, organizationId: Number(req.params.id), action: 'update',
+      tableName: 'organizations', recordId: Number(req.params.id),
+      summary: 'Created a new website feed address',
+    });
+    return res.json({ data });
+  } catch (err) { return next(err); }
+});
+
+router.delete('/:id/website-feed', orgScope, requirePermission('organizations.update'), assertCallerOwnsTargetOrg, async (req, res, next) => {
+  try {
+    const data = await websiteFeed.removeKey(req.params.id);
+    if (!data) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Organization not found' } });
+    await auditLog.log({
+      userId: req.user?.id, organizationId: Number(req.params.id), action: 'update',
+      tableName: 'organizations', recordId: Number(req.params.id),
+      summary: 'Turned the website feed off',
+    });
+    return res.json({ data });
+  } catch (err) { return next(err); }
+});
+
+// Branches and notices kept for the organization's own website (migration 058).
+// Same four routes for each list.
+for (const [kind, createSchema, updateSchema, label] of [
+  ['branches', createBranch, updateBranch, 'branch'],
+  ['notices', createNotice, updateNotice, 'notice'],
+]) {
+  const notFound = res => res.status(404).json({ error: { code: 'NOT_FOUND', message: `That ${label} was not found` } });
+  const audit = (req, action, recordId, summary) => auditLog.log({
+    userId: req.user?.id, organizationId: Number(req.params.id), action,
+    tableName: `organization_${kind}`, recordId, summary,
+  });
+
+  router.get(`/:id/${kind}`, orgScope, requirePermission('organizations.view'), assertCallerOwnsTargetOrg, async (req, res, next) => {
+    try {
+      res.json({ data: await websiteContent.list(kind, Number(req.params.id)) });
+    } catch (err) { next(err); }
+  });
+
+  router.post(`/:id/${kind}`, orgScope, requirePermission('organizations.update'), assertCallerOwnsTargetOrg, validate(createSchema), async (req, res, next) => {
+    try {
+      const row = await websiteContent.create(kind, Number(req.params.id), req.body);
+      await audit(req, 'create', row.id, `Added a website ${label}`);
+      res.status(201).json({ data: row });
+    } catch (err) { next(err); }
+  });
+
+  router.put(`/:id/${kind}/:itemId`, orgScope, requirePermission('organizations.update'), assertCallerOwnsTargetOrg, validate(updateSchema), async (req, res, next) => {
+    try {
+      const row = await websiteContent.update(kind, Number(req.params.id), Number(req.params.itemId), req.body);
+      if (!row) return notFound(res);
+      await audit(req, 'update', row.id, `Changed a website ${label}`);
+      return res.json({ data: row });
+    } catch (err) { return next(err); }
+  });
+
+  router.delete(`/:id/${kind}/:itemId`, orgScope, requirePermission('organizations.update'), assertCallerOwnsTargetOrg, async (req, res, next) => {
+    try {
+      const removed = await websiteContent.remove(kind, Number(req.params.id), Number(req.params.itemId));
+      if (!removed) return notFound(res);
+      await audit(req, 'delete', Number(req.params.itemId), `Removed a website ${label}`);
+      return res.json({ data: { removed: true } });
+    } catch (err) { return next(err); }
+  });
+}
+
 router.get('/:id/quota', orgScope, requirePermission('organizations.view'), assertCallerOwnsTargetOrg, async (req, res, next) => {
   try {
     const data = await getQuotaWithUsage(req.params.id);
@@ -493,7 +580,7 @@ router.get('/:id/mx-profile', orgScope, requirePermission('organizations.view'),
     const [rows] = await db.query(
       `SELECT id, organization_id, rfc, razon_social, regimen_fiscal, codigo_postal_fiscal,
               colonia, municipio, exterior_number, interior_number,
-              profeco_registro, carta_derechos_url,
+              profeco_registro, carta_derechos_url, codigo_practicas_url, codigo_etica_url,
               cfdi_serie_ingreso, cfdi_serie_egreso, cfdi_serie_pago, cfdi_folio_next,
               created_at, updated_at
          FROM organization_mx_profiles
@@ -519,7 +606,7 @@ router.put('/:id/mx-profile', orgScope, requirePermission('organizations.update'
     // NOT NULL — an empty string for them means "reset to nothing sent" and is
     // ignored (they always have a value; change it by sending a new one).
     const ADDRESS_FIELDS = ['colonia', 'municipio', 'exterior_number', 'interior_number',
-      'profeco_registro', 'carta_derechos_url'];
+      'profeco_registro', 'carta_derechos_url', 'codigo_practicas_url', 'codigo_etica_url'];
     const SERIE_FIELDS = ['cfdi_serie_ingreso', 'cfdi_serie_egreso', 'cfdi_serie_pago'];
     const sets = [];
     const params = [];
@@ -587,13 +674,14 @@ router.put('/:id/mx-profile', orgScope, requirePermission('organizations.update'
           `INSERT INTO organization_mx_profiles
              (organization_id, rfc, razon_social, regimen_fiscal, codigo_postal_fiscal,
               colonia, municipio, exterior_number, interior_number,
-              profeco_registro, carta_derechos_url, contract_environment,
+              profeco_registro, carta_derechos_url, codigo_practicas_url, codigo_etica_url, contract_environment,
               cfdi_serie_ingreso, cfdi_serie_egreso, cfdi_serie_pago)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 'A'), COALESCE(?, 'E'), COALESCE(?, 'P'))`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, 'A'), COALESCE(?, 'E'), COALESCE(?, 'P'))`,
           [req.params.id, rfc, razon_social, regimen_fiscal, codigo_postal_fiscal,
             (body.colonia ?? '').trim() || null, (body.municipio ?? '').trim() || null,
             (body.exterior_number ?? '').trim() || null, (body.interior_number ?? '').trim() || null,
             (body.profeco_registro ?? '').trim() || null, (body.carta_derechos_url ?? '').trim() || null,
+            (body.codigo_practicas_url ?? '').trim() || null, (body.codigo_etica_url ?? '').trim() || null,
             contractEnvironment,
             (body.cfdi_serie_ingreso ?? '').trim() || null, (body.cfdi_serie_egreso ?? '').trim() || null,
             (body.cfdi_serie_pago ?? '').trim() || null],
@@ -602,7 +690,7 @@ router.put('/:id/mx-profile', orgScope, requirePermission('organizations.update'
       const [profileRows] = await profileConnection.query(
         `SELECT id, organization_id, rfc, razon_social, regimen_fiscal, codigo_postal_fiscal,
                 colonia, municipio, exterior_number, interior_number,
-                profeco_registro, carta_derechos_url,
+                profeco_registro, carta_derechos_url, codigo_practicas_url, codigo_etica_url,
                 cfdi_serie_ingreso, cfdi_serie_egreso, cfdi_serie_pago, cfdi_folio_next,
                 created_at, updated_at
            FROM organization_mx_profiles
@@ -622,7 +710,7 @@ router.put('/:id/mx-profile', orgScope, requirePermission('organizations.update'
     const [rows] = profile ? [[profile]] : await db.query(
       `SELECT id, organization_id, rfc, razon_social, regimen_fiscal, codigo_postal_fiscal,
               colonia, municipio, exterior_number, interior_number,
-              profeco_registro, carta_derechos_url,
+              profeco_registro, carta_derechos_url, codigo_practicas_url, codigo_etica_url,
               cfdi_serie_ingreso, cfdi_serie_egreso, cfdi_serie_pago, cfdi_folio_next,
               created_at, updated_at
          FROM organization_mx_profiles

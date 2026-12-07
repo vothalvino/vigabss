@@ -5,6 +5,12 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Branches and notices for the website.** An organization's page has a new Website tab with the website feed and two lists: its branches (address, phone, opening hours, map link) and its notices (title, text, first and last day shown). The feed carries the branches marked for the website and the notices in force that day. Removing a row asks first (migration 058).
+
+- **Website feed.** An organization's page has a "Website feed" card. Turned on, it gives an address the organization's own website can load its plans, contact details and legal links from, so they are not typed twice. Only active plans marked "Show on the website" (a new tick on the plan form) are listed, with their tariff registration numbers. The feed holds nothing about clients, and VigaBSS still publishes no website. Replacing the address or turning the feed off asks first (migration 057).
+
+- **Data an operator's public page has to show.** In a Mexican organization a plan has a "Tariff registration number", which a contract template can print with `{{plan.tariff_registration_number}}`. The organization's Mexican profile has two new links, to its Código de Prácticas Comerciales and its Código de Ética; the client portal's footer shows each one that is set (migration 056).
+
 - **The Mexican regulator is called CRT.** Menus, the statistical reports screens, the privacy notice text, the installer's country question and the permission descriptions said IFT; they now say CRT (migration 055). A concession title can still be recorded as issued by the IFT, and the default link to the Carta de Derechos Mínimos is unchanged.
 
 - **Update now in the pop-up shows progress.** When the server had been updated before, the pop-up took that older update's result as its own: it reloaded the page at once and offered the update again while the update ran. It now waits until it has seen this update under way before acting on a result, and it shows an update that is already running, with no buttons.

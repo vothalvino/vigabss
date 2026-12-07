@@ -1076,6 +1076,8 @@
     "privacyBannerLink": "Review and accept",
     "privacyLink": "Privacy notice",
     "cartaDerechosLink": "Carta de Derechos Mínimos",
+    "codigoPracticasLink": "Código de Prácticas Comerciales",
+    "codigoEticaLink": "Código de Ética",
     "navDocuments": "Documents"
   },
   "dashboard": {
@@ -2486,6 +2488,7 @@
     "testing": "Sending…",
     "mailTestOk": "Test email sent.",
     "mailTestFail": "Test failed: {{error}}",
+    "tabWebsite": "Website",
     "tabFiscal": "Fiscal (SAT)",
     "fiscalHint": "The organization's SAT taxpayer identity — stamped into every CFDI as the issuer (Emisor).",
     "fiscalRfc": "RFC",
@@ -2515,7 +2518,9 @@
     "privacyNotice": "Notice text (markdown)",
     "privacyPlaceholder": "Empty = built-in template",
     "fiscalProfeco": "PROFECO contract registration no.",
-    "fiscalCartaUrl": "Carta de Derechos URL (blank = the regulator's official document)"
+    "fiscalCartaUrl": "Carta de Derechos URL (blank = the regulator's official document)",
+    "fiscalPracticasUrl": "Código de Prácticas Comerciales URL (blank = no link)",
+    "fiscalEticaUrl": "Código de Ética URL (blank = no link)"
   },
   "emailSettings": {
     "title": "Outbound Email (SMTP) Settings",
@@ -6673,6 +6678,71 @@
       "v6": "IPv6 blocks handed out ({{pools}} pools)",
       "nearlyFull": "Pools 80% full or more"
     }
+  },
+  "planWebsite": {
+    "label": "Show on the website",
+    "hint": "The plan is listed in the organization's website feed while it is active. The feed is turned on from the organization's page."
+  },
+  "websiteList": {
+    "loadError": "The list could not be loaded.",
+    "changeError": "The change was not made. Try again.",
+    "hidden": "not on the website",
+    "edit": "Change",
+    "remove": "Remove",
+    "removeConfirm": "Yes, remove it",
+    "cancel": "Cancel",
+    "save": "Save",
+    "show": "Show on the website",
+    "branches": {
+      "title": "Branches",
+      "hint": "Where a client can go, and when each branch is open. They are listed in the website feed.",
+      "empty": "No branches yet.",
+      "add": "Add a branch",
+      "fields": {
+        "name": "Name",
+        "address": "Address",
+        "city": "City",
+        "state": "State",
+        "zip_code": "Postal code",
+        "phone": "Phone",
+        "opening_hours": "Opening hours, as they should read",
+        "map_url": "Map link",
+        "sort_order": "Position in the list (lower comes first)"
+      }
+    },
+    "notices": {
+      "title": "Notices",
+      "hint": "A change of plans or prices, a promotion, anything clients must be told. A notice is in the website feed from its first day to its last.",
+      "empty": "No notices yet.",
+      "add": "Add a notice",
+      "fields": {
+        "title": "Title",
+        "body": "Text",
+        "published_on": "First day shown",
+        "expires_on": "Last day shown (blank = until removed)"
+      }
+    }
+  },
+  "websiteFeed": {
+    "title": "Website feed",
+    "hint": "An address your own website can load its plans, contact details and legal links from, so they are not typed twice. It holds nothing about clients. VigaBSS does not publish a website.",
+    "loadError": "The website feed could not be loaded.",
+    "turnOn": "Turn the feed on",
+    "address": "Feed address",
+    "plansHint": "Only active plans marked \"Show on the website\" are listed.",
+    "copy": "Copy the address",
+    "replace": "Replace the address",
+    "turnOff": "Turn the feed off",
+    "replaceWarning": "The current address stops working at once. Your website shows no plans until it is given the new address.",
+    "replaceConfirm": "Replace the address",
+    "offWarning": "The address stops working at once. Your website shows no plans until the feed is turned on again and it is given the new address.",
+    "offConfirm": "Turn the feed off",
+    "cancel": "Cancel",
+    "changeError": "The change was not made. Try again."
+  },
+  "planTariff": {
+    "label": "Tariff registration number",
+    "hint": "The number the regulator registered this plan's tariff under. It can be printed on the contract with {{plan.tariff_registration_number}}."
   },
   "planClass": {
     "label": "Kind of service",

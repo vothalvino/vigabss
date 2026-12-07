@@ -462,6 +462,8 @@ CREATE TABLE IF NOT EXISTS plans (
     stack_type      ENUM('ipv4_only','ipv6_only','dual_stack') NOT NULL DEFAULT 'dual_stack' COMMENT 'IP stack type: IPv4-only, IPv6-only, or dual-stack (migration 243)',
     access_technology ENUM('wisp','ftth','both') NOT NULL DEFAULT 'wisp' COMMENT 'Access technology this plan is offered over: wireless, fibre or both (migration 018)',
     service_class ENUM('shared','dedicated') NOT NULL DEFAULT 'shared' COMMENT 'shared = ordinary home or business service; dedicated = own capacity and addresses (migration 053)',
+    tariff_registration_number VARCHAR(40) NULL COMMENT 'Number the regulator registered this plan''s tariff under; NULL = none recorded (migration 056)',
+    show_on_website TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = listed in the organization''s website feed (migration 057)',
     session_timeout_seconds INT UNSIGNED NULL COMMENT 'RADIUS Session-Timeout for subscribers on this plan (migration 225)',
     idle_timeout_seconds    INT UNSIGNED NULL COMMENT 'RADIUS Idle-Timeout for subscribers on this plan (migration 225)',
     simultaneous_use        INT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Max concurrent sessions per subscriber on this plan (migration 225)',
@@ -1481,6 +1483,7 @@ CREATE TABLE IF NOT EXISTS organizations (
     currency            CHAR(3)         NOT NULL DEFAULT 'MXN' COMMENT 'ISO 4217 — the single currency for this org',
     zip_code            VARCHAR(20)     NULL,
     website             VARCHAR(255)    NULL,
+    website_feed_key    CHAR(43) CHARACTER SET ascii COLLATE ascii_bin NULL COMMENT 'Random key of the website feed address; NULL = the feed is off (migration 057)',
     online_payment_url  VARCHAR(255)    NULL COMMENT 'URL for the online payment portal',
     map_url             VARCHAR(500)    NULL COMMENT 'URL or embed link for office/coverage map',
     notes               TEXT            NULL,
@@ -1494,6 +1497,7 @@ CREATE TABLE IF NOT EXISTS organizations (
     deleted_at      DATETIME        DEFAULT NULL,
 
     PRIMARY KEY (id),
+    UNIQUE KEY uq_organizations_website_feed_key (website_feed_key),
     KEY idx_organizations_locale (locale),
     KEY idx_organizations_status (status),
     KEY idx_organizations_deleted_at (deleted_at)
@@ -5177,6 +5181,10 @@ CREATE TABLE IF NOT EXISTS organization_mx_profiles (
                                 COMMENT 'PROFECO adhesion-contract registration number (LFTR art. 191); printed on the activation contract via {{org.profeco_registro}} (migration 449)',
     carta_derechos_url      VARCHAR(500)    NULL
                                 COMMENT 'URL of the Carta de Derechos Minimos de los Usuarios; NULL = official IFT document (migration 449)',
+    codigo_practicas_url    VARCHAR(500)    NULL
+                                COMMENT 'URL of the published Codigo de Practicas Comerciales; NULL = none (migration 056)',
+    codigo_etica_url        VARCHAR(500)    NULL
+                                COMMENT 'URL of the published Codigo de Etica; NULL = none (migration 056)',
     contract_environment    ENUM('sandbox', 'production') NOT NULL DEFAULT 'sandbox'
                                 COMMENT 'MX adhesion-contract lane; independent from the CFDI/PAC environment',
 
@@ -16509,6 +16517,52 @@ CREATE TABLE IF NOT EXISTS organization_settings (
     PRIMARY KEY (id),
     UNIQUE KEY uq_org_settings_key (organization_id, setting_key),
     CONSTRAINT fk_org_settings_org FOREIGN KEY (organization_id)
+        REFERENCES organizations (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- Tables: organization_branches, organization_notices
+-- Purpose: What an organization keeps for its own public page: its branches
+--          and its notices. Both go out in the website feed (migrations 057, 058).
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS organization_branches (
+    id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    organization_id BIGINT UNSIGNED NOT NULL,
+    name            VARCHAR(150)    NOT NULL,
+    address         VARCHAR(255)    NULL,
+    city            VARCHAR(100)    NULL,
+    state           VARCHAR(100)    NULL,
+    zip_code        VARCHAR(20)     NULL,
+    phone           VARCHAR(30)     NULL,
+    opening_hours   VARCHAR(500)    NULL COMMENT 'As it should read on the website, for example Monday to Friday 9 am - 6 pm',
+    map_url         VARCHAR(500)    NULL,
+    show_on_website TINYINT(1)      NOT NULL DEFAULT 1,
+    sort_order      INT             NOT NULL DEFAULT 0 COMMENT 'Lower comes first',
+    created_at      TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at      TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at      DATETIME        DEFAULT NULL,
+
+    PRIMARY KEY (id),
+    KEY idx_organization_branches_org (organization_id, deleted_at),
+    CONSTRAINT fk_organization_branches_org FOREIGN KEY (organization_id)
+        REFERENCES organizations (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS organization_notices (
+    id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    organization_id BIGINT UNSIGNED NOT NULL,
+    title           VARCHAR(200)    NOT NULL,
+    body            TEXT            NULL,
+    published_on    DATE            NOT NULL COMMENT 'First day the notice is shown',
+    expires_on      DATE            NULL COMMENT 'Last day the notice is shown; NULL = until removed',
+    show_on_website TINYINT(1)      NOT NULL DEFAULT 1,
+    created_at      TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at      TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at      DATETIME        DEFAULT NULL,
+
+    PRIMARY KEY (id),
+    KEY idx_organization_notices_org (organization_id, deleted_at, published_on),
+    CONSTRAINT fk_organization_notices_org FOREIGN KEY (organization_id)
         REFERENCES organizations (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

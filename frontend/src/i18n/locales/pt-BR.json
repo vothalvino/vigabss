@@ -1076,6 +1076,8 @@
     "privacyBannerLink": "Revisar e aceitar",
     "privacyLink": "Aviso de privacidade",
     "cartaDerechosLink": "Carta de Derechos Mínimos",
+    "codigoPracticasLink": "Código de Prácticas Comerciales",
+    "codigoEticaLink": "Código de Ética",
     "navDocuments": "Documentos"
   },
   "dashboard": {
@@ -2486,6 +2488,7 @@
     "testing": "Enviando…",
     "mailTestOk": "E-mail de teste enviado.",
     "mailTestFail": "Teste falhou: {{error}}",
+    "tabWebsite": "Site",
     "tabFiscal": "Fiscal (SAT)",
     "fiscalHint": "A identidade fiscal da organização perante o SAT — gravada em cada CFDI como Emissor.",
     "fiscalRfc": "RFC",
@@ -2515,7 +2518,9 @@
     "privacyNotice": "Texto do aviso (markdown)",
     "privacyPlaceholder": "Vazio = modelo integrado",
     "fiscalProfeco": "Nº de registro PROFECO do contrato",
-    "fiscalCartaUrl": "URL da Carta de Direitos (vazio = o documento oficial do regulador)"
+    "fiscalCartaUrl": "URL da Carta de Direitos (vazio = o documento oficial do regulador)",
+    "fiscalPracticasUrl": "URL do Código de Prácticas Comerciales (vazio = sem link)",
+    "fiscalEticaUrl": "URL do Código de Ética (vazio = sem link)"
   },
   "emailSettings": {
     "title": "Configurações de E-mail Saliente (SMTP)",
@@ -6673,6 +6678,71 @@
       "v6": "Blocos IPv6 entregues ({{pools}} pools)",
       "nearlyFull": "Pools com 80% ou mais"
     }
+  },
+  "planWebsite": {
+    "label": "Mostrar no site",
+    "hint": "O plano aparece na fonte de dados para o site da organização enquanto estiver ativo. A fonte é ativada na página da organização."
+  },
+  "websiteList": {
+    "loadError": "Não foi possível carregar a lista.",
+    "changeError": "A alteração não foi feita. Tente novamente.",
+    "hidden": "não está no site",
+    "edit": "Alterar",
+    "remove": "Remover",
+    "removeConfirm": "Sim, remover",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "show": "Mostrar no site",
+    "branches": {
+      "title": "Filiais",
+      "hint": "Aonde um cliente pode ir e em que horário cada filial abre. Aparecem na fonte de dados para o site.",
+      "empty": "Ainda não há filiais.",
+      "add": "Adicionar uma filial",
+      "fields": {
+        "name": "Nome",
+        "address": "Endereço",
+        "city": "Cidade",
+        "state": "Estado",
+        "zip_code": "CEP",
+        "phone": "Telefone",
+        "opening_hours": "Horário de atendimento, como deve ser lido",
+        "map_url": "Link do mapa",
+        "sort_order": "Posição na lista (o menor vem primeiro)"
+      }
+    },
+    "notices": {
+      "title": "Avisos",
+      "hint": "Uma mudança de planos ou preços, uma promoção, o que os clientes precisam saber. Um aviso fica na fonte de dados para o site do primeiro ao último dia.",
+      "empty": "Ainda não há avisos.",
+      "add": "Adicionar um aviso",
+      "fields": {
+        "title": "Título",
+        "body": "Texto",
+        "published_on": "Primeiro dia exibido",
+        "expires_on": "Último dia exibido (vazio = até ser removido)"
+      }
+    }
+  },
+  "websiteFeed": {
+    "title": "Fonte de dados para o site",
+    "hint": "Um endereço do qual o seu próprio site pode carregar os planos, os dados de contato e os links legais, para não digitá-los duas vezes. Não contém nada sobre os clientes. O VigaBSS não publica um site.",
+    "loadError": "Não foi possível carregar a fonte de dados para o site.",
+    "turnOn": "Ativar a fonte",
+    "address": "Endereço da fonte",
+    "plansHint": "Somente os planos ativos marcados \"Mostrar no site\" são listados.",
+    "copy": "Copiar o endereço",
+    "replace": "Substituir o endereço",
+    "turnOff": "Desativar a fonte",
+    "replaceWarning": "O endereço atual deixa de funcionar imediatamente. O seu site não mostra planos até receber o novo endereço.",
+    "replaceConfirm": "Substituir o endereço",
+    "offWarning": "O endereço deixa de funcionar imediatamente. O seu site não mostra planos até a fonte ser ativada de novo e ele receber o novo endereço.",
+    "offConfirm": "Desativar a fonte",
+    "cancel": "Cancelar",
+    "changeError": "A alteração não foi feita. Tente novamente."
+  },
+  "planTariff": {
+    "label": "Número de registro da tarifa",
+    "hint": "O número com que o regulador registrou a tarifa deste plano. Pode ser impresso no contrato com {{plan.tariff_registration_number}}."
   },
   "planClass": {
     "label": "Tipo de serviço",

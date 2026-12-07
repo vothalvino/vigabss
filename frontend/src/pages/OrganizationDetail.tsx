@@ -16,6 +16,8 @@ import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { OrganizationLogoCard } from '@/pages/organization/OrganizationLogoCard';
+import { WebsiteFeedCard } from '@/pages/organization/WebsiteFeedCard';
+import { WebsiteListCard } from '@/pages/organization/WebsiteListCard';
 import { styles, RequiredMark, capitalize } from './crudStyles';
 
 // ---------------------------------------------------------------------------
@@ -75,7 +77,7 @@ const QUOTA_FIELDS: { key: keyof NonNullable<QuotaResponse['limits']>; usageKey:
   { key: 'max_scheduled_tasks', usageKey: 'scheduled_tasks' },
 ];
 
-type TabId = 'edit' | 'settings' | 'quota' | 'mail' | 'privacy' | 'fiscal';
+type TabId = 'edit' | 'settings' | 'quota' | 'mail' | 'privacy' | 'website' | 'fiscal';
 
 // ---------------------------------------------------------------------------
 // Shared field styles
@@ -564,6 +566,8 @@ interface OrgMxProfile {
   codigo_postal_fiscal: string;
   profeco_registro: string | null;
   carta_derechos_url: string | null;
+  codigo_practicas_url: string | null;
+  codigo_etica_url: string | null;
   colonia: string | null;
   municipio: string | null;
   exterior_number: string | null;
@@ -617,6 +621,8 @@ function FiscalTab({ id }: { id: number }) {
         exterior_number: p?.exterior_number ?? '', interior_number: p?.interior_number ?? '',
         profeco_registro: p?.profeco_registro ?? '',
         carta_derechos_url: p?.carta_derechos_url ?? '',
+        codigo_practicas_url: p?.codigo_practicas_url ?? '',
+        codigo_etica_url: p?.codigo_etica_url ?? '',
         cfdi_serie_ingreso: p?.cfdi_serie_ingreso ?? 'A',
         cfdi_serie_egreso: p?.cfdi_serie_egreso ?? 'E',
         cfdi_serie_pago: p?.cfdi_serie_pago ?? 'P',
@@ -636,7 +642,7 @@ function FiscalTab({ id }: { id: number }) {
       // Address fields are ALWAYS sent: the backend treats a present-but-empty
       // value as "clear to NULL" and an omitted key as "leave unchanged" — so
       // clearing an input genuinely clears the stored value.
-      for (const k of ['colonia', 'municipio', 'exterior_number', 'interior_number', 'profeco_registro', 'carta_derechos_url']) {
+      for (const k of ['colonia', 'municipio', 'exterior_number', 'interior_number', 'profeco_registro', 'carta_derechos_url', 'codigo_practicas_url', 'codigo_etica_url']) {
         body[k] = (form[k] ?? '').trim();
       }
       // Serie columns are NOT NULL — only send a replacement value.
@@ -716,6 +722,14 @@ function FiscalTab({ id }: { id: number }) {
           <input style={input} maxLength={500} value={form.carta_derechos_url ?? ''} placeholder="https://…"
             onChange={e => setForm(p => ({ ...p, carta_derechos_url: e.target.value }))} />
         </label>
+        <label style={label}>{t('orgDetail.fiscalPracticasUrl')}
+          <input style={input} type="url" maxLength={500} value={form.codigo_practicas_url ?? ''}
+            onChange={e => setForm(p => ({ ...p, codigo_practicas_url: e.target.value }))} />
+        </label>
+        <label style={label}>{t('orgDetail.fiscalEticaUrl')}
+          <input style={input} type="url" maxLength={500} value={form.codigo_etica_url ?? ''}
+            onChange={e => setForm(p => ({ ...p, codigo_etica_url: e.target.value }))} />
+        </label>
         <label style={label}>{t('orgDetail.fiscalColonia')}
           <input style={input} maxLength={150} value={form.colonia ?? ''} onChange={e => setForm(p => ({ ...p, colonia: e.target.value }))} />
         </label>
@@ -783,6 +797,7 @@ export function OrganizationDetail() {
     { id: 'quota', labelKey: 'orgDetail.tabQuota' },
     { id: 'mail', labelKey: 'orgDetail.tabMail' },
     { id: 'privacy', labelKey: 'orgDetail.tabPrivacy' },
+    { id: 'website', labelKey: 'orgDetail.tabWebsite' },
     // Fiscal identity only applies to MX-locale orgs — gate on the VIEWED
     // org's locale (the backend 404s REGION_DISABLED for global orgs anyway).
     ...(orgQ.data?.locale === 'MX' ? [{ id: 'fiscal' as TabId, labelKey: 'orgDetail.tabFiscal' }] : []),
@@ -822,6 +837,13 @@ export function OrganizationDetail() {
             {tab === 'quota' && <QuotaTab id={id} />}
             {tab === 'mail' && <MailTab id={id} />}
             {tab === 'privacy' && <PrivacyTab org={orgQ.data} />}
+            {tab === 'website' && (
+              <>
+                <WebsiteFeedCard orgId={id} />
+                <WebsiteListCard orgId={id} kind="branches" />
+                <WebsiteListCard orgId={id} kind="notices" />
+              </>
+            )}
             {tab === 'fiscal' && orgQ.data.locale === 'MX' && <FiscalTab id={id} />}
           </div>
         </>

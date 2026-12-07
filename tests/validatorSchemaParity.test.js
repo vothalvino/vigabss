@@ -70,6 +70,8 @@ const SERVER_FILLED = {
   'invoices.js:createInvoice.invoice_number': 'the next INV-###### number when omitted',
   'nas.js:createNas.ip_address': 'required for a direct NAS; the tunnel address for a NATed one',
   'paymentGateways.js:createPaymentGateway.secret_key_encrypted': "sealed from secret_key; '' for a gateway without one",
+  'organizations.js:createBranch.organization_id': PATH_PARENT,
+  'organizations.js:createNotice.organization_id': PATH_PARENT,
   'plans.js:createSpeedWindow.plan_id': PATH_PARENT,
   'plans.js:createAccessWindow.plan_id': PATH_PARENT,
   'purchaseOrders.js:createPoItem.po_id': PATH_PARENT,

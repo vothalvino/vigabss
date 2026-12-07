@@ -14,6 +14,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { api } from '@/api/client';
 import { useOrgCurrency } from '@/auth/useOrgCurrency';
+import { useOptionalAuth } from '@/auth/AuthContext';
 import {
   styles,
   modalStyles,
@@ -53,6 +54,8 @@ interface Plan {
   stack_type?: string | null;
   access_technology?: string | null;
   service_class?: string | null;
+  tariff_registration_number?: string | null;
+  show_on_website?: boolean | number | null;
 }
 
 interface PlansResponse {
@@ -83,6 +86,8 @@ interface PlanBody {
   stack_type?: string;
   access_technology?: string;
   service_class?: string;
+  tariff_registration_number: string;
+  show_on_website: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -149,6 +154,8 @@ interface PlanModalProps {
 
 function PlanModal({ plan, onClose, onSaved }: PlanModalProps) {
   const { t } = useTranslation();
+  // The tariff registration number is a Mexican requirement.
+  const isMx = useOptionalAuth()?.user?.organization_locale === 'MX';
   const isEdit = plan !== null;
   const [form, setForm] = useState({
     name: plan?.name ?? '',
@@ -172,6 +179,8 @@ function PlanModal({ plan, onClose, onSaved }: PlanModalProps) {
     stack_type: plan?.stack_type ?? 'dual_stack',
     access_technology: plan?.access_technology ?? 'wisp',
     service_class: plan?.service_class ?? 'shared',
+    tariff_registration_number: plan?.tariff_registration_number ?? '',
+    show_on_website: !!plan?.show_on_website,
   });
   const [error, setError] = useState('');
 
@@ -192,6 +201,8 @@ function PlanModal({ plan, onClose, onSaved }: PlanModalProps) {
         stack_type: form.stack_type || 'dual_stack',
         access_technology: form.access_technology || 'wisp',
         service_class: form.service_class || 'shared',
+        tariff_registration_number: form.tariff_registration_number.trim(),
+        show_on_website: form.show_on_website,
       };
       if (form.description) body.description = form.description;
       if (form.data_cap_gb) body.data_cap_gb = Number(form.data_cap_gb);
@@ -371,6 +382,23 @@ function PlanModal({ plan, onClose, onSaved }: PlanModalProps) {
             </select>
           </label>
           <p style={{ margin: '-0.4rem 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t('planClass.hint')}</p>
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.9rem' }}>
+            <input type="checkbox" checked={form.show_on_website} onChange={e => setForm(f => ({ ...f, show_on_website: e.target.checked }))} />
+            {t('planWebsite.label')}
+          </label>
+          <p style={{ margin: '-0.4rem 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t('planWebsite.hint')}</p>
+
+          {isMx && (
+            <>
+              <label style={modalStyles.label}>
+                {t('planTariff.label')}
+                <input style={modalStyles.input} maxLength={40} value={form.tariff_registration_number}
+                  onChange={e => setField('tariff_registration_number', e.target.value)} />
+              </label>
+              <p style={{ margin: '-0.4rem 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t('planTariff.hint')}</p>
+            </>
+          )}
 
           <label style={modalStyles.label}>
             {t('ui.planList.radiusVendor')}
