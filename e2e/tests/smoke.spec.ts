@@ -283,10 +283,8 @@ test('full operator workflow smoke test', async ({ page, request }) => {
   // -------------------------------------------------------------------------
   // Step 6b — Credit notes → New Credit Note against the invoice from step 5
   //
-  // Post-M7 coverage. Exercises the create path AND the totals-consistency
-  // guard added in #530: the API rejects subtotal + tax != total with
-  // CREDIT_NOTE_TOTALS_INCONSISTENT, so the figures below must add up or this
-  // step fails with the modal still open.
+  // Exercises the create-and-apply path: the note is issued against the
+  // invoice in one step.
   // -------------------------------------------------------------------------
   const invoice = await apiLatestInvoiceForClient(request, token, clientId);
 
@@ -296,38 +294,28 @@ test('full operator workflow smoke test', async ({ page, request }) => {
   const cnDialog = page.getByRole('dialog', { name: /new credit note/i });
   await expect(cnDialog).toBeVisible({ timeout: 10_000 });
 
-  // Client and the invoice this note credits (first number input).
+  // Client, then the invoice this note credits, chosen from the client's own
+  // invoices.
   await pickClient(cnDialog, clientName);
-  const cnNumbers = cnDialog.locator('input[type="number"]');
-  await cnNumbers.nth(0).fill(String(invoice.id));   // invoice_id
+  await cnDialog.getByLabel('Invoice').selectOption(String(invoice.id));
 
-  // Two server-side rules constrain these figures, and the note must satisfy
-  // BOTH or the modal stays open with the error shown inline:
-  //   1. subtotal + tax_amount === total          (#530 consistency guard)
-  //   2. total <= the linked invoice's total      ("Credit note total would
-  //      exceed the linked invoice total")
-  // So credit a deliberately small, internally consistent slice: 1.00 + 16% = 1.16.
+  // One amount, tax included; the form derives subtotal and tax at the
+  // invoice's rate, so the totals-consistency guard cannot be tripped. The
+  // note must not exceed the invoice, so credit a deliberately small slice.
   expect(
     invoice.total,
     `Invoice ${invoice.id} totals ${invoice.total}, too small to credit 1.16 — ` +
     'the seeded plan price must have changed; adjust these figures.',
   ).toBeGreaterThanOrEqual(1.16);
+  await cnDialog.getByLabel(/amount to credit/i).fill('1.16');
+  await cnDialog.getByLabel('Notes').fill(`CN-E2E-${suffix}`);
 
-  // Order of number inputs: invoice_id, subtotal, tax_rate, tax_amount, total.
-  await cnNumbers.nth(1).fill('1.00');     // subtotal
-  await cnNumbers.nth(2).fill('0.16');     // tax_rate (fraction, not percent)
-  await cnNumbers.nth(3).fill('0.16');     // tax_amount = subtotal x rate
-  await cnNumbers.nth(4).fill('1.16');     // total      = subtotal + tax
+  const created = page.waitForResponse(r => r.url().includes('/credit-notes') && r.request().method() === 'POST');
+  await cnDialog.getByRole('button', { name: 'Create and apply' }).click();
+  expect((await created).status()).toBe(201);
 
-  const cnNumberInput = cnDialog.locator('input[type="text"]').first();
-  await cnNumberInput.fill(`CN-E2E-${suffix}`);
-
-  await cnDialog.getByRole('button', { name: /^(create|save|submit)/i }).click();
-
-  // The modal closes only on a successful POST — if the consistency guard
-  // rejected the figures it would stay open with an error.
+  // The modal closes only on a successful POST.
   await expect(cnDialog).not.toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText(`CN-E2E-${suffix}`)).toBeVisible({ timeout: 15_000 });
 
   // -------------------------------------------------------------------------
   // Step 7 — Tickets → New Ticket linked to our test client
