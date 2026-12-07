@@ -370,7 +370,7 @@ prompt() {
 }
 
 # Where the ISP operates, chosen from a list instead of typed as a code:
-# Mexico turns on the SAT and IFT compliance features; Global is every other
+# Mexico turns on the SAT and CRT compliance features; Global is every other
 # country. ORG_COUNTRY set up front skips the question: MX, GLOBAL, or (as
 # before) any two-letter country code, which is treated as Global.
 choose_country() {
@@ -384,7 +384,7 @@ choose_country() {
   fi
   prompt_open
   echo -e "${BOLD}Where does this ISP operate?${RESET}"
-  echo "  1) Mexico  (turns on SAT and IFT compliance)"
+  echo "  1) Mexico  (turns on SAT and CRT compliance)"
   echo "  2) Global  (any other country)"
   while true; do
     read -u 3 -rp "$(echo -e "${BOLD}Choose 1 or 2${RESET} [1]: ")" answer \

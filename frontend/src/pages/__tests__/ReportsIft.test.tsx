@@ -48,7 +48,7 @@ async function openIft() {
       <Reports />
     </QueryClientProvider>,
   );
-  await user.click(screen.getByRole('button', { name: /IFT Statistical/ }));
+  await user.click(screen.getByRole('button', { name: /CRT Statistical/ }));
   return user;
 }
 

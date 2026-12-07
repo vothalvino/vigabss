@@ -594,7 +594,7 @@ function IftTab() {
 
       {/* Detail modal */}
       {selected && (
-        <Modal title={`IFT Report — ${selected.report_period ?? selected.id}`} onClose={() => setSelected(null)}>
+        <Modal title={`CRT Report — ${selected.report_period ?? selected.id}`} onClose={() => setSelected(null)}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 20px', fontSize: '0.9rem' }}>
             {[
               ['Period', selected.report_period],
@@ -1676,7 +1676,7 @@ function ReportsTabBar({ tab, onTabChange }: { tab: Tab; onTabChange: (t: Tab) =
     { key: 'aging', label: '⏳ AR Aging' },
     // GET /ift-statistical-reports is MX-locale-gated (404 REGION_DISABLED otherwise)
     ...(user?.organization_locale === 'MX'
-      ? [{ key: 'ift' as Tab, label: '🏛️ IFT Statistical' }]
+      ? [{ key: 'ift' as Tab, label: '🏛️ CRT Statistical' }]
       : []),
     { key: 'technicians', label: '🔧 Technicians' },
     { key: 'exports', label: '⬇ Export' },

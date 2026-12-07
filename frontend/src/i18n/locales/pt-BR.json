@@ -786,7 +786,7 @@
     "menuTemplates": "Modelos de menu",
     "tabsets": {
       "cfdiSat": "CFDI e SAT",
-      "ift": "IFT",
+      "ift": "CRT",
       "consumer": "Consumidor e geral",
       "peopleAccess": "Pessoas e acesso",
       "organization": "Organização",
@@ -941,7 +941,7 @@
     "satCatalogs": "Catálogos SAT",
     "regulatoryFilings": "Declarações Regulatórias",
     "concessionTitles": "Títulos de Concessão",
-    "iftStatisticalReports": "Relatórios IFT",
+    "iftStatisticalReports": "Relatórios CRT",
     "facturasPublicas": "Faturas Públicas",
     "communicationCampaigns": "Campanhas",
     "messageOutbox": "Caixa de saída",
@@ -2515,7 +2515,7 @@
     "privacyNotice": "Texto do aviso (markdown)",
     "privacyPlaceholder": "Vazio = modelo integrado",
     "fiscalProfeco": "Nº de registro PROFECO do contrato",
-    "fiscalCartaUrl": "URL da Carta de Direitos (vazio = IFT oficial)"
+    "fiscalCartaUrl": "URL da Carta de Direitos (vazio = o documento oficial do regulador)"
   },
   "emailSettings": {
     "title": "Configurações de E-mail Saliente (SMTP)",
@@ -9285,10 +9285,10 @@
       "complete": "Concluir"
     },
     "iftStatisticalReportList": {
-      "iftStatisticalReports": "📊 Relatórios estatísticos do IFT",
+      "iftStatisticalReports": "📊 Relatórios estatísticos da CRT",
       "total": " no total",
       "loading": "Carregando…",
-      "failedToLoadIftStatistical": "Não foi possível carregar os relatórios estatísticos do IFT.",
+      "failedToLoadIftStatistical": "Não foi possível carregar os relatórios estatísticos da CRT.",
       "noStatisticalReportsRecorded": "Nenhum relatório estatístico registrado.",
       "prev": "← Anterior",
       "page": "Página ",
@@ -10211,9 +10211,9 @@
       "searchClientOrInvoice": "Buscar cliente ou fatura…",
       "overdueInvoices": "Faturas vencidas (",
       "noOverdueInvoices": "Não há faturas vencidas",
-      "iftStatisticalReports": "Relatórios estatísticos do IFT",
+      "iftStatisticalReports": "Relatórios estatísticos da CRT",
       "newReport": "+ Novo relatório",
-      "noIftReportsYet": "Ainda não há relatórios do IFT",
+      "noIftReportsYet": "Ainda não há relatórios da CRT",
       "prev": "← Anterior",
       "page": "Página ",
       "of": " de ",
@@ -10221,7 +10221,7 @@
       "subscribersByTechnology": "Assinantes por tecnologia",
       "technology": "Tecnologia",
       "subscribers": "Assinantes",
-      "newIftStatisticalReport": "Novo relatório estatístico do IFT",
+      "newIftStatisticalReport": "Novo relatório estatístico da CRT",
       "reportPeriodEG2025": "Período do relatório (ex.: 2025-T1)",
       "status": "Status",
       "avgDownloadMbps": "Download médio (Mbps)",

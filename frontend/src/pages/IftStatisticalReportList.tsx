@@ -43,7 +43,7 @@ const DEFAULT_PAGE_SIZE = 50;
 async function fetchReports(page: number): Promise<IftStatisticalReportResponse> {
   const query = { page, limit: DEFAULT_PAGE_SIZE };
   const res = await api.GET('/ift-statistical-reports', { params: { query: query } });
-  if (res.error) throw new Error('Failed to load IFT statistical reports');
+  if (res.error) throw new Error('Failed to load CRT statistical reports');
   return res.data as unknown as IftStatisticalReportResponse;
 }
 
