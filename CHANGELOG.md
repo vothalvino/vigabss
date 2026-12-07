@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Labels for clients.** You make up your own labels, each with a name and a colour, and put any number on a client from the client's page ("+ Label" under the name). The Clients list shows each client's labels and can be filtered by one. A label can be renamed, recoloured or deleted; deleting it takes it off every client.
+
 - **A contract shows its next invoice.** The contract page says the day the next invoice is made, the period it covers and the total, line by line: the plan (at its trial or promotion price when one applies), the add-ons, and the tax. When the client paid ahead it also says how far the contract is already invoiced. Nothing is created by looking.
 - **The "Billed ahead" tag is gone from the Invoices list.** An invoice made early because the client paid ahead is an ordinary paid invoice; the contract page now says how far the contract is invoiced.
 

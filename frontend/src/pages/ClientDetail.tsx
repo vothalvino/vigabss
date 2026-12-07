@@ -10,6 +10,7 @@
 import { clientTypeName } from '@/lib/clientTypes';
 import { TAB_GROUPS, groupOfTab, type TabId } from './clients/clientTabs';
 import { ClientQuotesTab } from './clients/ClientQuotesTab';
+import { ClientLabelsBar } from '@/components/ClientLabels';
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -1130,6 +1131,7 @@ export function ClientDetail() {
             <StatusBadge status={client.status} />
             <span style={styles.clientId}>ID #{client.id}</span>
           </div>
+          <ClientLabelsBar clientId={Number(client.id)} canEdit={canEdit} />
         </div>
         {canEdit && (
           <div style={styles.headerActions}>

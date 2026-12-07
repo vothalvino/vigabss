@@ -10,6 +10,7 @@
 // Links to /clients/:id for the detail view.
 // =============================================================================
 
+import { LabelChips, fetchClientLabels, type ClientLabel } from '@/components/ClientLabels';
 import { clientTypeName } from '@/lib/clientTypes';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -51,6 +52,7 @@ interface Client {
   locale: string | null;
   client_group_id: number | null;
   client_group_name: string | null;
+  labels?: ClientLabel[];
   deleted_at: string | null;
   created_at: string;
 }
@@ -78,6 +80,7 @@ async function fetchClients(
   search: string,
   includeDeleted: boolean,
   groupId: number | null,
+  labelId: number | null,
   orderBy: string,
   order: string,
 ): Promise<ClientsResponse> {
@@ -88,6 +91,7 @@ async function fetchClients(
     order,
     ...(search ? { search } : {}),
     ...(groupId ? { client_group_id: groupId } : {}),
+    ...(labelId ? { label_id: labelId } : {}),
     ...(includeDeleted ? { include_deleted: 'true' } : {}),
   };
   const res = await api.GET('/clients', { params: { query: query } });
@@ -205,6 +209,8 @@ export function ClientList() {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [groupId, setGroupId] = useState<number | null>(null);
+  const [labelId, setLabelId] = useState<number | null>(null);
+  const { data: labelOptions } = useQuery({ queryKey: ['client-labels'], queryFn: fetchClientLabels });
   const [showArchived, setShowArchived] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [editClient, setEditClient] = useState<Client | null>(null);
@@ -223,8 +229,8 @@ export function ClientList() {
   });
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['clients', page, pageSize, search, showArchived, groupId, sort.sortBy, sort.sortDir],
-    queryFn: () => fetchClients(page, pageSize, search, showArchived, groupId, sort.order_by, sort.order),
+    queryKey: ['clients', page, pageSize, search, showArchived, groupId, labelId, sort.sortBy, sort.sortDir],
+    queryFn: () => fetchClients(page, pageSize, search, showArchived, groupId, labelId, sort.order_by, sort.order),
   });
 
   const groupName = (id: number | null) =>
@@ -292,6 +298,17 @@ export function ClientList() {
             <option key={g.id} value={g.id}>{g.name}</option>
           ))}
         </select>
+        {(labelOptions ?? []).length > 0 && (
+          <select
+            style={styles.groupSelect}
+            value={labelId ?? ''}
+            onChange={e => { setLabelId(e.target.value ? Number(e.target.value) : null); setPage(1); }}
+            aria-label={t('clientLabels.filter')}
+          >
+            <option value="">{t('clientLabels.all')}</option>
+            {(labelOptions ?? []).map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+        )}
         <label style={styles.archivedToggle}>
           <input
             type="checkbox"
@@ -342,6 +359,7 @@ export function ClientList() {
                             {c.name}
                           </Link>
                           {archived && <span style={styles.archivedBadge}>{t('ui.clientList.archived')}</span>}
+                          {(c.labels?.length ?? 0) > 0 && <> <LabelChips labels={c.labels ?? []} /></>}
                         </td>
                         <td style={styles.td}>{c.email || '—'}</td>
                         <td style={styles.td}>{c.phone || '—'}</td>
