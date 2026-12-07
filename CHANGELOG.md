@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The Contracts page has a search.** It finds contracts by the client's name, phone or email, the plan's name, the PPPoE user, the IP address, or the contract or client number, and works together with the status filter.
+
 - **Inventory prices say they are before tax.** The unit cost and sale price on a product, and the unit price on a stock movement, are now labelled "sin IVA" ("before tax" in English). The tax was always added on top when the product is invoiced; only the labels changed.
 
 - **The record collector has its own page and a menu entry.** It is under Network → Network setup, in the Addressing group, and comes up in the menu search. Only the install operator sees the entry. The "Record collector" button on the NAT / CGNAT tab now opens that page, and is shown only to the install operator.

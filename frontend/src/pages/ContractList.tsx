@@ -91,9 +91,11 @@ async function fetchContracts(
   statusFilter: string,
   orderBy: string,
   order: string,
+  search = '',
 ): Promise<ContractsResponse> {
   const query: Record<string, string | number> = { page, limit: pageSize, order_by: orderBy, order };
   if (statusFilter) query.status = statusFilter;
+  if (search) query.search = search;
   const res = await api.GET('/contracts', {
     params: { query: query },
   });
@@ -870,6 +872,8 @@ export function ContractList() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [statusFilter, setStatusFilter] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
   const [showNew, setShowNew] = useState(false);
   const [renewContract, setRenewContract] = useState<Contract | null>(null);
   const [editContract, setEditContract] = useState<Contract | null>(null);
@@ -892,8 +896,8 @@ export function ContractList() {
 
   // Contracts query
   const contractsQ = useQuery({
-    queryKey: queryKeys.contracts.list(page, pageSize, statusFilter, sort.sortBy, sort.sortDir),
-    queryFn: () => fetchContracts(page, pageSize, statusFilter, sort.order_by, sort.order),
+    queryKey: queryKeys.contracts.list(page, pageSize, statusFilter, sort.sortBy, sort.sortDir, search),
+    queryFn: () => fetchContracts(page, pageSize, statusFilter, sort.order_by, sort.order, search),
   });
 
   // Plans + clients (needed for new contract form)
@@ -968,6 +972,28 @@ export function ContractList() {
           {t('contractList.newContract')}
         </button>
       </div>
+
+      {/* Search */}
+      <form
+        role="search"
+        style={{ ...styles.filterRow, flexWrap: 'wrap' }}
+        onSubmit={e => { e.preventDefault(); setSearch(searchInput.trim()); setPage(1); }}
+      >
+        <input
+          type="search"
+          style={{ ...styles.filterSelect, flex: '1 1 260px', maxWidth: 420 }}
+          aria-label={t('contractList.searchLabel')}
+          placeholder={t('contractList.searchPlaceholder')}
+          value={searchInput}
+          onChange={e => setSearchInput(e.target.value)}
+        />
+        <button type="submit" style={styles.btnPrimary}>{t('contractList.searchBtn')}</button>
+        {search && (
+          <button type="button" style={styles.btnSecondary} onClick={() => { setSearchInput(''); setSearch(''); setPage(1); }}>
+            {t('contractList.clearSearch')}
+          </button>
+        )}
+      </form>
 
       {/* Filters */}
       <div style={styles.filterRow}>

@@ -1365,6 +1365,10 @@
     "pageInfo": "Página {{page}} de {{total}}"
   },
   "contractList": {
+    "searchLabel": "Buscar contratos",
+    "searchPlaceholder": "Cliente, telefone, plano, usuário PPPoE, IP ou número do contrato…",
+    "searchBtn": "Buscar",
+    "clearSearch": "Limpar busca",
     "title": "Contratos",
     "newContract": "+ Novo contrato",
     "filterStatus": "Status:",
