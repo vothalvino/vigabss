@@ -42,9 +42,10 @@ describe('billing pages in Spanish', () => {
 
   it('the credit note form', () => {
     wrap(<CreditNoteModal creditNote={null} onClose={vi.fn()} onSaved={vi.fn()} />);
-    expect(screen.getByText('Número de nota de crédito')).toBeTruthy();
+    expect(screen.getByText('Importe a acreditar, con IVA')).toBeTruthy();
+    expect(screen.getByText('Error de facturación')).toBeTruthy();
     expect(screen.getByText('Cancelar')).toBeTruthy();
-    expect(screen.queryByText('Credit Note Number')).toBeNull();
+    expect(screen.queryByText('Billing Error')).toBeNull();
   });
 
   it('every billing page string has a Spanish and a Portuguese translation', () => {

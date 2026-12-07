@@ -10,6 +10,8 @@ import { CreditNoteList, CreditNoteModal, allowedCreditNoteStatuses, splitCredit
 const mockApiGet = vi.fn();
 const mockApiPost = vi.fn();
 const mockAuthedFetch = vi.fn();
+const mockApiFetch = vi.fn();
+vi.mock('@/api/apiFetch', () => ({ apiFetch: (...args: unknown[]) => mockApiFetch(...args) }));
 vi.mock('@/auth/useOrgCurrency', () => ({ useOrgCurrency: () => 'MXN' }));
 vi.mock('@/auth/AuthContext', () => ({
   useAuth: () => ({ user: { id: 1, email: 'a@b.c', organization_locale: 'MX' } }),
@@ -149,80 +151,80 @@ describe('CreditNoteList page', () => {
     await waitFor(() => expect(screen.getByText(/UUID AAAA-1111/)).toBeInTheDocument());
   });
 
-  it('surfaces the backend totals-consistency 422 message in the create modal', async () => {
-    mockApiPost.mockResolvedValue({
-      data: undefined,
-      error: { error: { code: 'CREDIT_NOTE_TOTALS_INCONSISTENT', message: 'Credit note amounts are inconsistent: subtotal (100.00) + tax (16.00) must equal total (300.00).' } },
-    });
+  const invoice5 = { id: 5, invoice_number: 'INV-000005', subtotal: '1000.00', tax_rate: '0.16', tax_amount: '160.00', total: '1160.00', currency: 'MXN', client_id: 10, status: 'issued' };
+  function showModal() {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-    render(
+    return render(
       <QueryClientProvider client={qc}>
         <MemoryRouter>
           <CreditNoteModal creditNote={null} lockedClientId={client1.id} clientName={client1.name} onClose={() => {}} onSaved={() => {}} />
         </MemoryRouter>
       </QueryClientProvider>
     );
+  }
+  const sentBody = () => mockApiPost.mock.calls[0][1].body;
+
+  it('surfaces the backend 422 message in the create modal', async () => {
+    mockApiFetch.mockResolvedValue({ data: [] });
+    mockApiPost.mockResolvedValue({
+      data: undefined,
+      error: { error: { code: 'CREDIT_NOTE_TOTALS_INCONSISTENT', message: 'Credit note amounts are inconsistent: subtotal (100.00) + tax (16.00) must equal total (300.00).' } },
+    });
+    showModal();
     expect(screen.getByText(client1.name)).toBeInTheDocument(); // the chosen client, shown by the picker
-    fireEvent.click(screen.getByText('Create Credit Note'));
+    fireEvent.change(screen.getByLabelText('Amount to credit, tax included'), { target: { value: '300' } });
+    fireEvent.click(screen.getByText('Create and apply'));
     await waitFor(() => expect(screen.getByText(/must equal total \(300\.00\)/)).toBeInTheDocument());
   });
 
-  it('prefills the amounts from the credited invoice (j44)', async () => {
-    // The amounts used to start EMPTY and be hand-typed — which is exactly how
-    // a zero-tax credit note got made against a 16%-IVA invoice. Since #558 the
-    // backend rejects that, so an unprefilled form invites the mistake and then
-    // 422s with no indication of what was expected.
-    mockApiGet.mockImplementation((path: string) => {
-      if (path === '/invoices/{id}')
-        return Promise.resolve({
-          data: { data: { id: 5, invoice_number: 'INV-000005', subtotal: '1000.00', tax_rate: '0.16', tax_amount: '160.00', total: '1160.00', currency: 'MXN', client_id: 10 } },
-          error: undefined,
-        });
-      return Promise.resolve({ data: { data: [] }, error: undefined });
-    });
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter>
-          <CreditNoteModal creditNote={null} onClose={() => {}} onSaved={() => {}} />
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
-    fireEvent.change(screen.getByPlaceholderText('link to an invoice'), { target: { value: '5' } });
-    await waitFor(() => expect(screen.getByText(/Crediting INV-000005/)).toBeInTheDocument());
-
-    fireEvent.click(screen.getByText('Credit the full amount'));
-    // The invoice's OWN figures, not a recomputation at today's rate.
-    expect((screen.getByLabelText(/Subtotal/i) as HTMLInputElement).value).toBe('1000.00');
-    expect((screen.getByLabelText(/Tax Amount/i) as HTMLInputElement).value).toBe('160.00');
-    expect((screen.getByLabelText(/^Total/i) as HTMLInputElement).value).toBe('1160.00');
+  it('asks for an amount before sending anything', async () => {
+    mockApiFetch.mockResolvedValue({ data: [] });
+    showModal();
+    fireEvent.click(screen.getByText('Create and apply'));
+    expect(screen.getByText('Type the amount to credit.')).toBeInTheDocument();
+    expect(mockApiPost).not.toHaveBeenCalled();
   });
 
-  it('splits a PARTIAL credit at the invoice rate (j44)', async () => {
-    mockApiGet.mockImplementation((path: string) => {
-      if (path === '/invoices/{id}')
-        return Promise.resolve({
-          data: { data: { id: 5, invoice_number: 'INV-000005', subtotal: '1000.00', tax_rate: '0.16', tax_amount: '160.00', total: '1160.00', currency: 'MXN', client_id: 10 } },
-          error: undefined,
-        });
-      return Promise.resolve({ data: { data: [] }, error: undefined });
-    });
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-    render(
-      <QueryClientProvider client={qc}>
-        <MemoryRouter>
-          <CreditNoteModal creditNote={null} onClose={() => {}} onSaved={() => {}} />
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
-    fireEvent.change(screen.getByPlaceholderText('link to an invoice'), { target: { value: '5' } });
-    await waitFor(() => expect(screen.getByText(/Crediting INV-000005/)).toBeInTheDocument());
+  it('credits a whole invoice chosen from the client\'s list, with the invoice\'s own figures', async () => {
+    mockApiFetch.mockResolvedValue({ data: [invoice5] });
+    mockApiPost.mockResolvedValue({ data: { data: { id: 9 } }, error: undefined });
+    showModal();
+    await waitFor(() => expect(screen.getByText(/INV-000005/)).toBeInTheDocument());
+    expect(mockApiFetch.mock.calls[0][0]).toContain('/invoices?client_id=10');
+    fireEvent.change(screen.getByLabelText('Invoice'), { target: { value: '5' } });
+    fireEvent.click(screen.getByText('Full invoice amount'));
+    expect((screen.getByLabelText('Amount to credit, tax included') as HTMLInputElement).value).toBe('1160.00');
+    expect(screen.queryByLabelText('Tax %')).toBeNull();
+    fireEvent.click(screen.getByText('Create and apply'));
+    await waitFor(() => expect(mockApiPost).toHaveBeenCalled());
+    expect(sentBody()).toMatchObject({ client_id: 10, invoice_id: 5, subtotal: 1000, tax_rate: 0.16, tax_amount: 160, total: 1160, status: 'issued' });
+  });
 
-    fireEvent.change(screen.getByLabelText('Partial credit amount'), { target: { value: '580' } });
-    fireEvent.click(screen.getByText('Credit part of it'));
-    expect((screen.getByLabelText(/Subtotal/i) as HTMLInputElement).value).toBe('500.00');
-    expect((screen.getByLabelText(/Tax Amount/i) as HTMLInputElement).value).toBe('80.00');
-    expect((screen.getByLabelText(/^Total/i) as HTMLInputElement).value).toBe('580.00');
+  it('splits a PARTIAL credit at the invoice rate, and a draft stays a draft', async () => {
+    mockApiFetch.mockResolvedValue({ data: [invoice5] });
+    mockApiPost.mockResolvedValue({ data: { data: { id: 9 } }, error: undefined });
+    showModal();
+    await waitFor(() => expect(screen.getByText(/INV-000005/)).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText('Invoice'), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText('Amount to credit, tax included'), { target: { value: '580' } });
+    fireEvent.click(screen.getByText('Save as draft'));
+    await waitFor(() => expect(mockApiPost).toHaveBeenCalled());
+    expect(sentBody()).toMatchObject({ invoice_id: 5, subtotal: 500, tax_rate: 0.16, tax_amount: 80, total: 580, status: 'draft' });
+  });
+
+  it('with no invoice, offers the tax of the client\'s latest invoice and lets it be changed', async () => {
+    mockApiFetch.mockResolvedValue({ data: [invoice5] });
+    mockApiPost.mockResolvedValue({ data: { data: { id: 9 } }, error: undefined });
+    showModal();
+    await waitFor(() => expect((screen.getByLabelText('Tax %') as HTMLInputElement).value).toBe('16'));
+    fireEvent.change(screen.getByLabelText('Amount to credit, tax included'), { target: { value: '116' } });
+    fireEvent.change(screen.getByLabelText('Tax %'), { target: { value: '8' } });
+    fireEvent.click(screen.getByText('Create and apply'));
+    await waitFor(() => expect(mockApiPost).toHaveBeenCalled());
+    const body = sentBody();
+    expect(body.invoice_id).toBeUndefined();
+    expect(body).toMatchObject({ tax_rate: 0.08, total: 116 });
+    expect(Math.round((body.subtotal + body.tax_amount) * 100) / 100).toBe(116);
   });
 
   it('shows empty message when no credit notes', async () => {
