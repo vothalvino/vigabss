@@ -75,4 +75,34 @@ const updateOrgMxProfile = {
   codigo_etica_url: { type: 'string', max: 500, pattern: /^(https?:\/\/\S+)?$/i },
 };
 
-module.exports = { createOrganization, updateOrganization, patchOrganization, updateSetting, updateOrgMxProfile };
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const WEB_ADDRESS = /^(https?:\/\/\S+)?$/i;
+
+// Branches and notices kept for the organization's own website (migration 058).
+const createBranch = {
+  name: { type: 'string', required: true, min: 1, max: 150 },
+  address: { type: 'string', max: 255 },
+  city: { type: 'string', max: 100 },
+  state: { type: 'string', max: 100 },
+  zip_code: { type: 'string', max: 20 },
+  phone: { type: 'string', max: 30 },
+  opening_hours: { type: 'string', max: 500 },
+  map_url: { type: 'string', max: 500, pattern: WEB_ADDRESS },
+  show_on_website: { type: 'boolean' },
+  sort_order: { type: 'number', min: -100000, max: 100000 },
+};
+const updateBranch = Object.fromEntries(Object.entries(createBranch).map(([k, v]) => [k, { ...v, required: false }]));
+
+const createNotice = {
+  title: { type: 'string', required: true, min: 1, max: 200 },
+  body: { type: 'string', max: 10000 },
+  published_on: { type: 'string', required: true, pattern: DATE },
+  expires_on: { type: 'string', pattern: /^(\d{4}-\d{2}-\d{2})?$/ },
+  show_on_website: { type: 'boolean' },
+};
+const updateNotice = Object.fromEntries(Object.entries(createNotice).map(([k, v]) => [k, { ...v, required: false }]));
+
+module.exports = {
+  createBranch, updateBranch, createNotice, updateNotice,
+  createOrganization, updateOrganization, patchOrganization, updateSetting, updateOrgMxProfile,
+};

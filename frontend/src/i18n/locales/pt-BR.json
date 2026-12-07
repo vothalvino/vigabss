@@ -2488,6 +2488,7 @@
     "testing": "Enviando…",
     "mailTestOk": "E-mail de teste enviado.",
     "mailTestFail": "Teste falhou: {{error}}",
+    "tabWebsite": "Site",
     "tabFiscal": "Fiscal (SAT)",
     "fiscalHint": "A identidade fiscal da organização perante o SAT — gravada em cada CFDI como Emissor.",
     "fiscalRfc": "RFC",
@@ -6681,6 +6682,46 @@
   "planWebsite": {
     "label": "Mostrar no site",
     "hint": "O plano aparece na fonte de dados para o site da organização enquanto estiver ativo. A fonte é ativada na página da organização."
+  },
+  "websiteList": {
+    "loadError": "Não foi possível carregar a lista.",
+    "changeError": "A alteração não foi feita. Tente novamente.",
+    "hidden": "não está no site",
+    "edit": "Alterar",
+    "remove": "Remover",
+    "removeConfirm": "Sim, remover",
+    "cancel": "Cancelar",
+    "save": "Salvar",
+    "show": "Mostrar no site",
+    "branches": {
+      "title": "Filiais",
+      "hint": "Aonde um cliente pode ir e em que horário cada filial abre. Aparecem na fonte de dados para o site.",
+      "empty": "Ainda não há filiais.",
+      "add": "Adicionar uma filial",
+      "fields": {
+        "name": "Nome",
+        "address": "Endereço",
+        "city": "Cidade",
+        "state": "Estado",
+        "zip_code": "CEP",
+        "phone": "Telefone",
+        "opening_hours": "Horário de atendimento, como deve ser lido",
+        "map_url": "Link do mapa",
+        "sort_order": "Posição na lista (o menor vem primeiro)"
+      }
+    },
+    "notices": {
+      "title": "Avisos",
+      "hint": "Uma mudança de planos ou preços, uma promoção, o que os clientes precisam saber. Um aviso fica na fonte de dados para o site do primeiro ao último dia.",
+      "empty": "Ainda não há avisos.",
+      "add": "Adicionar um aviso",
+      "fields": {
+        "title": "Título",
+        "body": "Texto",
+        "published_on": "Primeiro dia exibido",
+        "expires_on": "Último dia exibido (vazio = até ser removido)"
+      }
+    }
   },
   "websiteFeed": {
     "title": "Fonte de dados para o site",

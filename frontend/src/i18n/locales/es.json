@@ -2488,6 +2488,7 @@
     "testing": "Enviando…",
     "mailTestOk": "Correo de prueba enviado.",
     "mailTestFail": "Falló la prueba: {{error}}",
+    "tabWebsite": "Sitio web",
     "tabFiscal": "Fiscal (SAT)",
     "fiscalHint": "La identidad fiscal de la organización ante el SAT — se estampa en cada CFDI como Emisor.",
     "fiscalRfc": "RFC",
@@ -6681,6 +6682,46 @@
   "planWebsite": {
     "label": "Mostrar en el sitio web",
     "hint": "El plan aparece en la fuente de datos para el sitio web de la organización mientras esté activo. La fuente se activa desde la página de la organización."
+  },
+  "websiteList": {
+    "loadError": "No se pudo cargar la lista.",
+    "changeError": "No se hizo el cambio. Inténtelo de nuevo.",
+    "hidden": "no está en el sitio web",
+    "edit": "Cambiar",
+    "remove": "Quitar",
+    "removeConfirm": "Sí, quitarlo",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "show": "Mostrar en el sitio web",
+    "branches": {
+      "title": "Sucursales",
+      "hint": "A dónde puede acudir un cliente y en qué horario abre cada sucursal. Aparecen en la fuente de datos para el sitio web.",
+      "empty": "Aún no hay sucursales.",
+      "add": "Agregar una sucursal",
+      "fields": {
+        "name": "Nombre",
+        "address": "Dirección",
+        "city": "Ciudad",
+        "state": "Estado",
+        "zip_code": "Código postal",
+        "phone": "Teléfono",
+        "opening_hours": "Horario de atención, tal como debe leerse",
+        "map_url": "Enlace del mapa",
+        "sort_order": "Posición en la lista (el menor va primero)"
+      }
+    },
+    "notices": {
+      "title": "Avisos",
+      "hint": "Un cambio de planes o precios, una promoción, lo que deba informarse a los clientes. Un aviso está en la fuente de datos para el sitio web desde su primer día hasta el último.",
+      "empty": "Aún no hay avisos.",
+      "add": "Agregar un aviso",
+      "fields": {
+        "title": "Título",
+        "body": "Texto",
+        "published_on": "Primer día en que se muestra",
+        "expires_on": "Último día en que se muestra (vacío = hasta quitarlo)"
+      }
+    }
   },
   "websiteFeed": {
     "title": "Fuente de datos para el sitio web",

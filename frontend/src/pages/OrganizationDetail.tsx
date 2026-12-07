@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { OrganizationLogoCard } from '@/pages/organization/OrganizationLogoCard';
 import { WebsiteFeedCard } from '@/pages/organization/WebsiteFeedCard';
+import { WebsiteListCard } from '@/pages/organization/WebsiteListCard';
 import { styles, RequiredMark, capitalize } from './crudStyles';
 
 // ---------------------------------------------------------------------------
@@ -76,7 +77,7 @@ const QUOTA_FIELDS: { key: keyof NonNullable<QuotaResponse['limits']>; usageKey:
   { key: 'max_scheduled_tasks', usageKey: 'scheduled_tasks' },
 ];
 
-type TabId = 'edit' | 'settings' | 'quota' | 'mail' | 'privacy' | 'fiscal';
+type TabId = 'edit' | 'settings' | 'quota' | 'mail' | 'privacy' | 'website' | 'fiscal';
 
 // ---------------------------------------------------------------------------
 // Shared field styles
@@ -167,7 +168,6 @@ function EditTab({ org }: { org: Organization }) {
         </button>
       </div>
       {msg && <p style={{ ...styles.msg, color: msg.ok ? 'var(--success)' : 'var(--danger)' }}>{msg.text}</p>}
-      <WebsiteFeedCard orgId={org.id} />
     </div>
   );
 }
@@ -797,6 +797,7 @@ export function OrganizationDetail() {
     { id: 'quota', labelKey: 'orgDetail.tabQuota' },
     { id: 'mail', labelKey: 'orgDetail.tabMail' },
     { id: 'privacy', labelKey: 'orgDetail.tabPrivacy' },
+    { id: 'website', labelKey: 'orgDetail.tabWebsite' },
     // Fiscal identity only applies to MX-locale orgs — gate on the VIEWED
     // org's locale (the backend 404s REGION_DISABLED for global orgs anyway).
     ...(orgQ.data?.locale === 'MX' ? [{ id: 'fiscal' as TabId, labelKey: 'orgDetail.tabFiscal' }] : []),
@@ -836,6 +837,13 @@ export function OrganizationDetail() {
             {tab === 'quota' && <QuotaTab id={id} />}
             {tab === 'mail' && <MailTab id={id} />}
             {tab === 'privacy' && <PrivacyTab org={orgQ.data} />}
+            {tab === 'website' && (
+              <>
+                <WebsiteFeedCard orgId={id} />
+                <WebsiteListCard orgId={id} kind="branches" />
+                <WebsiteListCard orgId={id} kind="notices" />
+              </>
+            )}
             {tab === 'fiscal' && orgQ.data.locale === 'MX' && <FiscalTab id={id} />}
           </div>
         </>

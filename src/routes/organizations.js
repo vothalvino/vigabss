@@ -10,7 +10,10 @@ const { authenticate } = require('../middleware/auth');
 const { orgScope } = require('../middleware/orgScope');
 const { requirePermission } = require('../middleware/rbac');
 const { validate } = require('../middleware/validate');
-const { createOrganization, updateOrganization, patchOrganization, updateSetting, updateOrgMxProfile } = require('../middleware/schemas/organizations');
+const {
+  createOrganization, updateOrganization, patchOrganization, updateSetting, updateOrgMxProfile,
+  createBranch, updateBranch, createNotice, updateNotice,
+} = require('../middleware/schemas/organizations');
 const db = require('../config/database');
 const { getQuotaWithUsage } = require('../services/quotaService');
 const { isInstallOperator, OPERATOR_ONLY_MESSAGE } = require('../services/installOperator');
@@ -27,6 +30,7 @@ const auditLog = require('../services/auditLog');
 const { emailSettingsTestLimiter, uploadLimiter } = require('../middleware/rateLimit');
 const organizationLogo = require('../services/organizationLogoService');
 const websiteFeed = require('../services/websiteFeedService');
+const websiteContent = require('../services/websiteContentService');
 const { AppError } = require('../utils/errors');
 const privacyNoticeService = require('../services/privacyNoticeService');
 const logger = require('../utils/logger').child({ service: 'routes/organizations' });
@@ -373,6 +377,51 @@ router.delete('/:id/website-feed', orgScope, requirePermission('organizations.up
     return res.json({ data });
   } catch (err) { return next(err); }
 });
+
+// Branches and notices kept for the organization's own website (migration 058).
+// Same four routes for each list.
+for (const [kind, createSchema, updateSchema, label] of [
+  ['branches', createBranch, updateBranch, 'branch'],
+  ['notices', createNotice, updateNotice, 'notice'],
+]) {
+  const notFound = res => res.status(404).json({ error: { code: 'NOT_FOUND', message: `That ${label} was not found` } });
+  const audit = (req, action, recordId, summary) => auditLog.log({
+    userId: req.user?.id, organizationId: Number(req.params.id), action,
+    tableName: `organization_${kind}`, recordId, summary,
+  });
+
+  router.get(`/:id/${kind}`, orgScope, requirePermission('organizations.view'), assertCallerOwnsTargetOrg, async (req, res, next) => {
+    try {
+      res.json({ data: await websiteContent.list(kind, Number(req.params.id)) });
+    } catch (err) { next(err); }
+  });
+
+  router.post(`/:id/${kind}`, orgScope, requirePermission('organizations.update'), assertCallerOwnsTargetOrg, validate(createSchema), async (req, res, next) => {
+    try {
+      const row = await websiteContent.create(kind, Number(req.params.id), req.body);
+      await audit(req, 'create', row.id, `Added a website ${label}`);
+      res.status(201).json({ data: row });
+    } catch (err) { next(err); }
+  });
+
+  router.put(`/:id/${kind}/:itemId`, orgScope, requirePermission('organizations.update'), assertCallerOwnsTargetOrg, validate(updateSchema), async (req, res, next) => {
+    try {
+      const row = await websiteContent.update(kind, Number(req.params.id), Number(req.params.itemId), req.body);
+      if (!row) return notFound(res);
+      await audit(req, 'update', row.id, `Changed a website ${label}`);
+      return res.json({ data: row });
+    } catch (err) { return next(err); }
+  });
+
+  router.delete(`/:id/${kind}/:itemId`, orgScope, requirePermission('organizations.update'), assertCallerOwnsTargetOrg, async (req, res, next) => {
+    try {
+      const removed = await websiteContent.remove(kind, Number(req.params.id), Number(req.params.itemId));
+      if (!removed) return notFound(res);
+      await audit(req, 'delete', Number(req.params.itemId), `Removed a website ${label}`);
+      return res.json({ data: { removed: true } });
+    } catch (err) { return next(err); }
+  });
+}
 
 router.get('/:id/quota', orgScope, requirePermission('organizations.view'), assertCallerOwnsTargetOrg, async (req, res, next) => {
   try {

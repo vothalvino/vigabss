@@ -2488,6 +2488,7 @@
     "testing": "Sending…",
     "mailTestOk": "Test email sent.",
     "mailTestFail": "Test failed: {{error}}",
+    "tabWebsite": "Website",
     "tabFiscal": "Fiscal (SAT)",
     "fiscalHint": "The organization's SAT taxpayer identity — stamped into every CFDI as the issuer (Emisor).",
     "fiscalRfc": "RFC",
@@ -6681,6 +6682,46 @@
   "planWebsite": {
     "label": "Show on the website",
     "hint": "The plan is listed in the organization's website feed while it is active. The feed is turned on from the organization's page."
+  },
+  "websiteList": {
+    "loadError": "The list could not be loaded.",
+    "changeError": "The change was not made. Try again.",
+    "hidden": "not on the website",
+    "edit": "Change",
+    "remove": "Remove",
+    "removeConfirm": "Yes, remove it",
+    "cancel": "Cancel",
+    "save": "Save",
+    "show": "Show on the website",
+    "branches": {
+      "title": "Branches",
+      "hint": "Where a client can go, and when each branch is open. They are listed in the website feed.",
+      "empty": "No branches yet.",
+      "add": "Add a branch",
+      "fields": {
+        "name": "Name",
+        "address": "Address",
+        "city": "City",
+        "state": "State",
+        "zip_code": "Postal code",
+        "phone": "Phone",
+        "opening_hours": "Opening hours, as they should read",
+        "map_url": "Map link",
+        "sort_order": "Position in the list (lower comes first)"
+      }
+    },
+    "notices": {
+      "title": "Notices",
+      "hint": "A change of plans or prices, a promotion, anything clients must be told. A notice is in the website feed from its first day to its last.",
+      "empty": "No notices yet.",
+      "add": "Add a notice",
+      "fields": {
+        "title": "Title",
+        "body": "Text",
+        "published_on": "First day shown",
+        "expires_on": "Last day shown (blank = until removed)"
+      }
+    }
   },
   "websiteFeed": {
     "title": "Website feed",

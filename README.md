@@ -126,8 +126,8 @@ All generated credentials are saved to `/opt/vigabss/.env.prod` (mode `600`).
 ```
 vigabss/
 ├── database/                # Database schema and migrations
-│   ├── schema.sql           # Combined schema (all 403 tables + column additions)
-│   └── migrations/          # Numbered migrations (001 is the first-release baseline; latest: 057)
+│   ├── schema.sql           # Combined schema (all 405 tables + column additions)
+│   └── migrations/          # Numbered migrations (001 is the first-release baseline; latest: 058)
 ├── src/                     # Express API, services, middleware, scripts, and workers
 │   ├── app.js               # Express app setup
 │   ├── server.js            # HTTP server entry point

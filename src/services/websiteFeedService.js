@@ -6,7 +6,8 @@
 // VigaBSS does not publish a website. It holds what the operator's website has
 // to show, and this feed lets that website load it instead of having it typed
 // twice: the plans marked "Show on the website" with their tariff registration
-// numbers, the organization's contact details and its legal links.
+// numbers, the organization's contact details, its branches, its notices in
+// force and its legal links.
 //
 // The feed address ends in a random key. An organization without a key has no
 // feed. The key is not a secret that protects private data — everything in the
@@ -16,6 +17,7 @@
 
 const crypto = require('crypto');
 const db = require('../config/database');
+const websiteContent = require('./websiteContentService');
 
 const KEY_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const FEED_PATH = '/api/v1/public/site/';
@@ -89,6 +91,7 @@ async function feed(key) {
     [org.id],
   );
 
+  const { branches, notices } = await websiteContent.forFeed(org.id);
   const mx = org.locale === 'MX';
   return {
     organization: {
@@ -118,6 +121,8 @@ async function feed(key) {
       service_class: plan.service_class,
       tariff_registration_number: text(plan.tariff_registration_number),
     })),
+    branches,
+    notices,
     // The Mexican legal links; an organization of any other country has none.
     legal: mx ? {
       profeco_registro: text(org.profeco_registro),
