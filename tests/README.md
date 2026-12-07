@@ -1,6 +1,6 @@
-# VigaBSS 0.1.0-alpha.63 — Database Test Suite
+# VigaBSS 0.1.0-alpha.64 — Database Test Suite
 
-Comprehensive SQL-based tests for the VigaBSS 0.1.0-alpha.63 database schema, covering schema integrity, constraints, triggers, seed data, and referential integrity.
+Comprehensive SQL-based tests for the VigaBSS 0.1.0-alpha.64 database schema, covering schema integrity, constraints, triggers, seed data, and referential integrity.
 
 ## Prerequisites
 
