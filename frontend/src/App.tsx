@@ -37,6 +37,7 @@ const ResetPassword = lazy(() => import('@/pages/ResetPassword').then((m) => ({ 
 const VerifyEmail = lazy(() => import('@/pages/VerifyEmail').then((m) => ({ default: m.VerifyEmail })));
 // The customer signs its installation documents through the ISP's link (no session).
 const PublicSigning = lazy(() => import('@/pages/PublicSigning'));
+const PublicReferral = lazy(() => import('@/pages/PublicReferral'));
 const PortalLogin = lazy(() => import('@/pages/portal/PortalLogin').then((m) => ({ default: m.PortalLogin })));
 const PortalForgotPassword = lazy(() => import('@/pages/portal/PortalForgotPassword').then((m) => ({ default: m.PortalForgotPassword })));
 const PortalResetPassword = lazy(() => import('@/pages/portal/PortalResetPassword').then((m) => ({ default: m.PortalResetPassword })));
@@ -257,6 +258,7 @@ export function App() {
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
               <Route path="/firmar/:token" element={<PublicSigning />} />
+              <Route path="/referido/:code" element={<PublicReferral />} />
 
               {/* ---- Reseller app: staff accounts bound to a reseller ----
                   PuntoRoute sends anyone else to the staff console, and

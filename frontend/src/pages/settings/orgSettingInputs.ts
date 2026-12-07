@@ -11,6 +11,7 @@
 export const SETTING_ENUM_OPTIONS: Record<string, string[]> = {
   mab_password_mode: ['auth_type_accept', 'cleartext'],
   wireguard_server_enabled: ['false', 'true'],
+  referrals_enabled: ['false', 'true'],
 };
 
 /** Numeric keys get a number input with this minimum and step. */
@@ -22,6 +23,8 @@ export const SETTING_NUMBER_INPUTS: Record<string, { min: number; step?: string 
   cashier_match_tolerance: { min: 0, step: '0.01' },
   cashier_max_open_hours: { min: 1 },
   cashier_pickup_threshold: { min: 0, step: '0.01' },
+  // The credit a client gets for each referred client who pays.
+  referral_reward_amount: { min: 0, step: '0.01' },
 };
 
 /** i18n keys of the translated names shown above the raw setting key. */
@@ -32,4 +35,6 @@ export const SETTING_LABEL_KEYS: Record<string, string> = {
   cashier_max_open_hours: 'settingsPage.keyLabels.cashierMaxOpenHours',
   cashier_pickup_threshold: 'settingsPage.keyLabels.cashierPickupThreshold',
   cashier_pickup_strict: 'settingsPage.keyLabels.cashierPickupStrict',
+  referrals_enabled: 'settingsPage.keyLabels.referralsEnabled',
+  referral_reward_amount: 'settingsPage.keyLabels.referralRewardAmount',
 };

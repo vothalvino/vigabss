@@ -10990,6 +10990,120 @@
         }
       }
     },
+    "/public/referral/{code}": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Who invites and into which company, for a referral link; 404 unless the organization has referrals on",
+        "operationId": "getReferralLink",
+        "security": [],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "object",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "The referral form: makes a prospect marked with the client the code names (name, and a phone or an email)",
+        "operationId": "submitReferral",
+        "security": [],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Received"
+          },
+          "429": {
+            "description": "The link was used too many times today"
+          }
+        }
+      }
+    },
+    "/portal/referral": {
+      "get": {
+        "tags": [
+          "Portal"
+        ],
+        "summary": "The signed-in client personal referral link and what it has earned; { enabled: false } while referrals are off",
+        "operationId": "getPortalReferral",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "object",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/promotions/install-options": {
       "get": {
         "tags": [

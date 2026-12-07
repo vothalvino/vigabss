@@ -121,6 +121,22 @@ const ORG_SETTING_DEFS = {
         : 'must be an amount of 0 or more with at most 2 decimals';
     },
   },
+  referrals_enabled: {
+    default: 'false',
+    description: 'Referrals. When true, each client sees a personal link in the client portal; someone who signs up through it becomes a prospect marked with that client, and the client gets a credit when the new client pays their first invoice.',
+    validate(value) {
+      return ['true', 'false'].includes(value) ? null : "must be 'true' or 'false'";
+    },
+  },
+  referral_reward_amount: {
+    default: '0.00',
+    description: 'The credit, tax included, a client gets for each referred client who pays their first invoice. 0 gives no credit.',
+    validate(value) {
+      return typeof value === 'string' && /^\d{1,6}(\.\d{1,2})?$/.test(value)
+        ? null
+        : 'must be an amount of 0 or more with at most 2 decimals';
+    },
+  },
 };
 
 module.exports = { INSTALL_SETTING_DEFS, INSTALL_SETTING_KEYS, ORG_SETTING_DEFS };

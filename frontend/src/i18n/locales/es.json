@@ -616,6 +616,8 @@
     "portalActive": "Los clientes abren el portal en {{url}}",
     "portalError": "Sin configurar: {{reason}}",
     "keyLabels": {
+      "referralsEnabled": "Referidos: enlace personal en el portal del cliente",
+      "referralRewardAmount": "Referidos: saldo a favor por cada referido que paga",
       "resellerDefaultCreditLimit": "Límite de efectivo predeterminado para revendedores",
       "cashierMatchTolerance": "Caja: diferencia que aún cuenta como cuadrada",
       "cashierMaxOpenHours": "Caja: horas que puede seguir abierta",
@@ -1690,6 +1692,32 @@
     "offer": "Oferta (promoción de instalación)",
     "noOffer": "— Sin promoción —",
     "clientsAndSend": "Clientes y envío"
+  },
+  "portalReferral": {
+    "title": "Recomiéndanos",
+    "pitch": "Comparte tu enlace personal con amigos y vecinos que quieran el servicio.",
+    "pitchReward": "Comparte tu enlace personal. Por cada persona que contrate y pague su primera factura, recibes {{amount}} de saldo a favor en tu cuenta.",
+    "link": "Tu enlace personal",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "tally": "{{referred}} se registraron con tu enlace · {{rewarded}} premiados · {{earned}} ganados"
+  },
+  "publicReferral": {
+    "title": "Solicitar servicio",
+    "loading": "Cargando…",
+    "unknown": "Este enlace no es válido.",
+    "invitedBy": "{{name}} te invitó. Deja tus datos y nos pondremos en contacto.",
+    "name": "Tu nombre",
+    "phone": "Teléfono",
+    "email": "Correo",
+    "address": "Dirección",
+    "city": "Ciudad",
+    "needContact": "Deja un teléfono o un correo para poder contactarte.",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "failed": "No se pudo enviar. Intenta de nuevo.",
+    "thanks": "¡Gracias!",
+    "thanksBody": "Recibimos tus datos. {{organization}} se pondrá en contacto contigo pronto."
   },
   "clientLabels": {
     "title": "Etiquetas",

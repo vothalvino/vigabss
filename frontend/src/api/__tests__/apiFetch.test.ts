@@ -87,6 +87,8 @@ describe('no page reaches the API around the shared transport', () => {
     'pages/ForgotPassword.tsx', 'pages/ResetPassword.tsx', 'pages/VerifyEmail.tsx',
     // The customer signs through the ISP's link without any session (migration 009).
     'pages/PublicSigning.tsx',
+    // The referral form: no session, the code in the link names the referrer.
+    'pages/PublicReferral.tsx',
     'pages/portal/PortalForgotPassword.tsx', 'pages/portal/PortalResetPassword.tsx',
     'hooks/usePortalCompanyName.ts',
   ]);

@@ -616,6 +616,8 @@
     "portalActive": "Os clientes abrem o portal em {{url}}",
     "portalError": "Não configurado: {{reason}}",
     "keyLabels": {
+      "referralsEnabled": "Indicações: link pessoal no portal do cliente",
+      "referralRewardAmount": "Indicações: crédito por cada indicado que paga",
       "resellerDefaultCreditLimit": "Limite de dinheiro padrão para revendedores",
       "cashierMatchTolerance": "Caixa: diferença que ainda conta como conferida",
       "cashierMaxOpenHours": "Caixa: horas que pode ficar aberto",
@@ -1690,6 +1692,32 @@
     "offer": "Oferta (promoção de instalação)",
     "noOffer": "— Sem promoção —",
     "clientsAndSend": "Clientes e envio"
+  },
+  "portalReferral": {
+    "title": "Indique-nos",
+    "pitch": "Compartilhe seu link pessoal com amigos e vizinhos que queiram o serviço.",
+    "pitchReward": "Compartilhe seu link pessoal. Para cada pessoa que contratar e pagar a primeira fatura, você recebe {{amount}} de crédito na sua conta.",
+    "link": "Seu link pessoal",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "tally": "{{referred}} se cadastraram pelo seu link · {{rewarded}} premiados · {{earned}} ganhos"
+  },
+  "publicReferral": {
+    "title": "Solicitar serviço",
+    "loading": "Carregando…",
+    "unknown": "Este link não é válido.",
+    "invitedBy": "{{name}} convidou você. Deixe seus dados e entraremos em contato.",
+    "name": "Seu nome",
+    "phone": "Telefone",
+    "email": "E-mail",
+    "address": "Endereço",
+    "city": "Cidade",
+    "needContact": "Deixe um telefone ou um e-mail para entrarmos em contato.",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "failed": "Não foi possível enviar. Tente de novo.",
+    "thanks": "Obrigado!",
+    "thanksBody": "Recebemos seus dados. {{organization}} entrará em contato em breve."
   },
   "clientLabels": {
     "title": "Etiquetas",

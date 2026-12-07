@@ -199,9 +199,21 @@ async function convertLeadOnConnection(conn, leadId, orgId, overrides = {}, {
     resellerId = resellerRows[0] && resellerRows[0].kind !== 'collector' ? resellerRows[0].id : null;
   }
 
+  // A lead that came through a referral link keeps the client who referred
+  // it, if that client is still in this organization (migration 062).
+  let referredBy = null;
+  if (lead.referred_by_client_id) {
+    const [referrerRows] = await conn.query(
+      'SELECT id FROM clients WHERE id = ? AND organization_id <=> ? AND deleted_at IS NULL LIMIT 1',
+      [lead.referred_by_client_id, lead.organization_id ?? null],
+    );
+    referredBy = referrerRows[0] ? referrerRows[0].id : null;
+  }
+
   const clientData = {
     organization_id: effectiveOrgId,
     reseller_id: resellerId,
+    referred_by_client_id: referredBy,
     name: lead.name,
     email: lead.email || null,
     phone: lead.phone || null,

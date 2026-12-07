@@ -29,6 +29,8 @@ const PUBLIC_V1_ROUTES = [
   ['GET', /^\/public\/signing\/[^/]{1,80}\/logo$/, 'remote signing: the company logo of a live link; the link token is the credential'],
   ['POST', /^\/public\/signing\/[^/]{1,80}\/documents\/[^/]{1,20}\/sign$/, 'remote signing: the link token is the credential (documentSigningLinkService)'],
   ['GET', /^\/public\/site\/[^/]{1,80}$/, 'website feed: public data only, chosen by the organization (websiteFeedService)'],
+  ['GET', /^\/public\/referral\/[^/]{1,20}$/, 'referral form: the code in the link names the referrer; answers 404 unless the organization has referrals on (referralService)'],
+  ['POST', /^\/public\/referral\/[^/]{1,20}$/, 'referral form: makes a lead for the referrer the code names; capped per referrer per day (referralService)'],
   ['POST', /^\/standby-link\/pair$/, 'a new standby server: the one-time pairing code is the credential (standbyService.pair)'],
   ['POST', /^\/standby-link\/report$/, 'a paired standby server: its link token is the credential'],
   ['GET', /^\/standby-link\/files(\/content)?$/, 'a paired standby server: its link token is the credential'],
