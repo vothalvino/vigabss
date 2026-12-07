@@ -44,7 +44,7 @@ const MX_TEMPLATE = `# Aviso de Privacidad
 1. Prestación del servicio de acceso a internet contratado.
 2. Facturación, cobranza y emisión de comprobantes fiscales (CFDI).
 3. Soporte técnico y atención a reportes.
-4. Cumplimiento de obligaciones legales ante autoridades competentes (SAT, IFT, entre otras).
+4. Cumplimiento de obligaciones legales ante autoridades competentes (SAT, CRT, entre otras).
 
 ## Finalidades secundarias (no necesarias para el servicio)
 

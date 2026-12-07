@@ -786,7 +786,7 @@
     "menuTemplates": "Menu templates",
     "tabsets": {
       "cfdiSat": "CFDI and SAT",
-      "ift": "IFT",
+      "ift": "CRT",
       "consumer": "Consumer and general",
       "peopleAccess": "People and access",
       "organization": "Organization",
@@ -941,7 +941,7 @@
     "satCatalogs": "SAT Catalogs",
     "regulatoryFilings": "Regulatory Filings",
     "concessionTitles": "Concession Titles",
-    "iftStatisticalReports": "IFT Reports",
+    "iftStatisticalReports": "CRT Reports",
     "facturasPublicas": "Public Invoices",
     "communicationCampaigns": "Campaigns",
     "messageOutbox": "Message outbox",
@@ -2515,7 +2515,7 @@
     "privacyNotice": "Notice text (markdown)",
     "privacyPlaceholder": "Empty = built-in template",
     "fiscalProfeco": "PROFECO contract registration no.",
-    "fiscalCartaUrl": "Carta de Derechos URL (blank = official IFT)"
+    "fiscalCartaUrl": "Carta de Derechos URL (blank = the regulator's official document)"
   },
   "emailSettings": {
     "title": "Outbound Email (SMTP) Settings",
@@ -9291,10 +9291,10 @@
       "complete": "Complete"
     },
     "iftStatisticalReportList": {
-      "iftStatisticalReports": "📊 IFT Statistical Reports",
+      "iftStatisticalReports": "📊 CRT Statistical Reports",
       "total": " total",
       "loading": "Loading…",
-      "failedToLoadIftStatistical": "Failed to load IFT statistical reports.",
+      "failedToLoadIftStatistical": "Failed to load CRT statistical reports.",
       "noStatisticalReportsRecorded": "No statistical reports recorded.",
       "prev": "← Prev",
       "page": "Page ",
@@ -10217,9 +10217,9 @@
       "searchClientOrInvoice": "Search client or invoice…",
       "overdueInvoices": "Overdue Invoices (",
       "noOverdueInvoices": "No overdue invoices",
-      "iftStatisticalReports": "IFT Statistical Reports",
+      "iftStatisticalReports": "CRT Statistical Reports",
       "newReport": "+ New Report",
-      "noIftReportsYet": "No IFT reports yet",
+      "noIftReportsYet": "No CRT reports yet",
       "prev": "← Prev",
       "page": "Page ",
       "of": " of ",
@@ -10227,7 +10227,7 @@
       "subscribersByTechnology": "Subscribers by Technology",
       "technology": "Technology",
       "subscribers": "Subscribers",
-      "newIftStatisticalReport": "New IFT Statistical Report",
+      "newIftStatisticalReport": "New CRT Statistical Report",
       "reportPeriodEG2025": "Report Period (e.g. 2025-Q1)",
       "status": "Status",
       "avgDownloadMbps": "Avg Download (Mbps)",

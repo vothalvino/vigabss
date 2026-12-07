@@ -49,7 +49,7 @@ curl -fsSL https://raw.githubusercontent.com/vothalvino/vigabss/main/install.sh 
 | `DOMAIN` | *(prompted)* | Public domain name pointing to this server |
 | `EMAIL` | *(prompted)* | Admin email — used for Let's Encrypt and first login |
 | `ORG_NAME` | *(prompted, `My ISP`)* | Your organization's name — the only organization a fresh install creates |
-| `ORG_COUNTRY` | *(chosen from a list, Mexico first)* | `MX` (turns on the SAT/IFT compliance features) or `GLOBAL` (any other country) |
+| `ORG_COUNTRY` | *(chosen from a list, Mexico first)* | `MX` (turns on the SAT/CRT compliance features) or `GLOBAL` (any other country) |
 | `INSTALL_DIR` | `/opt/vigabss` | Installation directory |
 | `SKIP_TLS` | `0` | Set to `1` to use a self-signed certificate (dev/testing) |
 | `DB_PASSWORD` | *(auto-generated)* | MySQL application user password |
@@ -127,7 +127,7 @@ All generated credentials are saved to `/opt/vigabss/.env.prod` (mode `600`).
 vigabss/
 ├── database/                # Database schema and migrations
 │   ├── schema.sql           # Combined schema (all 403 tables + column additions)
-│   └── migrations/          # Numbered migrations (001 is the first-release baseline; latest: 054)
+│   └── migrations/          # Numbered migrations (001 is the first-release baseline; latest: 055)
 ├── src/                     # Express API, services, middleware, scripts, and workers
 │   ├── app.js               # Express app setup
 │   ├── server.js            # HTTP server entry point

@@ -41,7 +41,7 @@ describe('IftStatisticalReportList page', () => {
 
   it('renders the page heading', async () => {
     renderList();
-    await waitFor(() => expect(screen.getByText('📊 IFT Statistical Reports')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('📊 CRT Statistical Reports')).toBeInTheDocument());
   });
 
   it('renders a report row with its period', async () => {
