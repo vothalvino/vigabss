@@ -10612,6 +10612,49 @@
         }
       }
     },
+    "/quotes/{id}/items/{itemId}": {
+      "delete": {
+        "tags": [
+          "Quotes"
+        ],
+        "summary": "Remove a quote line item and take it off the quote totals",
+        "operationId": "removeQuoteItem",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "404": {
+            "description": "Quote or item not found"
+          },
+          "409": {
+            "description": "The quote was already converted to an invoice"
+          }
+        }
+      }
+    },
     "/quotes/generate": {
       "post": {
         "tags": [

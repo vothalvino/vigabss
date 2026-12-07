@@ -1365,6 +1365,10 @@
     "pageInfo": "Página {{page}} de {{total}}"
   },
   "contractList": {
+    "searchLabel": "Buscar contratos",
+    "searchPlaceholder": "Cliente, teléfono, plan, usuario PPPoE, IP o número de contrato…",
+    "searchBtn": "Buscar",
+    "clearSearch": "Limpiar búsqueda",
     "title": "Contratos",
     "newContract": "+ Nuevo contrato",
     "filterStatus": "Estado:",
@@ -1640,6 +1644,8 @@
     "error": "Error al cargar facturas."
   },
   "quoteDetail": {
+    "removeItem": "Quitar",
+    "removeItemNamed": "Quitar {{name}}",
     "breadcrumb": "Cotizaciones",
     "loading": "Cargando…",
     "loadingItems": "Cargando artículos…",
@@ -1701,6 +1707,7 @@
     },
     "toasts": {
       "itemAdded": "Artículo agregado.",
+      "itemRemoved": "Concepto quitado.",
       "approved": "Cotización aprobada.",
       "rejected": "Cotización rechazada.",
       "converted": "Cotización convertida en factura.",
@@ -6505,6 +6512,24 @@
     "equipmentInstallFailed": "Error al instalar el equipo",
     "fiscalIncomplete": "El perfil fiscal MX de este cliente está incompleto (RFC, régimen fiscal, C.P.). La factura de instalación puede crearse pero NO timbrarse hasta completarlo — abre el Perfil MX del cliente."
   },
+  "clientQuotes": {
+    "new": "Nueva cotización",
+    "loading": "Cargando cotizaciones…",
+    "failed": "No se pudieron cargar las cotizaciones.",
+    "none": "Este cliente no tiene cotizaciones.",
+    "number": "Cotización",
+    "total": "Total",
+    "validUntil": "Válida hasta",
+    "status": "Estado",
+    "invoiced": "factura",
+    "statuses": {
+      "draft": "Borrador",
+      "sent": "Enviada",
+      "accepted": "Aceptada",
+      "rejected": "Rechazada",
+      "expired": "Vencida"
+    }
+  },
   "clientTabs": {
     "groupsLabel": "Secciones del cliente",
     "groups": {
@@ -6516,6 +6541,7 @@
     "activity": "Actividad",
     "contracts": "Contratos",
     "invoices": "Facturas",
+    "quotes": "Cotizaciones",
     "payments": "Pagos",
     "creditNotes": "Notas de crédito",
     "devices": "Equipos",

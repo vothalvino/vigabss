@@ -1365,6 +1365,10 @@
     "pageInfo": "Page {{page}} of {{total}}"
   },
   "contractList": {
+    "searchLabel": "Search contracts",
+    "searchPlaceholder": "Client, phone, plan, PPPoE user, IP or contract number…",
+    "searchBtn": "Search",
+    "clearSearch": "Clear search",
     "title": "Contracts",
     "newContract": "+ New Contract",
     "filterStatus": "Status:",
@@ -1640,6 +1644,8 @@
     "error": "Failed to load invoices."
   },
   "quoteDetail": {
+    "removeItem": "Remove",
+    "removeItemNamed": "Remove {{name}}",
     "breadcrumb": "Quotes",
     "loading": "Loading…",
     "loadingItems": "Loading items…",
@@ -1701,6 +1707,7 @@
     },
     "toasts": {
       "itemAdded": "Line item added.",
+      "itemRemoved": "Line item removed.",
       "approved": "Quote approved.",
       "rejected": "Quote rejected.",
       "converted": "Quote converted to invoice.",
@@ -6505,6 +6512,24 @@
     "equipmentInstallFailed": "Failed to install equipment",
     "fiscalIncomplete": "This client’s MX fiscal profile is incomplete (RFC, régimen fiscal, C.P.). The installation invoice can be created but NOT stamped until it is completed — open the client’s MX Profile."
   },
+  "clientQuotes": {
+    "new": "New quote",
+    "loading": "Loading quotes…",
+    "failed": "The quotes could not be loaded.",
+    "none": "This client has no quotes.",
+    "number": "Quote",
+    "total": "Total",
+    "validUntil": "Valid until",
+    "status": "Status",
+    "invoiced": "invoice",
+    "statuses": {
+      "draft": "Draft",
+      "sent": "Sent",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "expired": "Expired"
+    }
+  },
   "clientTabs": {
     "groupsLabel": "Client sections",
     "groups": {
@@ -6516,6 +6541,7 @@
     "activity": "Activity",
     "contracts": "Contracts",
     "invoices": "Invoices",
+    "quotes": "Quotes",
     "payments": "Payments",
     "creditNotes": "Credit Notes",
     "devices": "Devices",

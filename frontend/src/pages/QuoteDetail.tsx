@@ -133,6 +133,13 @@ async function addQuoteItem(quoteId: number, body: AddItemBody): Promise<QuoteIt
   return (res.data as { data: QuoteItem }).data;
 }
 
+async function removeQuoteItem(quoteId: number, itemId: number): Promise<void> {
+  const res = await api.DELETE('/quotes/{id}/items/{itemId}', { params: { path: { id: quoteId, itemId } } });
+  if ((res as { error?: unknown }).error) {
+    throw new Error(extractApiError((res as { error: unknown }).error, 'Failed to remove item'));
+  }
+}
+
 interface UpdateQuoteBody {
   quote_number?: string;
   valid_until?: string;
@@ -511,6 +518,18 @@ export function QuoteDetail() {
     onError: (err: Error) => setAddItemError(err.message),
   });
 
+  // The server takes the line off the quote's totals in the same step.
+  const removeItemMutation = useMutation({
+    mutationFn: (itemId: number) => removeQuoteItem(Number(id), itemId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['quote', id] });
+      qc.invalidateQueries({ queryKey: ['quote-items', id] });
+      qc.invalidateQueries({ queryKey: ['quotes'] });
+      showToast(t('quoteDetail.toasts.itemRemoved'));
+    },
+    onError: (err: Error) => showToast(`${t('quoteDetail.toasts.errorPrefix')}: ${err.message}`),
+  });
+
   const approveMutation = useMutation({
     mutationFn: () => approveQuote(Number(id)),
     onSuccess: () => {
@@ -693,6 +712,7 @@ export function QuoteDetail() {
                     {[t('quoteDetail.table.description'), t('quoteDetail.table.qty'), t('quoteDetail.table.unitPrice'), t('quoteDetail.table.total')].map(h => (
                       <th key={h} style={{ padding: '6px 10px', textAlign: 'left', fontWeight: 600, color: 'var(--text-secondary)' }}>{h}</th>
                     ))}
+                    {!quote.converted_invoice_id && <th />}
                   </tr>
                 </thead>
                 <tbody>
@@ -702,15 +722,23 @@ export function QuoteDetail() {
                       <td style={{ padding: '8px 10px' }}>{item.quantity}</td>
                       <td style={{ padding: '8px 10px', fontVariantNumeric: 'tabular-nums' }}>{formatMoney(item.unit_price, quote.currency)}</td>
                       <td style={{ padding: '8px 10px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{formatMoney(item.total, quote.currency)}</td>
+                      {!quote.converted_invoice_id && (
+                        <td style={{ padding: '8px 10px', textAlign: 'right' }}>
+                          <button type="button" style={crudStyles.btnSecondary} disabled={removeItemMutation.isPending}
+                            aria-label={t('quoteDetail.removeItemNamed', { name: item.description })}
+                            onClick={() => removeItemMutation.mutate(item.id)}>
+                            {t('quoteDetail.removeItem')}
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
 
-            {/* Add-item form: quote_items has no PUT/DELETE route (mirrors
-                invoice_items, which also has neither), so items can be added
-                but not edited/removed once saved. */}
+            {/* Items can be added and removed, not edited: to change one,
+                remove it and add it again. */}
             <AddItemForm
               onAdd={(form) => addItemMutation.mutate(form)}
               pending={addItemMutation.isPending}

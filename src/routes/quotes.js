@@ -21,7 +21,7 @@ const billingService = require('../services/billingService');
 const { addDays } = require('../utils/calendarDate');
 const inventoryDrawdownService = require('../services/inventoryDrawdownService');
 const auditLog = require('../services/auditLog');
-const { ValidationError, NotFoundError } = require('../utils/errors');
+const { ValidationError, NotFoundError, ConflictError } = require('../utils/errors');
 const businessEvents = require('../services/businessEvents');
 
 const router = Router();
@@ -236,6 +236,53 @@ router.post('/:id/items', requirePermission('quotes.update'), validate(createQuo
       conn.release();
     }
     res.status(201).json({ data: item });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Remove a quote line item. The line and the header move together, as on add:
+// the line's stored total (and its tax) comes off the quote's totals in the
+// same transaction. A quote that already became an invoice keeps its lines,
+// since they are the record of what was invoiced.
+router.delete('/:id/items/:itemId', requirePermission('quotes.update'), async (req, res, next) => {
+  try {
+    const conn = await db.getConnection();
+    let item;
+    try {
+      await conn.beginTransaction();
+      const exec = conn.execute.bind(conn);
+      const [[quote]] = await exec(
+        'SELECT id, tax_rate, converted_invoice_id FROM quotes WHERE id = ? AND organization_id = ? AND deleted_at IS NULL FOR UPDATE',
+        [req.params.id, req.orgId],
+      );
+      if (!quote) throw new NotFoundError('Quote');
+      if (quote.converted_invoice_id) {
+        throw new ConflictError('This quote was already converted to an invoice, so its items cannot be removed.');
+      }
+      [[item]] = await exec(
+        'SELECT id, description, total FROM quote_items WHERE id = ? AND quote_id = ? AND deleted_at IS NULL',
+        [req.params.itemId, quote.id],
+      );
+      if (!item) throw new NotFoundError('Quote item');
+      await exec('UPDATE quote_items SET deleted_at = NOW() WHERE id = ?', [item.id]);
+      await billingService.applyQuoteLineItemToTotals(exec, quote.id, quote.tax_rate, -Number(item.total));
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+    await auditLog.log({
+      userId: req.user?.id,
+      organizationId: req.orgId,
+      action: 'delete',
+      tableName: 'quote_items',
+      recordId: item.id,
+      oldValues: { quote_id: Number(req.params.id), description: item.description, total: item.total },
+    });
+    res.status(204).end();
   } catch (err) {
     next(err);
   }

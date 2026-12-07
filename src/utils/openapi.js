@@ -622,6 +622,20 @@ function generateSpec() {
           },
         },
       },
+      '/quotes/{id}/items/{itemId}': {
+        delete: {
+          tags: ['Quotes'],
+          summary: 'Remove a quote line item and take it off the quote totals',
+          operationId: 'removeQuoteItem',
+          security: [{ bearerAuth: [] }],
+          parameters: [idParam(), { name: 'itemId', in: 'path', required: true, schema: { type: 'integer' } }],
+          responses: {
+            204: { description: 'Removed' },
+            404: { description: 'Quote or item not found' },
+            409: { description: 'The quote was already converted to an invoice' },
+          },
+        },
+      },
       '/quotes/generate': { post: { tags: ['Quotes'], summary: 'Generate a quote with line items (client_id + items[], mirrors /invoices/generate)', operationId: 'generateQuote', security: [{ bearerAuth: [] }], requestBody: jsonBody('client_id + items[] — product/custom items take unit_price (or amount, from which unit_price is derived; one of the two is required); items[].inventory_item_id is optional on type:"product" lines; carried through to quote_items with no stock drawdown (quotes never draw down — only conversion to an invoice does)'), responses: r201('Quote') } },
       '/quotes/{id}/convert-to-invoice': {
         post: {
