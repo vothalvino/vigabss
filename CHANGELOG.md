@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Update now in the pop-up shows progress.** When the server had been updated before, the pop-up took that older update's result as its own: it reloaded the page at once and offered the update again while the update ran. It now waits until it has seen this update under way before acting on a result, and it shows an update that is already running, with no buttons.
+
 ## 0.1.0-alpha.64 — 2026-12-07
 
 - **Install a record collector with one code.** The Record collector window has "Create setup code". VigaBSS gives the new collector a place on its WireGuard hub, a key pair and an API key, points the connection at it, and shows a code once. On the collector's server the VigaFLOW installer asks for that code and does the rest. A new code disconnects a collector set up before. The WireGuard hub must be on.
