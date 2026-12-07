@@ -2518,6 +2518,8 @@
     "noAccessWindows": "No access windows configured."
   },
   "invoiceSettings": {
+    "fiscalHint": "The number series of tax invoices (CFDI) and your fiscal data are set in another place.",
+    "fiscalLink": "Open fiscal (SAT) settings",
     "numberPrefix": "Invoice number prefix",
     "numberPrefixHint": "The next invoice will be numbered like {{example}}. Leave it empty to use {{fallback}}. Invoices already made keep their numbers, and the count keeps running.",
     "title": "Invoice Settings",

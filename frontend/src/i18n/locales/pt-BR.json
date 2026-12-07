@@ -2518,6 +2518,8 @@
     "noAccessWindows": "Nenhuma janela de acesso configurada."
   },
   "invoiceSettings": {
+    "fiscalHint": "A série das faturas fiscais (CFDI) e os dados fiscais são configurados em outro lugar.",
+    "fiscalLink": "Abrir configurações fiscais (SAT)",
     "numberPrefix": "Prefixo do número da fatura",
     "numberPrefixHint": "A próxima fatura será numerada como {{example}}. Deixe vazio para usar {{fallback}}. As faturas já feitas mantêm seu número e a contagem continua.",
     "title": "Configurações de Fatura",

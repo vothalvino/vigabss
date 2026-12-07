@@ -2518,6 +2518,8 @@
     "noAccessWindows": "No hay ventanas de acceso configuradas."
   },
   "invoiceSettings": {
+    "fiscalHint": "La serie de folios de las facturas fiscales (CFDI) y tus datos fiscales se configuran en otro lugar.",
+    "fiscalLink": "Abrir configuración fiscal (SAT)",
     "numberPrefix": "Prefijo del número de factura",
     "numberPrefixHint": "La siguiente factura se numerará como {{example}}. Déjalo vacío para usar {{fallback}}. Las facturas ya hechas conservan su número y el conteo continúa.",
     "title": "Configuración de Factura",
