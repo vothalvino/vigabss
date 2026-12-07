@@ -177,6 +177,41 @@ describe('Update now', () => {
     await waitFor(() => expect(reload).toHaveBeenCalled(), { timeout: 8000 });
   }, 12000);
 
+  it('does not reload on the result of the update before this one', async () => {
+    const reload = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload } as Location);
+    mockUseAuth(operator);
+    deploy = { request: { status: 'succeeded' }, agent_alive: true };
+    // The answer after the click is slow, so the older result is still held.
+    mockFetch.mockImplementation((url: string, init?: { method?: string }) => {
+      if (url.endsWith('/system/version')) return Promise.resolve({ data: version });
+      if (init?.method === 'POST') {
+        const before = deploy;
+        deploy = { request: { status: 'pending' }, agent_alive: true };
+        return Promise.resolve({ data: before });
+      }
+      const answer = deploy;
+      return new Promise((resolve) => { setTimeout(() => resolve({ data: answer }), 200); });
+    });
+    renderDialog();
+    fireEvent.click(await screen.findByRole('button', { name: 'Update now' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(/Updating/);
+    await new Promise((resolve) => { setTimeout(resolve, 600); });
+    expect(reload).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent(/Updating/);
+    deploy = { request: { status: 'succeeded' }, agent_alive: true };
+    await waitFor(() => expect(reload).toHaveBeenCalled(), { timeout: 8000 });
+  }, 12000);
+
+  it('shows an update that is already under way, with no buttons', async () => {
+    mockUseAuth(operator);
+    deploy = { request: { status: 'running' }, agent_alive: true };
+    renderDialog();
+    expect(await screen.findByRole('status')).toHaveTextContent(/Updating/);
+    expect(screen.queryByRole('button', { name: 'Update now' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Later' })).not.toBeInTheDocument();
+  });
+
   it('is not offered while the update agent has not reported in', async () => {
     mockUseAuth(operator);
     deploy = { request: null, agent_alive: false };

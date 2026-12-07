@@ -35,6 +35,8 @@ interface DeployState {
 
 const API_BASE = '/api/v1';
 
+const inFlight = (status: string | undefined) => status === 'pending' || status === 'running';
+
 export function UpdateAvailableDialog() {
   const { user } = useAuth();
   const { t } = useTranslation();
@@ -43,6 +45,8 @@ export function UpdateAvailableDialog() {
   // True from the moment this dialog asked for the update, so an older
   // finished or failed update is not mistaken for this one.
   const [started, setStarted] = useState(false);
+  // True once the server reported an update queued or running.
+  const [seenRunning, setSeenRunning] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const primary = useRef<HTMLButtonElement>(null);
 
@@ -65,25 +69,33 @@ export function UpdateAvailableDialog() {
     enabled: open,
     retry: false,
     // The server restarts during the update, so requests fail for a while.
-    // Keep asking until it answers again.
-    refetchInterval: started ? 5000 : false,
+    // Keep asking until it answers again. An update that is already under way
+    // (this page was reloaded, or someone else started it) is followed too.
+    refetchInterval: (q) => (started || inFlight(q.state.data?.data?.request?.status) ? 5000 : false),
   });
 
   const deployMutation = useMutation({
     mutationFn: () => apiFetch(`${API_BASE}/system/deploy`, { method: 'POST' }),
-    onSuccess: () => { setStartError(null); setStarted(true); qc.invalidateQueries({ queryKey: ['system-deploy'] }); },
+    onSuccess: () => { setStartError(null); setSeenRunning(false); setStarted(true); qc.invalidateQueries({ queryKey: ['system-deploy'] }); },
     onError: (e: Error) => setStartError(e.message),
   });
 
   const dep = deployData?.data;
   const status = dep?.request?.status;
-  const updating = deployMutation.isPending || (started && status !== 'failed' && status !== 'succeeded');
-  const failed = started && status === 'failed';
+  const running = inFlight(status);
+  useEffect(() => { if (running) setSeenRunning(true); }, [running]);
+
+  // "Succeeded" and "failed" count only after this update was seen under way.
+  // The answer held when Update now is clicked is the PREVIOUS update's, and
+  // acting on it reloaded the page at once and offered the update again.
+  const done = seenRunning && status === 'succeeded';
+  const failed = seenRunning && status === 'failed';
+  const updating = deployMutation.isPending || running || done || (started && !seenRunning);
 
   // The new version is in place: load it.
   useEffect(() => {
-    if (started && status === 'succeeded') window.location.reload();
-  }, [started, status]);
+    if (done) window.location.reload();
+  }, [done]);
 
   useEffect(() => { if (open) primary.current?.focus(); }, [open, dep?.agent_alive]);
   useEffect(() => {
@@ -97,7 +109,7 @@ export function UpdateAvailableDialog() {
 
   const clean = (v: string | null | undefined) => (v ? v.replace(/^v/, '') : null);
   const latest = clean(data.latest_release);
-  const running = clean(data.release_version);
+  const runningVersion = clean(data.release_version);
 
   return (
     <div style={overlay} role="dialog" aria-modal="true" aria-labelledby="update-available-title">
@@ -105,8 +117,8 @@ export function UpdateAvailableDialog() {
         <h3 id="update-available-title" style={{ margin: '0 0 8px' }}>
           {latest ? t('updateDialog.title', { latest }) : t('updateDialog.titleUnreleased')}
         </h3>
-        {running && (
-          <p style={para}>{t('updateDialog.running', { running })}</p>
+        {runningVersion && (
+          <p style={para}>{t('updateDialog.running', { running: runningVersion })}</p>
         )}
         {updating ? (
           <p style={para} role="status">{t('updateDialog.updating')}</p>
