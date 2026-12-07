@@ -407,7 +407,51 @@ async function updateContractHandler(req, res, next) {
   } catch (err) { next(err); }
 }
 
-router.get('/', requirePermission('contracts.view'), ctrl.list);
+// Free-text ?search=: the client's name, phone or email, the plan's name, the
+// PPPoE user, the contract's IP address, or an exact contract or client number.
+// Without a search term the generic list answers, unchanged.
+const CONTRACT_SORTABLE = ['id', 'client_id', 'plan_id', 'status', 'start_date', 'end_date', 'created_at', 'updated_at'];
+
+router.get('/', requirePermission('contracts.view'), async (req, res, next) => {
+  const term = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+  if (!term) {
+    delete req.query.search;
+    return ctrl.list(req, res, next);
+  }
+  try {
+    const { status, page = 1, limit = 50, order_by, order } = req.query;
+    const like = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+    const conditions = [
+      'ct.organization_id <=> ?',
+      'ct.deleted_at IS NULL',
+      `(c.name LIKE ? OR c.phone LIKE ? OR c.email LIKE ? OR p.name LIKE ? OR ct.ip_address LIKE ?
+        OR CAST(ct.id AS CHAR) = ? OR CAST(ct.client_id AS CHAR) = ?
+        OR EXISTS (SELECT 1 FROM radius r WHERE r.contract_id = ct.id AND r.organization_id <=> ct.organization_id AND r.username LIKE ?))`,
+    ];
+    const params = [req.orgId ?? null, like, like, like, like, like, term, term, like];
+    if (typeof status === 'string' && status) {
+      conditions.push('ct.status = ?');
+      params.push(status);
+    }
+    const where = `WHERE ${conditions.join(' AND ')}`;
+    const from = `FROM contracts ct
+        JOIN clients c ON c.id = ct.client_id AND c.organization_id <=> ct.organization_id
+        LEFT JOIN plans p ON p.id = ct.plan_id`;
+    const safeLimit = Math.min(Math.max(1, parseInt(limit, 10) || 50), 100);
+    const safePage = Math.max(1, parseInt(page, 10) || 1);
+    const safeOrderBy = CONTRACT_SORTABLE.includes(order_by) ? order_by : 'id';
+    const safeOrder = String(order).toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
+    // LIMIT/OFFSET are validated integers, inlined; every value stays bound.
+    const [rows] = await db.query(
+      `SELECT ct.* ${from} ${where} ORDER BY ct.${safeOrderBy} ${safeOrder} LIMIT ${safeLimit} OFFSET ${(safePage - 1) * safeLimit}`,
+      params,
+    );
+    const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total ${from} ${where}`, params);
+    res.json({ data: rows, meta: { total, page: safePage, limit: safeLimit, totalPages: Math.ceil(total / safeLimit) } });
+  } catch (err) {
+    next(err);
+  }
+});
 router.get('/:id', requirePermission('contracts.view'), ctrl.get);
 // What this contract replaces, and what is replacing it (technology transition).
 router.get('/:id/transition', requirePermission('contracts.view'), async (req, res, next) => {

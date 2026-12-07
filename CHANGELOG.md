@@ -7,6 +7,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 - **A line can be removed from a quote.** Each line on a quote has a Remove button, and the quote's subtotal, tax and total drop with it. A quote that already became an invoice keeps its lines.
 
+- **The Contracts page has a search.** It finds contracts by the client's name, phone or email, the plan's name, the PPPoE user, the IP address, or the contract or client number, and works together with the status filter.
+
 - **Inventory prices say they are before tax.** The unit cost and sale price on a product, and the unit price on a stock movement, are now labelled "sin IVA" ("before tax" in English). The tax was always added on top when the product is invoiced; only the labels changed.
 
 - **A client's page shows its quotes.** The Billing group has a new Quotes tab, next to Invoices, listing the client's quotes with a link to each and to the invoice a quote became. "New quote" starts one with the client already chosen.
