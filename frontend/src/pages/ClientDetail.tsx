@@ -9,6 +9,7 @@
 
 import { clientTypeName } from '@/lib/clientTypes';
 import { TAB_GROUPS, groupOfTab, type TabId } from './clients/clientTabs';
+import { ClientQuotesTab } from './clients/ClientQuotesTab';
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -1217,6 +1218,7 @@ export function ClientDetail() {
             <InvoicesTab invoices={client.invoices} />
           </>
         )}
+        {activeTab === 'quotes' && <ClientQuotesTab clientId={Number(client.id)} clientName={client.name} />}
         {activeTab === 'payments' && (
           <>
             {canRecordPayment && <NewBtnRow label={t('ui.clientDetail.recordPayment')} onClick={() => setShowRecordPayment(true)} />}

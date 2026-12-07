@@ -1,7 +1,7 @@
 // The client page's tabs, sorted into four named groups. Fourteen tabs in one
 // row were icons nobody could read; now the page shows the four groups and,
 // under them, the tabs of the open group.
-export type TabId = 'activity' | 'contracts' | 'invoices' | 'payments' | 'creditNotes' | 'devices' | 'tickets' | 'ledger' | 'contacts' | 'profile' | 'customFields' | 'documents' | 'duplicates' | 'communication';
+export type TabId = 'activity' | 'contracts' | 'invoices' | 'quotes' | 'payments' | 'creditNotes' | 'devices' | 'tickets' | 'ledger' | 'contacts' | 'profile' | 'customFields' | 'documents' | 'duplicates' | 'communication';
 export type GroupId = 'service' | 'billing' | 'support' | 'details';
 
 // In the order shown: the first tab listed for a group is the one it opens on.
@@ -9,6 +9,7 @@ const GROUP_OF: Record<TabId, GroupId> = {
   contracts: 'service',
   devices: 'service',
   invoices: 'billing',
+  quotes: 'billing',
   payments: 'billing',
   creditNotes: 'billing',
   ledger: 'billing',
