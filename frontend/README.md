@@ -1,6 +1,6 @@
-# VigaBSS 0.1.0-alpha.65 — Frontend
+# VigaBSS 0.1.0-alpha.66 — Frontend
 
-React 19 + TypeScript + Vite admin panel for VigaBSS 0.1.0-alpha.65.
+React 19 + TypeScript + Vite admin panel for VigaBSS 0.1.0-alpha.66.
 
 ## Quick Start
 

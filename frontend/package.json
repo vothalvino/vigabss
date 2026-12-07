@@ -1,7 +1,7 @@
 {
   "name": "vigabss-frontend",
-  "version": "0.1.0-alpha.65",
-  "description": "VigaBSS 0.1.0-alpha.65 — Admin Panel (React + TypeScript + Vite)",
+  "version": "0.1.0-alpha.66",
+  "description": "VigaBSS 0.1.0-alpha.66 — Admin Panel (React + TypeScript + Vite)",
   "private": true,
   "type": "module",
   "scripts": {
