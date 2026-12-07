@@ -11,7 +11,10 @@ const { authenticate } = require('../middleware/auth');
 const { orgScope } = require('../middleware/orgScope');
 const { requirePermission } = require('../middleware/rbac');
 const { validate } = require('../middleware/validate');
-const { createInvoice, updateInvoice, patchInvoice, addInvoiceItem, stampInvoice } = require('../middleware/schemas/invoices');
+const { createInvoice, updateInvoice, patchInvoice, addInvoiceItem, stampInvoice, documentDiscount: discountSchema } = require('../middleware/schemas/invoices');
+const documentDiscount = require('../services/documentDiscount');
+const auditLog = require('../services/auditLog');
+const { creditAppliedSql } = require('../utils/invoiceBalance');
 const billingService = require('../services/billingService');
 const promotionService = require('../services/promotionService');
 const { addDays } = require('../utils/calendarDate');
@@ -713,6 +716,114 @@ async function refreshPaidStatusBestEffort(invoiceId) {
     logger.warn({ err, invoiceId }, 'post-add-item paid-status refresh failed (non-fatal)');
   }
 }
+
+// ---------------------------------------------------------------------------
+// Discounts. A discount is a line with a negative price that says why it was
+// given and who gave it; the audit log records it too. Same guards as adding a
+// line: not on a void or cancelled invoice, not once a CFDI exists. It cannot
+// take the invoice below what has already been paid or credited against it.
+// ---------------------------------------------------------------------------
+router.post('/:id/discounts', requirePermission('invoices.update'), validate(discountSchema, { strip: true }), async (req, res, next) => {
+  try {
+    const conn = await db.getConnection();
+    let item;
+    let discount;
+    try {
+      await conn.beginTransaction();
+      const exec = conn.execute.bind(conn);
+      const [[invoice]] = await exec(
+        `SELECT i.id, i.client_id, i.invoice_number, i.status, i.tax_rate, i.subtotal, i.total, i.currency,
+                COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa
+                           WHERE pa.invoice_id = i.id AND pa.deleted_at IS NULL), 0)
+                  + ${creditAppliedSql('i')} AS covered
+           FROM invoices i WHERE i.id = ? AND i.organization_id = ? AND i.deleted_at IS NULL FOR UPDATE`,
+        [req.params.id, req.orgId],
+      );
+      if (!invoice) throw new NotFoundError('Invoice');
+      assertInvoiceNotTerminal(invoice.status);
+      await assertNoLiveCfdi(exec, invoice.id, 'Cancel or substitute the CFDI before giving a discount.');
+      discount = documentDiscount.resolve(req.body, invoice.subtotal);
+      const [ins] = await exec(
+        `INSERT INTO invoice_items (invoice_id, description, quantity, unit_price, amount, discount_reason, discount_by)
+         VALUES (?, ?, 1, ?, ?, ?, ?)`,
+        [invoice.id, documentDiscount.describe(req.body.label, discount.reason, 255), -discount.amount, -discount.amount,
+          discount.reason, req.user?.id ?? null],
+      );
+      const delta = await billingService.applyLineItemToTotals(exec, invoice.id, invoice.tax_rate, -discount.amount);
+      if (Number(invoice.total) + delta < Number(invoice.covered) - 0.005) {
+        throw new ValidationError('This invoice already has more than that paid or credited against it; the discount would leave it overpaid.');
+      }
+      // The ledger was charged the full invoice; the discount gives that part back.
+      await exec(
+        `INSERT INTO client_balance_ledger
+           (client_id, organization_id, entry_type, amount, currency, reference_type, reference_id, description, entry_date)
+         VALUES (?, ?, 'credit', ?, ?, 'invoice', ?, ?, ?)`,
+        [invoice.client_id, req.orgId, -delta, invoice.currency, invoice.id,
+          ('Invoice ' + invoice.invoice_number + ' discount: ' + discount.reason).slice(0, 255), businessToday()],
+      );
+      [[item]] = await exec('SELECT * FROM invoice_items WHERE id = ? AND invoice_id = ? AND deleted_at IS NULL', [ins.insertId, invoice.id]);
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+    await auditLog.log({
+      userId: req.user?.id, organizationId: req.orgId, action: 'create', tableName: 'invoice_items', recordId: item.id,
+      newValues: { invoice_id: Number(req.params.id), discount: discount.amount, percent: discount.percent, reason: discount.reason },
+    });
+    // A smaller total can make a partly paid invoice fully paid.
+    await refreshPaidStatusBestEffort(req.params.id);
+    res.status(201).json({ data: item });
+  } catch (err) { next(err); }
+});
+
+// Take a discount back: only a discount line can be removed this way.
+router.delete('/:id/discounts/:itemId', requirePermission('invoices.update'), async (req, res, next) => {
+  try {
+    const conn = await db.getConnection();
+    let item;
+    try {
+      await conn.beginTransaction();
+      const exec = conn.execute.bind(conn);
+      const [[invoice]] = await exec(
+        'SELECT id, client_id, invoice_number, status, tax_rate, currency FROM invoices WHERE id = ? AND organization_id = ? AND deleted_at IS NULL FOR UPDATE',
+        [req.params.id, req.orgId],
+      );
+      if (!invoice) throw new NotFoundError('Invoice');
+      assertInvoiceNotTerminal(invoice.status);
+      await assertNoLiveCfdi(exec, invoice.id, 'Cancel or substitute the CFDI before removing a discount.');
+      [[item]] = await exec(
+        'SELECT id, amount, discount_reason FROM invoice_items WHERE id = ? AND invoice_id = ? AND deleted_at IS NULL AND discount_reason IS NOT NULL',
+        [req.params.itemId, invoice.id],
+      );
+      if (!item) throw new NotFoundError('Discount');
+      await exec('UPDATE invoice_items SET deleted_at = NOW() WHERE id = ? AND invoice_id = ?', [item.id, invoice.id]);
+      const delta = await billingService.applyLineItemToTotals(exec, invoice.id, invoice.tax_rate, -Number(item.amount));
+      await exec(
+        `INSERT INTO client_balance_ledger
+           (client_id, organization_id, entry_type, amount, currency, reference_type, reference_id, description, entry_date)
+         VALUES (?, ?, 'debit', ?, ?, 'invoice', ?, ?, ?)`,
+        [invoice.client_id, req.orgId, delta, invoice.currency, invoice.id,
+          ('Invoice ' + invoice.invoice_number + ' discount removed').slice(0, 255), businessToday()],
+      );
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+    await auditLog.log({
+      userId: req.user?.id, organizationId: req.orgId, action: 'delete', tableName: 'invoice_items', recordId: item.id,
+      oldValues: { invoice_id: Number(req.params.id), discount: -Number(item.amount), reason: item.discount_reason },
+    });
+    // A larger total can turn a paid invoice back into one that owes.
+    await refreshPaidStatusBestEffort(req.params.id);
+    res.status(204).end();
+  } catch (err) { next(err); }
+});
 
 router.post('/:id/items', requirePermission('invoices.update'), validate(addInvoiceItem, { strip: false }), async (req, res, next) => {
   try {

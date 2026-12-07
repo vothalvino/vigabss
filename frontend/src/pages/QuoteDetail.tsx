@@ -18,6 +18,7 @@ import { useTimedMessage } from '@/hooks/useTimedMessage';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
+import { DocumentDiscountForm, DiscountGivenBy, type DiscountLine } from '@/components/DocumentDiscount';
 import { useTranslation } from 'react-i18next';
 import { api, tokenStore } from '@/api/client';
 import { extractApiError } from '@/components/ClientFormModal';
@@ -718,7 +719,7 @@ export function QuoteDetail() {
                 <tbody>
                   {items.map(item => (
                     <tr key={item.id} style={{ borderBottom: '1px solid #f9fafb' }}>
-                      <td style={{ padding: '8px 10px' }}>{item.description}</td>
+                      <td style={{ padding: '8px 10px' }}>{item.description}<DiscountGivenBy line={item as DiscountLine} /></td>
                       <td style={{ padding: '8px 10px' }}>{item.quantity}</td>
                       <td style={{ padding: '8px 10px', fontVariantNumeric: 'tabular-nums' }}>{formatMoney(item.unit_price, quote.currency)}</td>
                       <td style={{ padding: '8px 10px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{formatMoney(item.total, quote.currency)}</td>
@@ -744,6 +745,9 @@ export function QuoteDetail() {
               pending={addItemMutation.isPending}
               error={addItemError}
             />
+            {!quote.converted_invoice_id && items.length > 0 && (
+              <DocumentDiscountForm kind="quotes" id={quote.id} onDone={() => showToast(t('documentDiscount.done'))} />
+            )}
           </div>
 
           {/* Edit Quote Modal */}

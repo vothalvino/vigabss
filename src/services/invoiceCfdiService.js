@@ -143,10 +143,14 @@ async function resolveStampInputs(exec, invoiceId, orgId, opts) {
     );
   }
 
-  const [items] = await exec(
+  const [storedItems] = await exec(
     'SELECT * FROM invoice_items WHERE invoice_id = ? AND deleted_at IS NULL ORDER BY id',
     [invoiceId],
   );
+  // A discount line cannot be a concept: its money comes off the other lines
+  // (documentDiscount.foldDiscountLines), so the CFDI carries net prices that
+  // still add up to the invoice subtotal.
+  const items = require('./documentDiscount').foldDiscountLines(storedItems);
   if (items.length === 0) {
     throw new AppError('The invoice has no line items to convert.', 422, 'NO_LINE_ITEMS');
   }

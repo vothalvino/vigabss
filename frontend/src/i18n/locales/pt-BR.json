@@ -1719,6 +1719,28 @@
     "thanks": "Obrigado!",
     "thanksBody": "Recebemos seus dados. {{organization}} entrará em contato em breve."
   },
+  "documentDiscount": {
+    "label": "Desconto",
+    "open": "Dar um desconto",
+    "kind": "Tipo",
+    "amount": "Valor",
+    "percent": "Porcentagem",
+    "amountBeforeTax": "Valor, antes dos impostos",
+    "percentOfSubtotal": "Porcentagem do subtotal",
+    "reason": "Motivo",
+    "reasonHint": "Por que este desconto é dado",
+    "give": "Dar desconto",
+    "saving": "Salvando…",
+    "cancel": "Cancelar",
+    "badValue": "Informe um valor acima de zero (porcentagem abaixo de 100).",
+    "needReason": "Informe por que o desconto é dado.",
+    "note": "O desconto é adicionado como uma linha própria. Seu nome e o motivo ficam guardados com ele e no registro de auditoria.",
+    "givenBy": "Desconto dado por {{name}}",
+    "given": "Desconto",
+    "remove": "Remover desconto",
+    "removed": "Desconto removido",
+    "done": "Desconto aplicado"
+  },
   "clientLabels": {
     "title": "Etiquetas",
     "help": "Marque as etiquetas deste cliente. As etiquetas são suas: adicione uma abaixo com o nome e a cor que quiser.",

@@ -1719,6 +1719,28 @@
     "thanks": "Thank you!",
     "thanksBody": "We got your details. {{organization}} will get in touch with you soon."
   },
+  "documentDiscount": {
+    "label": "Discount",
+    "open": "Give a discount",
+    "kind": "Type",
+    "amount": "Amount",
+    "percent": "Percent",
+    "amountBeforeTax": "Amount, before tax",
+    "percentOfSubtotal": "Percent of the subtotal",
+    "reason": "Reason",
+    "reasonHint": "Why this discount is given",
+    "give": "Give discount",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "badValue": "Enter a value above zero (a percent below 100).",
+    "needReason": "Say why the discount is given.",
+    "note": "The discount is added as its own line. Your name and the reason are kept with it and in the audit log.",
+    "givenBy": "Discount given by {{name}}",
+    "given": "Discount",
+    "remove": "Remove discount",
+    "removed": "Discount removed",
+    "done": "Discount given"
+  },
   "clientLabels": {
     "title": "Labels",
     "help": "Tick the labels this client carries. Labels are yours to make up: add one below with any name and colour.",

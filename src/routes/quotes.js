@@ -15,6 +15,8 @@ const { orgScope } = require('../middleware/orgScope');
 const { requirePermission } = require('../middleware/rbac');
 const { validate } = require('../middleware/validate');
 const { createQuote, updateQuote, createQuoteItem } = require('../middleware/schemas/quotes');
+const { documentDiscount: discountSchema } = require('../middleware/schemas/invoices');
+const documentDiscount = require('../services/documentDiscount');
 const db = require('../config/database');
 const { resolveLineItemPricing } = require('../utils/lineItemPricing');
 const billingService = require('../services/billingService');
@@ -245,6 +247,48 @@ router.post('/:id/items', requirePermission('quotes.update'), validate(createQuo
 // the line's stored total (and its tax) comes off the quote's totals in the
 // same transaction. A quote that already became an invoice keeps its lines,
 // since they are the record of what was invoiced.
+// A discount on a quote: a line with a negative price that says why it was
+// given and who gave it. It is removed like any other line, and it carries
+// over to the invoice the quote becomes.
+router.post('/:id/discounts', requirePermission('quotes.update'), validate(discountSchema, { strip: true }), async (req, res, next) => {
+  try {
+    const conn = await db.getConnection();
+    let item;
+    let discount;
+    try {
+      await conn.beginTransaction();
+      const exec = conn.execute.bind(conn);
+      const [[quote]] = await exec(
+        'SELECT id, tax_rate, subtotal, converted_invoice_id FROM quotes WHERE id = ? AND organization_id = ? AND deleted_at IS NULL FOR UPDATE',
+        [req.params.id, req.orgId],
+      );
+      if (!quote) throw new NotFoundError('Quote');
+      if (quote.converted_invoice_id) {
+        throw new ConflictError('This quote was already converted to an invoice; give the discount on the invoice.');
+      }
+      discount = documentDiscount.resolve(req.body, quote.subtotal);
+      const [ins] = await exec(
+        `INSERT INTO quote_items (quote_id, description, quantity, unit_price, discount_reason, discount_by)
+         VALUES (?, ?, 1, ?, ?, ?)`,
+        [quote.id, documentDiscount.describe(req.body.label, discount.reason, 255), -discount.amount, discount.reason, req.user?.id ?? null],
+      );
+      await billingService.applyQuoteLineItemToTotals(exec, quote.id, quote.tax_rate, -discount.amount);
+      [[item]] = await exec('SELECT * FROM quote_items WHERE id = ? AND quote_id = ? AND deleted_at IS NULL', [ins.insertId, quote.id]);
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+    await auditLog.log({
+      userId: req.user?.id, organizationId: req.orgId, action: 'create', tableName: 'quote_items', recordId: item.id,
+      newValues: { quote_id: Number(req.params.id), discount: discount.amount, percent: discount.percent, reason: discount.reason },
+    });
+    res.status(201).json({ data: item });
+  } catch (err) { next(err); }
+});
+
 router.delete('/:id/items/:itemId', requirePermission('quotes.update'), async (req, res, next) => {
   try {
     const conn = await db.getConnection();
@@ -614,9 +658,10 @@ router.post('/:id/convert-to-invoice', requirePermission('quotes.create'), requi
       );
       for (const item of quoteItems) {
         await conn.execute(
-          `INSERT INTO invoice_items (invoice_id, description, quantity, unit_price, amount, tax_rate_id, inventory_item_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
-          [invoiceId, item.description, item.quantity, item.unit_price, item.total, item.tax_rate_id || null, item.inventory_item_id || null],
+          `INSERT INTO invoice_items (invoice_id, description, quantity, unit_price, amount, tax_rate_id, inventory_item_id, discount_reason, discount_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [invoiceId, item.description, item.quantity, item.unit_price, item.total, item.tax_rate_id || null, item.inventory_item_id || null,
+            item.discount_reason || null, item.discount_by || null],
         );
 
         if (item.inventory_item_id) {

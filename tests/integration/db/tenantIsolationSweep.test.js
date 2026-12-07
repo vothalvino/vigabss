@@ -132,6 +132,7 @@ const PATH_PARAMS = {
   '/snii-reporting/profile/applicability/:elementType': { table: 'snii_element_applicability', column: 'element_type' },
   '/facturas-publicas/:id': 'factura_publica_invoices',
   '/facturas-publicas/:id/items/:itemId': 'factura_publica_invoice_items',
+  '/invoices/:id/discounts/:itemId': 'invoice_items',
   '/portal/kb/:slugOrId': 'portal_kb_articles',
   '/portal/documents/:id': 'signed_documents',
   '/portal/chat/:token': { table: 'portal_chat_sessions', column: 'session_token' },

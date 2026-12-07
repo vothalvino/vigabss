@@ -745,7 +745,7 @@ describe('POST /api/v1/quotes/:id/convert-to-invoice — carries inventory_item_
     expect(conn.commit).toHaveBeenCalled();
 
     const itemInsertCall = conn.execute.mock.calls.find(c => c[0].includes('INSERT INTO invoice_items'));
-    expect(itemInsertCall[1]).toEqual([50, 'Router', 1, 500, 500, null, 7]);
+    expect(itemInsertCall[1]).toEqual([50, 'Router', 1, 500, 500, null, 7, null, null]);
 
     const ledgerCalls = conn.execute.mock.calls.filter(c => c[0].includes('INSERT INTO inventory_transactions'));
     expect(ledgerCalls).toHaveLength(1);
