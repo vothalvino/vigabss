@@ -684,6 +684,10 @@ function FiscalTab({ id }: { id: number }) {
   return (
     <div style={{ maxWidth: 560 }}>
       <p style={{ ...styles.msg, fontSize: '0.82rem' }}>{t('orgDetail.fiscalHint')}</p>
+      <p style={{ ...styles.msg, fontSize: '0.82rem' }}>
+        {t('orgDetail.fiscalRemisionHint')}{' '}
+        <Link to="/invoice-settings">{t('orgDetail.fiscalRemisionLink')}</Link>
+      </p>
       <label style={label}>{t('orgDetail.fiscalRfc')} <RequiredMark />
         <input style={input} maxLength={13} value={form.rfc ?? ''} placeholder={t('ui.organizationDetail.eku9003173c9')}
           onChange={e => setForm(p => ({ ...p, rfc: e.target.value.toUpperCase() }))} />

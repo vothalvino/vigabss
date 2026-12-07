@@ -2549,6 +2549,8 @@
     "removeError": "No se pudo quitar el logotipo."
   },
   "orgDetail": {
+    "fiscalRemisionHint": "La numeración de las remisiones (facturas sin CFDI) se configura en otro lugar.",
+    "fiscalRemisionLink": "Abrir configuración de facturas",
     "back": "Volver a la lista",
     "loadError": "No se pudo cargar la organización.",
     "saveError": "No se pudo guardar. Revisa los campos e inténtalo de nuevo.",

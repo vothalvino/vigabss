@@ -2549,6 +2549,8 @@
     "removeError": "The logo could not be removed."
   },
   "orgDetail": {
+    "fiscalRemisionHint": "The numbering of remisiones (invoices without a CFDI) is set in another place.",
+    "fiscalRemisionLink": "Open invoice settings",
     "back": "Back to list",
     "loadError": "Failed to load organization.",
     "saveError": "Failed to save. Check the fields and try again.",
