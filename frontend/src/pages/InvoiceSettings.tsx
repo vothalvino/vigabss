@@ -13,6 +13,7 @@ import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { authedFetch } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
+import { Link } from 'react-router-dom';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -151,6 +152,15 @@ export function InvoiceSettings() {
       <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 20 }}>
         {t('invoiceSettings.title')}
       </h1>
+
+      {/* The tax-invoice (CFDI) series and the fiscal identity live on the
+          organization, not here; this takes the reader there. */}
+      {user?.organization_locale === 'MX' && user.organization_id != null && (
+        <p style={{ margin: '0 0 16px', fontSize: 14 }}>
+          {t('invoiceSettings.fiscalHint')}{' '}
+          <Link to={`/organizations/${user.organization_id}?tab=fiscal`}>{t('invoiceSettings.fiscalLink')}</Link>
+        </p>
+      )}
 
       {isLoading && <p>{t('common.loading')}</p>}
       {/* Without the stored settings the form only holds defaults; saving

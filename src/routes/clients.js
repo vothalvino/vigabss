@@ -21,6 +21,8 @@ const auditLog = require('../services/auditLog');
 const path = require('path');
 const fs = require('fs');
 const db = require('../config/database');
+const clientLabelService = require('../services/clientLabelService');
+const { setClientLabels } = require('../middleware/schemas/clientLabels');
 const { creditAppliedSql } = require('../utils/invoiceBalance');
 
 const router = Router();
@@ -189,7 +191,7 @@ const CLIENT_SORTABLE = ['id', 'name', 'email', 'phone', 'client_type', 'status'
 
 router.get('/', requirePermission('clients.view'), httpCache('clients', 60), async (req, res, next) => {
   try {
-    const { search, client_group_id, ids, page = 1, limit = 50, include_deleted, order_by, order } = req.query;
+    const { search, client_group_id, label_id, ids, page = 1, limit = 50, include_deleted, order_by, order } = req.query;
     const conditions = [];
     const params = [];
     if (Client.hasOrgScope && req.orgId) {
@@ -207,6 +209,11 @@ router.get('/', requirePermission('clients.view'), httpCache('clients', 60), asy
     if (client_group_id) {
       conditions.push('c.client_group_id = ?');
       params.push(client_group_id);
+    }
+    // Clients that carry this label (migration 060).
+    if (label_id) {
+      conditions.push('EXISTS (SELECT 1 FROM client_label_assignments cla WHERE cla.client_id = c.id AND cla.label_id = ? AND cla.organization_id <=> c.organization_id)');
+      params.push(label_id);
     }
     // ids=1,2,3: the names for the rows a list page is showing (FE-04). Pages
     // built id->name maps from one capped page of clients, so any client
@@ -246,13 +253,33 @@ router.get('/', requirePermission('clients.view'), httpCache('clients', 60), asy
       params,
     );
 
+    // Each row carries its labels, so the list can show them.
+    const labels = await clientLabelService.forClients(req.orgId, rows.map(r => r.id));
     res.json({
-      data: rows,
+      data: rows.map(r => ({ ...r, labels: labels.get(Number(r.id)) || [] })),
       meta: { total, page: safePage, limit: safeLimit, totalPages: Math.ceil(total / safeLimit) },
     });
   } catch (err) {
     next(err);
   }
+});
+// The labels a client carries, and replacing them with a new set.
+router.get('/:id/labels', requirePermission('clients.view'), async (req, res, next) => {
+  try {
+    await Client.findByIdOrFail(req.params.id, req.orgId);
+    res.json({ data: (await clientLabelService.forClients(req.orgId, [req.params.id])).get(Number(req.params.id)) || [] });
+  } catch (err) { next(err); }
+});
+router.put('/:id/labels', requirePermission('clients.update'), validate(setClientLabels, { strip: true }), async (req, res, next) => {
+  try {
+    const labels = await clientLabelService.setForClient(req.orgId, req.params.id, req.body.label_ids);
+    await bustCache(req.orgId, 'clients');
+    await auditLog.log({
+      userId: req.user?.id, organizationId: req.orgId, action: 'update', tableName: 'client_label_assignments',
+      recordId: Number(req.params.id), newValues: { label_ids: labels.map(l => l.id) },
+    });
+    res.json({ data: labels });
+  } catch (err) { next(err); }
 });
 router.get('/:id', requirePermission('clients.view'), ctrl.get);
 router.post('/', requirePermission('clients.create'), quotaCheck('clients'), validate(createClient, { strip: false }), ctrl.create);

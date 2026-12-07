@@ -10,7 +10,7 @@
 // =============================================================================
 
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
@@ -684,6 +684,10 @@ function FiscalTab({ id }: { id: number }) {
   return (
     <div style={{ maxWidth: 560 }}>
       <p style={{ ...styles.msg, fontSize: '0.82rem' }}>{t('orgDetail.fiscalHint')}</p>
+      <p style={{ ...styles.msg, fontSize: '0.82rem' }}>
+        {t('orgDetail.fiscalRemisionHint')}{' '}
+        <Link to="/invoice-settings">{t('orgDetail.fiscalRemisionLink')}</Link>
+      </p>
       <label style={label}>{t('orgDetail.fiscalRfc')} <RequiredMark />
         <input style={input} maxLength={13} value={form.rfc ?? ''} placeholder={t('ui.organizationDetail.eku9003173c9')}
           onChange={e => setForm(p => ({ ...p, rfc: e.target.value.toUpperCase() }))} />
@@ -779,7 +783,9 @@ export function OrganizationDetail() {
   const { t } = useTranslation();
   const { id: idParam } = useParams<{ id: string }>();
   const id = Number(idParam);
-  const [tab, setTab] = useState<TabId>('edit');
+  // ?tab=fiscal opens straight on that tab (the link from Invoice settings).
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<TabId>(searchParams.get('tab') === 'fiscal' ? 'fiscal' : 'edit');
 
   const orgQ = useQuery({
     queryKey: ['organization', id],

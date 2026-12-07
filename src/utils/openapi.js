@@ -636,6 +636,18 @@ function generateSpec() {
           },
         },
       },
+      '/client-labels': {
+        get: { tags: ['Clients'], summary: 'The labels this organization made up for its clients, each with how many clients carry it', operationId: 'listClientLabels', security: [{ bearerAuth: [] }], responses: r200('ClientLabel[]') },
+        post: { tags: ['Clients'], summary: 'Create a client label (name, color as #rrggbb)', operationId: 'createClientLabel', security: [{ bearerAuth: [] }], requestBody: jsonBody('clientLabels_createClientLabel'), responses: { ...r201('ClientLabel'), 409: { description: 'A label with this name already exists' } } },
+      },
+      '/client-labels/{id}': {
+        put: { tags: ['Clients'], summary: 'Rename or recolour a client label', operationId: 'updateClientLabel', security: [{ bearerAuth: [] }], parameters: [idParam()], requestBody: jsonBody('clientLabels_updateClientLabel'), responses: r200('ClientLabel') },
+        delete: { tags: ['Clients'], summary: 'Delete a client label; it comes off every client that carried it', operationId: 'deleteClientLabel', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: { 204: { description: 'Deleted' } } },
+      },
+      '/clients/{id}/labels': {
+        get: { tags: ['Clients'], summary: 'The labels a client carries', operationId: 'listLabelsOfClient', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: r200('ClientLabel[]') },
+        put: { tags: ['Clients'], summary: 'Replace the labels a client carries with exactly these (label_ids)', operationId: 'setLabelsOfClient', security: [{ bearerAuth: [] }], parameters: [idParam()], requestBody: jsonBody('clientLabels_setClientLabels'), responses: r200('ClientLabel[]') },
+      },
       '/promotions/install-options': { get: { tags: ['Promotions'], summary: 'Install promotions in force, for the new-contract form', operationId: 'listInstallPromotionOptions', security: [{ bearerAuth: [] }], responses: r200('Promotion[]') } },
       '/promotions/product-prices': { get: { tags: ['Promotions'], summary: 'Product promotions in force, with each product price before and after', operationId: 'listProductPromotionPrices', security: [{ bearerAuth: [] }], responses: r200('ProductPromotionPrice[]') } },
       '/contracts/{id}/next-billing': { get: { tags: ['Contracts'], summary: 'What the contract will be billed next: the period, the day its invoice is made, the lines and the total. Read-only', operationId: 'getContractNextBilling', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: r200('ContractNextBilling') } },

@@ -5,6 +5,14 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Invoice settings links to the fiscal settings.** For a Mexican organization, the Invoice settings page has a link that opens the organization's Fiscal (SAT) tab, where the CFDI series and the fiscal data are set. The Fiscal (SAT) tab links back to Invoice settings, where the remisión numbering is set.
+
+- **A simpler credit note form.** You choose the invoice from the client's own list instead of typing its number, and type one amount, tax included; the subtotal and the tax are worked out and shown, so they can no longer disagree. "Full invoice amount" fills the whole invoice. With no invoice the credit stays on the client's account and the tax percent is offered from the client's latest invoice. Two buttons replace the status list: "Create and apply" and "Save as draft". The note number is always generated. The reasons are translated.
+
+- **The client ledger reads with plus and minus.** Each line shows what it is (invoice, payment, credit note, adjustment) and one signed amount: green with a plus when money was paid or credited to the client, red with a minus when the client was charged. The balance follows the same rule: negative and red while the client owes. The words "debit" and "credit" are gone, and every line used to show a green plus whatever it was.
+
+- **Labels for clients.** You make up your own labels, each with a name and a colour, and put any number on a client from the client's page ("+ Label" under the name). The Clients list shows each client's labels and can be filtered by one. A label can be renamed, recoloured or deleted; deleting it takes it off every client.
+
 - **A contract shows its next invoice.** The contract page says the day the next invoice is made, the period it covers and the total, line by line: the plan (at its trial or promotion price when one applies), the add-ons, and the tax. When the client paid ahead it also says how far the contract is already invoiced. Nothing is created by looking.
 - **The "Billed ahead" tag is gone from the Invoices list.** An invoice made early because the client paid ahead is an ordinary paid invoice; the contract page now says how far the contract is invoiced.
 

@@ -6,6 +6,8 @@
 
 // Mock the database module before requiring anything else
 // Producers queue through the outbox (ASY-33); hand each message to the mocked transports.
+// The client list reads each row's labels; this suite's sequenced mocks are not about them.
+jest.mock('../src/services/clientLabelService', () => ({ forClients: async () => new Map(), list: async () => [], setForClient: async () => [] }));
 jest.mock('../src/services/promotionService', () => require('./helpers/noPromotions'));
 jest.mock('../src/services/messageOutbox', () => require('./helpers/outboxPassThrough'));
 jest.mock('../src/config/database', () => ({

@@ -38,3 +38,17 @@ describe('GraphQL LedgerEntry field resolvers', () => {
     expect(resolvers.LedgerEntry.createdAt(row)).toBe('2026-01-01T00:00:00Z');
   });
 });
+
+// The client page shows one signed amount per line, from the client's side.
+describe('LedgerEntry.change', () => {
+  const resolvers = require('../src/graphql/resolvers');
+  test('a charge is negative and money in is positive', () => {
+    expect(resolvers.LedgerEntry.change({ signed_amount: '580.00' })).toBe('-580');
+    expect(resolvers.LedgerEntry.change({ signed_amount: '-580.00' })).toBe('580');
+    expect(resolvers.LedgerEntry.change({})).toBe('0');
+  });
+  test('the ledger query reads the signed amount with the shared rule', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../src/graphql/resolvers.js'), 'utf8');
+    expect(src).toContain('(${ClientBalanceLedger.signedAmountSql}) AS signed_amount');
+  });
+});

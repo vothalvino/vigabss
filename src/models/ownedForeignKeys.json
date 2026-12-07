@@ -74,6 +74,9 @@
   "client_interactions": {
     "client_id": "clients"
   },
+  "client_label_assignments": {
+    "client_id": "clients"
+  },
   "client_mx_profiles": {
     "client_id": "clients"
   },

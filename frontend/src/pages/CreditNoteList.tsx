@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { api, authedFetch } from '@/api/client';
+import { apiFetch } from '@/api/apiFetch';
 import { useAuth } from '@/auth/AuthContext';
 import { useOrgCurrency } from '@/auth/useOrgCurrency';
 import {
@@ -156,12 +157,12 @@ interface CreditedInvoice {
   total: string | number | null;
   currency: string | null;
   client_id: number;
+  status?: string | null;
 }
 
-async function fetchInvoice(id: number): Promise<CreditedInvoice | null> {
-  const res = await api.GET('/invoices/{id}', { params: { path: { id } } });
-  if (res.error) return null;
-  return (res.data as unknown as { data: CreditedInvoice }).data ?? null;
+async function fetchClientInvoices(clientId: number): Promise<CreditedInvoice[]> {
+  const res = await apiFetch<{ data: CreditedInvoice[] }>(`/invoices?client_id=${clientId}&limit=100&order_by=id&order=DESC`);
+  return Array.isArray(res.data) ? res.data : [];
 }
 
 const money = (n: number) => (Math.round(n * 100) / 100).toFixed(2);
@@ -259,10 +260,11 @@ export function CreditNoteModal({ creditNote, clientName, onClose, onSaved, lock
     invoice_id: creditNote?.invoice_id != null ? String(creditNote.invoice_id) : '',
     credit_note_number: creditNote?.credit_note_number ?? '',
     reason: creditNote?.reason ?? 'billing_error',
-    subtotal: creditNote?.subtotal != null ? String(creditNote.subtotal) : '',
-    tax_rate: creditNote?.tax_rate != null ? String(creditNote.tax_rate) : '',
-    tax_amount: creditNote?.tax_amount != null ? String(creditNote.tax_amount) : '',
-    total: creditNote?.total != null ? String(creditNote.total) : '',
+    // What the client gets, tax included. The subtotal and the tax are worked
+    // out from it, so they can never disagree with the total.
+    amount: creditNote?.total != null ? money(Number(creditNote.total)) : '',
+    // Tax percent, typed only for a note with no invoice; null = not typed yet.
+    tax_percent: creditNote?.tax_rate != null ? String(Number(creditNote.tax_rate) * 100) : null as string | null,
     notes: creditNote?.notes ?? '',
     status: creditNote?.status ?? 'draft',
   });
@@ -272,67 +274,46 @@ export function CreditNoteModal({ creditNote, clientName, onClose, onSaved, lock
     setForm(prev => ({ ...prev, [name]: value }));
   }
 
-  // ---- Prefill from the credited invoice ---------------------------------
-  // The amounts used to start EMPTY and be hand-typed, which is exactly how a
-  // zero-tax credit note got created against a 16%-IVA invoice. The backend
-  // rejects that since #558, so the operator now gets a 422 with no idea what
-  // numbers were expected — the form invited the mistake and then punished it.
-  //
-  // The rate comes from the CREDITED INVOICE, not from the client's current tax
-  // context: an egreso credits a document that already exists, so it must mirror
-  // THAT document's tax treatment. An 8% frontera invoice credited after the org
-  // moved to 16% is still credited at 8%. This is the same rule the refund path
-  // follows (#563) — the two must not disagree.
-  const invoiceId = Number(form.invoice_id) || null;
-  const invoiceQ = useQuery({
-    queryKey: ['credit-note-source-invoice', invoiceId],
-    queryFn: () => fetchInvoice(invoiceId as number),
-    enabled: invoiceId != null && !isEdit,
+  // The client's invoices, to choose from. Typing an invoice number by hand
+  // meant knowing the internal id.
+  const clientId = Number(form.client_id) || null;
+  const invoicesQ = useQuery({
+    queryKey: ['credit-note-client-invoices', clientId],
+    queryFn: () => fetchClientInvoices(clientId as number),
+    enabled: clientId != null,
     staleTime: 60_000,
   });
-  const sourceInvoice = invoiceQ.data ?? null;
-  const invoiceRate = sourceInvoice ? (Number(sourceInvoice.tax_rate) || 0) : 0;
+  const invoices = (invoicesQ.data ?? []).filter(i => !['draft', 'cancelled', 'void'].includes(String(i.status)) || String(i.id) === form.invoice_id);
+  const sourceInvoice = invoices.find(i => String(i.id) === form.invoice_id) ?? null;
 
-  /** Credit the whole invoice. */
-  function fillFromInvoice() {
-    if (!sourceInvoice) return;
-    setForm(prev => ({
-      ...prev,
-      subtotal: money(Number(sourceInvoice.subtotal) || 0),
-      tax_rate: String(invoiceRate),
-      tax_amount: money(Number(sourceInvoice.tax_amount) || 0),
-      total: money(Number(sourceInvoice.total) || 0),
-    }));
-  }
-
-  /** Credit PART of it: type the amount the client gets, the split follows. */
-  const [partialAmount, setPartialAmount] = useState('');
-  function fillPartial() {
-    const gross = Number(partialAmount);
-    if (!Number.isFinite(gross) || gross <= 0) return;
-    const s = splitCreditAmount(gross, invoiceRate);
-    setForm(prev => ({
-      ...prev,
-      subtotal: money(s.subtotal),
-      tax_rate: String(s.rate),
-      tax_amount: money(s.tax),
-      total: money(s.total),
-    }));
-  }
+  // The rate comes from the CREDITED INVOICE, not from today's tax settings: a
+  // credit note mirrors the tax treatment of the document it credits. With no
+  // invoice, the rate of the client's latest invoice is offered and can be
+  // changed.
+  const latestRate = invoices.length ? (Number(invoices[0].tax_rate) || 0) : 0;
+  const taxPercent = form.tax_percent ?? String(Math.round(latestRate * 10000) / 100);
+  const rate = sourceInvoice ? (Number(sourceInvoice.tax_rate) || 0) : (Number(taxPercent) || 0) / 100;
+  const gross = Number(form.amount);
+  const hasAmount = Number.isFinite(gross) && gross > 0;
+  // Crediting the whole invoice uses the invoice's own figures, to the cent.
+  const isFull = sourceInvoice != null && hasAmount && Math.abs(gross - Number(sourceInvoice.total)) < 0.005;
+  const parts = !hasAmount ? null : isFull
+    ? { subtotal: Number(sourceInvoice.subtotal) || 0, tax: Number(sourceInvoice.tax_amount) || 0, total: Number(sourceInvoice.total) || 0, rate }
+    : splitCreditAmount(gross, rate);
+  const currency = sourceInvoice?.currency ?? creditNote?.currency ?? 'MXN';
 
   const mutation = useMutation({
-    mutationFn: () => {
+    mutationFn: (status: string) => {
       // client_id is immutable on the update schema; only include it on create.
-      const common: Partial<CreditNoteBody> = {
-        reason: form.reason,
-        status: form.status,
-      };
+      const common: Partial<CreditNoteBody> = { reason: form.reason, status };
       if (form.invoice_id) common.invoice_id = Number(form.invoice_id);
-      if (form.credit_note_number) common.credit_note_number = form.credit_note_number;
-      if (form.subtotal) common.subtotal = Number(form.subtotal);
-      if (form.tax_rate) common.tax_rate = Number(form.tax_rate);
-      if (form.tax_amount) common.tax_amount = Number(form.tax_amount);
-      if (form.total) common.total = Number(form.total);
+      if (isEdit && form.credit_note_number) common.credit_note_number = form.credit_note_number;
+      if (parts) {
+        common.subtotal = parts.subtotal;
+        common.tax_rate = parts.rate;
+        common.tax_amount = parts.tax;
+        common.total = parts.total;
+      }
       if (form.notes) common.notes = form.notes;
       if (isEdit) {
         return updateCreditNote(creditNote.id, common);
@@ -343,17 +324,14 @@ export function CreditNoteModal({ creditNote, clientName, onClose, onSaved, lock
       onSaved();
       onClose();
     },
-    onError: (err: Error) => setError(err.message || 'Failed to save credit note. Check all fields and try again.'),
+    onError: (err: Error) => setError(err.message || t('creditNoteList.saveFailed')),
   });
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!isEdit && !form.client_id) {
-      setError('Client is required.');
-      return;
-    }
+  function save(status: string) {
+    if (!isEdit && !form.client_id) { setError(t('creditNoteList.clientRequired')); return; }
+    if (!hasAmount) { setError(t('creditNoteList.amountRequired')); return; }
     setError('');
-    mutation.mutate();
+    mutation.mutate(status);
   }
 
   return (
@@ -367,84 +345,67 @@ export function CreditNoteModal({ creditNote, clientName, onClose, onSaved, lock
       >
         <div style={modalStyles.header}>
           <h2 style={modalStyles.title}>{isEdit ? `📝 Edit Credit Note #${creditNote.id}` : '🧾 New Credit Note'}</h2>
-          <button style={modalStyles.closeBtn} onClick={onClose} aria-label={t('creditNoteList.close')}>✕</button>
+          <button type="button" style={modalStyles.closeBtn} onClick={onClose} aria-label={t('creditNoteList.close')}>✕</button>
         </div>
 
-        <form onSubmit={handleSubmit} style={modalStyles.form}>
+        <form onSubmit={e => { e.preventDefault(); save(isEdit ? form.status : 'issued'); }} style={modalStyles.form}>
           {/* Search, not a <select>: the list returns at most 100 clients (FE-04). */}
           <ClientPicker
             label={t('creditNoteList.client')}
             value={form.client_id ? Number(form.client_id) : ''}
             initialName={form.client_id ? (clientName ?? `#${form.client_id}`) : undefined}
             disabled={isEdit || lockedClientId != null}
-            onChange={id => setField('client_id', id ? String(id) : '')}
+            onChange={id => setForm(prev => ({ ...prev, client_id: id ? String(id) : '', invoice_id: '' }))}
           />
 
           <label style={modalStyles.label}>
-            {t('creditNoteList.invoiceIdOptional')}
-            <input style={modalStyles.input} type="number" min={1} value={form.invoice_id} onChange={e => setField('invoice_id', e.target.value)} placeholder={t('creditNoteList.linkToAnInvoice')} />
-          </label>
-
-          <label style={modalStyles.label}>
-            {t('creditNoteList.creditNoteNumber')}
-            <input style={modalStyles.input} type="text" maxLength={50} value={form.credit_note_number} onChange={e => setField('credit_note_number', e.target.value)} placeholder={t('creditNoteList.autoGeneratedIfBlank')} />
-          </label>
-
-          <label style={modalStyles.label}>
-            {t('creditNoteList.reason')}
-            <select style={modalStyles.select} value={form.reason} onChange={e => setField('reason', e.target.value)}>
-              {REASONS.map(r => <option key={r} value={r}>{reasonLabel(r)}</option>)}
+            {t('creditNoteList.invoice')}
+            <select style={modalStyles.select} value={form.invoice_id} disabled={clientId == null} onChange={e => setField('invoice_id', e.target.value)}>
+              <option value="">{t('creditNoteList.noInvoice')}</option>
+              {form.invoice_id && !sourceInvoice && <option value={form.invoice_id}>#{form.invoice_id}</option>}
+              {invoices.map(i => (
+                <option key={i.id} value={i.id}>
+                  {i.invoice_number ?? `#${i.id}`} · {fmtMoney(i.total, i.currency ?? 'MXN')} · {capitalize(String(i.status ?? ''))}
+                </option>
+              ))}
             </select>
           </label>
 
-          {!isEdit && sourceInvoice && (
+          <label style={modalStyles.label}>
+            {t('creditNoteList.amountToCredit')}
+            <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input style={{ ...modalStyles.input, flex: 1, margin: 0 }} type="number" min={0} step="0.01" value={form.amount} onChange={e => setField('amount', e.target.value)} />
+              {sourceInvoice && (
+                <button type="button" style={styles.btnSecondary} onClick={() => setField('amount', money(Number(sourceInvoice.total) || 0))}>
+                  {t('creditNoteList.fullAmount')}
+                </button>
+              )}
+            </span>
+          </label>
+
+          {!sourceInvoice && (
+            <label style={modalStyles.label}>
+              {t('creditNoteList.taxPercent')}
+              <input style={modalStyles.input} type="number" min={0} max={100} step="0.01" value={taxPercent} onChange={e => setField('tax_percent', e.target.value)} />
+            </label>
+          )}
+
+          {parts && (
             <div style={prefillBox}>
-              <div style={{ fontWeight: 600, marginBottom: 6 }}>
-                {t('creditNoteList.crediting')}{sourceInvoice.invoice_number ?? `invoice #${sourceInvoice.id}`}
-                {' — '}
-                {fmtMoney(sourceInvoice.total, sourceInvoice.currency ?? 'MXN')}
-                {invoiceRate > 0 && ` (tax ${(invoiceRate * 100).toFixed(2).replace(/\.00$/, '')}%)`}
-              </div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                <button type="button" style={styles.btnSecondary} onClick={fillFromInvoice}>
-                  {t('creditNoteList.creditTheFullAmount')}
-                </button>
-                <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{t('creditNoteList.or')}</span>
-                <input
-                  style={{ ...modalStyles.input, width: 120, margin: 0 }}
-                  type="number" min={0} step="0.01" placeholder={t('creditNoteList.amount')}
-                  aria-label={t('creditNoteList.partialCreditAmount')}
-                  value={partialAmount}
-                  onChange={e => setPartialAmount(e.target.value)}
-                />
-                <button type="button" style={styles.btnSecondary} onClick={fillPartial}>
-                  {t('creditNoteList.creditPartOfIt')}
-                </button>
-              </div>
-              <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginTop: 6 }}>
-                {t('creditNoteList.theAmountIsTaxInclusive')}
-              </div>
+              {t('creditNoteList.breakdown', {
+                subtotal: fmtMoney(parts.subtotal, currency),
+                tax: fmtMoney(parts.tax, currency),
+                percent: String(Math.round(parts.rate * 10000) / 100),
+                total: fmtMoney(parts.total, currency),
+              })}
             </div>
           )}
 
           <label style={modalStyles.label}>
-            {t('creditNoteList.subtotal')}
-            <input style={modalStyles.input} type="number" min={0} step="0.01" value={form.subtotal} onChange={e => setField('subtotal', e.target.value)} />
-          </label>
-
-          <label style={modalStyles.label}>
-            {t('creditNoteList.taxRate01E')}
-            <input style={modalStyles.input} type="number" min={0} max={1} step="0.0001" value={form.tax_rate} onChange={e => setField('tax_rate', e.target.value)} />
-          </label>
-
-          <label style={modalStyles.label}>
-            {t('creditNoteList.taxAmount')}
-            <input style={modalStyles.input} type="number" min={0} step="0.01" value={form.tax_amount} onChange={e => setField('tax_amount', e.target.value)} />
-          </label>
-
-          <label style={modalStyles.label}>
-            {t('creditNoteList.total')}
-            <input style={modalStyles.input} type="number" min={0} step="0.01" value={form.total} onChange={e => setField('total', e.target.value)} />
+            {t('creditNoteList.reason')}
+            <select style={modalStyles.select} value={form.reason} onChange={e => setField('reason', e.target.value)}>
+              {REASONS.map(r => <option key={r} value={r}>{t(`creditNoteList.reasons.${r}`, { defaultValue: reasonLabel(r) })}</option>)}
+            </select>
           </label>
 
           <label style={modalStyles.label}>
@@ -452,19 +413,31 @@ export function CreditNoteModal({ creditNote, clientName, onClose, onSaved, lock
             <input style={modalStyles.input} type="text" maxLength={5000} value={form.notes} onChange={e => setField('notes', e.target.value)} />
           </label>
 
-          <label style={modalStyles.label}>
-            {t('creditNoteList.status')}
-            <select style={modalStyles.select} value={form.status} onChange={e => setField('status', e.target.value)}>
-              {allowedCreditNoteStatuses(creditNote?.status, Boolean(creditNote?.cfdi_sat_status)).map(s => <option key={s} value={s}>{capitalize(s)}</option>)}
-            </select>
-          </label>
+          {isEdit && (
+            <>
+              <label style={modalStyles.label}>
+                {t('creditNoteList.creditNoteNumber')}
+                <input style={modalStyles.input} type="text" maxLength={50} value={form.credit_note_number} onChange={e => setField('credit_note_number', e.target.value)} />
+              </label>
+              <label style={modalStyles.label}>
+                {t('creditNoteList.status')}
+                <select style={modalStyles.select} value={form.status} onChange={e => setField('status', e.target.value)}>
+                  {allowedCreditNoteStatuses(creditNote?.status, Boolean(creditNote?.cfdi_sat_status)).map(s => <option key={s} value={s}>{capitalize(s)}</option>)}
+                </select>
+              </label>
+            </>
+          )}
 
-          {error && <p style={modalStyles.error}>{error}</p>}
+          {!isEdit && <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t('creditNoteList.applyHint')}</p>}
+          {error && <p style={modalStyles.error} role="alert">{error}</p>}
 
           <div style={modalStyles.actions}>
             <button type="button" onClick={onClose} style={styles.btnSecondary} disabled={mutation.isPending}>{t('creditNoteList.cancel')}</button>
+            {!isEdit && (
+              <button type="button" style={styles.btnSecondary} disabled={mutation.isPending} onClick={() => save('draft')}>{t('creditNoteList.saveDraft')}</button>
+            )}
             <button type="submit" style={styles.btnPrimary} disabled={mutation.isPending}>
-              {mutation.isPending ? 'Saving…' : isEdit ? 'Save Changes' : 'Create Credit Note'}
+              {mutation.isPending ? t('creditNoteList.saving') : isEdit ? t('creditNoteList.saveChanges') : t('creditNoteList.createApply')}
             </button>
           </div>
         </form>
