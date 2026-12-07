@@ -113,7 +113,7 @@
   "pages/TransitionMechanismsPage.tsx": 1,
   "pages/VendorList.tsx": 1,
   "pages/VlanList.tsx": 2,
-  "pages/WinbackCampaignList.tsx": 2,
+  "pages/WinbackCampaignList.tsx": 1,
   "pages/WirelessManagementPage.tsx": 7,
   "pages/WirelessMetricsPage.tsx": 4,
   "pages/WorkOrders.tsx": 5

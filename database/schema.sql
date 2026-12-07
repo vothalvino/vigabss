@@ -352,6 +352,7 @@ CREATE TABLE IF NOT EXISTS winback_campaigns (
                             COMMENT 'Which cancelled-customer cohort this campaign targets',
     offer_description   TEXT            NULL,
     discount_percent    DECIMAL(5,2)    NULL COMMENT 'Retention discount offered (0-100)',
+    promotion_id        BIGINT UNSIGNED NULL COMMENT 'The install promotion offered to a client who comes back (migration 061)',
     message_template_id BIGINT UNSIGNED NULL COMMENT 'Message template used for outreach',
     start_date          DATE            NULL,
     end_date            DATE            NULL,
@@ -367,8 +368,32 @@ CREATE TABLE IF NOT EXISTS winback_campaigns (
     CONSTRAINT fk_winback_campaigns_organization FOREIGN KEY (organization_id)
         REFERENCES organizations (id) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_winback_campaigns_template FOREIGN KEY (message_template_id)
-        REFERENCES message_templates (id) ON DELETE SET NULL ON UPDATE CASCADE
+        REFERENCES message_templates (id) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_winback_campaigns_promotion FOREIGN KEY (promotion_id)
+        REFERENCES promotions (id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- Table: winback_campaign_recipients
+-- Purpose: The clients chosen for a win-back campaign.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS winback_campaign_recipients (
+    campaign_id     BIGINT UNSIGNED NOT NULL,
+    client_id       BIGINT UNSIGNED NOT NULL,
+    organization_id BIGINT UNSIGNED NULL     COMMENT 'Owning tenant, the same as the campaign and the client',
+    created_at      TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (campaign_id, client_id),
+    KEY idx_winback_campaign_recipients_client (client_id),
+    KEY idx_winback_campaign_recipients_organization_id (organization_id),
+    CONSTRAINT fk_winback_campaign_recipients_campaign FOREIGN KEY (campaign_id)
+        REFERENCES winback_campaigns (id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_winback_campaign_recipients_client FOREIGN KEY (client_id)
+        REFERENCES clients (id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_winback_campaign_recipients_organization FOREIGN KEY (organization_id)
+        REFERENCES organizations (id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='The clients chosen for a win-back campaign (migration 061)';
 
 -- ---------------------------------------------------------------------------
 -- Table: contacts
@@ -10163,6 +10188,8 @@ CREATE TABLE IF NOT EXISTS communication_campaigns (
                          COMMENT 'Filter by plan id (optional)',
     filter_tag       VARCHAR(100)    NULL
                          COMMENT 'Filter by client tag/group label',
+    winback_campaign_id BIGINT UNSIGNED NULL
+                         COMMENT 'Set when this send belongs to a win-back campaign: only its chosen clients receive it (migration 061)',
     recipient_count  INT UNSIGNED    NOT NULL DEFAULT 0
                          COMMENT 'Total recipients at dispatch time',
     sent_count       INT UNSIGNED    NOT NULL DEFAULT 0,
@@ -10191,7 +10218,9 @@ CREATE TABLE IF NOT EXISTS communication_campaigns (
     CONSTRAINT fk_communication_campaigns_template FOREIGN KEY (template_id)
         REFERENCES message_templates (id) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_communication_campaigns_created_by FOREIGN KEY (created_by)
-        REFERENCES users (id) ON DELETE SET NULL ON UPDATE CASCADE
+        REFERENCES users (id) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_communication_campaigns_winback FOREIGN KEY (winback_campaign_id)
+        REFERENCES winback_campaigns (id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

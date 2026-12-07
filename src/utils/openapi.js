@@ -397,6 +397,11 @@ function generateSpec() {
       ...crudPaths('winback-campaigns', 'Win-back Campaigns', 'WinbackCampaign'),
       '/winback-campaigns/{id}/restore': { post: { tags: ['Win-back Campaigns'], summary: 'Restore a soft-deleted win-back campaign', operationId: 'restoreWinbackCampaign', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: r200('WinbackCampaign') } },
       '/winback-campaigns/{id}/targets': { get: { tags: ['Win-back Campaigns'], summary: 'Preview cancelled-customer cohort for a campaign', operationId: 'getWinbackTargets', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: r200('Target[]') } },
+      '/winback-campaigns/{id}/recipients': {
+        get: { tags: ['Win-back Campaigns'], summary: 'The clients the campaign goes to (its group until a choice is saved), with who can be contacted, who was, and who came back', operationId: 'getWinbackRecipients', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: r200('object') },
+        put: { tags: ['Win-back Campaigns'], summary: 'Save exactly these clients as the campaign list (client_ids)', operationId: 'setWinbackRecipients', security: [{ bearerAuth: [] }], parameters: [idParam()], requestBody: jsonBody('winbackCampaigns_setWinbackRecipients'), responses: r200('object') },
+      },
+      '/winback-campaigns/{id}/send': { post: { tags: ['Win-back Campaigns'], summary: 'Send the campaign message to the clients on its list not yet reached; consent and do-not-disturb are enforced by the message queue', operationId: 'sendWinbackCampaign', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: { ...r200('object'), 409: { description: 'The campaign is still sending' } } } },
 
       // ---- Lifecycle analytics ----
       '/lifecycle/churn': { get: { tags: ['Lifecycle'], summary: 'Monthly churn report', operationId: 'getChurnReport', security: [{ bearerAuth: [] }], parameters: [{ name: 'months', in: 'query', required: false, schema: { type: 'integer' } }], responses: r200('Churn report') } },

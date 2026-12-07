@@ -5715,6 +5715,125 @@
         }
       }
     },
+    "/winback-campaigns/{id}/recipients": {
+      "get": {
+        "tags": [
+          "Win-back Campaigns"
+        ],
+        "summary": "The clients the campaign goes to (its group until a choice is saved), with who can be contacted, who was, and who came back",
+        "operationId": "getWinbackRecipients",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "object",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Win-back Campaigns"
+        ],
+        "summary": "Save exactly these clients as the campaign list (client_ids)",
+        "operationId": "setWinbackRecipients",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "winbackCampaigns_setWinbackRecipients",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "object",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/winback-campaigns/{id}/send": {
+      "post": {
+        "tags": [
+          "Win-back Campaigns"
+        ],
+        "summary": "Send the campaign message to the clients on its list not yet reached; consent and do-not-disturb are enforced by the message queue",
+        "operationId": "sendWinbackCampaign",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "object",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The campaign is still sending"
+          }
+        }
+      }
+    },
     "/lifecycle/churn": {
       "get": {
         "tags": [
@@ -113280,6 +113399,17 @@
           "scopes"
         ]
       },
+      "winbackCampaigns_setWinbackRecipients": {
+        "type": "object",
+        "properties": {
+          "client_ids": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_ids"
+        ]
+      },
       "winbackCampaigns_createWinbackCampaign": {
         "type": "object",
         "properties": {
@@ -113316,6 +113446,10 @@
             "maximum": 100
           },
           "message_template_id": {
+            "type": "number",
+            "minimum": 1
+          },
+          "promotion_id": {
             "type": "number",
             "minimum": 1
           },
@@ -113375,6 +113509,10 @@
             "type": "number",
             "minimum": 1
           },
+          "promotion_id": {
+            "type": "number",
+            "minimum": 1
+          },
           "start_date": {
             "type": "string",
             "maximum": 10
@@ -113425,6 +113563,10 @@
             "maximum": 100
           },
           "message_template_id": {
+            "type": "number",
+            "minimum": 1
+          },
+          "promotion_id": {
             "type": "number",
             "minimum": 1
           },

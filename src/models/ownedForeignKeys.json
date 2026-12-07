@@ -637,6 +637,9 @@
   "whatsapp_verifications": {
     "client_id": "clients"
   },
+  "winback_campaign_recipients": {
+    "client_id": "clients"
+  },
   "winback_campaigns": {
     "message_template_id": {
       "table": "message_templates",

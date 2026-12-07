@@ -89,7 +89,7 @@
   "pages/VendorList.tsx": 1,
   "pages/VlanList.tsx": 1,
   "pages/WarehouseList.tsx": 8,
-  "pages/WinbackCampaignList.tsx": 8,
+  "pages/WinbackCampaignList.tsx": 7,
   "pages/WirelessMetricsPage.tsx": 2,
   "pages/WorkOrders.tsx": 1,
   "pages/clients/ClientModals.tsx": 7,

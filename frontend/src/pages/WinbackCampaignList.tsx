@@ -7,8 +7,8 @@
 //   • offer_description  — the retention offer
 //   • discount_percent   — optional discount sweetener
 //   • start_date/end_date — campaign window
-// A per-row "Targets" action previews the cancelled-customer cohort the
-// campaign would reach (GET /winback-campaigns/{id}/targets).
+// A per-row "Clients and send" action opens the campaign's list of clients
+// and its Send button (pages/winback/WinbackRecipients.tsx).
 // =============================================================================
 
 import { useState } from 'react';
@@ -31,6 +31,8 @@ import {
 } from '@/components/ClientFormModal';
 import { StatusBadge, type StatusColors } from '@/components/ui/StatusBadge';
 import { useTranslation } from 'react-i18next';
+import { apiFetch } from '@/api/apiFetch';
+import { WinbackRecipientsModal } from './winback/WinbackRecipients';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -44,6 +46,7 @@ interface WinbackCampaign {
   offer_description: string | null;
   discount_percent: number | null;
   message_template_id: number | null;
+  promotion_id?: number | null;
   start_date: string | null;
   end_date: string | null;
   notes: string | null;
@@ -54,19 +57,13 @@ interface WinbackResponse {
   meta: { total: number; page: number; limit: number; totalPages?: number };
 }
 
-interface WinbackTarget {
-  client_id: number;
-  name: string;
-  email: string | null;
-  phone: string | null;
-}
-
 interface CampaignFormBody {
   name: string;
   status: string;
   target_segment: string;
   offer_description?: string;
-  discount_percent?: number;
+  message_template_id?: number;
+  promotion_id?: number;
   start_date?: string;
   end_date?: string;
   notes?: string;
@@ -127,7 +124,8 @@ function CampaignFormModal({
     status: initial?.status ?? 'draft',
     target_segment: initial?.target_segment ?? 'all_cancelled',
     offer_description: initial?.offer_description ?? undefined,
-    discount_percent: initial?.discount_percent ?? undefined,
+    message_template_id: initial?.message_template_id ?? undefined,
+    promotion_id: initial?.promotion_id ?? undefined,
     start_date: initial?.start_date ?? undefined,
     end_date: initial?.end_date ?? undefined,
     notes: initial?.notes ?? undefined,
@@ -160,15 +158,25 @@ function CampaignFormModal({
       target_segment: form.target_segment,
     };
     if (form.offer_description && form.offer_description.trim()) body.offer_description = form.offer_description.trim();
-    if (form.discount_percent !== undefined && !Number.isNaN(Number(form.discount_percent))) {
-      body.discount_percent = Number(form.discount_percent);
-    }
+    if (form.message_template_id) body.message_template_id = form.message_template_id;
+    if (form.promotion_id) body.promotion_id = form.promotion_id;
     if (form.start_date) body.start_date = form.start_date;
     if (form.end_date) body.end_date = form.end_date;
     if (form.notes && form.notes.trim()) body.notes = form.notes.trim();
     setError('');
     mutation.mutate(body);
   }
+
+  // The message it sends and the install promotion it offers.
+  const { data: templates = [] } = useQuery({
+    queryKey: ['winback-message-templates'],
+    queryFn: () => apiFetch<{ data: { id: number; name: string; channel: string; is_active?: number | boolean }[] }>('/message-templates?limit=100')
+      .then(r => (r.data ?? []).filter(m => ['email', 'sms', 'whatsapp'].includes(m.channel) && m.is_active !== 0 && m.is_active !== false)).catch(() => []),
+  });
+  const { data: offers = [] } = useQuery({
+    queryKey: ['install-promotion-options'],
+    queryFn: () => apiFetch<{ data: { id: number; name: string }[] }>('/promotions/install-options').then(r => (Array.isArray(r.data) ? r.data : [])).catch(() => []),
+  });
 
   const title = mode === 'create' ? 'New Win-back Campaign' : `Edit Campaign: ${initial?.name ?? ''}`;
 
@@ -198,9 +206,19 @@ function CampaignFormModal({
           <textarea style={{ ...inputStyle, minHeight: 64, resize: 'vertical' }} value={form.offer_description ?? ''}
             onChange={e => setForm(p => ({ ...p, offer_description: e.target.value }))} />
 
-          <label style={labelStyle}>{t('ui.winbackCampaignList.discountPercentOptional')}</label>
-          <input style={inputStyle} type="number" min={0} max={100} value={form.discount_percent ?? ''}
-            onChange={e => setForm(p => ({ ...p, discount_percent: e.target.value ? Number(e.target.value) : undefined }))} />
+          <label style={labelStyle} htmlFor="winback-template">{t('winback.message')}</label>
+          <select id="winback-template" style={inputStyle} value={form.message_template_id ?? ''}
+            onChange={e => setForm(p => ({ ...p, message_template_id: e.target.value ? Number(e.target.value) : undefined }))}>
+            <option value="">{t('winback.noTemplate')}</option>
+            {templates.map(m => <option key={m.id} value={m.id}>{m.name} ({m.channel})</option>)}
+          </select>
+
+          <label style={labelStyle} htmlFor="winback-offer">{t('winback.offer')}</label>
+          <select id="winback-offer" style={inputStyle} value={form.promotion_id ?? ''}
+            onChange={e => setForm(p => ({ ...p, promotion_id: e.target.value ? Number(e.target.value) : undefined }))}>
+            <option value="">{t('winback.noOffer')}</option>
+            {offers.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
+          </select>
 
           <div style={{ display: 'flex', gap: 12 }}>
             <div style={{ flex: 1 }}>
@@ -257,67 +275,6 @@ function DeleteConfirm({ campaign, onClose, onDeleted }: { campaign: WinbackCamp
           <button type="button" onClick={() => mutation.mutate()} style={dangerBtn} disabled={mutation.isPending}>
             {mutation.isPending ? 'Deleting…' : 'Delete'}
           </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Targets preview dialog
-// ---------------------------------------------------------------------------
-
-function TargetsModal({ campaign, onClose }: { campaign: WinbackCampaign; onClose: () => void }) {
-  const { t } = useTranslation();
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['winback-targets', campaign.id],
-    queryFn: async () => {
-      const res = await api.GET('/winback-campaigns/{id}/targets', { params: { path: { id: campaign.id } } });
-      if (res.error) throw new Error('Failed to load targets');
-      return res.data as unknown as { data: WinbackTarget[]; meta: { count: number; segment: string } };
-    },
-  });
-
-  return (
-    <div style={overlay} role="dialog" aria-modal="true" aria-label={t('ui.winbackCampaignList.campaignTargets')}>
-      <div style={{ ...modalBox, width: 560, maxHeight: '90vh', overflowY: 'auto' }}>
-        <h3 style={{ margin: '0 0 0.25rem' }}>{t('ui.winbackCampaignList.targets')}{campaign.name}</h3>
-        <p style={{ margin: '0 0 1rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-          {t('ui.winbackCampaignList.cancelledCustomerCohortMatchingSegment')}
-          {' '}<strong>{SEGMENT_LABELS[campaign.target_segment ?? ''] ?? campaign.target_segment ?? '—'}</strong>.
-        </p>
-        {isLoading && <p>{t('ui.winbackCampaignList.loading')}</p>}
-        {error && <div style={errorBox}>{(error as Error).message}</div>}
-        {data && (
-          <>
-            <p style={{ margin: '0 0 0.5rem', fontSize: '0.82rem' }}>{data.meta.count} {t('ui.winbackCampaignList.matchingClientS')}</p>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
-              <thead>
-                <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border-strong)' }}>
-                  <th style={{ padding: '6px' }}>{t('ui.winbackCampaignList.client')}</th>
-                  <th style={{ padding: '6px' }}>{t('ui.winbackCampaignList.name')}</th>
-                  <th style={{ padding: '6px' }}>{t('ui.winbackCampaignList.email')}</th>
-                  <th style={{ padding: '6px' }}>{t('ui.winbackCampaignList.phone')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.data.length === 0 && (
-                  <tr><td colSpan={4} style={{ padding: '0.75rem', color: 'var(--text-secondary)' }}>{t('ui.winbackCampaignList.noMatchingClients')}</td></tr>
-                )}
-                {data.data.map(t => (
-                  <tr key={t.client_id} style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '6px', fontFamily: 'monospace' }}>#{t.client_id}</td>
-                    <td style={{ padding: '6px' }}>{t.name}</td>
-                    <td style={{ padding: '6px' }}>{t.email ?? '—'}</td>
-                    <td style={{ padding: '6px' }}>{t.phone ?? '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        )}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
-          <button type="button" onClick={onClose} style={cancelBtn}>{t('ui.winbackCampaignList.close')}</button>
         </div>
       </div>
     </div>
@@ -397,7 +354,7 @@ export function WinbackCampaignList() {
                     <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>
                       <button type="button"
                         style={{ ...cancelBtn, padding: '4px 10px', marginRight: 6 }}
-                        onClick={() => setTargetsCampaign(c)}>{t('ui.winbackCampaignList.targets2')}</button>
+                        onClick={() => setTargetsCampaign(c)}>{t('winback.clientsAndSend')}</button>
                       {canUpdate && (
                         <button type="button"
                           style={{ ...cancelBtn, padding: '4px 10px', marginRight: 6 }}
@@ -437,7 +394,7 @@ export function WinbackCampaignList() {
         <DeleteConfirm campaign={deleteCampaign} onClose={() => setDeleteCampaign(null)} onDeleted={refresh} />
       )}
       {targetsCampaign && (
-        <TargetsModal campaign={targetsCampaign} onClose={() => setTargetsCampaign(null)} />
+        <WinbackRecipientsModal campaign={targetsCampaign} canEdit={canUpdate} canSend={canUpdate && can(user, 'campaigns.update')} onClose={() => setTargetsCampaign(null)} />
       )}
     </div>
   );

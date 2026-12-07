@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Win-back campaigns can be sent, to the clients you choose.** A campaign now has a message (a message template: email, SMS or WhatsApp) and, optionally, an install promotion as its offer. "Clients and send" opens its list: it starts as the campaign's group with everyone ticked; untick anyone and add any client by search. Send asks first, then queues the message through the same queue as other campaigns, so it only reaches clients who agreed to offers on that channel and are not on the do-not-disturb list. Sending again reaches only the clients not yet contacted. The list shows who was contacted and who came back (a new active contract after the contact). Migration 061.
+
 - **Product promotions reach quotes and invoices.** A product with a promotion in force is offered at its promotion price in the product pickers of quotes and invoices, with the promotion named on the line ("Router · Verano (−10%)"). The price stays editable. With two promotions on one product, the lower price is offered.
 
 - **Invoice settings links to the fiscal settings.** For a Mexican organization, the Invoice settings page has a link that opens the organization's Fiscal (SAT) tab, where the CFDI series and the fiscal data are set. The Fiscal (SAT) tab links back to Invoice settings, where the remisión numbering is set.

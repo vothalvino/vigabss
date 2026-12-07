@@ -73,6 +73,34 @@ function interpolate(template, data, { escapeHtml = false } = {}) {
 // Public API
 // ---------------------------------------------------------------------------
 
+// Who may be sent marketing on a channel. Each takes the channel as its one
+// parameter and reads the client as alias c. Legacy broad marketing consents
+// with no communication_channel deliberately do not count: they cannot prove
+// which destination the customer approved.
+const MARKETING_CONSENT_SQL = `
+    EXISTS (
+      SELECT 1 FROM subscriber_consents consent
+      WHERE consent.client_id = c.id
+        AND consent.organization_id <=> c.organization_id
+        AND consent.purpose = 'marketing'
+        AND consent.communication_channel = ?
+        AND consent.withdrawn_at IS NULL
+        AND consent.communication_contact_epoch = CASE
+          WHEN consent.communication_channel = 'email' THEN c.email_contact_epoch
+          ELSE c.phone_contact_epoch
+        END
+    )
+  `;
+const NOT_DND_SQL = `
+    NOT EXISTS (
+      SELECT 1 FROM client_dnd_preferences dnd
+      WHERE dnd.client_id = c.id
+        AND dnd.organization_id <=> c.organization_id
+        AND dnd.opt_out = 1
+        AND dnd.channel IN ('all', ?)
+    )
+  `;
+
 /**
  * Build the recipient list for a campaign based on its filters.
  *
@@ -92,9 +120,29 @@ async function buildRecipientList(campaign, run = db.query.bind(db)) {
   const conditions = [
     'c.organization_id <=> ?',
     'c.deleted_at IS NULL',
-    "c.status <> 'inactive'",
   ];
   const params = [organization_id];
+
+  // A send that belongs to a win-back campaign goes to the clients chosen for
+  // it and to nobody else. They are former clients, so an inactive one is
+  // exactly who it is for; every other send leaves inactive clients out.
+  if (campaign.winback_campaign_id) {
+    conditions.push(
+      'EXISTS (SELECT 1 FROM winback_campaign_recipients wr WHERE wr.client_id = c.id AND wr.campaign_id = ? AND wr.organization_id <=> c.organization_id)',
+    );
+    params.push(campaign.winback_campaign_id);
+    // Sending again reaches only the clients this win-back campaign has not
+    // reached yet.
+    conditions.push(`NOT EXISTS (
+      SELECT 1 FROM campaign_messages prior
+        JOIN communication_campaigns pc ON pc.id = prior.campaign_id AND pc.deleted_at IS NULL
+       WHERE pc.winback_campaign_id = ? AND prior.client_id = c.id
+         AND prior.organization_id <=> c.organization_id
+         AND prior.status IN ('queued','sent','delivered','opened'))`);
+    params.push(campaign.winback_campaign_id);
+  } else {
+    conditions.push("c.status <> 'inactive'");
+  }
 
   if (filter_status) {
     conditions.push('c.status = ?');
@@ -117,35 +165,11 @@ async function buildRecipientList(campaign, run = db.query.bind(db)) {
     params.push(filter_tag);
   }
 
-  // Positive consent is the entry condition. Legacy broad marketing rows with
-  // no communication_channel deliberately do not count: they cannot prove
-  // which destination the customer approved.
-  conditions.push(`
-    EXISTS (
-      SELECT 1 FROM subscriber_consents consent
-      WHERE consent.client_id = c.id
-        AND consent.organization_id <=> c.organization_id
-        AND consent.purpose = 'marketing'
-        AND consent.communication_channel = ?
-        AND consent.withdrawn_at IS NULL
-        AND consent.communication_contact_epoch = CASE
-          WHEN consent.communication_channel = 'email' THEN c.email_contact_epoch
-          ELSE c.phone_contact_epoch
-        END
-    )
-  `);
+  // Positive consent is the entry condition; DND is a second, mutable safety
+  // veto even when consent exists.
+  conditions.push(MARKETING_CONSENT_SQL);
   params.push(channel);
-
-  // DND is a second, mutable safety veto even when consent exists.
-  conditions.push(`
-    NOT EXISTS (
-      SELECT 1 FROM client_dnd_preferences dnd
-      WHERE dnd.client_id = c.id
-        AND dnd.organization_id <=> c.organization_id
-        AND dnd.opt_out = 1
-        AND dnd.channel IN ('all', ?)
-    )
-  `);
+  conditions.push(NOT_DND_SQL);
   params.push(channel);
 
   const whereClause = conditions.join(' AND ');
@@ -701,6 +725,8 @@ async function handleDeliveryCallback(providerMessageId, newStatus, _meta = {}) 
 }
 
 module.exports = {
+  MARKETING_CONSENT_SQL,
+  NOT_DND_SQL,
   buildRecipientList, dispatchCampaign, processQueue, handleDeliveryCallback, assertUsableTemplate,
   HANDED_OFF, DELIVERY_OUTCOME_UNKNOWN,
 };
