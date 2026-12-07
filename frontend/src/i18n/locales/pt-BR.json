@@ -6508,6 +6508,24 @@
     "equipmentInstallFailed": "Falha ao instalar o equipamento",
     "fiscalIncomplete": "O perfil fiscal MX deste cliente está incompleto (RFC, regime fiscal, C.P.). A fatura de instalação pode ser criada mas NÃO carimbada até completá-lo — abra o Perfil MX do cliente."
   },
+  "clientQuotes": {
+    "new": "Novo orçamento",
+    "loading": "Carregando orçamentos…",
+    "failed": "Não foi possível carregar os orçamentos.",
+    "none": "Este cliente não tem orçamentos.",
+    "number": "Orçamento",
+    "total": "Total",
+    "validUntil": "Válido até",
+    "status": "Status",
+    "invoiced": "fatura",
+    "statuses": {
+      "draft": "Rascunho",
+      "sent": "Enviado",
+      "accepted": "Aceito",
+      "rejected": "Rejeitado",
+      "expired": "Expirado"
+    }
+  },
   "clientTabs": {
     "groupsLabel": "Seções do cliente",
     "groups": {
@@ -6519,6 +6537,7 @@
     "activity": "Atividade",
     "contracts": "Contratos",
     "invoices": "Faturas",
+    "quotes": "Orçamentos",
     "payments": "Pagamentos",
     "creditNotes": "Notas de crédito",
     "devices": "Equipamentos",

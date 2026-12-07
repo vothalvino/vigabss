@@ -6508,6 +6508,24 @@
     "equipmentInstallFailed": "Failed to install equipment",
     "fiscalIncomplete": "This client’s MX fiscal profile is incomplete (RFC, régimen fiscal, C.P.). The installation invoice can be created but NOT stamped until it is completed — open the client’s MX Profile."
   },
+  "clientQuotes": {
+    "new": "New quote",
+    "loading": "Loading quotes…",
+    "failed": "The quotes could not be loaded.",
+    "none": "This client has no quotes.",
+    "number": "Quote",
+    "total": "Total",
+    "validUntil": "Valid until",
+    "status": "Status",
+    "invoiced": "invoice",
+    "statuses": {
+      "draft": "Draft",
+      "sent": "Sent",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "expired": "Expired"
+    }
+  },
   "clientTabs": {
     "groupsLabel": "Client sections",
     "groups": {
@@ -6519,6 +6537,7 @@
     "activity": "Activity",
     "contracts": "Contracts",
     "invoices": "Invoices",
+    "quotes": "Quotes",
     "payments": "Payments",
     "creditNotes": "Credit Notes",
     "devices": "Devices",
