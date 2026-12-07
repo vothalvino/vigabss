@@ -1,7 +1,7 @@
 {
   "name": "vigabss-e2e",
-  "version": "0.1.0-alpha.64",
-  "description": "VigaBSS 0.1.0-alpha.64 — Playwright end-to-end smoke tests",
+  "version": "0.1.0-alpha.65",
+  "description": "VigaBSS 0.1.0-alpha.65 — Playwright end-to-end smoke tests",
   "private": true,
   "scripts": {
     "test": "playwright test",

@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.65 — 2026-12-07
+
 - **Branches and notices for the website.** An organization's page has a new Website tab with the website feed and two lists: its branches (address, phone, opening hours, map link) and its notices (title, text, first and last day shown). The feed carries the branches marked for the website and the notices in force that day. Removing a row asks first (migration 058).
 
 - **Website feed.** An organization's page has a "Website feed" card. Turned on, it gives an address the organization's own website can load its plans, contact details and legal links from, so they are not typed twice. Only active plans marked "Show on the website" (a new tick on the plan form) are listed, with their tariff registration numbers. The feed holds nothing about clients, and VigaBSS still publishes no website. Replacing the address or turning the feed off asks first (migration 057).
