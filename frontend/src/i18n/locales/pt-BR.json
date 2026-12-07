@@ -1076,6 +1076,8 @@
     "privacyBannerLink": "Revisar e aceitar",
     "privacyLink": "Aviso de privacidade",
     "cartaDerechosLink": "Carta de Derechos Mínimos",
+    "codigoPracticasLink": "Código de Prácticas Comerciales",
+    "codigoEticaLink": "Código de Ética",
     "navDocuments": "Documentos"
   },
   "dashboard": {
@@ -2515,7 +2517,9 @@
     "privacyNotice": "Texto do aviso (markdown)",
     "privacyPlaceholder": "Vazio = modelo integrado",
     "fiscalProfeco": "Nº de registro PROFECO do contrato",
-    "fiscalCartaUrl": "URL da Carta de Direitos (vazio = o documento oficial do regulador)"
+    "fiscalCartaUrl": "URL da Carta de Direitos (vazio = o documento oficial do regulador)",
+    "fiscalPracticasUrl": "URL do Código de Prácticas Comerciales (vazio = sem link)",
+    "fiscalEticaUrl": "URL do Código de Ética (vazio = sem link)"
   },
   "emailSettings": {
     "title": "Configurações de E-mail Saliente (SMTP)",
@@ -6673,6 +6677,10 @@
       "v6": "Blocos IPv6 entregues ({{pools}} pools)",
       "nearlyFull": "Pools com 80% ou mais"
     }
+  },
+  "planTariff": {
+    "label": "Número de registro da tarifa",
+    "hint": "O número com que o regulador registrou a tarifa deste plano. Pode ser impresso no contrato com {{plan.tariff_registration_number}}."
   },
   "planClass": {
     "label": "Tipo de serviço",

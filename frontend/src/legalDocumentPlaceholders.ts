@@ -19,6 +19,7 @@ export const LEGAL_DOCUMENT_PLACEHOLDERS = [
   'plan.download',
   'plan.upload',
   'plan.price',
+  'plan.tariff_registration_number',
   'order.number',
   'order.address',
   'org.name',

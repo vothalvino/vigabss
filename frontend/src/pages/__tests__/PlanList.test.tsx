@@ -18,6 +18,12 @@ vi.mock('@/auth/useOrgCurrency', () => ({
   useOrgCurrency: () => 'MXN',
 }));
 
+let orgLocale: 'global' | 'MX' = 'global';
+vi.mock('@/auth/AuthContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/auth/AuthContext')>()),
+  useOptionalAuth: () => ({ user: { organization_locale: orgLocale } }),
+}));
+
 const plan1 = {
   id: 1, name: 'Fibra 100', description: null,
   download_speed_mbps: 100, upload_speed_mbps: 50,
@@ -73,6 +79,22 @@ describe('PlanList page', () => {
     const newPlanBtn = screen.getByText('+ New Plan');
     newPlanBtn.click();
     await waitFor(() => expect(screen.getByLabelText('RADIUS vendor')).toBeInTheDocument());
+  });
+
+  it('asks for the tariff registration number only in a Mexican organization', async () => {
+    orgLocale = 'MX';
+    const view = renderPlanList();
+    await waitFor(() => expect(screen.getByText('Fibra 100')).toBeInTheDocument());
+    screen.getByText('+ New Plan').click();
+    expect(await screen.findByLabelText('Tariff registration number')).toHaveAttribute('maxlength', '40');
+    view.unmount();
+
+    orgLocale = 'global';
+    renderPlanList();
+    await waitFor(() => expect(screen.getByText('Fibra 100')).toBeInTheDocument());
+    screen.getByText('+ New Plan').click();
+    await waitFor(() => expect(screen.getByLabelText('RADIUS vendor')).toBeInTheDocument());
+    expect(screen.queryByLabelText('Tariff registration number')).not.toBeInTheDocument();
   });
 
   it('renders Overage Mode select in plan modal', async () => {

@@ -564,6 +564,8 @@ interface OrgMxProfile {
   codigo_postal_fiscal: string;
   profeco_registro: string | null;
   carta_derechos_url: string | null;
+  codigo_practicas_url: string | null;
+  codigo_etica_url: string | null;
   colonia: string | null;
   municipio: string | null;
   exterior_number: string | null;
@@ -617,6 +619,8 @@ function FiscalTab({ id }: { id: number }) {
         exterior_number: p?.exterior_number ?? '', interior_number: p?.interior_number ?? '',
         profeco_registro: p?.profeco_registro ?? '',
         carta_derechos_url: p?.carta_derechos_url ?? '',
+        codigo_practicas_url: p?.codigo_practicas_url ?? '',
+        codigo_etica_url: p?.codigo_etica_url ?? '',
         cfdi_serie_ingreso: p?.cfdi_serie_ingreso ?? 'A',
         cfdi_serie_egreso: p?.cfdi_serie_egreso ?? 'E',
         cfdi_serie_pago: p?.cfdi_serie_pago ?? 'P',
@@ -636,7 +640,7 @@ function FiscalTab({ id }: { id: number }) {
       // Address fields are ALWAYS sent: the backend treats a present-but-empty
       // value as "clear to NULL" and an omitted key as "leave unchanged" — so
       // clearing an input genuinely clears the stored value.
-      for (const k of ['colonia', 'municipio', 'exterior_number', 'interior_number', 'profeco_registro', 'carta_derechos_url']) {
+      for (const k of ['colonia', 'municipio', 'exterior_number', 'interior_number', 'profeco_registro', 'carta_derechos_url', 'codigo_practicas_url', 'codigo_etica_url']) {
         body[k] = (form[k] ?? '').trim();
       }
       // Serie columns are NOT NULL — only send a replacement value.
@@ -715,6 +719,14 @@ function FiscalTab({ id }: { id: number }) {
         <label style={label}>{t('orgDetail.fiscalCartaUrl')}
           <input style={input} maxLength={500} value={form.carta_derechos_url ?? ''} placeholder="https://…"
             onChange={e => setForm(p => ({ ...p, carta_derechos_url: e.target.value }))} />
+        </label>
+        <label style={label}>{t('orgDetail.fiscalPracticasUrl')}
+          <input style={input} type="url" maxLength={500} value={form.codigo_practicas_url ?? ''}
+            onChange={e => setForm(p => ({ ...p, codigo_practicas_url: e.target.value }))} />
+        </label>
+        <label style={label}>{t('orgDetail.fiscalEticaUrl')}
+          <input style={input} type="url" maxLength={500} value={form.codigo_etica_url ?? ''}
+            onChange={e => setForm(p => ({ ...p, codigo_etica_url: e.target.value }))} />
         </label>
         <label style={label}>{t('orgDetail.fiscalColonia')}
           <input style={input} maxLength={150} value={form.colonia ?? ''} onChange={e => setForm(p => ({ ...p, colonia: e.target.value }))} />

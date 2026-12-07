@@ -934,7 +934,8 @@ router.get('/legal-info', async (req, res, next) => {
     // columns — locale is NOT among them, so read it here alongside the org's
     // configured Carta URL in one round trip.
     const [rows] = await db.query(
-      `SELECT c.locale, omp.carta_derechos_url, o.name AS organization_name
+      `SELECT c.locale, omp.carta_derechos_url, omp.codigo_practicas_url, omp.codigo_etica_url,
+              o.name AS organization_name
        FROM clients c
        LEFT JOIN organizations o ON o.id = c.organization_id AND o.deleted_at IS NULL
        LEFT JOIN organization_mx_profiles omp
@@ -949,6 +950,9 @@ router.get('/legal-info', async (req, res, next) => {
         organization_name: rows[0]?.organization_name || null,
         carta_derechos_url: rows[0]?.carta_derechos_url
           || 'https://www.ift.org.mx/usuarios-y-audiencias/carta-de-derechos-minimos-de-los-usuarios',
+        // The operator's two published codes; no link is shown for one not set.
+        codigo_practicas_url: rows[0]?.codigo_practicas_url || null,
+        codigo_etica_url: rows[0]?.codigo_etica_url || null,
       },
     });
   } catch (err) { next(err); }

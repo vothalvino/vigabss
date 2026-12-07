@@ -99,6 +99,17 @@ describe('portal menu', () => {
     expect(screen.queryByRole('link', { name: /Data packs/i })).not.toBeInTheDocument();
   });
 
+  it('the footer links to the published codes the operator has set, and only those', async () => {
+    mocks.fetch.mockImplementation(async (url: string) => {
+      if (String(url).endsWith('/usage/allowance')) return json({ data: null });
+      if (String(url).endsWith('/privacy-notice')) return json({ data: { accepted: true, version: '1', content: '', accepted_at: null } });
+      return json({ data: { locale: 'MX', carta_derechos_url: 'https://example.com/carta', codigo_practicas_url: 'https://example.com/practicas', codigo_etica_url: null } });
+    });
+    renderPage(<PortalLayout />);
+    expect(await screen.findByRole('link', { name: 'Código de Prácticas Comerciales' })).toHaveAttribute('href', 'https://example.com/practicas');
+    expect(screen.queryByRole('link', { name: 'Código de Ética' })).not.toBeInTheDocument();
+  });
+
   it('Help and Account are translated in every language', () => {
     for (const [locale, help, account] of [['en', 'Help', 'Account'], ['es', 'Ayuda', 'Cuenta'], ['pt-BR', 'Ajuda', 'Conta']]) {
       const layout = JSON.parse(readFileSync(resolve(__dirname, '../../../i18n/locales', `${locale}.json`), 'utf8')).portalLayout;

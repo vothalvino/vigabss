@@ -70,6 +70,9 @@ const updateOrgMxProfile = {
   cfdi_serie_pago: { type: 'string', max: 10 },
   profeco_registro: { type: 'string', max: 50 },
   carta_derechos_url: { type: 'string', max: 500 },
+  // Shown as links to clients, so only web addresses are taken.
+  codigo_practicas_url: { type: 'string', max: 500, pattern: /^(https?:\/\/\S+)?$/i },
+  codigo_etica_url: { type: 'string', max: 500, pattern: /^(https?:\/\/\S+)?$/i },
 };
 
 module.exports = { createOrganization, updateOrganization, patchOrganization, updateSetting, updateOrgMxProfile };

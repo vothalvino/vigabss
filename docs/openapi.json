@@ -102257,6 +102257,16 @@
           "carta_derechos_url": {
             "type": "string",
             "maximum": 500
+          },
+          "codigo_practicas_url": {
+            "type": "string",
+            "maximum": 500,
+            "pattern": "^(https?:\\/\\/\\S+)?$"
+          },
+          "codigo_etica_url": {
+            "type": "string",
+            "maximum": 500,
+            "pattern": "^(https?:\\/\\/\\S+)?$"
           }
         },
         "required": [
@@ -103291,6 +103301,10 @@
               "shared",
               "dedicated"
             ]
+          },
+          "tariff_registration_number": {
+            "type": "string",
+            "maximum": 40
           }
         },
         "required": [
@@ -103397,6 +103411,10 @@
               "shared",
               "dedicated"
             ]
+          },
+          "tariff_registration_number": {
+            "type": "string",
+            "maximum": 40
           }
         }
       },
@@ -103497,6 +103515,10 @@
               "shared",
               "dedicated"
             ]
+          },
+          "tariff_registration_number": {
+            "type": "string",
+            "maximum": 40
           }
         }
       },

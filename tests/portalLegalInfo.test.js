@@ -22,7 +22,7 @@ const app = require('../src/app');
 
 beforeEach(() => jest.clearAllMocks());
 
-function wire({ client, cartaUrl, orgName }) {
+function wire({ client, cartaUrl, orgName, practicasUrl, eticaUrl }) {
   jwt.verify.mockReturnValue({ sub: 1, orgId: client.organization_id, type: 'portal' });
   db.query.mockImplementation((sql) => {
     // portalAuthenticate's identity lookup (no locale column — that omission
@@ -31,7 +31,7 @@ function wire({ client, cartaUrl, orgName }) {
       return Promise.resolve([[{ id: client.id, organization_id: client.organization_id, name: client.name, email: client.email, status: client.status }]]);
     }
     if (/LEFT JOIN organization_mx_profiles/.test(sql)) {
-      return Promise.resolve([[{ locale: client.locale, carta_derechos_url: cartaUrl ?? null, organization_name: orgName ?? null }]]);
+      return Promise.resolve([[{ locale: client.locale, carta_derechos_url: cartaUrl ?? null, codigo_practicas_url: practicasUrl ?? null, codigo_etica_url: eticaUrl ?? null, organization_name: orgName ?? null }]]);
     }
     return Promise.resolve([[]]);
   });
@@ -45,7 +45,10 @@ it('returns the org-configured Carta URL for an MX client', async () => {
     .get('/api/v1/portal/legal-info')
     .set('Authorization', 'Bearer portal.valid');
   expect(res.status).toBe(200);
-  expect(res.body.data).toEqual({ locale: 'MX', carta_derechos_url: 'https://mx-isp.example/carta.pdf', organization_name: null });
+  expect(res.body.data).toEqual({
+    locale: 'MX', carta_derechos_url: 'https://mx-isp.example/carta.pdf', organization_name: null,
+    codigo_practicas_url: null, codigo_etica_url: null,
+  });
 });
 
 it('falls back to the official IFT document when the org has none configured', async () => {
@@ -156,4 +159,14 @@ describe('GET /portal/logo (signed-in customer)', () => {
     const res = await request(app).get('/api/v1/portal/logo');
     expect(res.status).toBe(401);
   });
+});
+
+it('returns the two published codes when the org has set them', async () => {
+  wire({ client: MX_CLIENT, practicasUrl: 'https://mx-isp.example/practicas', eticaUrl: 'https://mx-isp.example/etica' });
+  const res = await request(app)
+    .get('/api/v1/portal/legal-info')
+    .set('Authorization', 'Bearer portal.valid');
+  expect(res.status).toBe(200);
+  expect(res.body.data.codigo_practicas_url).toBe('https://mx-isp.example/practicas');
+  expect(res.body.data.codigo_etica_url).toBe('https://mx-isp.example/etica');
 });

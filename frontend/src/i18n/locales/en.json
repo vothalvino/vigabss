@@ -1076,6 +1076,8 @@
     "privacyBannerLink": "Review and accept",
     "privacyLink": "Privacy notice",
     "cartaDerechosLink": "Carta de Derechos Mínimos",
+    "codigoPracticasLink": "Código de Prácticas Comerciales",
+    "codigoEticaLink": "Código de Ética",
     "navDocuments": "Documents"
   },
   "dashboard": {
@@ -2515,7 +2517,9 @@
     "privacyNotice": "Notice text (markdown)",
     "privacyPlaceholder": "Empty = built-in template",
     "fiscalProfeco": "PROFECO contract registration no.",
-    "fiscalCartaUrl": "Carta de Derechos URL (blank = the regulator's official document)"
+    "fiscalCartaUrl": "Carta de Derechos URL (blank = the regulator's official document)",
+    "fiscalPracticasUrl": "Código de Prácticas Comerciales URL (blank = no link)",
+    "fiscalEticaUrl": "Código de Ética URL (blank = no link)"
   },
   "emailSettings": {
     "title": "Outbound Email (SMTP) Settings",
@@ -6673,6 +6677,10 @@
       "v6": "IPv6 blocks handed out ({{pools}} pools)",
       "nearlyFull": "Pools 80% full or more"
     }
+  },
+  "planTariff": {
+    "label": "Tariff registration number",
+    "hint": "The number the regulator registered this plan's tariff under. It can be printed on the contract with {{plan.tariff_registration_number}}."
   },
   "planClass": {
     "label": "Kind of service",

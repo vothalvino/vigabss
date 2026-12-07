@@ -462,6 +462,7 @@ CREATE TABLE IF NOT EXISTS plans (
     stack_type      ENUM('ipv4_only','ipv6_only','dual_stack') NOT NULL DEFAULT 'dual_stack' COMMENT 'IP stack type: IPv4-only, IPv6-only, or dual-stack (migration 243)',
     access_technology ENUM('wisp','ftth','both') NOT NULL DEFAULT 'wisp' COMMENT 'Access technology this plan is offered over: wireless, fibre or both (migration 018)',
     service_class ENUM('shared','dedicated') NOT NULL DEFAULT 'shared' COMMENT 'shared = ordinary home or business service; dedicated = own capacity and addresses (migration 053)',
+    tariff_registration_number VARCHAR(40) NULL COMMENT 'Number the regulator registered this plan''s tariff under; NULL = none recorded (migration 056)',
     session_timeout_seconds INT UNSIGNED NULL COMMENT 'RADIUS Session-Timeout for subscribers on this plan (migration 225)',
     idle_timeout_seconds    INT UNSIGNED NULL COMMENT 'RADIUS Idle-Timeout for subscribers on this plan (migration 225)',
     simultaneous_use        INT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Max concurrent sessions per subscriber on this plan (migration 225)',
@@ -5177,6 +5178,10 @@ CREATE TABLE IF NOT EXISTS organization_mx_profiles (
                                 COMMENT 'PROFECO adhesion-contract registration number (LFTR art. 191); printed on the activation contract via {{org.profeco_registro}} (migration 449)',
     carta_derechos_url      VARCHAR(500)    NULL
                                 COMMENT 'URL of the Carta de Derechos Minimos de los Usuarios; NULL = official IFT document (migration 449)',
+    codigo_practicas_url    VARCHAR(500)    NULL
+                                COMMENT 'URL of the published Codigo de Practicas Comerciales; NULL = none (migration 056)',
+    codigo_etica_url        VARCHAR(500)    NULL
+                                COMMENT 'URL of the published Codigo de Etica; NULL = none (migration 056)',
     contract_environment    ENUM('sandbox', 'production') NOT NULL DEFAULT 'sandbox'
                                 COMMENT 'MX adhesion-contract lane; independent from the CFDI/PAC environment',
 

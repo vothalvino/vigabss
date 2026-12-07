@@ -21,6 +21,7 @@ const createPlan = {
   stack_type: { type: 'string', enum: ['ipv4_only', 'ipv6_only', 'dual_stack'] },
   access_technology: { type: 'string', enum: ['wisp', 'ftth', 'both'] },
   service_class: { type: 'string', enum: ['shared', 'dedicated'] },
+  tariff_registration_number: { type: 'string', max: 40 },
 };
 
 const updatePlan = {
@@ -42,6 +43,7 @@ const updatePlan = {
   stack_type: { type: 'string', enum: ['ipv4_only', 'ipv6_only', 'dual_stack'] },
   access_technology: { type: 'string', enum: ['wisp', 'ftth', 'both'] },
   service_class: { type: 'string', enum: ['shared', 'dedicated'] },
+  tariff_registration_number: { type: 'string', max: 40 },
 };
 
 const createPlanAddon = {

@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Data an operator's public page has to show.** In a Mexican organization a plan has a "Tariff registration number", which a contract template can print with `{{plan.tariff_registration_number}}`. The organization's Mexican profile has two new links, to its Código de Prácticas Comerciales and its Código de Ética; the client portal's footer shows each one that is set (migration 056).
+
 - **The Mexican regulator is called CRT.** Menus, the statistical reports screens, the privacy notice text, the installer's country question and the permission descriptions said IFT; they now say CRT (migration 055). A concession title can still be recorded as issued by the IFT, and the default link to the Carta de Derechos Mínimos is unchanged.
 
 - **Update now in the pop-up shows progress.** When the server had been updated before, the pop-up took that older update's result as its own: it reloaded the page at once and offered the update again while the update ran. It now waits until it has seen this update under way before acting on a result, and it shows an update that is already running, with no buttons.
