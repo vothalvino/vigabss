@@ -76,7 +76,7 @@ services:
   playwright:
     # Must match the playwright version pnpm-lock.yaml resolves; CI's
     # dependency-scan job fails when they differ.
-    image: mcr.microsoft.com/playwright:v1.65.1-jammy@sha256:b0ee5ce5e14ac42c394c0564a0a30adbda052153c611561bb2d31263593d6dd8
+    image: mcr.microsoft.com/playwright:v1.65.2-jammy@sha256:8f1abdf2c107803994031a9e15192ff02442ac4a37897712e8e88b7e35a4d6c3
     depends_on:
       app:
         condition: service_healthy
