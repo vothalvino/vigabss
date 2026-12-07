@@ -426,7 +426,7 @@ router.get('/', requirePermission('contracts.view'), async (req, res, next) => {
       'ct.deleted_at IS NULL',
       `(c.name LIKE ? OR c.phone LIKE ? OR c.email LIKE ? OR p.name LIKE ? OR ct.ip_address LIKE ?
         OR CAST(ct.id AS CHAR) = ? OR CAST(ct.client_id AS CHAR) = ?
-        OR EXISTS (SELECT 1 FROM radius r WHERE r.contract_id = ct.id AND r.organization_id <=> ct.organization_id AND r.username LIKE ?))`,
+        OR EXISTS (SELECT 1 FROM radius r WHERE r.contract_id = ct.id AND r.organization_id <=> ct.organization_id AND r.deleted_at IS NULL AND r.username LIKE ?))`,
     ];
     const params = [req.orgId ?? null, like, like, like, like, like, term, term, like];
     if (typeof status === 'string' && status) {
@@ -435,8 +435,8 @@ router.get('/', requirePermission('contracts.view'), async (req, res, next) => {
     }
     const where = `WHERE ${conditions.join(' AND ')}`;
     const from = `FROM contracts ct
-        JOIN clients c ON c.id = ct.client_id AND c.organization_id <=> ct.organization_id
-        LEFT JOIN plans p ON p.id = ct.plan_id`;
+        JOIN clients c ON c.id = ct.client_id AND c.organization_id <=> ct.organization_id AND c.deleted_at IS NULL
+        LEFT JOIN plans p ON p.id = ct.plan_id /* includes deleted rows: a contract keeps its plan after the plan is archived */`;
     const safeLimit = Math.min(Math.max(1, parseInt(limit, 10) || 50), 100);
     const safePage = Math.max(1, parseInt(page, 10) || 1);
     const safeOrderBy = CONTRACT_SORTABLE.includes(order_by) ? order_by : 'id';
