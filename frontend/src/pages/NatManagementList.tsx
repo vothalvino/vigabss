@@ -6,7 +6,8 @@
 // =============================================================================
 
 import { PortBlocksModal } from './natPools/PortBlocksModal';
-import { FlowCollectorModal } from './natPools/FlowCollectorModal';
+import { Link } from 'react-router-dom';
+import { useOptionalAuth } from '@/auth/AuthContext';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
@@ -227,7 +228,8 @@ export function NatManagementList() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<NatPool | null>(null);
   const [portBlocks, setPortBlocks] = useState<NatPool | null>(null);
-  const [showCollector, setShowCollector] = useState(false);
+  // The record collector has its own page, for the install operator only.
+  const isInstallOperator = useOptionalAuth()?.user?.is_install_operator === true;
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
 
@@ -281,8 +283,8 @@ export function NatManagementList() {
       <div style={styles.header}>
         <h1 style={styles.pageTitle}>{t('nat_management.title', 'NAT / CGNAT Management')}</h1>
         {meta && <span style={styles.countBadge}>{meta.total} {t('ui.natManagementList.total')}</span>}
-        <button style={{ ...styles.btnSecondary, marginLeft: 'auto' }} onClick={() => setShowCollector(true)}>{t('flowCollector.open')}</button>
-        <button style={styles.btnPrimary} onClick={() => setShowForm(true)}>
+        {isInstallOperator && <Link to="/flow-collector" style={{ ...styles.btnSecondary, marginLeft: 'auto', textDecoration: 'none' }}>{t('flowCollector.open')}</Link>}
+        <button style={isInstallOperator ? styles.btnPrimary : { ...styles.btnPrimary, marginLeft: 'auto' }} onClick={() => setShowForm(true)}>
           + {t('nat_management.new', 'New NAT Pool')}
         </button>
       </div>
@@ -383,7 +385,6 @@ export function NatManagementList() {
           </div>
         </div>
       )}
-      {showCollector && <FlowCollectorModal onClose={() => setShowCollector(false)} />}
       {portBlocks && <PortBlocksModal poolId={portBlocks.id} poolName={portBlocks.name} onClose={() => setPortBlocks(null)} />}
     </div>
   );

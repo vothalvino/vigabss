@@ -118,6 +118,7 @@ const MessageOutbox = lazy(() => import('@/pages/MessageOutbox').then((m) => ({ 
 const PppoeServiceProfileList = lazy(() => import('@/pages/PppoeServiceProfileList').then((m) => ({ default: m.PppoeServiceProfileList })));
 const PppoeDiagnostics = lazy(() => import('@/pages/PppoeDiagnostics').then((m) => ({ default: m.PppoeDiagnostics })));
 const DhcpServerList = lazy(() => import('@/pages/DhcpServerList').then((m) => ({ default: m.DhcpServerList })));
+const FlowCollectorPage = lazy(() => import('@/pages/natPools/FlowCollectorPage').then((m) => ({ default: m.FlowCollectorPage })));
 const NatManagementList = lazy(() => import('@/pages/NatManagementList').then((m) => ({ default: m.NatManagementList })));
 const PtrRecordList = lazy(() => import('@/pages/PtrRecordList').then((m) => ({ default: m.PtrRecordList })));
 const Ipv6ManagementPage = lazy(() => import('@/pages/Ipv6ManagementPage').then((m) => ({ default: m.Ipv6ManagementPage })));
@@ -399,6 +400,7 @@ export function App() {
                 <Route path="technician-map" element={<TechnicianMap />} />
                 <Route path="dhcp-servers" element={<DhcpServerList />} />
                 <Route path="nat-management" element={<NatManagementList />} />
+                <Route path="flow-collector" element={<FlowCollectorPage />} />
                 <Route path="ptr-records" element={<PtrRecordList />} />
                 <Route path="ipv6-management" element={<Ipv6ManagementPage />} />
                 <Route path="transition-mechanisms" element={<TransitionMechanismsPage />} />

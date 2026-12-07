@@ -894,6 +894,7 @@
     "suspensionRules": "Suspension Rules",
     "dhcpServers": "DHCP Servers",
     "natManagement": "NAT / CGNAT",
+    "flowCollector": "Record collector",
     "ptrRecords": "PTR Records",
     "ipv6Management": "IPv6 Management",
     "transitionMechanisms": "IPv6 Transitions",

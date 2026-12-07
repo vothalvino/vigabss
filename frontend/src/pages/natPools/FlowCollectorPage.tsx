@@ -2,7 +2,7 @@
 // VigaBSS 5.0 — the record collector (VigaFLOW)
 // =============================================================================
 // A separate server that receives the NAT records routers send and stores
-// them. This window keeps the connection to it, shows whether it is receiving,
+// them. This page keeps the connection to it, shows whether it is receiving,
 // and sets which routers it accepts. For each router it gives the MikroTik
 // (RouterOS 7) commands that make the tunnel and start the export.
 // Install operator only: the API answers 403 to anyone else.
@@ -32,7 +32,7 @@ const row: React.CSSProperties = { display: 'flex', gap: 8, flexWrap: 'wrap', al
 const EMPTY_ROUTER = { name: '', address: '', public_key: '' };
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-export function FlowCollectorModal({ onClose }: { onClose: () => void }) {
+export function FlowCollectorPage() {
   const { t } = useTranslation();
   const [data, setData] = useState<Overview | null>(null);
   const [forbidden, setForbidden] = useState(false);
@@ -147,12 +147,11 @@ export function FlowCollectorModal({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <div style={modalStyles.backdrop} onClick={onClose}>
-      <div style={{ ...modalStyles.panel, maxWidth: 760 }} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t('flowCollector.title')}>
-        <div style={modalStyles.header}>
-          <h2 style={modalStyles.title}>{t('flowCollector.title')}</h2>
-          <button style={modalStyles.closeBtn} onClick={onClose} aria-label={t('flowCollector.close')}>✕</button>
-        </div>
+    <div style={styles.page}>
+      <div style={styles.header}>
+        <h1 style={styles.pageTitle}>{t('flowCollector.title')}</h1>
+      </div>
+      <div style={{ ...styles.tableCard, padding: '1rem 1.25rem', maxWidth: 820 }}>
         <div style={modalStyles.form}>
           <p style={{ ...hint, margin: 0, fontSize: '0.85rem' }}>{t('flowCollector.intro')}</p>
           {forbidden && <p style={styles.msg}>{t('flowCollector.operatorOnly')}</p>}
@@ -266,9 +265,6 @@ export function FlowCollectorModal({ onClose }: { onClose: () => void }) {
             </>
           )}
 
-          <div style={modalStyles.actions}>
-            <button type="button" style={styles.btnSecondary} onClick={onClose}>{t('flowCollector.close')}</button>
-          </div>
         </div>
       </div>
     </div>

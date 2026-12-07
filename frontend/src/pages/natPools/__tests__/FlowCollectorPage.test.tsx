@@ -10,7 +10,7 @@ vi.mock('@/api/apiFetch', () => {
 });
 
 import { apiFetch, ApiRequestError } from '@/api/apiFetch';
-import { FlowCollectorModal } from '../FlowCollectorModal';
+import { FlowCollectorPage } from '../FlowCollectorPage';
 
 const fetchMock = apiFetch as unknown as ReturnType<typeof vi.fn>;
 const settings = { url: 'http://10.254.0.1:8480', has_api_key: true, router_endpoint: 'flow.example.net', tunnel_address: '10.254.0.1', ipfix_port: 4739, configured: true };
@@ -24,10 +24,10 @@ const up = {
 
 beforeEach(() => vi.clearAllMocks());
 
-describe('FlowCollectorModal', () => {
+describe('FlowCollectorPage', () => {
   it('shows the connection, the routers and their lost records', async () => {
     fetchMock.mockResolvedValue({ data: { settings, status: up } });
-    render(<FlowCollectorModal onClose={vi.fn()} />);
+    render(<FlowCollectorPage />);
     expect(await screen.findByDisplayValue('http://10.254.0.1:8480')).toBeInTheDocument();
     expect(screen.getByText('core1')).toBeInTheDocument();
     expect(screen.getByText('7')).toBeInTheDocument();
@@ -38,7 +38,7 @@ describe('FlowCollectorModal', () => {
 
   it('saves only what changed, and never sends a blank key', async () => {
     fetchMock.mockResolvedValue({ data: { settings, status: up } });
-    render(<FlowCollectorModal onClose={vi.fn()} />);
+    render(<FlowCollectorPage />);
     fireEvent.change(await screen.findByLabelText('Address routers connect to'), { target: { value: 'flow2.example.net' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
@@ -47,7 +47,7 @@ describe('FlowCollectorModal', () => {
 
   it('adding a router sends the whole list with the new one', async () => {
     fetchMock.mockResolvedValue({ data: { settings, status: up } });
-    render(<FlowCollectorModal onClose={vi.fn()} />);
+    render(<FlowCollectorPage />);
     await screen.findByText('core1');
     const [, addName] = screen.getAllByLabelText('Name');
     fireEvent.change(addName ?? screen.getByLabelText('Name'), { target: { value: 'edge2' } });
@@ -60,7 +60,7 @@ describe('FlowCollectorModal', () => {
   it('creates a setup code and shows it once', async () => {
     fetchMock.mockResolvedValueOnce({ data: { settings: { ...settings, url: '', has_api_key: false, configured: false }, status: null } });
     fetchMock.mockResolvedValueOnce({ data: { code: 'SETUP-CODE-123', settings: { ...settings, linked: true }, status: up } });
-    render(<FlowCollectorModal onClose={vi.fn()} />);
+    render(<FlowCollectorPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Create setup code' }));
     expect(await screen.findByDisplayValue('SETUP-CODE-123')).toBeInTheDocument();
     expect(fetchMock.mock.calls[1]).toEqual(['/flow-collector/setup-code', { method: 'POST' }]);
@@ -69,7 +69,7 @@ describe('FlowCollectorModal', () => {
 
   it('asks before a new code disconnects the collector in use', async () => {
     fetchMock.mockResolvedValue({ data: { settings, status: up } });
-    render(<FlowCollectorModal onClose={vi.fn()} />);
+    render(<FlowCollectorPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Create setup code' }));
     expect(screen.getByRole('alert')).toHaveTextContent(/already connected/);
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -83,13 +83,13 @@ describe('FlowCollectorModal', () => {
 
   it('says when the collector cannot be reached', async () => {
     fetchMock.mockResolvedValue({ data: { settings, status: { ok: false, error: 'The collector did not answer' } } });
-    render(<FlowCollectorModal onClose={vi.fn()} />);
+    render(<FlowCollectorPage />);
     expect(await screen.findByRole('alert')).toHaveTextContent('The collector did not answer');
   });
 
   it('tells anyone but the install operator that it is not theirs', async () => {
     fetchMock.mockRejectedValue(new ApiRequestError('Forbidden', 403));
-    render(<FlowCollectorModal onClose={vi.fn()} />);
+    render(<FlowCollectorPage />);
     expect(await screen.findByText(/install operator/)).toBeInTheDocument();
   });
 });
