@@ -63,6 +63,42 @@ export interface InventoryItemCatalogEntry {
   sale_price: string | number | null;
   unit_cost: string | number | null;
   quantity_on_hand: number | string | null;
+  /** A product promotion in force for this item, when there is one. */
+  promotion?: ProductPromotion;
+}
+
+/** A promotion tied to one inventory product: a percent or an amount off. */
+export interface ProductPromotion {
+  name: string;
+  inventory_item_id: number;
+  discount_type: 'percentage' | 'fixed_amount' | string;
+  discount_value: string | number;
+}
+
+/** The price after the promotion, never below zero. */
+export function promotionPrice(price: number, promo: ProductPromotion): number {
+  const value = Number(promo.discount_value) || 0;
+  const off = promo.discount_type === 'percentage' ? price * Math.min(value, 100) / 100 : value;
+  return Math.max(0, Math.round((price - off) * 100) / 100);
+}
+
+/** "Name (−10%)" or "Name (−50.00)": the same in every language. */
+export function promotionTag(promo: ProductPromotion): string {
+  const value = Number(promo.discount_value) || 0;
+  return `${promo.name} (−${promo.discount_type === 'percentage' ? `${value}%` : value.toFixed(2)})`;
+}
+
+// Product promotions in force. A reader without inventory access, or a failed
+// request, simply gets no promotions: the regular prices still work.
+async function fetchProductPromotions(): Promise<ProductPromotion[]> {
+  try {
+    const res = await authedFetch('/api/v1/promotions/product-prices');
+    if (!res.ok) return [];
+    const json = await res.json() as { data?: ProductPromotion[] };
+    return Array.isArray(json.data) ? json.data : [];
+  } catch {
+    return [];
+  }
 }
 
 // The backend caps this list at 100 rows per page, so a single large-limit
@@ -84,6 +120,16 @@ export async function fetchSellableInventoryItems(): Promise<InventoryItemCatalo
     totalPages = json.meta?.totalPages ?? 1;
     page += 1;
   } while (page <= totalPages && page <= SELLABLE_MAX_PAGES);
+  // Each item carries its promotion; with several, the one that leaves the
+  // lowest price.
+  const promos = await fetchProductPromotions();
+  if (promos.length) {
+    for (const item of all) {
+      const base = Number(inventoryItemPrice(item));
+      const mine = promos.filter(p => Number(p.inventory_item_id) === Number(item.id));
+      if (mine.length) item.promotion = mine.reduce((best, p) => (promotionPrice(base, p) < promotionPrice(base, best) ? p : best));
+    }
+  }
   return all;
 }
 
@@ -137,10 +183,16 @@ export function buildProductPickerEntries(
     catalog.filter(a => a.inventory_item_id != null).map(a => a.inventory_item_id as number),
   );
 
+  // A promotion on a product applies whichever way the product is picked.
+  const promoByItem = new Map(items.filter(i => i.promotion).map(i => [i.id, i.promotion as ProductPromotion]));
+  const promoOf = (itemId: number | null) => (itemId == null ? undefined : promoByItem.get(itemId));
+  const withPromo = (label: string, price: string, promo?: ProductPromotion) => (promo
+    ? { label: `${label} · ${promotionTag(promo)}`, price: promotionPrice(Number(price), promo).toFixed(2) }
+    : { label, price });
+
   const addonEntries: ProductPickerEntry[] = catalog.map(a => ({
     value: String(a.id),
-    label: a.name,
-    price: addonPrice(a),
+    ...withPromo(a.name, addonPrice(a), promoOf(a.inventory_item_id ?? null)),
     inventory_item_id: a.inventory_item_id ?? null,
     quantityOnHand: a.inventory_item_id ? addonQuantityOnHand(a) : null,
   }));
@@ -149,8 +201,7 @@ export function buildProductPickerEntries(
     .filter(i => !linkedItemIds.has(i.id))
     .map(i => ({
       value: `item-${i.id}`,
-      label: i.sku ? `${i.name} (${i.sku})` : i.name,
-      price: inventoryItemPrice(i),
+      ...withPromo(i.sku ? `${i.name} (${i.sku})` : i.name, inventoryItemPrice(i), i.promotion),
       inventory_item_id: i.id,
       quantityOnHand: inventoryItemQuantityOnHand(i),
     }));

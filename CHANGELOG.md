@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Product promotions reach quotes and invoices.** A product with a promotion in force is offered at its promotion price in the product pickers of quotes and invoices, with the promotion named on the line ("Router · Verano (−10%)"). The price stays editable. With two promotions on one product, the lower price is offered.
+
 - **Invoice settings links to the fiscal settings.** For a Mexican organization, the Invoice settings page has a link that opens the organization's Fiscal (SAT) tab, where the CFDI series and the fiscal data are set. The Fiscal (SAT) tab links back to Invoice settings, where the remisión numbering is set.
 
 - **A simpler credit note form.** You choose the invoice from the client's own list instead of typing its number, and type one amount, tax included; the subtotal and the tax are worked out and shown, so they can no longer disagree. "Full invoice amount" fills the whole invoice. With no invoice the credit stays on the client's account and the tax percent is offered from the client's latest invoice. Two buttons replace the status list: "Create and apply" and "Save as draft". The note number is always generated. The reasons are translated.
