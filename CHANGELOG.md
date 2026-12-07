@@ -7,6 +7,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 - **A line can be removed from a quote.** Each line on a quote has a Remove button, and the quote's subtotal, tax and total drop with it. A quote that already became an invoice keeps its lines.
 
+- **Inventory prices say they are before tax.** The unit cost and sale price on a product, and the unit price on a stock movement, are now labelled "sin IVA" ("before tax" in English). The tax was always added on top when the product is invoiced; only the labels changed.
+
 - **The record collector has its own page and a menu entry.** It is under Network → Network setup, in the Addressing group, and comes up in the menu search. Only the install operator sees the entry. The "Record collector" button on the NAT / CGNAT tab now opens that page, and is shown only to the install operator.
 
 ## 0.1.0-alpha.65 — 2026-12-07
