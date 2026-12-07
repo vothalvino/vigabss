@@ -40,7 +40,6 @@ export function WebsiteListCard({ orgId, kind }: { orgId: number; kind: Kind }) 
   const { t } = useTranslation();
   const qc = useQueryClient();
   const queryKey = ['organization-website', kind, orgId];
-  const base = `/api/v1/organizations/${orgId}/${kind}`;
   // null = the form is closed; 'new' = adding; a number = changing that row.
   const [editing, setEditing] = useState<'new' | number | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
@@ -50,7 +49,7 @@ export function WebsiteListCard({ orgId, kind }: { orgId: number; kind: Kind }) 
 
   const rows = useQuery({
     queryKey,
-    queryFn: () => apiFetch<{ data: Row[] }>(base).then(r => r.data),
+    queryFn: () => apiFetch<{ data: Row[] }>(`/api/v1/organizations/${orgId}/${kind}`).then(r => r.data),
     retry: false,
   });
 
@@ -67,15 +66,15 @@ export function WebsiteListCard({ orgId, kind }: { orgId: number; kind: Kind }) 
         else if (value || editing !== 'new') body[field.key] = value;
       }
       return editing === 'new'
-        ? apiFetch(base, { method: 'POST', body: JSON.stringify(body) })
-        : apiFetch(`${base}/${editing}`, { method: 'PUT', body: JSON.stringify(body) });
+        ? apiFetch(`/api/v1/organizations/${orgId}/${kind}`, { method: 'POST', body: JSON.stringify(body) })
+        : apiFetch(`/api/v1/organizations/${orgId}/${kind}/${editing}`, { method: 'PUT', body: JSON.stringify(body) });
     },
     onSuccess: done,
     onError: failed,
   });
 
   const remove = useMutation({
-    mutationFn: (id: number) => apiFetch(`${base}/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: number) => apiFetch(`/api/v1/organizations/${orgId}/${kind}/${id}`, { method: 'DELETE' }),
     onSuccess: done,
     onError: failed,
   });
