@@ -5,6 +5,7 @@
 // unpaid invoices, open tickets.
 // =============================================================================
 
+import { PortalReferralCard } from './PortalReferralCard';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { PortalAutopayCard } from './PortalAutopayCard';
@@ -108,6 +109,9 @@ export function PortalDashboard() {
         <div style={styles.grid}>
           {/* Autopay: status and the one action that fits it */}
           <PortalAutopayCard cardStyle={styles.card} titleStyle={styles.cardTitle} />
+
+          {/* Personal referral link: only when the company has referrals on */}
+          <PortalReferralCard cardStyle={styles.card} titleStyle={styles.cardTitle} />
 
           {/* Plan & Account */}
           <section style={styles.card}>

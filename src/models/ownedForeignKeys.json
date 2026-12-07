@@ -81,7 +81,8 @@
     "client_id": "clients"
   },
   "clients": {
-    "client_group_id": "client_groups"
+    "client_group_id": "client_groups",
+    "referred_by_client_id": "clients"
   },
   "communication_campaigns": {
     "template_id": {
@@ -275,7 +276,8 @@
   },
   "leads": {
     "converted_client_id": "clients",
-    "desired_plan_id": "plans"
+    "desired_plan_id": "plans",
+    "referred_by_client_id": "clients"
   },
   "link_planning_calcs": {
     "site_a_id": "sites",
@@ -487,6 +489,11 @@
     "client_id": "clients",
     "payment_gateway_id": "payment_gateways"
   },
+  "referral_rewards": {
+    "invoice_id": "invoices",
+    "referred_client_id": "clients",
+    "referrer_client_id": "clients"
+  },
   "regulatory_filings": {
     "concession_title_id": "concession_titles"
   },
@@ -635,6 +642,9 @@
     "client_id": "clients"
   },
   "whatsapp_verifications": {
+    "client_id": "clients"
+  },
+  "winback_campaign_recipients": {
     "client_id": "clients"
   },
   "winback_campaigns": {

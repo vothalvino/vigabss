@@ -382,7 +382,12 @@ async function syncResellerCommission(exec, invoiceId, orgId, { unpaid = false }
  * paid-status recomputes): the invoice's own organization is read first.
  */
 async function syncCommissionByInvoice(exec, invoiceId, orgId) {
-  if (orgId !== undefined) return syncResellerCommission(exec, invoiceId, orgId);
+  if (orgId !== undefined) {
+    // Every place that settles an invoice's paid status comes through here,
+    // so this is also where a referral reward is given (it never throws).
+    await require('./referralService').rewardForInvoice(exec, invoiceId, orgId);
+    return syncResellerCommission(exec, invoiceId, orgId);
+  }
   const rows = rowsOf(await exec(
     `/* org-scoped by: the invoice's own organization, read to scope the sync */
      /* includes deleted rows: the sync itself decides what a deleted invoice earns */

@@ -161,6 +161,7 @@ const queueStatsRoutes = require('./routes/queueStats');
 const changelogRoutes = require('./routes/changelog');
 const publicSigningRoutes = require('./routes/publicSigning');
 const publicSiteRoutes = require('./routes/publicSite');
+const publicReferralRoutes = require('./routes/publicReferral');
 const pppoeServiceProfileRoutes = require('./routes/pppoeServiceProfiles');
 const pppoeRoutes = require('./routes/pppoe');
 const dhcpServerRoutes = require('./routes/dhcpServers');
@@ -838,6 +839,7 @@ v1.use('/changelog', changelogRoutes);
 v1.use('/public/signing', publicLimiter, publicSigningRoutes);
 // Website feed (migration 057): no session, public data only.
 v1.use('/public/site', publicLimiter, publicSiteRoutes);
+v1.use('/public/referral', publicLimiter, publicReferralRoutes);
 v1.use('/pppoe-service-profiles', pppoeServiceProfileRoutes);
 v1.use('/pppoe', pppoeRoutes);
 v1.use('/dhcp-servers', dhcpServerRoutes);

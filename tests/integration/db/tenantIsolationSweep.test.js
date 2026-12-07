@@ -170,6 +170,8 @@ const PATH_PARAMS = {
   // names no link of the organization answers 404.
   '/public/signing/:token': { value: '1-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' },
   '/public/signing/:token/documents/:docId': 'signed_documents',
+  // No session: the code names the referrer; one that names nobody answers 404.
+  '/public/referral/:code': { value: 'AAAAAAAAAA' },
   '/cash-bags/:id': 'cash_bags',
   '/money-tieout/safe-movements/:id': 'cash_safe_movements',
   '/point-zones/:id': 'point_zones',

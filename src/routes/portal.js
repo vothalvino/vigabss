@@ -958,6 +958,14 @@ router.get('/legal-info', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// The client's personal referral link; { enabled: false } while the
+// organization has referrals off.
+router.get('/referral', async (req, res, next) => {
+  try {
+    res.json({ data: await require('../services/referralService').portalInfo(req.client.organizationId ?? null, req.client.id) });
+  } catch (err) { next(err); }
+});
+
 router.get('/dashboard', async (req, res, next) => {
   try {
     const clientId = req.client.id;

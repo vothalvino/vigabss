@@ -5715,6 +5715,125 @@
         }
       }
     },
+    "/winback-campaigns/{id}/recipients": {
+      "get": {
+        "tags": [
+          "Win-back Campaigns"
+        ],
+        "summary": "The clients the campaign goes to (its group until a choice is saved), with who can be contacted, who was, and who came back",
+        "operationId": "getWinbackRecipients",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "object",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Win-back Campaigns"
+        ],
+        "summary": "Save exactly these clients as the campaign list (client_ids)",
+        "operationId": "setWinbackRecipients",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "winbackCampaigns_setWinbackRecipients",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "object",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/winback-campaigns/{id}/send": {
+      "post": {
+        "tags": [
+          "Win-back Campaigns"
+        ],
+        "summary": "Send the campaign message to the clients on its list not yet reached; consent and do-not-disturb are enforced by the message queue",
+        "operationId": "sendWinbackCampaign",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "object",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The campaign is still sending"
+          }
+        }
+      }
+    },
     "/lifecycle/churn": {
       "get": {
         "tags": [
@@ -10860,6 +10979,120 @@
         "responses": {
           "200": {
             "description": "ClientLabel[]",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/referral/{code}": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Who invites and into which company, for a referral link; 404 unless the organization has referrals on",
+        "operationId": "getReferralLink",
+        "security": [],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "object",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "The referral form: makes a prospect marked with the client the code names (name, and a phone or an email)",
+        "operationId": "submitReferral",
+        "security": [],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Received"
+          },
+          "429": {
+            "description": "The link was used too many times today"
+          }
+        }
+      }
+    },
+    "/portal/referral": {
+      "get": {
+        "tags": [
+          "Portal"
+        ],
+        "summary": "The signed-in client personal referral link and what it has earned; { enabled: false } while referrals are off",
+        "operationId": "getPortalReferral",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "object",
             "content": {
               "application/json": {
                 "schema": {
@@ -113280,6 +113513,17 @@
           "scopes"
         ]
       },
+      "winbackCampaigns_setWinbackRecipients": {
+        "type": "object",
+        "properties": {
+          "client_ids": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_ids"
+        ]
+      },
       "winbackCampaigns_createWinbackCampaign": {
         "type": "object",
         "properties": {
@@ -113316,6 +113560,10 @@
             "maximum": 100
           },
           "message_template_id": {
+            "type": "number",
+            "minimum": 1
+          },
+          "promotion_id": {
             "type": "number",
             "minimum": 1
           },
@@ -113375,6 +113623,10 @@
             "type": "number",
             "minimum": 1
           },
+          "promotion_id": {
+            "type": "number",
+            "minimum": 1
+          },
           "start_date": {
             "type": "string",
             "maximum": 10
@@ -113425,6 +113677,10 @@
             "maximum": 100
           },
           "message_template_id": {
+            "type": "number",
+            "minimum": 1
+          },
+          "promotion_id": {
             "type": "number",
             "minimum": 1
           },

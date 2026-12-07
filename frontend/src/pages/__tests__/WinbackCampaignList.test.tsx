@@ -69,7 +69,7 @@ describe('WinbackCampaignList page', () => {
 
   it('shows a Targets action for each campaign', async () => {
     renderPage();
-    await waitFor(() => expect(screen.getByText('Targets')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Clients and send')).toBeInTheDocument());
   });
 
   it('shows the empty state when there are no campaigns', async () => {

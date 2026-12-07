@@ -13,7 +13,7 @@ class WinbackCampaign extends BaseModel {
   static get fillable() {
     return [
       'organization_id', 'name', 'status', 'target_segment', 'offer_description',
-      'discount_percent', 'message_template_id', 'start_date', 'end_date', 'notes',
+      'discount_percent', 'promotion_id', 'message_template_id', 'start_date', 'end_date', 'notes',
     ];
   }
 

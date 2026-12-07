@@ -19,6 +19,7 @@ const VERB = /^(create|update|patch|bulk|add|edit|set|upsert|replace)(?=[A-Z_])/
 
 // Where the name and the columns point at the wrong table.
 const TABLE_OVERRIDES = {
+  'winbackCampaigns.js:setWinbackRecipients': 'winback_campaign_recipients',
   'clientLabels.js:createClientLabel': 'client_labels',
   'clientLabels.js:updateClientLabel': 'client_labels',
   'clientLabels.js:setClientLabels': 'client_label_assignments',
