@@ -1642,6 +1642,24 @@
     "loading": "Cargando…",
     "error": "Error al cargar facturas."
   },
+  "clientLedger": {
+    "legend": "+ verde: pagado o abonado al cliente · − rojo: cobrado al cliente. El saldo es negativo mientras el cliente debe.",
+    "date": "Fecha",
+    "concept": "Concepto",
+    "amount": "Importe",
+    "balance": "Saldo",
+    "notes": "Notas",
+    "concepts": {
+      "invoice": "Factura",
+      "payment": "Pago",
+      "credit_note": "Nota de crédito",
+      "adjustment": "Ajuste",
+      "topup": "Recarga",
+      "usage_deduction": "Consumo",
+      "refund": "Reembolso",
+      "other": "Movimiento"
+    }
+  },
   "clientLabels": {
     "title": "Etiquetas",
     "help": "Marca las etiquetas que lleva este cliente. Las etiquetas las inventas tú: agrega una abajo con el nombre y color que quieras.",

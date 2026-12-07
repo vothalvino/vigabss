@@ -113,7 +113,8 @@ const CLIENT_DETAIL_QUERY = /* GraphQL */ `
       ledger {
         id
         entryType
-        amount
+        referenceType
+        change
         currency
         balanceAfter
         notes
@@ -215,7 +216,8 @@ interface Device {
 interface LedgerEntry {
   id: string;
   entryType: string;
-  amount: string;
+  referenceType?: string | null;
+  change: string;
   currency: string;
   balanceAfter: string;
   notes: string | null;
@@ -639,6 +641,9 @@ async function downloadLedgerPdf(clientId: number | string, from: string, to: st
   URL.revokeObjectURL(url);
 }
 
+// What a ledger line is about, in plain words; never 'debit' or 'credit'.
+const LEDGER_CONCEPTS = ['invoice', 'payment', 'credit_note', 'adjustment', 'topup', 'usage_deduction', 'refund'] as const;
+
 function LedgerTab({ ledger, clientId }: { ledger: LedgerEntry[]; clientId: number | string }) {
   const { t } = useTranslation();
   const { i18n } = useTranslation();
@@ -693,34 +698,28 @@ function LedgerTab({ ledger, clientId }: { ledger: LedgerEntry[]; clientId: numb
         <p style={styles.msg}>{t('ui.clientDetail.noLedgerEntriesFound')}</p>
       ) : (
         <div style={{ overflowX: 'auto' }}>
+      <p style={{ margin: '0.5rem 0.75rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{t('clientLedger.legend')}</p>
       <table style={styles.table}>
         <thead>
-          <tr>{['Date', 'Type', 'Amount', 'Balance After', 'Notes'].map(h => (
+          <tr>{[t('clientLedger.date'), t('clientLedger.concept'), t('clientLedger.amount'), t('clientLedger.balance'), t('clientLedger.notes')].map(h => (
             <th key={h} style={styles.th}>{h}</th>
           ))}</tr>
         </thead>
         <tbody>
           {ledger.map(e => {
-            const isCredit = parseFloat(e.amount) >= 0;
+            const change = Number(e.change) || 0;
+            // The stored balance counts what the client owes as positive; shown
+            // from the client's side, owing is negative.
+            const balance = -(Number(e.balanceAfter) || 0);
+            const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + formatMoney(Math.abs(n), e.currency);
+            const tone = (n: number) => (n > 0 ? 'var(--success)' : n < 0 ? 'var(--danger)' : 'var(--text)');
+            const concept = LEDGER_CONCEPTS.find(c => c === (e.referenceType || e.entryType)) ?? LEDGER_CONCEPTS.find(c => c === e.entryType);
             return (
               <tr key={e.id} style={styles.tr}>
                 <td style={styles.td}>{fmt(e.createdAt)}</td>
-                <td style={{ ...styles.td, textTransform: 'capitalize' }}>
-                  {(e.entryType || '').replace(/_/g, ' ')}
-                </td>
-                <td
-                  style={{
-                    ...styles.td,
-                    fontVariantNumeric: 'tabular-nums',
-                    color: isCredit ? 'var(--success)' : 'var(--danger)',
-                    fontWeight: 600,
-                  }}
-                >
-                  {isCredit ? '+' : ''}{formatMoney(e.amount, e.currency)}
-                </td>
-                <td style={{ ...styles.td, fontVariantNumeric: 'tabular-nums' }}>
-                  {formatMoney(e.balanceAfter, e.currency)}
-                </td>
+                <td style={styles.td}>{concept ? t(`clientLedger.concepts.${concept}`) : t('clientLedger.concepts.other')}</td>
+                <td style={{ ...styles.td, fontVariantNumeric: 'tabular-nums', color: tone(change), fontWeight: 600 }}>{signed(change)}</td>
+                <td style={{ ...styles.td, fontVariantNumeric: 'tabular-nums', color: tone(balance) }}>{signed(balance)}</td>
                 <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{e.notes || '—'}</td>
               </tr>
             );

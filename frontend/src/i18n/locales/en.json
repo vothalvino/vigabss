@@ -1642,6 +1642,24 @@
     "loading": "Loading…",
     "error": "Failed to load invoices."
   },
+  "clientLedger": {
+    "legend": "+ green: paid or credited to the client · − red: charged to the client. The balance is negative while the client owes.",
+    "date": "Date",
+    "concept": "Concept",
+    "amount": "Amount",
+    "balance": "Balance",
+    "notes": "Notes",
+    "concepts": {
+      "invoice": "Invoice",
+      "payment": "Payment",
+      "credit_note": "Credit note",
+      "adjustment": "Adjustment",
+      "topup": "Top-up",
+      "usage_deduction": "Usage",
+      "refund": "Refund",
+      "other": "Movement"
+    }
+  },
   "clientLabels": {
     "title": "Labels",
     "help": "Tick the labels this client carries. Labels are yours to make up: add one below with any name and colour.",

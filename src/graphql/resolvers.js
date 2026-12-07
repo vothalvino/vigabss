@@ -285,6 +285,7 @@ const resolvers = {
       const [rows] = await db.query(
         `SELECT id, organization_id, client_id, entry_type, amount, currency,
                 reference_type, reference_id, description, created_at,
+                (${ClientBalanceLedger.signedAmountSql}) AS signed_amount,
                 SUM(${ClientBalanceLedger.signedAmountSql}) OVER (ORDER BY created_at, id) AS running_balance
            FROM client_balance_ledger
           WHERE client_id = ? AND organization_id = ?
@@ -476,6 +477,8 @@ const resolvers = {
     // mapping returned undefined for a non-null GraphQL field, which errored the
     // whole client query and broke the ClientDetail page.
     balanceAfter: (e) => e.running_balance,
+    // Signed from the client's side: money in is positive, a charge negative.
+    change: (e) => String(-Number(e.signed_amount ?? 0)),
     // Ledger note column is `description`, not `notes`.
     notes: (e) => e.description,
     // currency is a non-null GraphQL field but the column is nullable (some legacy

@@ -228,6 +228,8 @@ module.exports = /* GraphQL */ `
     referenceType: String
     referenceId: ID
     balanceAfter: String!
+    """The movement from the client's side: a payment or credit is positive, a charge is negative."""
+    change: String!
     notes: String
     createdAt: String!
   }
