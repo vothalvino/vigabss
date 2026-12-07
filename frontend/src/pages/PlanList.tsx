@@ -55,6 +55,7 @@ interface Plan {
   access_technology?: string | null;
   service_class?: string | null;
   tariff_registration_number?: string | null;
+  show_on_website?: boolean | number | null;
 }
 
 interface PlansResponse {
@@ -86,6 +87,7 @@ interface PlanBody {
   access_technology?: string;
   service_class?: string;
   tariff_registration_number: string;
+  show_on_website: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -178,6 +180,7 @@ function PlanModal({ plan, onClose, onSaved }: PlanModalProps) {
     access_technology: plan?.access_technology ?? 'wisp',
     service_class: plan?.service_class ?? 'shared',
     tariff_registration_number: plan?.tariff_registration_number ?? '',
+    show_on_website: !!plan?.show_on_website,
   });
   const [error, setError] = useState('');
 
@@ -199,6 +202,7 @@ function PlanModal({ plan, onClose, onSaved }: PlanModalProps) {
         access_technology: form.access_technology || 'wisp',
         service_class: form.service_class || 'shared',
         tariff_registration_number: form.tariff_registration_number.trim(),
+        show_on_website: form.show_on_website,
       };
       if (form.description) body.description = form.description;
       if (form.data_cap_gb) body.data_cap_gb = Number(form.data_cap_gb);
@@ -378,6 +382,12 @@ function PlanModal({ plan, onClose, onSaved }: PlanModalProps) {
             </select>
           </label>
           <p style={{ margin: '-0.4rem 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t('planClass.hint')}</p>
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.9rem' }}>
+            <input type="checkbox" checked={form.show_on_website} onChange={e => setForm(f => ({ ...f, show_on_website: e.target.checked }))} />
+            {t('planWebsite.label')}
+          </label>
+          <p style={{ margin: '-0.4rem 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t('planWebsite.hint')}</p>
 
           {isMx && (
             <>

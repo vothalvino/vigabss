@@ -463,6 +463,7 @@ CREATE TABLE IF NOT EXISTS plans (
     access_technology ENUM('wisp','ftth','both') NOT NULL DEFAULT 'wisp' COMMENT 'Access technology this plan is offered over: wireless, fibre or both (migration 018)',
     service_class ENUM('shared','dedicated') NOT NULL DEFAULT 'shared' COMMENT 'shared = ordinary home or business service; dedicated = own capacity and addresses (migration 053)',
     tariff_registration_number VARCHAR(40) NULL COMMENT 'Number the regulator registered this plan''s tariff under; NULL = none recorded (migration 056)',
+    show_on_website TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = listed in the organization''s website feed (migration 057)',
     session_timeout_seconds INT UNSIGNED NULL COMMENT 'RADIUS Session-Timeout for subscribers on this plan (migration 225)',
     idle_timeout_seconds    INT UNSIGNED NULL COMMENT 'RADIUS Idle-Timeout for subscribers on this plan (migration 225)',
     simultaneous_use        INT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Max concurrent sessions per subscriber on this plan (migration 225)',
@@ -1482,6 +1483,7 @@ CREATE TABLE IF NOT EXISTS organizations (
     currency            CHAR(3)         NOT NULL DEFAULT 'MXN' COMMENT 'ISO 4217 — the single currency for this org',
     zip_code            VARCHAR(20)     NULL,
     website             VARCHAR(255)    NULL,
+    website_feed_key    CHAR(43) CHARACTER SET ascii COLLATE ascii_bin NULL COMMENT 'Random key of the website feed address; NULL = the feed is off (migration 057)',
     online_payment_url  VARCHAR(255)    NULL COMMENT 'URL for the online payment portal',
     map_url             VARCHAR(500)    NULL COMMENT 'URL or embed link for office/coverage map',
     notes               TEXT            NULL,
@@ -1495,6 +1497,7 @@ CREATE TABLE IF NOT EXISTS organizations (
     deleted_at      DATETIME        DEFAULT NULL,
 
     PRIMARY KEY (id),
+    UNIQUE KEY uq_organizations_website_feed_key (website_feed_key),
     KEY idx_organizations_locale (locale),
     KEY idx_organizations_status (status),
     KEY idx_organizations_deleted_at (deleted_at)

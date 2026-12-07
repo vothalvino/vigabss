@@ -26,6 +26,7 @@ const { updateEmailSettings, testEmailSettings: testEmailSettingsSchema } = requ
 const auditLog = require('../services/auditLog');
 const { emailSettingsTestLimiter, uploadLimiter } = require('../middleware/rateLimit');
 const organizationLogo = require('../services/organizationLogoService');
+const websiteFeed = require('../services/websiteFeedService');
 const { AppError } = require('../utils/errors');
 const privacyNoticeService = require('../services/privacyNoticeService');
 const logger = require('../utils/logger').child({ service: 'routes/organizations' });
@@ -336,6 +337,43 @@ router.put('/:id/settings/:key', orgScope, requirePermission('settings.update'),
 });
 
 // Quota sub-routes
+// Website feed (migration 057): the address the organization's own website
+// loads its plans, contact details and legal links from.
+router.get('/:id/website-feed', orgScope, requirePermission('organizations.view'), assertCallerOwnsTargetOrg, async (req, res, next) => {
+  try {
+    const data = await websiteFeed.state(req.params.id);
+    if (!data) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Organization not found' } });
+    return res.json({ data });
+  } catch (err) { return next(err); }
+});
+
+// Turn the feed on, or replace its address (the one used before stops working).
+router.post('/:id/website-feed', orgScope, requirePermission('organizations.update'), assertCallerOwnsTargetOrg, async (req, res, next) => {
+  try {
+    const data = await websiteFeed.createKey(req.params.id);
+    if (!data) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Organization not found' } });
+    await auditLog.log({
+      userId: req.user?.id, organizationId: Number(req.params.id), action: 'update',
+      tableName: 'organizations', recordId: Number(req.params.id),
+      summary: 'Created a new website feed address',
+    });
+    return res.json({ data });
+  } catch (err) { return next(err); }
+});
+
+router.delete('/:id/website-feed', orgScope, requirePermission('organizations.update'), assertCallerOwnsTargetOrg, async (req, res, next) => {
+  try {
+    const data = await websiteFeed.removeKey(req.params.id);
+    if (!data) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Organization not found' } });
+    await auditLog.log({
+      userId: req.user?.id, organizationId: Number(req.params.id), action: 'update',
+      tableName: 'organizations', recordId: Number(req.params.id),
+      summary: 'Turned the website feed off',
+    });
+    return res.json({ data });
+  } catch (err) { return next(err); }
+});
+
 router.get('/:id/quota', orgScope, requirePermission('organizations.view'), assertCallerOwnsTargetOrg, async (req, res, next) => {
   try {
     const data = await getQuotaWithUsage(req.params.id);

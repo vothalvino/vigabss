@@ -22,6 +22,7 @@ const createPlan = {
   access_technology: { type: 'string', enum: ['wisp', 'ftth', 'both'] },
   service_class: { type: 'string', enum: ['shared', 'dedicated'] },
   tariff_registration_number: { type: 'string', max: 40 },
+  show_on_website: { type: 'boolean' },
 };
 
 const updatePlan = {
@@ -44,6 +45,7 @@ const updatePlan = {
   access_technology: { type: 'string', enum: ['wisp', 'ftth', 'both'] },
   service_class: { type: 'string', enum: ['shared', 'dedicated'] },
   tariff_registration_number: { type: 'string', max: 40 },
+  show_on_website: { type: 'boolean' },
 };
 
 const createPlanAddon = {

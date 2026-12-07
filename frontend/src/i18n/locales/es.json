@@ -6678,6 +6678,27 @@
       "nearlyFull": "Pools al 80% o más"
     }
   },
+  "planWebsite": {
+    "label": "Mostrar en el sitio web",
+    "hint": "El plan aparece en la fuente de datos para el sitio web de la organización mientras esté activo. La fuente se activa desde la página de la organización."
+  },
+  "websiteFeed": {
+    "title": "Fuente de datos para el sitio web",
+    "hint": "Una dirección de la que su propio sitio web puede cargar sus planes, datos de contacto y enlaces legales, para no escribirlos dos veces. No contiene nada sobre los clientes. VigaBSS no publica un sitio web.",
+    "loadError": "No se pudo cargar la fuente de datos para el sitio web.",
+    "turnOn": "Activar la fuente",
+    "address": "Dirección de la fuente",
+    "plansHint": "Solo se listan los planes activos marcados \"Mostrar en el sitio web\".",
+    "copy": "Copiar la dirección",
+    "replace": "Reemplazar la dirección",
+    "turnOff": "Desactivar la fuente",
+    "replaceWarning": "La dirección actual deja de funcionar de inmediato. Su sitio web no muestra planes hasta que se le dé la nueva dirección.",
+    "replaceConfirm": "Reemplazar la dirección",
+    "offWarning": "La dirección deja de funcionar de inmediato. Su sitio web no muestra planes hasta que la fuente se active de nuevo y se le dé la nueva dirección.",
+    "offConfirm": "Desactivar la fuente",
+    "cancel": "Cancelar",
+    "changeError": "No se hizo el cambio. Inténtelo de nuevo."
+  },
   "planTariff": {
     "label": "Número de inscripción de la tarifa",
     "hint": "El número con el que el regulador inscribió la tarifa de este plan. Puede imprimirse en el contrato con {{plan.tariff_registration_number}}."

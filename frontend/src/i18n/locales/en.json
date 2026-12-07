@@ -6678,6 +6678,27 @@
       "nearlyFull": "Pools 80% full or more"
     }
   },
+  "planWebsite": {
+    "label": "Show on the website",
+    "hint": "The plan is listed in the organization's website feed while it is active. The feed is turned on from the organization's page."
+  },
+  "websiteFeed": {
+    "title": "Website feed",
+    "hint": "An address your own website can load its plans, contact details and legal links from, so they are not typed twice. It holds nothing about clients. VigaBSS does not publish a website.",
+    "loadError": "The website feed could not be loaded.",
+    "turnOn": "Turn the feed on",
+    "address": "Feed address",
+    "plansHint": "Only active plans marked \"Show on the website\" are listed.",
+    "copy": "Copy the address",
+    "replace": "Replace the address",
+    "turnOff": "Turn the feed off",
+    "replaceWarning": "The current address stops working at once. Your website shows no plans until it is given the new address.",
+    "replaceConfirm": "Replace the address",
+    "offWarning": "The address stops working at once. Your website shows no plans until the feed is turned on again and it is given the new address.",
+    "offConfirm": "Turn the feed off",
+    "cancel": "Cancel",
+    "changeError": "The change was not made. Try again."
+  },
   "planTariff": {
     "label": "Tariff registration number",
     "hint": "The number the regulator registered this plan's tariff under. It can be printed on the contract with {{plan.tariff_registration_number}}."

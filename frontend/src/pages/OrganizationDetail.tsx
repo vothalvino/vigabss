@@ -16,6 +16,7 @@ import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { OrganizationLogoCard } from '@/pages/organization/OrganizationLogoCard';
+import { WebsiteFeedCard } from '@/pages/organization/WebsiteFeedCard';
 import { styles, RequiredMark, capitalize } from './crudStyles';
 
 // ---------------------------------------------------------------------------
@@ -166,6 +167,7 @@ function EditTab({ org }: { org: Organization }) {
         </button>
       </div>
       {msg && <p style={{ ...styles.msg, color: msg.ok ? 'var(--success)' : 'var(--danger)' }}>{msg.text}</p>}
+      <WebsiteFeedCard orgId={org.id} />
     </div>
   );
 }
