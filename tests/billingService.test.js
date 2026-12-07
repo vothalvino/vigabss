@@ -2,6 +2,7 @@
 // VigaBSS 5.0 — Billing Service Unit Tests
 // =============================================================================
 
+jest.mock('../src/services/promotionService', () => require('./helpers/noPromotions'));
 jest.mock('../src/config/database', () => ({
   query: jest.fn(),
   execute: jest.fn(),

@@ -5,6 +5,7 @@
 // payment credit.
 // =============================================================================
 
+jest.mock('../src/services/promotionService', () => require('./helpers/noPromotions'));
 jest.mock('../src/config/database', () => ({
   query: jest.fn(),
   execute: jest.fn(),

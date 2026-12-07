@@ -17,6 +17,7 @@ const {
   prepareContractActivation, activateContract,
 } = require('../middleware/schemas/contracts');
 const db = require('../config/database');
+const promotionService = require('../services/promotionService');
 const { businessToday } = require('../utils/businessDate');
 const suspensionService = require('../services/suspensionService');
 const radiusService = require('../services/radiusService');
@@ -453,6 +454,14 @@ router.get('/', requirePermission('contracts.view'), async (req, res, next) => {
   }
 });
 router.get('/:id', requirePermission('contracts.view'), ctrl.get);
+// The promotion terms this contract was given, and how much of them is used.
+router.get('/:id/promotion', requirePermission('contracts.view'), async (req, res, next) => {
+  try {
+    await Contract.findByIdOrFail(req.params.id, req.orgId);
+    res.json({ data: await promotionService.forContract(db.query.bind(db), req.params.id) });
+  } catch (err) { next(err); }
+});
+
 // What this contract replaces, and what is replacing it (technology transition).
 router.get('/:id/transition', requirePermission('contracts.view'), async (req, res, next) => {
   try { res.json({ data: await contractTransitionService.relations(req.params.id, req.orgId) }); } catch (err) { next(err); }
@@ -700,6 +709,16 @@ router.post('/', requirePermission('contracts.create'), validate(createContract,
       Object.values(filtered),
     );
     const contractId = ins.insertId;
+
+    // The install promotion chosen for this contract: the terms are copied
+    // now, in this transaction, so the contract never exists without them.
+    if (req.body.promotion_id) {
+      const exec = conn.query.bind(conn);
+      const promotion = await promotionService.selectableInstallPromotion(exec, req.orgId, req.body.promotion_id);
+      await promotionService.attachToContract(exec, {
+        orgId: req.orgId, contractId, promotion, userId: req.user?.id ?? null,
+      });
+    }
 
     // Resolve a readable username seed from the client name when available.
     let seed;

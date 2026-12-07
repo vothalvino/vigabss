@@ -10655,6 +10655,94 @@
         }
       }
     },
+    "/promotions/install-options": {
+      "get": {
+        "tags": [
+          "Promotions"
+        ],
+        "summary": "Install promotions in force, for the new-contract form",
+        "operationId": "listInstallPromotionOptions",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Promotion[]",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/promotions/product-prices": {
+      "get": {
+        "tags": [
+          "Promotions"
+        ],
+        "summary": "Product promotions in force, with each product price before and after",
+        "operationId": "listProductPromotionPrices",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ProductPromotionPrice[]",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/contracts/{id}/promotion": {
+      "get": {
+        "tags": [
+          "Contracts"
+        ],
+        "summary": "The promotion terms this contract was given and how much of them is used; null when it has none",
+        "operationId": "getContractPromotion",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ContractPromotion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/quotes/generate": {
       "post": {
         "tags": [
@@ -94888,6 +94976,10 @@
             "type": "number",
             "minimum": 1
           },
+          "promotion_id": {
+            "type": "number",
+            "minimum": 1
+          },
           "plan_id": {
             "type": "number",
             "minimum": 1
@@ -106137,15 +106229,77 @@
             "maximum": 5000
           },
           "discount_type": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "enum": [
               "percentage",
               "fixed_amount"
             ]
           },
           "discount_value": {
-            "type": "number",
+            "type": [
+              "number",
+              "null"
+            ],
             "minimum": 0
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "install",
+              "product"
+            ]
+          },
+          "install_discount_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "percentage",
+              "fixed_amount"
+            ]
+          },
+          "install_discount_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "monthly_discount_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "percentage",
+              "fixed_amount"
+            ]
+          },
+          "monthly_discount_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "monthly_discount_months": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 255
+          },
+          "inventory_item_id": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 1
           },
           "promotion_type": {
             "type": "string",
@@ -106191,9 +106345,7 @@
           }
         },
         "required": [
-          "name",
-          "discount_type",
-          "discount_value"
+          "name"
         ]
       },
       "promotions_updatePromotion": {
@@ -106212,15 +106364,77 @@
             "maximum": 5000
           },
           "discount_type": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "enum": [
               "percentage",
               "fixed_amount"
             ]
           },
           "discount_value": {
-            "type": "number",
+            "type": [
+              "number",
+              "null"
+            ],
             "minimum": 0
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "install",
+              "product"
+            ]
+          },
+          "install_discount_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "percentage",
+              "fixed_amount"
+            ]
+          },
+          "install_discount_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "monthly_discount_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "percentage",
+              "fixed_amount"
+            ]
+          },
+          "monthly_discount_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "monthly_discount_months": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 255
+          },
+          "inventory_item_id": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 1
           },
           "promotion_type": {
             "type": "string",

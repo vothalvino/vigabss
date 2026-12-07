@@ -5,6 +5,7 @@
 // authenticated, org-scoped, and validated.
 // =============================================================================
 
+jest.mock('../src/services/promotionService', () => require('./helpers/noPromotions'));
 jest.mock('../src/config/database', () => ({
   query: jest.fn(),
   queryReplica: jest.fn(),

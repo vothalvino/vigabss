@@ -636,6 +636,9 @@ function generateSpec() {
           },
         },
       },
+      '/promotions/install-options': { get: { tags: ['Promotions'], summary: 'Install promotions in force, for the new-contract form', operationId: 'listInstallPromotionOptions', security: [{ bearerAuth: [] }], responses: r200('Promotion[]') } },
+      '/promotions/product-prices': { get: { tags: ['Promotions'], summary: 'Product promotions in force, with each product price before and after', operationId: 'listProductPromotionPrices', security: [{ bearerAuth: [] }], responses: r200('ProductPromotionPrice[]') } },
+      '/contracts/{id}/promotion': { get: { tags: ['Contracts'], summary: 'The promotion terms this contract was given and how much of them is used; null when it has none', operationId: 'getContractPromotion', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: r200('ContractPromotion') } },
       '/quotes/generate': { post: { tags: ['Quotes'], summary: 'Generate a quote with line items (client_id + items[], mirrors /invoices/generate)', operationId: 'generateQuote', security: [{ bearerAuth: [] }], requestBody: jsonBody('client_id + items[] — product/custom items take unit_price (or amount, from which unit_price is derived; one of the two is required); items[].inventory_item_id is optional on type:"product" lines; carried through to quote_items with no stock drawdown (quotes never draw down — only conversion to an invoice does)'), responses: r201('Quote') } },
       '/quotes/{id}/convert-to-invoice': {
         post: {

@@ -13,6 +13,7 @@ const { requirePermission } = require('../middleware/rbac');
 const { validate } = require('../middleware/validate');
 const { createInvoice, updateInvoice, patchInvoice, addInvoiceItem, stampInvoice } = require('../middleware/schemas/invoices');
 const billingService = require('../services/billingService');
+const promotionService = require('../services/promotionService');
 const { addDays } = require('../utils/calendarDate');
 const invoiceCfdiService = require('../services/invoiceCfdiService');
 const clientCreditService = require('../services/clientCreditService');
@@ -893,6 +894,7 @@ router.post('/generate', requirePermission('invoices.create'), async (req, res, 
     // Pre-process items (billing-period lookups happen outside the tx)
     const lineItems = [];
     const billingPeriodUpdates = []; // { periodId }
+    const promoMonths = []; // contract ids whose promotion gave this invoice a discount
     // Default to the organization's currency (not a hardcoded 'USD') so a
     // product/custom-only invoice — one with no 'contract' line to pull a
     // plan currency from — still lands in the org's real currency. A
@@ -927,7 +929,12 @@ router.post('/generate', requirePermission('invoices.create'), async (req, res, 
         const plan = planRows[0];
 
         const period = await billingService.generateBillingPeriod(contract);
-        const price = parseFloat(contract.price_override || plan.price);
+        // The install promotion of the contract lowers its first invoices; the
+        // month is counted in the transaction of the invoice, further down.
+        const promo = await promotionService.previewMonthlyPrice(db.query.bind(db), contract.id, parseFloat(contract.price_override || plan.price));
+        const price = promo.price;
+        if (promo.discount > 0) promoMonths.push(contract.id);
+        const promoNote = promo.discount > 0 ? ` (${promo.name} ${promo.month}/${promo.months}: -${promo.discount.toFixed(2)})` : '';
         currency = plan.currency || currency;
 
         // DATE columns arrive as JS Date objects — String(d).slice(0,10) yields
@@ -935,7 +942,7 @@ router.post('/generate', requirePermission('invoices.create'), async (req, res, 
         const periodStart = new Date(period.period_start).toISOString().slice(0, 10);
         const periodEnd = new Date(period.period_end).toISOString().slice(0, 10);
         lineItems.push({
-          description: `${plan.name} — ${periodStart} to ${periodEnd}`,
+          description: `${plan.name} — ${periodStart} to ${periodEnd}${promoNote}`,
           quantity: 1,
           unit_price: price,
           amount: price,
@@ -1052,6 +1059,14 @@ router.post('/generate', requirePermission('invoices.create'), async (req, res, 
             performedBy: req.user?.id,
             reference: invoiceNumber,
           });
+        }
+      }
+
+      // A month already used by another invoice in the meantime means this
+      // one was priced on stale terms: refuse it and let the caller retry.
+      for (const contractId of promoMonths) {
+        if (!await promotionService.useMonth(conn.execute.bind(conn), contractId)) {
+          throw new ValidationError('The promotion of this contract changed while the invoice was being prepared; please retry');
         }
       }
 

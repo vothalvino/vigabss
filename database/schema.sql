@@ -4890,10 +4890,10 @@ CREATE TABLE IF NOT EXISTS promotions (
     name            VARCHAR(150)     NOT NULL COMMENT 'Internal label, e.g. "Summer 2026 – 20% off"',
     code            VARCHAR(50)      NULL     COMMENT 'Coupon code entered by client or staff; NULL = auto-applied / no code',
     description     TEXT             NULL     COMMENT 'Public-facing description shown on invoices or sign-up pages',
-    discount_type   ENUM('percentage', 'fixed_amount')
-                                     NOT NULL DEFAULT 'percentage'
-                                     COMMENT 'percentage = % off the line total; fixed_amount = flat monetary deduction',
-    discount_value  DECIMAL(10, 2)   NOT NULL COMMENT 'Percentage (0.00-100.00) or fixed amount depending on discount_type',
+    discount_type   ENUM('percentage', 'fixed_amount') NULL DEFAULT NULL
+                                     COMMENT 'Product promotion: percentage = % off the product price; fixed_amount = amount off. NULL on an install promotion',
+    discount_value  DECIMAL(10, 2)   NULL
+                                     COMMENT 'Product promotion: percent (0.00-100.00) or amount. NULL on an install promotion',
     promotion_type  ENUM('coupon', 'promotional', 'referral')
                                      NOT NULL DEFAULT 'coupon'
                                      COMMENT 'coupon = redeemable code; promotional = time-limited pricing; referral = credited via referrer/referee',
@@ -4908,6 +4908,13 @@ CREATE TABLE IF NOT EXISTS promotions (
     starts_at       TIMESTAMP        NULL     COMMENT 'Promotion validity start; NULL = immediately valid',
     ends_at         TIMESTAMP        NULL     COMMENT 'Promotion validity end; NULL = no expiry',
     is_active       TINYINT(1)       NOT NULL DEFAULT 1,
+    kind ENUM('install','product') NOT NULL DEFAULT 'install' COMMENT 'install = offered on a new contract; product = a lower price on one inventory product (migration 059)',
+    install_discount_type ENUM('percentage','fixed_amount') NULL COMMENT 'How the installation charge is lowered; NULL = it is not (migration 059)',
+    install_discount_value DECIMAL(10,2) NULL COMMENT 'Percent (0-100) or amount taken off the installation charge (migration 059)',
+    monthly_discount_type ENUM('percentage','fixed_amount') NULL COMMENT 'How the monthly price is lowered in the first months; NULL = it is not (migration 059)',
+    monthly_discount_value DECIMAL(10,2) NULL COMMENT 'Percent (0-100) or amount taken off the monthly price (migration 059)',
+    monthly_discount_months TINYINT UNSIGNED NULL COMMENT 'How many first invoices carry the monthly discount (migration 059)',
+    inventory_item_id BIGINT UNSIGNED NULL COMMENT 'The product a product promotion lowers the price of (migration 059)',
     created_by      BIGINT UNSIGNED  NULL     COMMENT 'Staff member who created this promotion',
     created_at      TIMESTAMP        NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at      TIMESTAMP        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -4929,6 +4936,43 @@ CREATE TABLE IF NOT EXISTS promotions (
     CONSTRAINT chk_promotions_discount_value CHECK (discount_value > 0),
     CONSTRAINT chk_promotions_ends_after_starts CHECK (ends_at IS NULL OR starts_at IS NULL OR ends_at >= starts_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- Table: contract_promotions
+-- Purpose: The promotion terms a contract was given, copied at the time, and
+--          how much of them has been used.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS contract_promotions (
+    id                      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    organization_id         BIGINT UNSIGNED NULL     COMMENT 'Owning tenant; NULL = single-tenant deployment',
+    contract_id             BIGINT UNSIGNED NOT NULL COMMENT 'The contract that was given the promotion; one per contract',
+    promotion_id            BIGINT UNSIGNED NULL     COMMENT 'The promotion the terms were copied from; NULL once it is gone',
+    name                    VARCHAR(150)    NOT NULL COMMENT 'The promotion''s name when it was given',
+    install_discount_type   ENUM('percentage','fixed_amount') NULL,
+    install_discount_value  DECIMAL(10,2)   NULL,
+    install_discount_amount DECIMAL(10,2)   NULL     COMMENT 'What was taken off the installation charge; NULL until the installation is invoiced',
+    monthly_discount_type   ENUM('percentage','fixed_amount') NULL,
+    monthly_discount_value  DECIMAL(10,2)   NULL,
+    monthly_discount_months TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'How many invoices carry the monthly discount',
+    months_applied          TINYINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'How many invoices have carried it so far',
+    created_by              BIGINT UNSIGNED NULL,
+    created_at              TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at              TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_contract_promotions_contract (contract_id),
+    KEY idx_contract_promotions_organization_id (organization_id),
+    KEY idx_contract_promotions_promotion_id (promotion_id),
+    CONSTRAINT fk_contract_promotions_organization FOREIGN KEY (organization_id)
+        REFERENCES organizations (id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_contract_promotions_contract FOREIGN KEY (contract_id)
+        REFERENCES contracts (id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_contract_promotions_promotion FOREIGN KEY (promotion_id)
+        REFERENCES promotions (id) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_contract_promotions_created_by FOREIGN KEY (created_by)
+        REFERENCES users (id) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='The promotion terms a contract was given, and how much of them is used (migration 059)';
 
 -- ---------------------------------------------------------------------------
 -- Table: service_areas

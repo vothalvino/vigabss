@@ -6,6 +6,7 @@
 // =============================================================================
 
 // Mock the database module before requiring anything else
+jest.mock('../src/services/promotionService', () => require('./helpers/noPromotions'));
 jest.mock('../src/config/database', () => ({
   query: jest.fn(),
   execute: jest.fn(),

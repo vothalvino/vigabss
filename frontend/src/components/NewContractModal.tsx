@@ -6,6 +6,7 @@
 // Creating a PPPoE contract triggers backend RADIUS provisioning + IP checks.
 // =============================================================================
 
+import { InstallPromotionSelect } from '@/components/promotions/InstallPromotion';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
@@ -28,6 +29,7 @@ interface CreateContractBody {
   billing_day?: number;
   ip_address?: string;
   price_override?: number;
+  promotion_id?: number;
   facturar?: boolean;
   contract_template_mx_id?: number;
 }
@@ -58,7 +60,7 @@ export function NewContractModal({ lockedClientId, lockedClientName, onClose, on
   const TODAY = localToday();
   const [form, setForm] = useState({
     plan_id: '', connection_type: 'pppoe', start_date: TODAY,
-    billing_day: '1', ip_address: '', fixed_ip: false, price_override: '', facturar: false,
+    billing_day: '1', ip_address: '', fixed_ip: false, price_override: '', facturar: false, promotion_id: '',
     contract_template_mx_id: '',
   });
   const [submitting, setSubmitting] = useState(false);
@@ -88,6 +90,7 @@ export function NewContractModal({ lockedClientId, lockedClientName, onClose, on
         billing_day: form.billing_day ? Math.min(28, Math.max(1, Number(form.billing_day))) : undefined,
         ip_address: (fixedIp && form.ip_address) || undefined,
         price_override: form.price_override ? Number(form.price_override) : undefined,
+        promotion_id: form.promotion_id ? Number(form.promotion_id) : undefined,
       };
       // `facturar` controls an MX/CFDI flow. Global organizations should not
       // see it and should not send the jurisdiction-specific field at all.
@@ -126,6 +129,8 @@ export function NewContractModal({ lockedClientId, lockedClientName, onClose, on
             <option value="">{plans.length ? '— select plan —' : '— no plans available —'}</option>
             {plans.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
+
+          <InstallPromotionSelect value={form.promotion_id} onChange={v => setField('promotion_id', v)} labelStyle={labelStyle} inputStyle={inputStyle} />
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>
             <div>

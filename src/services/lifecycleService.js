@@ -34,6 +34,7 @@ const User = require('../models/User');
 const eventBus = require('./eventBus');
 const provisioningService = require('./subscriberProvisioningService');
 const billingService = require('./billingService');
+const promotionService = require('./promotionService');
 const mxRegisteredTemplateService = require('./mxRegisteredContractTemplateService');
 const logger = require('../utils/logger').child({ service: 'lifecycle' });
 const {
@@ -993,15 +994,20 @@ async function completeOrder(orderId, {
     // trivial way around every installation gate above.
 
     if (billing === 'create_invoice') {
-      invoice = await billingService.createOneOffInvoice({
-        orgId,
-        clientId: order.client_id,
-        contractId: order.contract_id || null,
-        description: invoiceDescription,
-        amount: fee,
-        currency: invoiceCurrency,
-        conn,
-      });
+      // The install promotion of the contract comes off the charge here, once.
+      // A charge it brings to zero raises no invoice at all.
+      const promo = await promotionService.applyToInstallFee(conn.query.bind(conn), order.contract_id || null, fee);
+      if (promo.fee > 0) {
+        invoice = await billingService.createOneOffInvoice({
+          orgId,
+          clientId: order.client_id,
+          contractId: order.contract_id || null,
+          description: promo.discount > 0 ? invoiceDescription + ' (' + promo.name + ': -' + promo.discount.toFixed(2) + ')' : invoiceDescription,
+          amount: promo.fee,
+          currency: invoiceCurrency,
+          conn,
+        });
+      }
     }
 
     const [result] = await conn.query(

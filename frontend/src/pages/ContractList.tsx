@@ -28,6 +28,7 @@ import { Pagination } from '@/components/Pagination';
 import { ClientPicker } from '@/components/ClientPicker';
 import { useClientNames } from '@/api/clientNames';
 import { queryKeys } from '@/api/queryKeys';
+import { InstallPromotionSelect } from '@/components/promotions/InstallPromotion';
 import { localToday } from '@/lib/dates';
 import { StatusBadge, type StatusColors } from '@/components/ui/StatusBadge';
 import { EditContractModal, type Plan } from './contracts/EditContractModal';
@@ -77,6 +78,7 @@ interface CreateContractBody {
   status?: string;
   facturar?: boolean;
   contract_template_mx_id?: number;
+  promotion_id?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -306,6 +308,7 @@ function NewContractModal({ plans, isMxOrg, onClose, onCreated }: NewContractMod
     price_override: '',
     facturar: false,
     contract_template_mx_id: '',
+    promotion_id: '',
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -339,6 +342,7 @@ function NewContractModal({ plans, isMxOrg, onClose, onCreated }: NewContractMod
         billing_day: form.billing_day ? Math.min(28, Math.max(1, Number(form.billing_day))) : undefined,
         ip_address: (fixedIp && form.ip_address) || undefined,
         price_override: form.price_override ? Number(form.price_override) : undefined,
+        promotion_id: form.promotion_id ? Number(form.promotion_id) : undefined,
       };
       // `facturar` is an MX fiscal option. Omitting it outside MX keeps the
       // global contract payload free from SAT/CFDI-only fields.
@@ -404,6 +408,8 @@ function NewContractModal({ plans, isMxOrg, onClose, onCreated }: NewContractMod
               ))}
             </select>
           </label>
+
+          <InstallPromotionSelect value={form.promotion_id} onChange={v => setField('promotion_id', v)} labelStyle={modalStyles.label} inputStyle={modalStyles.select} />
 
           {/* Connection type */}
           <label style={modalStyles.label}>
