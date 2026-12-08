@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A client's ledger and account balance agree again.** An invoice created directly as issued, or made from a quote, was not written to the client's ledger, so the ledger showed the client owing less than the account balance by that invoice. Both now write the charge, and so does a draft when it is issued. Migration 064 adds the missing charge for invoices already made, dated as the invoice.
+
 ## 0.1.0-alpha.66 — 2026-12-07
 
 - **Discounts directly on an invoice or a quote, with a reason and who gave them.** A new "Give a discount" button under the lines of an invoice and of a quote: an amount before tax or a percent of the subtotal, and a reason that is always asked for. The discount is added as its own line with a negative price; the line shows who gave it, and the audit log records the amount, the reason and the user. Totals, tax and the client's balance follow. On an invoice a discount is refused once a CFDI exists, on a void or cancelled invoice, and when it would leave the invoice below what is already paid; it can be removed again under the same rules. A discount on a quote carries over to the invoice the quote becomes. When an invoice with a discount is stamped, the CFDI carries the other lines at their net prices, since a tax receipt cannot have a negative line. Migration 063.

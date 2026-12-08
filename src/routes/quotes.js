@@ -686,6 +686,9 @@ router.post('/:id/convert-to-invoice', requirePermission('quotes.create'), requi
       // check-then-act, so two near-concurrent converts can both pass it. The
       // row lock serializes them here — the loser matches 0 rows and rolls
       // back its invoice + stock drawdown instead of double-converting.
+      // The new invoice is issued: charge it to the client ledger.
+      await require('../services/invoiceLedgerService').syncInvoiceLedger(conn.execute.bind(conn), invoiceId, req.orgId);
+
       const [stamp] = await conn.execute(
         'UPDATE quotes SET status = ?, converted_invoice_id = ? WHERE id = ? AND converted_invoice_id IS NULL',
         ['accepted', invoiceId, req.params.id],
