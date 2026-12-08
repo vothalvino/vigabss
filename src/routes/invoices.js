@@ -13,6 +13,7 @@ const { requirePermission } = require('../middleware/rbac');
 const { validate } = require('../middleware/validate');
 const { createInvoice, updateInvoice, patchInvoice, addInvoiceItem, stampInvoice, documentDiscount: discountSchema } = require('../middleware/schemas/invoices');
 const documentDiscount = require('../services/documentDiscount');
+const invoiceLedger = require('../services/invoiceLedgerService');
 const auditLog = require('../services/auditLog');
 const { creditAppliedSql } = require('../utils/invoiceBalance');
 const billingService = require('../services/billingService');
@@ -282,6 +283,8 @@ const ctrl = crudController(Invoice, {
   // commission follows the row as it now stands.
   afterUpdate: async (record, req, exec) => {
     await require('../services/resellerCommissionService').syncResellerCommission(exec, record.id, req.orgId);
+    // A draft that was just issued gets its charge; an edited total moves it.
+    await invoiceLedger.syncInvoiceLedger(exec, record.id, req.orgId, { label: 'edited' });
   },
 
   // DELETE and restore went straight to the generic controller with no fiscal
@@ -565,6 +568,9 @@ router.post('/', requirePermission('invoices.create'), validate(createInvoice, {
           [invoiceId, it.description, it.quantity, it.unit_price, it.amount],
         );
       }
+      // An invoice created already issued is charged to the client ledger now
+      // (a draft is charged when it is issued).
+      await invoiceLedger.syncInvoiceLedger(conn.execute.bind(conn), invoiceId, req.orgId);
       await conn.commit();
     } catch (err) {
       await conn.rollback().catch(() => {});
