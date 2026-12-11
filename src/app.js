@@ -944,8 +944,10 @@ app.use(portalDomain.redirect);
 // staticAssets.js).
 app.get(/^\/(portal|firmar)(\/|$)/, frontendAssets.portalPage);
 
-// SPA fallback: any non-API GET that doesn't match a file → serve index.html
-app.get(/^\/(?!api|metrics|health)/, (req, res, next) => {
+// SPA fallback: any non-API GET that doesn't match a file → serve index.html.
+// Only the whole first segment is excluded, so a page whose address merely
+// starts with those letters (/api-tokens) still loads on a refresh.
+app.get(/^\/(?!(?:api|metrics|health|healthz)(?:\/|$))/, (req, res, next) => {
   const indexPath = path.join(__dirname, '..', 'frontend', 'dist', 'index.html');
   res.sendFile(indexPath, (err) => {
     if (err) next(); // fall through to 404

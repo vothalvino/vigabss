@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from './AuthContext';
 import { ForcePasswordChange } from './ForcePasswordChange';
 import { isCarrier } from './carrier';
+import { can } from './permissions';
 
 export function PuntoRoute() {
   const { t } = useTranslation();
@@ -32,5 +33,16 @@ export function PuntoRoute() {
   if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
   if (user.must_change_password) return <ForcePasswordChange />;
   if (!user.reseller_binding) return <Navigate to={isCarrier(user) ? '/ruta' : '/'} replace />;
+  return <Outlet />;
+}
+
+/**
+ * The pages about the reseller's own clients and prospects. A collector's
+ * login has none (it collects by client number only), so an address typed or
+ * bookmarked by hand goes back to its home instead of a page that cannot load.
+ */
+export function PuntoClientPagesRoute() {
+  const { user } = useAuth();
+  if (!can(user, 'reseller_app.use')) return <Navigate to="/punto" replace />;
   return <Outlet />;
 }

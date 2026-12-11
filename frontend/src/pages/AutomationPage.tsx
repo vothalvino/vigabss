@@ -781,7 +781,7 @@ function AnalyticsAITab() {
                   <td style={td}>{a.id}</td>
                   <td style={td}>{a.metric}</td>
                   <td style={td}><StatusBadge value={a.severity} /></td>
-                  <td style={td}>{a.z_score?.toFixed(2) ?? '-'}</td>
+                  <td style={td}>{a.z_score == null ? '-' : Number(a.z_score).toFixed(2)}</td>
                   <td style={td}><StatusBadge value={a.is_acknowledged ? 'acknowledged' : 'pending'} /></td>
                   <td style={td}>
                     {!a.is_acknowledged && (
@@ -812,7 +812,7 @@ function AnalyticsAITab() {
                 <tr key={c.id} style={{ borderBottom: '1px solid #eee' }}>
                   <td style={td}>{c.client_id}</td>
                   <td style={td}>{c.client_name ?? '-'}</td>
-                  <td style={td}>{c.score.toFixed(1)}</td>
+                  <td style={td}>{Number(c.score).toFixed(1)}</td>
                   <td style={td}><StatusBadge value={c.risk_band} /></td>
                   <td style={td}>{new Date(c.scored_at).toLocaleString()}</td>
                 </tr>
