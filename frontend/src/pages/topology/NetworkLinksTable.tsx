@@ -23,16 +23,6 @@ interface NetworkLink {
   status: string;
 }
 
-/** Every row of a paged list, 200 at a time. */
-async function fetchAll<T>(path: string): Promise<T[]> {
-  const rows: T[] = [];
-  for (let page = 1; ; page += 1) {
-    const res = await apiFetch<{ data: T[]; meta?: { totalPages?: number } }>(`${path}?limit=200&page=${page}`);
-    rows.push(...res.data);
-    if (page >= (res.meta?.totalPages ?? 1) || res.data.length === 0) return rows;
-  }
-}
-
 function LinkStatusBadge({ status }: { status: string }) {
   const map: Record<string, { bg: string; color: string }> = {
     active:         { bg: 'var(--success-soft)', color: 'var(--success)' },
@@ -54,8 +44,8 @@ function LinkStatusBadge({ status }: { status: string }) {
 
 export function NetworkLinksTable() {
   const { t } = useTranslation();
-  const linksQ = useQuery({ queryKey: ['network-links'], queryFn: () => fetchAll<NetworkLink>('/network-links') });
-  const devicesQ = useQuery({ queryKey: ['network-links', 'device-names'], queryFn: () => fetchAll<{ id: number; name: string }>('/devices'), staleTime: 60_000 });
+  const linksQ = useQuery({ queryKey: ['network-links'], queryFn: async () => (await apiFetch<{ data: NetworkLink[] }>('/network-links?limit=1000')).data });
+  const devicesQ = useQuery({ queryKey: ['network-links', 'device-names'], queryFn: async () => (await apiFetch<{ data: { id: number; name: string }[] }>('/devices?limit=1000')).data, staleTime: 60_000 });
   const names = new Map((devicesQ.data ?? []).map(d => [d.id, d.name]));
   const devLabel = (id: number): string => names.get(id) ?? `#${id}`;
   const links = linksQ.data ?? [];
