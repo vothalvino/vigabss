@@ -872,7 +872,7 @@
     "wireless": "Inalámbrico / WISP",
     "inventory": "Inventario",
     "warehouses": "Almacenes",
-    "inventoryManagement": "Gestión de Inventario",
+    "inventoryManagement": "Activos y devoluciones",
     "radiusSessions": "Sesiones RADIUS",
     "sessionAccounting": "Contabilidad de sesiones",
     "snmpMetrics": "Métricas SNMP",
@@ -5271,30 +5271,21 @@
     "unpinned": "Sin ubicar"
   },
   "inventoryManagement": {
-    "title": "Inventario y Gestión de Activos",
+    "title": "Activos y devoluciones",
     "loading": "Cargando...",
     "loadError": "Error al cargar datos",
     "noItems": "No se encontraron elementos",
     "prev": "Anterior",
     "next": "Siguiente",
     "name": "Nombre",
-    "category": "Categoría",
-    "status": "Estado",
-    "email": "Correo",
     "createdAt": "Creado",
     "tabs": {
-      "stock": "Stock",
       "assets": "Activos",
-      "vendors": "Proveedores",
-      "purchaseOrders": "Órdenes de Compra",
       "rma": "RMA",
       "movements": "Movimientos"
     },
     "stock": {
       "lowStock": "Alertas de Stock Bajo",
-      "itemName": "Artículo",
-      "sku": "SKU",
-      "reorderLevel": "Nivel de Reorden",
       "currentStock": "Stock Actual"
     },
     "assets": {
@@ -5303,17 +5294,6 @@
       "category": "Categoría",
       "lifecycleStatus": "Estado",
       "warrantyExpires": "Garantía Expira"
-    },
-    "vendors": {
-      "contactName": "Nombre de Contacto",
-      "paymentTerms": "Condiciones de Pago",
-      "currency": "Moneda"
-    },
-    "purchaseOrders": {
-      "poNumber": "Número de OC",
-      "orderDate": "Fecha de Orden",
-      "expectedDate": "Fecha Esperada",
-      "total": "Total"
     },
     "rma": {
       "rmaNumber": "Número RMA",
@@ -10155,15 +10135,7 @@
     },
     "paymentGatewayList": {
       "paymentGateways": "💳 Pasarelas de pago",
-      "total": " en total",
-      "loading": "Cargando…",
-      "failedToLoadPaymentGateways": "No se pudieron cargar las pasarelas de pago.",
-      "noPaymentGatewaysConfigured": "No hay pasarelas de pago configuradas.",
-      "prev": "← Anterior",
-      "page": "Página ",
-      "of": " de ",
-      "next": "Siguiente →",
-      "gatewaySecretKeysAreEncrypted": "Las claves secretas de las pasarelas se cifran en reposo y se administran en el flujo de configuración seguro."
+      "gatewaySecretKeysAreEncrypted": "Las claves secretas se guardan cifradas. Una clave guardada no se vuelve a mostrar; solo se puede reemplazar."
     },
     "paymentList": {
       "loadingAllocations": "Cargando aplicaciones…",
@@ -10686,7 +10658,6 @@
       "autoCreateOutageWhenTriggered": "Crear una interrupción automáticamente al dispararse",
       "enabled": "Activo",
       "cancel": "Cancelar",
-      "paymentGateways": "Pasarelas de pago",
       "addGateway": "+ Agregar pasarela",
       "loadingGateways": "Cargando pasarelas…",
       "failedToLoadPaymentGateways": "No se pudieron cargar las pasarelas de pago.",

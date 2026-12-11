@@ -182,3 +182,34 @@ describe('InventoryList — Stock modal negative quantity rendering', () => {
     expect(coloredCell).toHaveStyle({ color: '#dc2626' });
   });
 });
+
+// The stock on hand and the low-stock notice were only on a second page that
+// repeated this list; they are here now, where the stock is edited.
+describe('InventoryList — stock on hand', () => {
+  it('shows each item\'s stock on hand and names the items at or under their reorder level', async () => {
+    mockFetch.mockImplementation((url: string) => (url.includes('/inventory/items?')
+      ? jsonResponse({ data: [
+        // SUM() arrives from the driver as a string.
+        { ...item1, quantity_on_hand: '2' },
+        { ...item1, id: 2, sku: 'CBL-1', name: 'CAT6 Cable Roll', reorder_level: 10, quantity_on_hand: 40 },
+      ], meta: { total: 2, page: 1, limit: 25, totalPages: 1 } })
+      : jsonResponse({ data: [] })));
+    renderPage();
+    await waitFor(() => expect(screen.getByText('CAT6 Cable Roll')).toBeInTheDocument());
+    expect(screen.getByRole('columnheader', { name: 'Current Stock' })).toBeInTheDocument();
+    expect(screen.getByText('2')).toBeInTheDocument();
+    expect(screen.getByText('40')).toBeInTheDocument();
+    const notice = screen.getByRole('status');
+    expect(notice).toHaveTextContent('Low Stock Alerts: MikroTik RB750Gr3');
+    expect(notice).not.toHaveTextContent('CAT6');
+  });
+
+  it('shows no notice while every item is above its reorder level', async () => {
+    mockFetch.mockImplementation((url: string) => (url.includes('/inventory/items?')
+      ? jsonResponse({ data: [{ ...item1, quantity_on_hand: '9' }], meta: { total: 1, page: 1, limit: 25, totalPages: 1 } })
+      : jsonResponse({ data: [] })));
+    renderPage();
+    await waitFor(() => expect(screen.getByText('MikroTik RB750Gr3')).toBeInTheDocument());
+    expect(screen.queryByText(/Low Stock/)).not.toBeInTheDocument();
+  });
+});

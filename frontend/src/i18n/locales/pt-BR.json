@@ -872,7 +872,7 @@
     "wireless": "Wireless / WISP",
     "inventory": "Inventário",
     "warehouses": "Armazéns",
-    "inventoryManagement": "Gerenciamento de Inventário",
+    "inventoryManagement": "Ativos e devoluções",
     "radiusSessions": "Sessões RADIUS",
     "sessionAccounting": "Contabilidade de sessões",
     "snmpMetrics": "Métricas SNMP",
@@ -5271,30 +5271,21 @@
     "unpinned": "Não posicionados"
   },
   "inventoryManagement": {
-    "title": "Gerenciamento de Inventário e Ativos",
+    "title": "Ativos e devoluções",
     "loading": "Carregando...",
     "loadError": "Falha ao carregar dados",
     "noItems": "Nenhum item encontrado",
     "prev": "Anterior",
     "next": "Próximo",
     "name": "Nome",
-    "category": "Categoria",
-    "status": "Status",
-    "email": "E-mail",
     "createdAt": "Criado em",
     "tabs": {
-      "stock": "Estoque",
       "assets": "Ativos",
-      "vendors": "Fornecedores",
-      "purchaseOrders": "Ordens de Compra",
       "rma": "RMA",
       "movements": "Movimentações"
     },
     "stock": {
       "lowStock": "Alertas de Estoque Baixo",
-      "itemName": "Item",
-      "sku": "SKU",
-      "reorderLevel": "Nível de Reposição",
       "currentStock": "Estoque Atual"
     },
     "assets": {
@@ -5303,17 +5294,6 @@
       "category": "Categoria",
       "lifecycleStatus": "Status",
       "warrantyExpires": "Garantia Expira"
-    },
-    "vendors": {
-      "contactName": "Nome do Contato",
-      "paymentTerms": "Condições de Pagamento",
-      "currency": "Moeda"
-    },
-    "purchaseOrders": {
-      "poNumber": "Número do Pedido",
-      "orderDate": "Data do Pedido",
-      "expectedDate": "Data Prevista",
-      "total": "Total"
     },
     "rma": {
       "rmaNumber": "Número RMA",
@@ -10155,15 +10135,7 @@
     },
     "paymentGatewayList": {
       "paymentGateways": "💳 Gateways de pagamento",
-      "total": " no total",
-      "loading": "Carregando…",
-      "failedToLoadPaymentGateways": "Não foi possível carregar os gateways de pagamento.",
-      "noPaymentGatewaysConfigured": "Nenhum gateway de pagamento configurado.",
-      "prev": "← Anterior",
-      "page": "Página ",
-      "of": " de ",
-      "next": "Próximo →",
-      "gatewaySecretKeysAreEncrypted": "As chaves secretas dos gateways são criptografadas em repouso e gerenciadas pelo fluxo de configuração seguro."
+      "gatewaySecretKeysAreEncrypted": "As chaves secretas são guardadas criptografadas. Uma chave guardada não é mostrada de novo; só pode ser substituída."
     },
     "paymentList": {
       "loadingAllocations": "Carregando alocações…",
@@ -10686,7 +10658,6 @@
       "autoCreateOutageWhenTriggered": "Criar uma interrupção automaticamente ao disparar",
       "enabled": "Ativo",
       "cancel": "Cancelar",
-      "paymentGateways": "Gateways de pagamento",
       "addGateway": "+ Adicionar gateway",
       "loadingGateways": "Carregando gateways…",
       "failedToLoadPaymentGateways": "Não foi possível carregar os gateways de pagamento.",

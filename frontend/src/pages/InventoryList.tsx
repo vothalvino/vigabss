@@ -39,9 +39,16 @@ interface InventoryItem {
   unit_cost: string | null;
   sale_price: string | null;
   reorder_level: number | null;
+  // SUM over the item's warehouses; the driver returns it as a string.
+  quantity_on_hand?: number | string | null;
   status: string;
   created_at: string;
   updated_at: string;
+}
+
+/** At or under its reorder level, counting every warehouse. */
+function isLowStock(item: InventoryItem): boolean {
+  return item.reorder_level != null && item.quantity_on_hand != null && Number(item.quantity_on_hand) <= item.reorder_level;
 }
 
 interface InventoryListResponse {
@@ -730,11 +737,17 @@ export function InventoryList() {
 
       {data && (
         <>
+          {data.data.some(isLowStock) && (
+            <div role="status" style={{ background: 'var(--warning-soft)', border: '1px solid #fbbf24', borderRadius: 6, padding: '0.75rem 1rem', marginBottom: '1rem', fontSize: '0.875rem', color: 'var(--warning)' }}>
+              <strong>{t('inventoryManagement.stock.lowStock')}:</strong>{' '}
+              {data.data.filter(isLowStock).map(i => i.name).join(', ')}
+            </div>
+          )}
           <div style={{ overflowX: 'auto' }}>
             <table style={tbl}>
               <thead>
                 <tr>
-                  {['SKU', 'Name', 'Category', 'Unit Cost', 'Sale Price', 'Reorder Lvl', 'Status', 'Actions'].map(h => (
+                  {['SKU', 'Name', 'Category', t('inventoryManagement.stock.currentStock'), 'Unit Cost', 'Sale Price', 'Reorder Lvl', 'Status', 'Actions'].map(h => (
                     <th key={h} style={th}>{h}</th>
                   ))}
                 </tr>
@@ -742,7 +755,7 @@ export function InventoryList() {
               <tbody>
                 {data.data.length === 0 && (
                   <tr>
-                    <td colSpan={8} style={{ ...td, color: 'var(--text-muted)', fontStyle: 'italic', textAlign: 'center' }}>
+                    <td colSpan={9} style={{ ...td, color: 'var(--text-muted)', fontStyle: 'italic', textAlign: 'center' }}>
                       {t('ui.inventoryList.noItemsFound')}
                     </td>
                   </tr>
@@ -767,6 +780,7 @@ export function InventoryList() {
                       )}
                     </td>
                     <td style={td}>{item.category ? capitalize(item.category) : '—'}</td>
+                    <td style={{ ...td, fontWeight: 700, color: isLowStock(item) ? 'var(--danger)' : undefined }}>{item.quantity_on_hand ?? '—'}</td>
                     <td style={td}>{fmtCurrency(item.unit_cost)}</td>
                     <td style={td}>{fmtCurrency(item.sale_price)}</td>
                     <td style={td}>{item.reorder_level ?? '—'}</td>

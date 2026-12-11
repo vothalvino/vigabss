@@ -5,10 +5,9 @@
 //
 //   1. Org Config       — key/value settings from GET/PUT /api/v1/settings
 //   2. Alert Rules      — CRUD on alert rules via /api/v1/alerts/rules
-//   3. Payment Gateways — settings/PaymentGatewaysTab.tsx
-//   4. Quotas           — per-tenant resource usage + limit management
-//   5. Email            — per-organization outbound SMTP
-//   6. Version          — what this instance is running, and whether a newer
+//   3. Quotas           — per-tenant resource usage + limit management
+//   4. Email            — per-organization outbound SMTP
+//   5. Version          — what this instance is running, and whether a newer
 //                         release exists. INSTALL OPERATOR ONLY (legacy
 //                         users.role='admin'); hidden for everyone else,
 //                         because the endpoint behind it 404s them.
@@ -24,7 +23,6 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import { apiFetch } from '@/api/apiFetch';
 import { QuotaBar } from './settings/QuotaBar';
-import { PaymentGatewaysTab } from './settings/PaymentGatewaysTab';
 import { sty, Modal, ConfirmDialog } from './settings/shared';
 import { SETTING_ENUM_OPTIONS, SETTING_LABEL_KEYS, SETTING_NUMBER_INPUTS } from './settings/orgSettingInputs';
 
@@ -32,7 +30,7 @@ import { SETTING_ENUM_OPTIONS, SETTING_LABEL_KEYS, SETTING_NUMBER_INPUTS } from 
 // Types
 // ---------------------------------------------------------------------------
 
-type SettingsTab = 'orgConfig' | 'alertRules' | 'paymentGateways' | 'quotas' | 'emailSettings' | 'version';
+type SettingsTab = 'orgConfig' | 'alertRules' | 'quotas' | 'emailSettings' | 'version';
 
 /**
  * One row of GET /settings. The backend stamps each entry with its scope and
@@ -1225,7 +1223,6 @@ function VersionTab() {
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'orgConfig', label: '🏢 Org Config' },
   { id: 'alertRules', label: '🚨 Alert Rules' },
-  { id: 'paymentGateways', label: '💳 Payment Gateways' },
   { id: 'quotas', label: '📊 Quotas' },
   { id: 'emailSettings', label: '📧 Email' },
 ];
@@ -1270,7 +1267,6 @@ export function Settings() {
       <div style={sty.card}>
         {tab === 'orgConfig' && <OrgConfigTab />}
         {tab === 'alertRules' && <AlertRulesTab />}
-        {tab === 'paymentGateways' && <PaymentGatewaysTab />}
         {tab === 'quotas' && <QuotasTab />}
         {tab === 'emailSettings' && (
           <EmailSettingsTab userId={user?.id ?? null} organizationId={user?.organization_id ?? null} />
