@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A security fix in a library used for spreadsheet files.** The library that opens the zip inside an Excel file is updated to a version that cannot be tricked into writing files outside its folder (CVE-2026-59972).
+
 - **A client's ledger and account balance agree again.** An invoice created directly as issued, or made from a quote, was not written to the client's ledger, so the ledger showed the client owing less than the account balance by that invoice. Both now write the charge, and so does a draft when it is issued. Migration 064 adds the missing charge for invoices already made, dated as the invoice.
 
 ## 0.1.0-alpha.66 — 2026-12-07
