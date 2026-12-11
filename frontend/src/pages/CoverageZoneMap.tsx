@@ -27,7 +27,7 @@ import { apiFetch } from '@/api/apiFetch';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
-import { AreaModal, type AreaFormData } from './coverage/AreaModal';
+import { AreaModal, type AreaFormData } from './coverageZones/AreaModal';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -545,9 +545,9 @@ export function CoverageZoneMap() {
         color: form.color,
         ...(draftBoundary ? { boundary: draftBoundary } : {}),
       };
-      return apiFetch<{ data: ServiceArea }>(editing ? `/service-areas/${selectedSa.id}` : '/service-areas', {
-        method: editing ? 'PUT' : 'POST', body: JSON.stringify(body),
-      });
+      return editing
+        ? apiFetch<{ data: ServiceArea }>(`/service-areas/${selectedSa.id}`, { method: 'PUT', body: JSON.stringify(body) })
+        : apiFetch<{ data: ServiceArea }>('/service-areas', { method: 'POST', body: JSON.stringify(body) });
     },
     onSuccess: (res) => {
       void qc.invalidateQueries({ queryKey: ['service-areas'] });
