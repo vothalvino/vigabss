@@ -158,12 +158,6 @@ export function PortalLayout() {
           >
             {t('portalLayout.navAccount')}
           </NavLink>
-          <NavLink
-            to="/portal/security"
-            style={({ isActive }) => ({ ...styles.navLink, ...(isActive ? styles.navLinkActive : {}) })}
-          >
-            {t('portalLayout.navSecurity')}
-          </NavLink>
         </nav>
         <div className="portal-user-area">
           {client && <span style={styles.userName}>{client.name}</span>}

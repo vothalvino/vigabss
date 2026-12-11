@@ -1,7 +1,8 @@
 // =============================================================================
 // VigaBSS 5.0 — Background Queue Status View
 // =============================================================================
-// Standalone read-only page at /queue-stats. Surfaces the background job
+// Read-only panel at the foot of Scheduled Tasks (its old address,
+// /queue-stats, opens that page). Surfaces the background job
 // queue counters (waiting / active / completed / failed / delayed) for each
 // named queue, plus the active queue mode (in-process vs BullMQ). Data is
 // fetched through the typed `api` client + React Query and can be refreshed
@@ -54,7 +55,7 @@ async function fetchQueueStats(): Promise<QueueStatsResponse> {
 // QueueStats component
 // ---------------------------------------------------------------------------
 
-export function QueueStats() {
+export function QueueStatusPanel() {
   const { t } = useTranslation();
   const statsQ = useQuery({
     queryKey: ['queue-stats'],
@@ -65,9 +66,9 @@ export function QueueStats() {
   const queues = stats?.queues ?? [];
 
   return (
-    <div style={styles.page}>
+    <section style={{ marginTop: '2rem' }}>
       <div style={styles.header}>
-        <h1 style={styles.pageTitle}>{t('ui.queueStats.queueStatus')}</h1>
+        <h2 style={styles.pageTitle}>{t('ui.queueStats.queueStatus')}</h2>
         {stats && <span style={styles.countBadge}>{t('ui.queueStats.mode')}{capitalize(stats.mode)}</span>}
         <button
           style={{ ...styles.btnSecondary, marginLeft: 'auto' }}
@@ -118,6 +119,6 @@ export function QueueStats() {
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }

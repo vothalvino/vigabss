@@ -10,7 +10,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { portalAuthedFetch } from '@/auth/PortalAuthContext';
+import { useSearchParams } from 'react-router-dom';
 import { PortalAutopayCard } from './PortalAutopayCard';
+import { PortalPasswordForm } from './PortalSecurity';
 
 const API_BASE = '/api/v1/portal';
 
@@ -77,7 +79,11 @@ export function PortalAccount() {
   const fieldId = useId();
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'requests' | 'new' | 'whatsapp'>('requests');
+  // /portal/security (the old address of the password page) opens ?tab=password.
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<'requests' | 'new' | 'whatsapp' | 'password'>(
+    searchParams.get('tab') === 'password' ? 'password' : 'requests',
+  );
   const [reqType, setReqType] = useState<RequestType>('plan_upgrade');
   const [payload, setPayload] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState('');
@@ -199,7 +205,15 @@ export function PortalAccount() {
         >
           WhatsApp
         </button>
+        <button
+          style={{ ...styles.tab, ...(activeTab === 'password' ? styles.tabActive : {}) }}
+          onClick={() => setActiveTab('password')}
+        >
+          {t('portalAccount.tabPassword')}
+        </button>
       </div>
+
+      {activeTab === 'password' && <PortalPasswordForm />}
 
       {activeTab === 'requests' && (
         <section style={styles.card}>

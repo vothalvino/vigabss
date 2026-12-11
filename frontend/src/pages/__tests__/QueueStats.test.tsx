@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { QueueStats } from '../QueueStats';
+import { QueueStatusPanel } from '../QueueStats';
 
 const mockApiGet = vi.fn();
 vi.mock('@/api/client', () => ({
@@ -18,7 +18,7 @@ function renderPage() {
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter>
-        <QueueStats />
+        <QueueStatusPanel />
       </MemoryRouter>
     </QueryClientProvider>
   );

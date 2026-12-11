@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Seven small pages folded into the pages they belong to.** Each old address still works and opens the new place. *Service Areas* was a read-only list of what Coverage Zones already offers: it is gone, and Coverage Zones now shows the chosen area's status and description. *Queue Status* is a panel at the foot of Scheduled Tasks, *Poller Performance* at the foot of Poller Nodes, and *Backup Schedules* at the foot of Device Config Backups; each panel appears only for someone who could open the old page. The *client data export* (DSAR) is inside the DSAR Requests tab of Regulatory Compliance, next to the requests it answers. In the client portal, the *password form* is a Password tab of Account instead of a Security page of its own.
+
 - **Three pages that failed to open.** Refreshing or bookmarking the API Tokens page answered "Route not found", because the server took its address for an API call; it now opens like any other page. The Analytics tab of Automation & Scripting showed "Something went wrong" as soon as there was a churn score or an anomaly to list. And a collector who typed the address of the clients or prospects page of the point of sale got a page that could not load; it now goes back to the collector's home.
 
 - **A security fix in a library used for spreadsheet files.** The library that opens the zip inside an Excel file is updated to a version that cannot be tricked into writing files outside its folder (CVE-2026-59972).

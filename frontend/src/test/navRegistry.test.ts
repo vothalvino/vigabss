@@ -23,11 +23,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const appSrc = fs.readFileSync(path.resolve(__dirname, '../App.tsx'), 'utf8');
 
 // Public/portal paths and the fallbacks are not staff nav destinations.
-// 'ai-assistant' is a redirect to the Settings tab of /ai-support (the two AI
-// pages became one); it has no page and so no nav home of its own.
+// A route that only redirects (a page folded into another keeps its old
+// address working) has no page and so no nav home of its own; those are
+// skipped where the routes are parsed.
 // 'my-menu' is a person's own sidebar arrangement: reached from the sidebar's
 // "Edit my menu" link, open to every signed-in user, and not a page of any section.
-const IGNORED = new Set(['login', 'forgot-password', 'reset-password', 'verify-email', '404', '*', 'ai-assistant', 'my-menu']);
+const IGNORED = new Set(['login', 'forgot-password', 'reset-password', 'verify-email', '404', '*', 'my-menu']);
 
 /** Parse App.tsx into (path → guard) using the PrivateRoute wrapper structure. */
 function routedPaths(): Map<string, Guard> {
@@ -42,6 +43,7 @@ function routedPaths(): Map<string, Guard> {
     const m = line.match(/<Route path="([^"]+)"/);
     if (!m) continue;
     const p = m[1];
+    if (line.includes('element={<Navigate ')) continue;
     if (guard === 'portal' || p.startsWith('portal')) continue;
     if (IGNORED.has(p) || p.includes(':')) continue;
     if (guard === null) continue; // public routes before the wrappers
@@ -303,16 +305,16 @@ describe('tab sets', () => {
       ['auditSafety', '/audit-logs'], ['setup', '/admin/setup'],
     ]);
     expect(visibleSetupCards(admin, 'admin').map(c => [c.set.id, c.items.map(i => i.path)])).toEqual([
-      ['automation', ['/automation', '/scheduled-tasks', '/queue-stats']],
+      ['automation', ['/automation', '/scheduled-tasks']],
       ['connections', ['/integrations', '/webhooks', '/message-templates']],
       ['assistant', ['/ai-support']],
     ]);
     expect(routedPaths().get('/admin/setup')).toBe('any');
     // Backups and the DR drill belong to whoever runs the install, not to a tenant's administrator.
     const tenant = rows.find(r => r.key === 'auditSafety')!.paths;
-    expect(tenant).toEqual(['/audit-logs', '/dsar']);
+    expect(tenant).toEqual(['/audit-logs']);
     const operator = { role: 'admin', is_install_operator: true } as Parameters<typeof visibleRailItems>[0];
-    expect(visibleRailRows(operator, 'admin').find(r => r.key === 'auditSafety')!.paths).toEqual(['/audit-logs', '/dsar', '/backups', '/dr-drill', '/standby-servers']);
+    expect(visibleRailRows(operator, 'admin').find(r => r.key === 'auditSafety')!.paths).toEqual(['/audit-logs', '/backups', '/dr-drill', '/standby-servers']);
   });
 
   it('Compliance shows three sets in Mexico and only the general page elsewhere', () => {

@@ -1,7 +1,8 @@
 // =============================================================================
 // VigaBSS 5.0 — Poller Performance Dashboard (§6.4)
 // =============================================================================
-// Read-only dashboard at /poller-performance. Shows aggregated stats and
+// Read-only panel at the foot of Poller Nodes (its old address,
+// /poller-performance, opens that page). Shows aggregated stats and
 // a table of recent performance snapshots across all poller nodes.
 // =============================================================================
 
@@ -71,7 +72,7 @@ function StatCard({ label, value }: { label: string; value: string | number | nu
 // Main page component
 // ---------------------------------------------------------------------------
 
-export function PollerPerformanceDashboard() {
+export function PollerPerformancePanel() {
   const { t } = useTranslation();
   const [hours, setHours] = useState(24);
 
@@ -85,9 +86,9 @@ export function PollerPerformanceDashboard() {
   const snapshots = dashQ.data?.snapshots ?? [];
 
   return (
-    <div style={styles.page}>
+    <section style={{ marginTop: '2rem' }}>
       <div style={styles.header}>
-        <h1 style={styles.pageTitle}>{t('poller_performance.title', 'Poller Performance')}</h1>
+        <h2 style={styles.pageTitle}>{t('poller_performance.title', 'Poller Performance')}</h2>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
           <label style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{t('ui.pollerPerformanceDashboard.lookback')}</label>
           <select
@@ -153,6 +154,6 @@ export function PollerPerformanceDashboard() {
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 }

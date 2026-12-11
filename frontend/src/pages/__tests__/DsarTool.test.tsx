@@ -6,7 +6,7 @@ import { render, screen, waitFor, fireEvent, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import i18n from '@/i18n';
-import { DsarTool } from '../DsarTool';
+import { DsarExportPanel } from '../DsarTool';
 
 const mockApiGet = vi.fn();
 vi.mock('@/api/client', () => ({
@@ -73,7 +73,7 @@ function renderTool() {
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter>
-        <DsarTool />
+        <DsarExportPanel />
       </MemoryRouter>
     </QueryClientProvider>
   );

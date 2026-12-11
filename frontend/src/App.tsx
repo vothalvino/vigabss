@@ -53,7 +53,6 @@ const PortalSpeedTest = lazy(() => import('@/pages/portal/PortalSpeedTest').then
 const PortalChat = lazy(() => import('@/pages/portal/PortalChat').then((m) => ({ default: m.PortalChat })));
 const PortalPayments = lazy(() => import('@/pages/portal/PortalPayments').then((m) => ({ default: m.PortalPayments })));
 const PortalDataPacks = lazy(() => import('@/pages/portal/PortalDataPacks').then((m) => ({ default: m.PortalDataPacks })));
-const PortalSecurity = lazy(() => import('@/pages/portal/PortalSecurity').then((m) => ({ default: m.PortalSecurity })));
 const PortalPrivacy = lazy(() => import('@/pages/portal/PortalPrivacy').then((m) => ({ default: m.PortalPrivacy })));
 const PuntoLayout = lazy(() => import('@/pages/punto/PuntoLayout').then((m) => ({ default: m.PuntoLayout })));
 const PuntoHome = lazy(() => import('@/pages/punto/PuntoHome').then((m) => ({ default: m.PuntoHome })));
@@ -131,7 +130,6 @@ const DataImport = lazy(() => import('@/pages/DataImport').then((m) => ({ defaul
 const TrapForwardingRuleList = lazy(() => import('@/pages/TrapForwardingRuleList').then((m) => ({ default: m.TrapForwardingRuleList })));
 const PollerNodeList = lazy(() => import('@/pages/PollerNodeList').then((m) => ({ default: m.PollerNodeList })));
 const DevicePollingConfigList = lazy(() => import('@/pages/DevicePollingConfigList').then((m) => ({ default: m.DevicePollingConfigList })));
-const PollerPerformanceDashboard = lazy(() => import('@/pages/PollerPerformanceDashboard').then((m) => ({ default: m.PollerPerformanceDashboard })));
 const AlertEscalationChainList = lazy(() => import('@/pages/AlertEscalationChainList').then((m) => ({ default: m.AlertEscalationChainList })));
 const MaintenanceWindowList = lazy(() => import('@/pages/MaintenanceWindowList').then((m) => ({ default: m.MaintenanceWindowList })));
 const AlertChannelList = lazy(() => import('@/pages/AlertChannelList').then((m) => ({ default: m.AlertChannelList })));
@@ -140,7 +138,6 @@ const IpPoolList = lazy(() => import('@/pages/IpPoolList').then((m) => ({ defaul
 const IpamPage = lazy(() => import('@/pages/IpamPage').then((m) => ({ default: m.IpamPage })));
 const IpAssignmentList = lazy(() => import('@/pages/IpAssignmentList').then((m) => ({ default: m.IpAssignmentList })));
 const VlanList = lazy(() => import('@/pages/VlanList').then((m) => ({ default: m.VlanList })));
-const ServiceAreaList = lazy(() => import('@/pages/ServiceAreaList').then((m) => ({ default: m.ServiceAreaList })));
 const OutageList = lazy(() => import('@/pages/OutageList').then((m) => ({ default: m.OutageList })));
 const SpeedTestList = lazy(() => import('@/pages/SpeedTestList').then((m) => ({ default: m.SpeedTestList })));
 const ConnectionLogList = lazy(() => import('@/pages/ConnectionLogList').then((m) => ({ default: m.ConnectionLogList })));
@@ -148,7 +145,6 @@ const NetworkHealthList = lazy(() => import('@/pages/NetworkHealthList').then((m
 const SnmpProfileList = lazy(() => import('@/pages/SnmpProfileList').then((m) => ({ default: m.SnmpProfileList })));
 const DeviceConfigBackupList = lazy(() => import('@/pages/DeviceConfigBackupList').then((m) => ({ default: m.DeviceConfigBackupList })));
 const ConfigTemplateList = lazy(() => import('@/pages/ConfigTemplateList').then((m) => ({ default: m.ConfigTemplateList })));
-const ConfigBackupScheduleList = lazy(() => import('@/pages/ConfigBackupScheduleList').then((m) => ({ default: m.ConfigBackupScheduleList })));
 const ConfigComplianceRuleList = lazy(() => import('@/pages/ConfigComplianceRuleList').then((m) => ({ default: m.ConfigComplianceRuleList })));
 const SuspensionRuleList = lazy(() => import('@/pages/SuspensionRuleList').then((m) => ({ default: m.SuspensionRuleList })));
 const SuspensionConsole = lazy(() => import('@/pages/SuspensionConsole').then((m) => ({ default: m.SuspensionConsole })));
@@ -171,11 +167,9 @@ const AuditLogList = lazy(() => import('@/pages/AuditLogList').then((m) => ({ de
 const ScheduledTaskList = lazy(() => import('@/pages/ScheduledTaskList').then((m) => ({ default: m.ScheduledTaskList })));
 const OrganizationList = lazy(() => import('@/pages/OrganizationList').then((m) => ({ default: m.OrganizationList })));
 const OrganizationDetail = lazy(() => import('@/pages/OrganizationDetail').then((m) => ({ default: m.OrganizationDetail })));
-const DsarTool = lazy(() => import('@/pages/DsarTool').then((m) => ({ default: m.DsarTool })));
 const DrDrillStatus = lazy(() => import('@/pages/DrDrillStatus').then((m) => ({ default: m.DrDrillStatus })));
 const StandbyServers = lazy(() => import('@/pages/StandbyServers').then((m) => ({ default: m.StandbyServers })));
 const BackupSettings = lazy(() => import('@/pages/BackupSettings').then((m) => ({ default: m.BackupSettings })));
-const QueueStats = lazy(() => import('@/pages/QueueStats').then((m) => ({ default: m.QueueStats })));
 const CsdCertificateList = lazy(() => import('@/pages/CsdCertificateList').then((m) => ({ default: m.CsdCertificateList })));
 const SubscriberCertificateList = lazy(() => import('@/pages/SubscriberCertificateList').then((m) => ({ default: m.SubscriberCertificateList })));
 const PacProviderList = lazy(() => import('@/pages/PacProviderList').then((m) => ({ default: m.PacProviderList })));
@@ -309,7 +303,7 @@ export function App() {
                   <Route path="/portal/chat" element={<PortalChat />} />
                   <Route path="/portal/payments" element={<PortalPayments />} />
                   <Route path="/portal/data-packs" element={<PortalDataPacks />} />
-                  <Route path="/portal/security" element={<PortalSecurity />} />
+                  <Route path="/portal/security" element={<Navigate to="/portal/account?tab=password" replace />} />
                   <Route path="/portal/privacy" element={<PortalPrivacy />} />
                 </Route>
               </Route>
@@ -392,12 +386,12 @@ export function App() {
                 <Route path="ip-pools" element={<IpPoolList />} />
                 <Route path="ip-assignments" element={<IpAssignmentList />} />
                 <Route path="vlans" element={<VlanList />} />
-                <Route path="service-areas" element={<ServiceAreaList />} />
+                <Route path="service-areas" element={<Navigate to="/coverage-zones" replace />} />
                 <Route path="speed-tests" element={<SpeedTestList />} />
                 <Route path="snmp-profiles" element={<SnmpProfileList />} />
                 <Route path="device-config-backups" element={<DeviceConfigBackupList />} />
                 <Route path="config-templates" element={<ConfigTemplateList />} />
-                <Route path="config-backup-schedules" element={<ConfigBackupScheduleList />} />
+                <Route path="config-backup-schedules" element={<Navigate to="/device-config-backups" replace />} />
                 <Route path="config-compliance-rules" element={<ConfigComplianceRuleList />} />
                 <Route path="suspension-rules" element={<SuspensionRuleList />} />
                 <Route path="suspension-console" element={<SuspensionConsole />} />
@@ -414,7 +408,7 @@ export function App() {
                 <Route path="trap-forwarding-rules" element={<TrapForwardingRuleList />} />
                 <Route path="poller-nodes" element={<PollerNodeList />} />
                 <Route path="device-polling-configs" element={<DevicePollingConfigList />} />
-                <Route path="poller-performance" element={<PollerPerformanceDashboard />} />
+                <Route path="poller-performance" element={<Navigate to="/poller-nodes" replace />} />
                 <Route path="alert-escalation-chains" element={<AlertEscalationChainList />} />
                 <Route path="maintenance-windows" element={<MaintenanceWindowList />} />
                 <Route path="alert-channels" element={<AlertChannelList />} />
@@ -490,7 +484,7 @@ export function App() {
                 <Route path="users" element={<UserList />} />
                 <Route path="organizations" element={<OrganizationList />} />
                 <Route path="organizations/:id" element={<OrganizationDetail />} />
-                <Route path="dsar" element={<DsarTool />} />
+                <Route path="dsar" element={<Navigate to="/regulatory-compliance?tab=dsar" replace />} />
                 <Route path="dr-drill" element={<DrDrillStatus />} />
                 <Route path="standby-servers" element={<StandbyServers />} />
                 <Route path="backups" element={<BackupSettings />} />
@@ -500,7 +494,7 @@ export function App() {
                 <Route path="webhooks" element={<WebhookList />} />
                 <Route path="audit-logs" element={<AuditLogList />} />
                 <Route path="scheduled-tasks" element={<ScheduledTaskList />} />
-                <Route path="queue-stats" element={<QueueStats />} />
+                <Route path="queue-stats" element={<Navigate to="/scheduled-tasks" replace />} />
                 <Route path="settings" element={<Settings />} />
                 <Route path="message-templates" element={<MessageTemplateList />} />
                 <Route path="document-templates" element={<DocumentTemplates />} />
