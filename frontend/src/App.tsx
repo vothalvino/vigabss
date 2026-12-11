@@ -150,7 +150,6 @@ const SuspensionRuleList = lazy(() => import('@/pages/SuspensionRuleList').then(
 const SuspensionConsole = lazy(() => import('@/pages/SuspensionConsole').then((m) => ({ default: m.SuspensionConsole })));
 const TechnicianMap = lazy(() => import('@/pages/TechnicianMap').then((m) => ({ default: m.TechnicianMap })));
 const Reports = lazy(() => import('@/pages/Reports').then((m) => ({ default: m.Reports })));
-const AnalyticsDashboard = lazy(() => import('@/pages/AnalyticsDashboard').then((m) => ({ default: m.AnalyticsDashboard })));
 const TaxReports = lazy(() => import('@/pages/TaxReports').then((m) => ({ default: m.TaxReports })));
 const InvoiceSettings = lazy(() => import('@/pages/InvoiceSettings').then((m) => ({ default: m.InvoiceSettings })));
 const LateFeeRuleList = lazy(() => import('@/pages/LateFeeRuleList').then((m) => ({ default: m.LateFeeRuleList })));
@@ -466,7 +465,7 @@ export function App() {
                 <Route path="ift-statistical-reports" element={<IftStatisticalReportList />} />
                 <Route path="facturas-publicas" element={<FacturaPublicaList />} />
                 <Route path="reports" element={<Reports />} />
-                <Route path="analytics-dashboard" element={<AnalyticsDashboard />} />
+                <Route path="analytics-dashboard" element={<Navigate to="/reports" replace />} />
                 <Route path="tax-reports" element={<TaxReports />} />
                 <Route path="invoice-settings" element={<InvoiceSettings />} />
                 <Route path="data-import" element={<DataImport />} />

@@ -1,7 +1,8 @@
 // =============================================================================
-// VigaBSS 5.0 — Analytics Dashboard Page
+// VigaBSS 5.0 — Analytics dashboard
 // =============================================================================
-// Route: /analytics-dashboard
+// The Dashboard tab of Reports (its old address, /analytics-dashboard, opens
+// Reports). The Widgets tab of the same page chooses what is shown here.
 // Renders a CSS grid of dashboard widgets fetched from GET /api/v1/dashboard-widgets.
 // Each widget card fetches its own data from the appropriate reports endpoint.
 // =============================================================================
@@ -231,8 +232,8 @@ export function AnalyticsDashboard() {
   const widgets = data?.data ?? [];
 
   return (
-    <div style={pageStyles.page}>
-      <h1 style={pageStyles.title}>{t('analyticsDashboard.title')}</h1>
+    <div>
+      <h3 style={pageStyles.title}>{t('analyticsDashboard.title')}</h3>
 
       {isFetching && <p style={pageStyles.muted}>{t('analyticsDashboard.loading')}</p>}
       {error && <p style={pageStyles.error}>{t('analyticsDashboard.error')}</p>}

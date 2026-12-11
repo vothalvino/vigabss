@@ -129,13 +129,13 @@ describe('billing', () => {
       // Plans
       '/plans',
       // Reports
-      '/reports', '/tax-reports', '/analytics-dashboard', '/expenses',
+      '/reports', '/tax-reports', '/expenses',
       // Billing setup: the page itself, then every page on it
       '/billing/setup',
       '/tax-rules', '/tax-rates', '/invoice-settings', '/payment-gateways', '/late-fee-rules', '/payment-reminder-settings', '/data-import',
     ]);
     expect(nav.billing.hub).toBe(true);
-    expect(nav.billing.count).toBe(26);
+    expect(nav.billing.count).toBe(25);
   });
   it('gets retention + quotes in Clients', () => {
     expect(nav.clients.items).toContain('/quotes');
