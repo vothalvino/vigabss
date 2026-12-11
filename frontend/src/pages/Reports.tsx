@@ -22,7 +22,7 @@
 // =============================================================================
 
 import { useState } from 'react';
-import type { CSSProperties, FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
@@ -31,12 +31,14 @@ import { useAuth } from '@/auth/AuthContext';
 import { localToday } from '@/lib/dates';
 import { apiFetch } from '@/api/apiFetch';
 import { LineChart } from './reports/LineChart';
+import { styles, Modal, Field, currency } from './reports/shared';
+import { AnalyticsDashboard } from './AnalyticsDashboard';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-type Tab = 'revenue' | 'growth' | 'aging' | 'ift' | 'technicians' | 'exports' | 'network' | 'compliance' | 'scheduled' | 'custom' | 'widgets';
+type Tab = 'dashboard' | 'revenue' | 'growth' | 'aging' | 'technicians' | 'exports' | 'network' | 'compliance' | 'scheduled' | 'custom' | 'widgets';
 
 // Revenue
 interface FinancialData {
@@ -109,25 +111,6 @@ interface TechnicianData {
   technicians: TechnicianRow[];
 }
 
-// IFT statistical
-interface IftReport {
-  id: number;
-  report_period: string;
-  status: string;
-  avg_download_speed_mbps: number | null;
-  avg_upload_speed_mbps: number | null;
-  subscribers_by_speed_tier: Record<string, number> | null;
-  subscribers_by_state: Record<string, number> | null;
-  subscribers_by_technology: Record<string, number> | null;
-  coverage_municipalities: number | null;
-  revenue_total: number | null;
-  created_at: string;
-}
-interface IftListData {
-  data: IftReport[];
-  meta: { total: number; page: number; limit: number };
-}
-
 // ---------------------------------------------------------------------------
 // API helpers
 // ---------------------------------------------------------------------------
@@ -154,10 +137,6 @@ async function downloadCsv(path: ExportPath, filename: string): Promise<void> {
 // ---------------------------------------------------------------------------
 // Small helpers / formatters
 // ---------------------------------------------------------------------------
-
-function currency(n: number, code = 'MXN') {
-  return new Intl.NumberFormat('es-MX', { style: 'currency', currency: code, maximumFractionDigits: 0 }).format(n);
-}
 
 function pct(a: number, b: number) {
   if (b === 0) return '—';
@@ -439,236 +418,6 @@ function AgingTab() {
 }
 
 // ---------------------------------------------------------------------------
-// Tab: IFT Statistical
-// ---------------------------------------------------------------------------
-
-const IFT_STATUSES: Record<string, { label: string; color: string }> = {
-  draft: { label: 'Draft', color: '#95a5a6' },
-  submitted: { label: 'Submitted', color: '#3498db' },
-  approved: { label: 'Approved', color: '#27ae60' },
-  rejected: { label: 'Rejected', color: '#e74c3c' },
-};
-
-interface IftFormState {
-  report_period: string;
-  avg_download_speed_mbps: string;
-  avg_upload_speed_mbps: string;
-  coverage_municipalities: string;
-  revenue_total: string;
-  status: string;
-}
-
-// The `ift_statistical_reports` table stores period_start/period_end (DATE NOT
-// NULL) alongside the human-readable report_period, and the create schema
-// requires both as YYYY-MM-DD strings. Derive them from the period identifier
-// (YYYY-Qn quarterly or YYYY-MM monthly) so the operator only enters it once.
-// Returns null when report_period is malformed — the schema's report_period
-// pattern surfaces that error on submit.
-function derivePeriodBounds(reportPeriod: string): { start: string; end: string } | null {
-  const quarter = /^(\d{4})-Q([1-4])$/.exec(reportPeriod);
-  if (quarter) {
-    const year = quarter[1];
-    const q = Number(quarter[2]);
-    const startMonth = (q - 1) * 3 + 1;
-    const endMonth = q * 3;
-    const endDay = endMonth === 3 || endMonth === 12 ? 31 : 30; // Mar/Dec have 31 days
-    return {
-      start: `${year}-${String(startMonth).padStart(2, '0')}-01`,
-      end: `${year}-${String(endMonth).padStart(2, '0')}-${endDay}`,
-    };
-  }
-  const month = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(reportPeriod);
-  if (month) {
-    const lastDay = new Date(Number(month[1]), Number(month[2]), 0).getDate();
-    return {
-      start: `${month[1]}-${month[2]}-01`,
-      end: `${month[1]}-${month[2]}-${String(lastDay).padStart(2, '0')}`,
-    };
-  }
-  return null;
-}
-
-function IftTab() {
-  const { t } = useTranslation();
-  const qc = useQueryClient();
-  const [page, setPage] = useState(1);
-  const [showCreate, setShowCreate] = useState(false);
-  const [selected, setSelected] = useState<IftReport | null>(null);
-  const [form, setForm] = useState<IftFormState>({
-    report_period: '',
-    avg_download_speed_mbps: '',
-    avg_upload_speed_mbps: '',
-    coverage_municipalities: '',
-    revenue_total: '',
-    status: 'draft',
-  });
-  const [createError, setCreateError] = useState('');
-
-  const { data, isFetching, error } = useQuery<IftListData>({
-    queryKey: ['ift-statistical-reports', page],
-    queryFn: () => apiFetch(`/ift-statistical-reports?page=${page}&limit=20`),
-  });
-
-  const createMut = useMutation({
-    mutationFn: (body: Record<string, unknown>) =>
-      apiFetch('/ift-statistical-reports', { method: 'POST', body: JSON.stringify(body) }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['ift-statistical-reports'] });
-      setShowCreate(false);
-      setForm({ report_period: '', avg_download_speed_mbps: '', avg_upload_speed_mbps: '', coverage_municipalities: '', revenue_total: '', status: 'draft' });
-      setCreateError('');
-    },
-    onError: (err: Error) => setCreateError(err.message),
-  });
-
-  function handleCreate(e: FormEvent) {
-    e.preventDefault();
-    const bounds = derivePeriodBounds(form.report_period.trim());
-    if (!bounds) {
-      setCreateError('Report period must be a quarter (e.g. 2025-Q1) or a month (e.g. 2025-06).');
-      return;
-    }
-    setCreateError('');
-    createMut.mutate({
-      report_period: form.report_period.trim(),
-      period_start: bounds.start,
-      period_end: bounds.end,
-      avg_download_speed_mbps: form.avg_download_speed_mbps ? Number(form.avg_download_speed_mbps) : undefined,
-      avg_upload_speed_mbps: form.avg_upload_speed_mbps ? Number(form.avg_upload_speed_mbps) : undefined,
-      coverage_municipalities: form.coverage_municipalities ? Number(form.coverage_municipalities) : undefined,
-      revenue_total: form.revenue_total ? Number(form.revenue_total) : undefined,
-      status: form.status,
-    });
-  }
-
-  const rows = data?.data ?? [];
-  const meta = data?.meta;
-
-  return (
-    <div style={styles.tabContent}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <h3 style={{ ...styles.sectionTitle, margin: 0 }}>{t('ui.reports.iftStatisticalReports')}</h3>
-        <button onClick={() => setShowCreate(true)} style={styles.btnPrimary}>{t('ui.reports.newReport')}</button>
-      </div>
-
-      {isFetching && <p style={styles.muted}>{t('ui.reports.loading')}</p>}
-      {error && <p style={styles.error}>{String(error)}</p>}
-
-      <table style={styles.table}>
-        <thead>
-          <tr>
-            {['Period', 'Status', 'Avg ↓ Mbps', 'Avg ↑ Mbps', 'Municipalities', 'Revenue', 'Created'].map(h => (
-              <th key={h} style={styles.th}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(r => {
-            const st = IFT_STATUSES[r.status] ?? { label: r.status, color: 'var(--text-muted)' };
-            return (
-              <tr key={r.id} onClick={() => setSelected(r)} style={{ cursor: 'pointer' }}>
-                <td style={styles.td}>{r.report_period ?? '—'}</td>
-                <td style={styles.td}><span style={{ ...styles.badge, background: st.color }}>{st.label}</span></td>
-                <td style={styles.td}>{r.avg_download_speed_mbps ?? '—'}</td>
-                <td style={styles.td}>{r.avg_upload_speed_mbps ?? '—'}</td>
-                <td style={styles.td}>{r.coverage_municipalities ?? '—'}</td>
-                <td style={styles.td}>{r.revenue_total != null ? currency(r.revenue_total) : '—'}</td>
-                <td style={styles.td}>{r.created_at?.slice(0, 10)}</td>
-              </tr>
-            );
-          })}
-          {rows.length === 0 && !isFetching && (
-            <tr><td colSpan={7} style={{ ...styles.td, textAlign: 'center', color: 'var(--text-muted)' }}>{t('ui.reports.noIftReportsYet')}</td></tr>
-          )}
-        </tbody>
-      </table>
-
-      {/* Pagination */}
-      {meta && meta.total > meta.limit && (
-        <div style={{ display: 'flex', gap: 8, marginTop: 12, justifyContent: 'flex-end' }}>
-          <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} style={styles.btnSm}>{t('ui.reports.prev')}</button>
-          <span style={styles.muted}>{t('ui.reports.page')}{page} {t('ui.reports.of')}{Math.ceil(meta.total / meta.limit)}</span>
-          <button disabled={page * meta.limit >= meta.total} onClick={() => setPage(p => p + 1)} style={styles.btnSm}>{t('ui.reports.next')}</button>
-        </div>
-      )}
-
-      {/* Detail modal */}
-      {selected && (
-        <Modal title={`CRT Report — ${selected.report_period ?? selected.id}`} onClose={() => setSelected(null)}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 20px', fontSize: '0.9rem' }}>
-            {[
-              ['Period', selected.report_period],
-              ['Status', <span key="s" style={{ ...styles.badge, background: IFT_STATUSES[selected.status]?.color ?? '#999' }}>{IFT_STATUSES[selected.status]?.label ?? selected.status}</span>],
-              ['Avg ↓ Mbps', selected.avg_download_speed_mbps ?? '—'],
-              ['Avg ↑ Mbps', selected.avg_upload_speed_mbps ?? '—'],
-              ['Municipalities', selected.coverage_municipalities ?? '—'],
-              ['Revenue', selected.revenue_total != null ? currency(selected.revenue_total) : '—'],
-              ['Created', selected.created_at?.slice(0, 10)],
-            ].map(([k, v]) => (
-              <div key={String(k)} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{k}</span>
-                <span style={{ fontWeight: 500 }}>{v}</span>
-              </div>
-            ))}
-          </div>
-
-          {selected.subscribers_by_technology && (
-            <>
-              <h4 style={{ marginTop: 16, marginBottom: 6, fontSize: '0.85rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('ui.reports.subscribersByTechnology')}</h4>
-              <table style={{ ...styles.table, marginBottom: 0 }}>
-                <thead><tr><th style={styles.th}>{t('ui.reports.technology')}</th><th style={styles.th}>{t('ui.reports.subscribers')}</th></tr></thead>
-                <tbody>
-                  {Object.entries(selected.subscribers_by_technology).map(([tech, cnt]) => (
-                    <tr key={tech}><td style={styles.td}>{tech}</td><td style={styles.td}>{cnt}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
-          )}
-        </Modal>
-      )}
-
-      {/* Create modal */}
-      {showCreate && (
-        <Modal title={t('ui.reports.newIftStatisticalReport')} onClose={() => { setShowCreate(false); setCreateError(''); }}>
-          <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <Field label={t('ui.reports.reportPeriodEG2025')}>
-              <input required value={form.report_period} onChange={e => setForm(f => ({ ...f, report_period: e.target.value }))} style={styles.input} />
-            </Field>
-            <Field label={t('ui.reports.status')}>
-              <select value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))} style={styles.input}>
-                {Object.entries(IFT_STATUSES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-              </select>
-            </Field>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <Field label={t('ui.reports.avgDownloadMbps')}>
-                <input type="number" step="0.1" value={form.avg_download_speed_mbps} onChange={e => setForm(f => ({ ...f, avg_download_speed_mbps: e.target.value }))} style={styles.input} />
-              </Field>
-              <Field label={t('ui.reports.avgUploadMbps')}>
-                <input type="number" step="0.1" value={form.avg_upload_speed_mbps} onChange={e => setForm(f => ({ ...f, avg_upload_speed_mbps: e.target.value }))} style={styles.input} />
-              </Field>
-              <Field label={t('ui.reports.coverageMunicipalities')}>
-                <input type="number" value={form.coverage_municipalities} onChange={e => setForm(f => ({ ...f, coverage_municipalities: e.target.value }))} style={styles.input} />
-              </Field>
-              <Field label={t('ui.reports.revenueMxn')}>
-                <input type="number" step="0.01" value={form.revenue_total} onChange={e => setForm(f => ({ ...f, revenue_total: e.target.value }))} style={styles.input} />
-              </Field>
-            </div>
-            {createError && <p style={styles.error}>{createError}</p>}
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
-              <button type="button" onClick={() => { setShowCreate(false); setCreateError(''); }} style={styles.btnSm}>{t('ui.reports.cancel')}</button>
-              <button type="submit" disabled={createMut.isPending} style={styles.btnPrimary}>
-                {createMut.isPending ? 'Creating…' : 'Create Report'}
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Tab: Technician Productivity
 // ---------------------------------------------------------------------------
 
@@ -760,37 +509,6 @@ function KpiCard({ label, value, sub, color }: { label: string; value: string; s
       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>{label}</div>
       <div style={{ fontSize: '1.4rem', fontWeight: 700, color }}>{value}</div>
       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 2 }}>{sub}</div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Modal
-// ---------------------------------------------------------------------------
-
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return (
-    <div style={styles.overlay} onClick={onClose}>
-      <div style={styles.modal} onClick={e => e.stopPropagation()}>
-        <div style={styles.modalHeader}>
-          <h3 style={{ margin: 0, fontSize: '1rem' }}>{title}</h3>
-          <button onClick={onClose} style={styles.closeBtn}>✕</button>
-        </div>
-        <div style={styles.modalBody}>{children}</div>
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Field helper
-// ---------------------------------------------------------------------------
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 600 }}>{label}</label>
-      {children}
     </div>
   );
 }
@@ -1669,15 +1387,11 @@ function WidgetsTab() {
 
 function ReportsTabBar({ tab, onTabChange }: { tab: Tab; onTabChange: (t: Tab) => void }) {
   const { t } = useTranslation();
-  const { user } = useAuth();
   const TABS: { key: Tab; label: string }[] = [
+    { key: 'dashboard', label: t('reports.dashboardTab') },
     { key: 'revenue', label: '💰 Revenue' },
     { key: 'growth', label: '📈 Subscriber Growth' },
     { key: 'aging', label: '⏳ AR Aging' },
-    // GET /ift-statistical-reports is MX-locale-gated (404 REGION_DISABLED otherwise)
-    ...(user?.organization_locale === 'MX'
-      ? [{ key: 'ift' as Tab, label: '🏛️ CRT Statistical' }]
-      : []),
     { key: 'technicians', label: '🔧 Technicians' },
     { key: 'exports', label: '⬇ Export' },
     { key: 'network', label: t('reports.networkTab') },
@@ -1754,7 +1468,7 @@ function ExportPanel() {
 
 export function Reports() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<Tab>('revenue');
+  const [tab, setTab] = useState<Tab>('dashboard');
 
   return (
     <div style={styles.page}>
@@ -1762,10 +1476,10 @@ export function Reports() {
 
       <ReportsTabBar tab={tab} onTabChange={setTab} />
 
+      {tab === 'dashboard' && <AnalyticsDashboard />}
       {tab === 'revenue' && <RevenueTab />}
       {tab === 'growth' && <GrowthTab />}
       {tab === 'aging' && <AgingTab />}
-      {tab === 'ift' && <IftTab />}
       {tab === 'technicians' && <TechnicianTab />}
       {tab === 'exports' && <ExportPanel />}
       {tab === 'network' && <NetworkTab />}
@@ -1776,200 +1490,3 @@ export function Reports() {
     </div>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Styles
-// ---------------------------------------------------------------------------
-
-const styles = {
-  page: {
-    padding: '1.5rem',
-    fontFamily: 'var(--font-sans)',
-    maxWidth: 1000,
-  } as CSSProperties,
-  pageTitle: {
-    margin: '0 0 1rem',
-    fontSize: '1.4rem',
-    fontWeight: 700,
-  } as CSSProperties,
-  tabs: {
-    display: 'flex',
-    gap: 4,
-    borderBottom: '2px solid var(--border)',
-    marginBottom: 20,
-  } as CSSProperties,
-  tabBtn: {
-    padding: '8px 18px',
-    border: 'none',
-    background: 'transparent',
-    cursor: 'pointer',
-    fontSize: '0.9rem',
-    color: 'var(--text-muted)',
-    borderRadius: '4px 4px 0 0',
-    transition: 'background 0.1s',
-  } as CSSProperties,
-  tabBtnActive: {
-    background: 'var(--bg-card)',
-    color: 'var(--accent)',
-    fontWeight: 600,
-    borderBottom: '2px solid var(--accent)',
-    marginBottom: -2,
-  } as CSSProperties,
-  tabContent: {
-    background: 'var(--bg-card)',
-    borderRadius: 8,
-    padding: '1.25rem',
-    boxShadow: '0 0 0 1px var(--border)',
-  } as CSSProperties,
-  filterRow: {
-    display: 'flex',
-    gap: 10,
-    alignItems: 'center',
-    marginBottom: 16,
-    flexWrap: 'wrap' as const,
-  } as CSSProperties,
-  label: {
-    fontSize: '0.85rem',
-    color: 'var(--text-muted)',
-    fontWeight: 600,
-  } as CSSProperties,
-  input: {
-    padding: '6px 10px',
-    border: '1px solid var(--input-border)',
-    borderRadius: 4,
-    fontSize: '0.9rem',
-    fontFamily: 'var(--font-sans)',
-  } as CSSProperties,
-  btn: {
-    padding: '6px 14px',
-    background: 'var(--bg-subtle)',
-    border: '1px solid var(--border)',
-    borderRadius: 4,
-    cursor: 'pointer',
-    fontSize: '0.9rem',
-  } as CSSProperties,
-  btnPrimary: {
-    padding: '7px 16px',
-    background: 'var(--accent)',
-    color: '#fff',
-    border: 'none',
-    borderRadius: 4,
-    cursor: 'pointer',
-    fontSize: '0.9rem',
-    fontWeight: 600,
-  } as CSSProperties,
-  btnSm: {
-    padding: '5px 12px',
-    background: 'var(--bg-subtle)',
-    border: '1px solid var(--border)',
-    borderRadius: 4,
-    cursor: 'pointer',
-    fontSize: '0.85rem',
-  } as CSSProperties,
-  exportError: {
-    background: 'var(--danger-soft)',
-    color: 'var(--danger)',
-    padding: '8px 12px',
-    borderRadius: 6,
-    marginBottom: 12,
-    fontSize: '0.85rem',
-  } as CSSProperties,
-  kpiRow: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))',
-    gap: 12,
-    marginBottom: 20,
-  } as CSSProperties,
-  kpiCard: {
-    background: 'var(--bg-muted)',
-    border: '1px solid var(--border)',
-    borderRadius: 6,
-    padding: '12px 14px',
-  } as CSSProperties,
-  sectionTitle: {
-    margin: '16px 0 10px',
-    fontSize: '0.9rem',
-    fontWeight: 700,
-    color: 'var(--text-secondary)',
-    textTransform: 'uppercase' as const,
-    letterSpacing: '0.05em',
-  } as CSSProperties,
-  table: {
-    width: '100%',
-    borderCollapse: 'collapse' as const,
-    fontSize: '0.88rem',
-  } as CSSProperties,
-  th: {
-    textAlign: 'left' as const,
-    padding: '8px 10px',
-    background: 'var(--bg-subtle)',
-    borderBottom: '2px solid #e0e0e0',
-    fontWeight: 600,
-    color: 'var(--text-secondary)',
-    fontSize: '0.82rem',
-    textTransform: 'uppercase' as const,
-    letterSpacing: '0.04em',
-    whiteSpace: 'nowrap' as const,
-  } as CSSProperties,
-  td: {
-    padding: '8px 10px',
-    borderBottom: '1px solid #f0f0f0',
-    color: 'var(--text-secondary)',
-    verticalAlign: 'middle' as const,
-  } as CSSProperties,
-  badge: {
-    display: 'inline-block',
-    padding: '2px 8px',
-    borderRadius: 10,
-    color: '#fff',
-    fontSize: '0.75rem',
-    fontWeight: 600,
-  } as CSSProperties,
-  muted: {
-    color: 'var(--text-faint)',
-    fontSize: '0.85rem',
-  } as CSSProperties,
-  error: {
-    color: '#e74c3c',
-    fontSize: '0.85rem',
-    marginBottom: 8,
-  } as CSSProperties,
-  overlay: {
-    position: 'fixed' as const,
-    inset: 0,
-    background: 'rgba(0,0,0,.4)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 1000,
-  } as CSSProperties,
-  modal: {
-    background: 'var(--bg-card)',
-    borderRadius: 8,
-    width: 560,
-    maxWidth: '95vw',
-    maxHeight: '85vh',
-    display: 'flex',
-    flexDirection: 'column' as const,
-    boxShadow: '0 8px 32px rgba(0,0,0,.18)',
-  } as CSSProperties,
-  modalHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '14px 18px',
-    borderBottom: '1px solid var(--border)',
-  } as CSSProperties,
-  modalBody: {
-    padding: '16px 18px',
-    overflowY: 'auto' as const,
-    flex: 1,
-  } as CSSProperties,
-  closeBtn: {
-    background: 'transparent',
-    border: 'none',
-    fontSize: '1rem',
-    cursor: 'pointer',
-    color: 'var(--text-faint)',
-  } as CSSProperties,
-};

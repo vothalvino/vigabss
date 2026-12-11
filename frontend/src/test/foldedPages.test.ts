@@ -21,6 +21,7 @@ const FOLDED: Array<[from: string, to: string]> = [
   ['poller-performance', '/poller-nodes'],
   ['config-backup-schedules', '/device-config-backups'],
   ['dsar', '/regulatory-compliance?tab=dsar'],
+  ['analytics-dashboard', '/reports'],
   ['/portal/security', '/portal/account?tab=password'],
 ];
 

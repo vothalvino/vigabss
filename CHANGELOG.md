@@ -5,6 +5,10 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The analytics dashboard is the first tab of Reports.** It was a page of its own, while the Widgets tab that decides what it shows was inside Reports. Reports now opens on a Dashboard tab; the old address opens Reports.
+
+- **CRT statistical reports are on one page.** Reports had a "CRT Statistical" tab that could create and open a report, and Compliance had a CRT Reports page that could only list them. The Compliance page now does everything the tab did, and the tab is gone from Reports.
+
 - **One Payment Gateways page.** The page under Billing setup was a read-only copy of a list that could only be edited in a Settings tab. The page is now where gateways are added, edited, tested and removed, and the Settings tab is gone. Someone who may only view gateways sees the list without the buttons. The default gateway is marked with a star.
 
 - **Inventory Management became "Assets & Returns".** Its Stock, Vendors and Purchase Orders tabs repeated the Inventory, Vendors and Purchase Orders pages without being able to edit anything, so they are removed; Assets, RMA and Movements stay. The Inventory page gained what only the removed Stock tab showed: each item's stock on hand, and a notice naming the items at or under their reorder level.

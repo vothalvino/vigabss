@@ -67,7 +67,7 @@
   "pages/QuoteList.tsx": 1,
   "pages/RefundRequestList.tsx": 9,
   "pages/RegulatoryFilingList.tsx": 1,
-  "pages/Reports.tsx": 6,
+  "pages/Reports.tsx": 5,
   "pages/SatCatalogList.tsx": 1,
   "pages/SatisfactionSurveyList.tsx": 5,
   "pages/ServiceOrderList.tsx": 16,
@@ -92,5 +92,6 @@
   "pages/WirelessMetricsPage.tsx": 2,
   "pages/WorkOrders.tsx": 1,
   "pages/clients/ClientModals.tsx": 7,
-  "pages/payments/PaymentActions.tsx": 10
+  "pages/payments/PaymentActions.tsx": 10,
+  "pages/reports/shared.tsx": 1
 }

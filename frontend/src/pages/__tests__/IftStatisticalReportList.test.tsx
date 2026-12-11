@@ -1,61 +1,80 @@
-// =============================================================================
-// VigaBSS 5.0 — IftStatisticalReportList page tests
-// =============================================================================
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+// RTE-07: the IFT statistical report form posted and read avg_download_speed,
+// avg_upload_speed and revenue, but the table, validator and model use
+// avg_download_speed_mbps, avg_upload_speed_mbps and revenue_total. The API kept
+// the report and dropped the figures, so every saved report showed '—'.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import i18n from '@/i18n';
 import { IftStatisticalReportList } from '../IftStatisticalReportList';
 
-const mockApiGet = vi.fn();
+const mocks = vi.hoisted(() => ({ authedFetch: vi.fn() }));
+
 vi.mock('@/api/client', () => ({
-  api: { GET: (...args: unknown[]) => mockApiGet(...args) },
-  tokenStore: { getAccess: () => 'tok', setAccess: vi.fn(), getRefresh: () => null, setRefresh: vi.fn(), clear: vi.fn() },
+  api: { GET: vi.fn(), POST: vi.fn(), PUT: vi.fn(), DELETE: vi.fn() },
+  authedFetch: (...args: unknown[]) => mocks.authedFetch(...args),
 }));
 
-const report1 = {
-  id: 1, report_period: '2026-Q1', period_start: '2026-01-01', period_end: '2026-03-31',
-  total_subscribers: 1200, coverage_municipalities: 8, status: 'filed',
+vi.mock('@/auth/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 1, role: 'admin', organization_locale: 'MX' } }),
+}));
+
+const jsonResponse = (body: unknown) => ({ ok: true, status: 200, statusText: 'OK', json: vi.fn().mockResolvedValue(body) }) as unknown as Response;
+
+const REPORT = {
+  id: 7, report_period: '2026-Q3', status: 'draft',
+  avg_download_speed_mbps: 85.5, avg_upload_speed_mbps: 20.25,
+  subscribers_by_speed_tier: null, subscribers_by_state: null, subscribers_by_technology: null,
+  coverage_municipalities: 4, revenue_total: 125000, created_at: '2026-10-01T00:00:00Z',
 };
 
-function renderList() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter>
-        <IftStatisticalReportList />
-      </MemoryRouter>
-    </QueryClientProvider>
+beforeEach(async () => {
+  vi.clearAllMocks();
+  await i18n.changeLanguage('en');
+  mocks.authedFetch.mockImplementation(async (input: RequestInfo | URL) => {
+    if (String(input).includes('/ift-statistical-reports')) {
+      return jsonResponse({ data: [REPORT], meta: { total: 1, page: 1, limit: 20 } });
+    }
+    return { ok: false, status: 404, statusText: 'Not Found', json: vi.fn().mockResolvedValue({}) } as unknown as Response;
+  });
+});
+
+async function openIft() {
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>
+      <IftStatisticalReportList />
+    </QueryClientProvider>,
   );
+  return user;
 }
 
-describe('IftStatisticalReportList page', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockApiGet.mockImplementation((path: string) => {
-      if (path === '/ift-statistical-reports')
-        return Promise.resolve({ data: { data: [report1], meta: { total: 1, page: 1, limit: 50, totalPages: 1 } }, error: undefined });
-      return Promise.resolve({ data: { data: [] }, error: undefined });
+describe('IFT statistical reports', () => {
+  it('renders the stored speeds and revenue', async () => {
+    await openIft();
+    expect(await screen.findByText('85.5')).toBeInTheDocument();
+    expect(screen.getByText('20.25')).toBeInTheDocument();
+    expect(screen.getByText(/125,000/)).toBeInTheDocument();
+  });
+
+  it('posts the field names the API stores', async () => {
+    const user = await openIft();
+    await user.click(screen.getByRole('button', { name: '+ New Report' }));
+    await user.type(screen.getAllByRole('textbox')[0], '2026-Q4');
+    const [down, up, , revenue] = screen.getAllByRole('spinbutton');
+    await user.type(down, '90');
+    await user.type(up, '25');
+    await user.type(revenue, '1500');
+    await user.click(screen.getByRole('button', { name: 'Create Report' }));
+
+    await waitFor(() => {
+      expect(mocks.authedFetch.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'POST')).toBe(true);
     });
-  });
-
-  it('renders the page heading', async () => {
-    renderList();
-    await waitFor(() => expect(screen.getByText('📊 CRT Statistical Reports')).toBeInTheDocument());
-  });
-
-  it('renders a report row with its period', async () => {
-    renderList();
-    await waitFor(() => expect(screen.getByText('2026-Q1')).toBeInTheDocument());
-  });
-
-  it('shows empty message when no reports', async () => {
-    mockApiGet.mockImplementation((path: string) => {
-      if (path === '/ift-statistical-reports')
-        return Promise.resolve({ data: { data: [], meta: { total: 0, page: 1, limit: 50, totalPages: 0 } }, error: undefined });
-      return Promise.resolve({ data: { data: [] }, error: undefined });
-    });
-    renderList();
-    await waitFor(() => expect(screen.getByText(/No statistical reports recorded/)).toBeInTheDocument());
+    const [, init] = mocks.authedFetch.mock.calls.find(([, i]) => (i as RequestInit | undefined)?.method === 'POST')!;
+    const body = JSON.parse(String((init as RequestInit).body));
+    expect(body).toMatchObject({ avg_download_speed_mbps: 90, avg_upload_speed_mbps: 25, revenue_total: 1500 });
+    expect(body).not.toHaveProperty('avg_download_speed');
+    expect(body).not.toHaveProperty('revenue');
   });
 });
