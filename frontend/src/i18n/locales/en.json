@@ -872,7 +872,7 @@
     "wireless": "Wireless / WISP",
     "inventory": "Inventory",
     "warehouses": "Warehouses",
-    "inventoryManagement": "Inventory Management",
+    "inventoryManagement": "Assets & Returns",
     "radiusSessions": "RADIUS Sessions",
     "sessionAccounting": "Session Accounting",
     "snmpMetrics": "SNMP Metrics",
@@ -5271,30 +5271,21 @@
     "unpinned": "Unpinned devices"
   },
   "inventoryManagement": {
-    "title": "Inventory & Asset Management",
+    "title": "Assets & Returns",
     "loading": "Loading...",
     "loadError": "Failed to load data",
     "noItems": "No items found",
     "prev": "Prev",
     "next": "Next",
     "name": "Name",
-    "category": "Category",
-    "status": "Status",
-    "email": "Email",
     "createdAt": "Created",
     "tabs": {
-      "stock": "Stock",
       "assets": "Assets",
-      "vendors": "Vendors",
-      "purchaseOrders": "Purchase Orders",
       "rma": "RMA",
       "movements": "Movements"
     },
     "stock": {
       "lowStock": "Low Stock Alerts",
-      "itemName": "Item Name",
-      "sku": "SKU",
-      "reorderLevel": "Reorder Level",
       "currentStock": "Current Stock"
     },
     "assets": {
@@ -5303,17 +5294,6 @@
       "category": "Category",
       "lifecycleStatus": "Status",
       "warrantyExpires": "Warranty Expires"
-    },
-    "vendors": {
-      "contactName": "Contact Name",
-      "paymentTerms": "Payment Terms",
-      "currency": "Currency"
-    },
-    "purchaseOrders": {
-      "poNumber": "PO Number",
-      "orderDate": "Order Date",
-      "expectedDate": "Expected Date",
-      "total": "Total"
     },
     "rma": {
       "rmaNumber": "RMA Number",
@@ -10161,15 +10141,7 @@
     },
     "paymentGatewayList": {
       "paymentGateways": "💳 Payment Gateways",
-      "total": " total",
-      "loading": "Loading…",
-      "failedToLoadPaymentGateways": "Failed to load payment gateways.",
-      "noPaymentGatewaysConfigured": "No payment gateways configured.",
-      "prev": "← Prev",
-      "page": "Page ",
-      "of": " of ",
-      "next": "Next →",
-      "gatewaySecretKeysAreEncrypted": "Gateway secret keys are encrypted at rest and managed through the secure configuration flow."
+      "gatewaySecretKeysAreEncrypted": "Secret keys are encrypted when stored. A stored key is never shown again; you can only replace it."
     },
     "paymentList": {
       "loadingAllocations": "Loading allocations…",
@@ -10692,7 +10664,6 @@
       "autoCreateOutageWhenTriggered": "Auto-create outage when triggered",
       "enabled": "Enabled",
       "cancel": "Cancel",
-      "paymentGateways": "Payment Gateways",
       "addGateway": "+ Add Gateway",
       "loadingGateways": "Loading gateways…",
       "failedToLoadPaymentGateways": "Failed to load payment gateways.",

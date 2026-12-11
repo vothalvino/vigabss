@@ -1,62 +1,66 @@
 // =============================================================================
-// VigaBSS 5.0 — PaymentGatewayList page tests
+// VigaBSS 5.0 — Payment Gateways page tests
 // =============================================================================
+// One page lists the gateways and edits them. It opens with the view
+// permission alone, so each action is offered only with its own permission.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
+
+const mockApiFetch = vi.fn();
+vi.mock('@/api/apiFetch', () => ({ apiFetch: (...args: unknown[]) => mockApiFetch(...args) }));
+let user: Record<string, unknown>;
+vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user }) }));
+
 import { PaymentGatewayList } from '../PaymentGatewayList';
 
-const mockApiGet = vi.fn();
-vi.mock('@/api/client', () => ({
-  api: { GET: (...args: unknown[]) => mockApiGet(...args) },
-  tokenStore: { getAccess: () => 'tok', setAccess: vi.fn(), getRefresh: () => null, setRefresh: vi.fn(), clear: vi.fn() },
-}));
-
 const gw1 = {
-  id: 1, name: 'Conekta Producción', provider: 'conekta', environment: 'production',
-  public_key: 'key_abc', is_default: 1, status: 'active',
+  id: 1, name: 'Conekta Producción', provider: 'conekta', environment: 'production', public_key: 'key_abc',
+  is_default: 1, has_secret_key: true, has_webhook_secret: false, status: 'active', created_at: '2026-01-01',
 };
+let rows: unknown[];
 
 function renderList() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter>
-        <PaymentGatewayList />
-      </MemoryRouter>
-    </QueryClientProvider>
-  );
+  return render(<QueryClientProvider client={qc}><MemoryRouter><PaymentGatewayList /></MemoryRouter></QueryClientProvider>);
 }
 
-describe('PaymentGatewayList page', () => {
+describe('Payment Gateways page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockApiGet.mockImplementation((path: string) => {
-      if (path === '/payment-gateways')
-        return Promise.resolve({ data: { data: [gw1], meta: { total: 1, page: 1, limit: 50, totalPages: 1 } }, error: undefined });
-      return Promise.resolve({ data: { data: [] }, error: undefined });
-    });
+    rows = [gw1];
+    user = { id: 1, role: 'admin', install_mode: 'live' };
+    mockApiFetch.mockImplementation(() => Promise.resolve({ data: rows, meta: { total: rows.length } }));
   });
 
-  it('renders the page heading', async () => {
+  it('renders the heading and a gateway row, with the default one marked', async () => {
     renderList();
-    await waitFor(() => expect(screen.getByText('💳 Payment Gateways')).toBeInTheDocument());
+    expect(screen.getByRole('heading', { level: 1, name: '💳 Payment Gateways' })).toBeInTheDocument();
+    expect(await screen.findByText('Conekta Producción ⭐')).toBeInTheDocument();
+    expect(screen.getByText('production')).toBeInTheDocument();
   });
 
-  it('renders a gateway row with its name', async () => {
+  it('offers add, edit and delete to someone who may do them', async () => {
     renderList();
-    await waitFor(() => expect(screen.getByText('Conekta Producción')).toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText('production')).toBeInTheDocument());
+    await screen.findByText('Conekta Producción ⭐');
+    expect(screen.getByRole('button', { name: /Add Gateway/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
   });
 
-  it('shows empty message when no gateways', async () => {
-    mockApiGet.mockImplementation((path: string) => {
-      if (path === '/payment-gateways')
-        return Promise.resolve({ data: { data: [], meta: { total: 0, page: 1, limit: 50, totalPages: 0 } }, error: undefined });
-      return Promise.resolve({ data: { data: [] }, error: undefined });
-    });
+  it('shows the list without any action to someone who may only view', async () => {
+    user = { id: 2, role: 'billing', permissions: ['payment_gateways.view'], install_mode: 'live' };
     renderList();
-    await waitFor(() => expect(screen.getByText(/No payment gateways configured/)).toBeInTheDocument());
+    await screen.findByText('Conekta Producción ⭐');
+    expect(screen.queryByRole('button', { name: /Add Gateway/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+  });
+
+  it('shows the empty message when there are no gateways', async () => {
+    rows = [];
+    renderList();
+    expect(await screen.findByText(/No payment gateways configured/)).toBeInTheDocument();
   });
 });

@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const mockApiFetch = vi.fn();
 vi.mock('@/api/apiFetch', () => ({ apiFetch: (...args: unknown[]) => mockApiFetch(...args) }));
 let mode: 'test' | 'live';
-vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, install_mode: mode } }) }));
+vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'admin', install_mode: mode } }) }));
 
 import { PaymentGatewaysTab } from '../settings/PaymentGatewaysTab';
 

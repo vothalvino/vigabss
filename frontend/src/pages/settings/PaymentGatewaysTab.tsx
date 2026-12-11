@@ -1,6 +1,8 @@
 // =============================================================================
-// VigaBSS 5.0 — Settings: Payment Gateways tab
+// VigaBSS 5.0 — Payment gateways: the list and its editor
 // =============================================================================
+// The body of the Payment Gateways page (/payment-gateways). It was a tab of
+// Settings while that page was a read-only copy of the same list.
 // CRUD on payment gateways via /api/v1/payment-gateways. Whether the install
 // takes test or live keys is the install's live/test switch, shown here as a banner;
 // a Stripe gateway's environment is read from its key by the server.
@@ -13,6 +15,7 @@ import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '@/api/apiFetch';
 import { useAuth } from '@/auth/AuthContext';
+import { can } from '@/auth/permissions';
 import { gatewayPayload, type GatewayForm } from '../paymentGatewayPayload';
 import { IpRestrictedField } from '@/components/IpRestrictedField';
 import { sty, Modal, ConfirmDialog, channelBadge, statusBadge } from './shared';
@@ -32,6 +35,7 @@ interface PaymentGateway {
   has_webhook_secret: boolean;
   status: string;
   ip_restricted?: number | boolean;
+  is_default?: number | boolean;
   organization_id?: number | null;
   created_at: string;
 }
@@ -64,6 +68,10 @@ export function PaymentGatewaysTab() {
   const { user } = useAuth();
   const testMode = user?.install_mode === 'test';
   const keyPrefix = testMode ? 'sk_test_…' : 'sk_live_…';
+  // The page opens with the view permission alone, so each action asks for its own.
+  const canCreate = can(user, 'payment_gateways.create');
+  const canUpdate = can(user, 'payment_gateways.update');
+  const canDelete = can(user, 'payment_gateways.delete');
 
   async function handleTest(id: number) {
     setTestingId(id); setTestResult(null);
@@ -120,8 +128,8 @@ export function PaymentGatewaysTab() {
   return (
     <div>
       <div style={sty.tabBar}>
-        <h3 style={sty.sectionTitle}>{t('ui.settings.paymentGateways')}</h3>
-        <button style={sty.btnPrimary} onClick={openNew}>{t('ui.settings.addGateway')}</button>
+        <span />
+        {canCreate && <button style={sty.btnPrimary} onClick={openNew}>{t('ui.settings.addGateway')}</button>}
       </div>
 
       {testMode && <p role="status" style={testBanner}>{t('paymentMode.testBanner')}</p>}
@@ -145,7 +153,7 @@ export function PaymentGatewaysTab() {
             {gateways.map(gw => (
               <tr key={gw.id}>
                 <td style={sty.td}><span style={channelBadge(gw.provider)}>{gw.provider}</span></td>
-                <td style={sty.td}>{gw.name}</td>
+                <td style={sty.td}>{gw.name}{gw.is_default ? ' ⭐' : ''}</td>
                 <td style={sty.td}>
                   {gw.provider === 'stripe'
                     ? <span style={{ ...sty.badge, background: gw.environment === 'sandbox' ? '#b45309' : '#16a34a' }}>
@@ -158,13 +166,13 @@ export function PaymentGatewaysTab() {
                 <td style={sty.td}><span style={statusBadge(gw.status)}>{gw.status}</span></td>
                 <td style={sty.td}>
                   <span style={sty.rowActions}>
-                    {gw.provider === 'stripe' && gw.has_secret_key && (
+                    {canUpdate && gw.provider === 'stripe' && gw.has_secret_key && (
                       <button style={sty.btnGhost} onClick={() => handleTest(gw.id)} disabled={testingId === gw.id}>
                         {testingId === gw.id ? t('paymentMode.testing') : t('paymentMode.testConnection')}
                       </button>
                     )}
-                    <button style={sty.btnGhost} onClick={() => openEdit(gw)}>{t('ui.settings.edit')}</button>
-                    <button style={sty.btnDanger} onClick={() => setDeleteId(gw.id)}>{t('ui.settings.delete')}</button>
+                    {canUpdate && <button style={sty.btnGhost} onClick={() => openEdit(gw)}>{t('ui.settings.edit')}</button>}
+                    {canDelete && <button style={sty.btnDanger} onClick={() => setDeleteId(gw.id)}>{t('ui.settings.delete')}</button>}
                   </span>
                 </td>
               </tr>
