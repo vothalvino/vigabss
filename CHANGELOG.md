@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Service areas are created and edited on the Coverage Zones page.** An area could only be made through the API, yet the page needs one before any zone can be drawn. Draw a polygon on the map, choose New area, and give it a name, status and colour; Edit area changes the selected one and replaces its boundary only if a new polygon was drawn. The selected area's outline is drawn behind its zones, and the view frames it. The buttons need the service area create and update permissions. Reading a service area now returns its boundary as GeoJSON, the same shape a create or an update takes.
+
 - **Network pages that covered the same thing are one page each.** Every old address still works and opens the matching tab.
   - *OLT Management* gained the four PON port views (Utilization, ONUs, Power Budget, ONU Migrations) as tabs; the PON Ports page is gone.
   - *Wireless* gained the three radio metrics views (Signal Distribution, Link Planning, Spectrum Scans) as tabs; the Wireless Metrics page is gone.

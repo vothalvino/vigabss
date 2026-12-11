@@ -25,6 +25,9 @@ import { useMutation } from '@/api/useMutation';
 import { authedFetch } from '@/api/client';
 import { apiFetch } from '@/api/apiFetch';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/auth/AuthContext';
+import { can } from '@/auth/permissions';
+import { AreaModal, type AreaFormData } from './coverage/AreaModal';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -36,6 +39,7 @@ interface ServiceArea {
   status: string;
   color: string | null;
   description?: string | null;
+  boundary?: GeoJsonPolygon | null;
 }
 
 interface GeoJsonPolygon {
@@ -134,7 +138,7 @@ function boundaryToSvgPoints(
 }
 
 /** Compute a viewport that fits all zone boundaries with 10% padding. */
-function fitViewport(zones: CoverageZone[]): ViewPort {
+function fitViewport(zones: Array<{ boundary?: GeoJsonPolygon | null }>): ViewPort {
   const lngs: number[] = [];
   const lats: number[] = [];
 
@@ -337,6 +341,8 @@ function ZoneModal({
 
 interface MapCanvasProps {
   zones: CoverageZone[];
+  areaBoundary: GeoJsonPolygon | null;
+  areaColor: string;
   selectedZoneId: number | null;
   drawingMode: boolean;
   draftVertices: [number, number][]; // SVG coords
@@ -348,7 +354,7 @@ interface MapCanvasProps {
 }
 
 function MapCanvas({
-  zones, selectedZoneId, drawingMode, draftVertices,
+  zones, areaBoundary, areaColor, selectedZoneId, drawingMode, draftVertices,
   viewport, svgW, svgH, onCanvasClick, onZoneClick,
 }: MapCanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -397,6 +403,16 @@ function MapCanvas({
     >
       {/* Grid */}
       {gridLines}
+
+      {/* The outline of the service area the zones sit in */}
+      {(() => {
+        const pts = boundaryToSvgPoints(areaBoundary, viewport, svgW, svgH);
+        if (pts.length < 3) return null;
+        return (
+          <polygon data-testid="area-outline" points={pts.map(([x, y]) => `${x},${y}`).join(' ')}
+            fill="none" stroke={areaColor} strokeWidth={2} strokeDasharray="8 5" style={{ pointerEvents: 'none' }} />
+        );
+      })()}
 
       {/* Existing zones */}
       {zones.map(zone => {
@@ -472,6 +488,11 @@ function MapCanvas({
 export function CoverageZoneMap() {
   const { t } = useTranslation();
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const canCreateArea = can(user, 'service_areas.create');
+  const canEditArea = can(user, 'service_areas.update');
+  // The area form: a new area, or the selected one.
+  const [areaModal, setAreaModal] = useState<'create' | 'edit' | null>(null);
 
   // Service area selection
   const [selectedSaId, setSelectedSaId] = useState<number | null>(null);
@@ -500,14 +521,43 @@ export function CoverageZoneMap() {
   });
   const zones: CoverageZone[] = zonesQuery.data ?? [];
 
-  const [viewport, setViewport] = useState<ViewPort>(DEFAULT_VIEWPORT);
-  useEffect(() => {
-    if (zones.length > 0) setViewport(fitViewport(zones));
-  }, [zones]);
-
   const serviceAreasQuery = useQuery({ queryKey: ['service-areas'], queryFn: fetchServiceAreas });
   const serviceAreas: ServiceArea[] = serviceAreasQuery.data ?? [];
   const selectedSa = serviceAreas.find(sa => sa.id === selectedSaId);
+  const areaBoundary = selectedSa?.boundary ?? null;
+
+  // The view frames the selected area and its zones. With no area selected
+  // it frames every area, so a new one is drawn next to the existing ones.
+  const [viewport, setViewport] = useState<ViewPort>(DEFAULT_VIEWPORT);
+  useEffect(() => {
+    const shapes = selectedSaId ? [{ boundary: areaBoundary }, ...zones] : serviceAreas;
+    if (shapes.some(shape => shape.boundary)) setViewport(fitViewport(shapes));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zonesQuery.data, selectedSaId, serviceAreasQuery.data]);
+
+  const saveAreaMutation = useMutation({
+    mutationFn: async (form: AreaFormData) => {
+      const editing = areaModal === 'edit' && selectedSa;
+      const body = {
+        name: form.name.trim(),
+        description: form.description.trim(),
+        status: form.status,
+        color: form.color,
+        ...(draftBoundary ? { boundary: draftBoundary } : {}),
+      };
+      return apiFetch<{ data: ServiceArea }>(editing ? `/service-areas/${selectedSa.id}` : '/service-areas', {
+        method: editing ? 'PUT' : 'POST', body: JSON.stringify(body),
+      });
+    },
+    onSuccess: (res) => {
+      void qc.invalidateQueries({ queryKey: ['service-areas'] });
+      if (res?.data?.id) setSelectedSaId(res.data.id);
+      setAreaModal(null);
+      setDraftBoundary(null);
+      setModalError(null);
+    },
+    onError: (err: Error) => setModalError(err.message),
+  });
 
   // ---- Mutations ----
 
@@ -676,6 +726,20 @@ export function CoverageZoneMap() {
               ))}
             </select>
           )}
+          {(canCreateArea || (canEditArea && selectedSa)) && (
+            <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+              {canCreateArea && (
+                <button type="button" style={btnPrimary} onClick={() => { setAreaModal('create'); setModalError(null); }}>
+                  {t('ui.coverageZoneMap.newArea')}
+                </button>
+              )}
+              {canEditArea && selectedSa && (
+                <button type="button" style={btnSecondary} onClick={() => { setAreaModal('edit'); setModalError(null); }}>
+                  {t('ui.coverageZoneMap.editArea')}
+                </button>
+              )}
+            </div>
+          )}
           {/* What the separate service-area list used to show for an area. */}
           {selectedSa && (
             <div style={{ marginTop: 6, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
@@ -752,7 +816,7 @@ export function CoverageZoneMap() {
             <button
               style={btnPrimary}
               onClick={() => { setDrawingMode(true); setDraftVerticesSvg([]); }}
-              disabled={!selectedSaId}
+              disabled={!selectedSaId && !canCreateArea}
             >
               {t('ui.coverageZoneMap.drawPolygon')}
             </button>
@@ -787,13 +851,15 @@ export function CoverageZoneMap() {
 
         {/* Canvas */}
         <div style={{ flex: 1, border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden', minHeight: 400 }}>
-          {!selectedSaId ? (
+          {!selectedSaId && !canCreateArea ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-muted)' }}>
               {t('ui.coverageZoneMap.selectAServiceAreaTo2')}
             </div>
           ) : (
             <MapCanvas
               zones={zones}
+              areaBoundary={areaBoundary}
+              areaColor={selectedSa?.color ?? '#64748b'}
               selectedZoneId={selectedZoneId}
               drawingMode={drawingMode}
               draftVertices={draftVerticesSvg}
@@ -815,6 +881,23 @@ export function CoverageZoneMap() {
           </div>
         )}
       </div>
+
+      {areaModal && (
+        <AreaModal
+          mode={areaModal}
+          initial={areaModal === 'edit' && selectedSa
+            ? { name: selectedSa.name, description: selectedSa.description ?? '', status: selectedSa.status, color: selectedSa.color ?? '#3B82F6' }
+            : { name: '', description: '', status: 'planned', color: '#3B82F6' }}
+          drawnVertices={draftBoundary ? draftBoundary.coordinates[0].length - 1 : 0}
+          onSave={form => {
+            if (areaModal === 'create' && !draftBoundary) { setModalError(t('ui.coverageZoneMap.areaNeedsBoundary')); return; }
+            saveAreaMutation.mutate(form);
+          }}
+          onCancel={() => { setAreaModal(null); setModalError(null); }}
+          saving={saveAreaMutation.isPending}
+          error={modalError}
+        />
+      )}
 
       {/* ---- Create Modal ---- */}
       {createModalOpen && (
