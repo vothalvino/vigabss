@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Three pages that failed to open.** Refreshing or bookmarking the API Tokens page answered "Route not found", because the server took its address for an API call; it now opens like any other page. The Analytics tab of Automation & Scripting showed "Something went wrong" as soon as there was a churn score or an anomaly to list. And a collector who typed the address of the clients or prospects page of the point of sale got a page that could not load; it now goes back to the collector's home.
+
 - **A client's ledger and account balance agree again.** An invoice created directly as issued, or made from a quote, was not written to the client's ledger, so the ledger showed the client owing less than the account balance by that invoice. Both now write the charge, and so does a draft when it is issued. Migration 064 adds the missing charge for invoices already made, dated as the invoice.
 
 ## 0.1.0-alpha.66 — 2026-12-07

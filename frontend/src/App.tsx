@@ -20,7 +20,7 @@ import { Login } from '@/pages/Login';
 import { PortalAuthProvider } from '@/auth/PortalAuthContext';
 import { PortalRoute } from '@/auth/PortalRoute';
 import { PortalLayout } from '@/components/PortalLayout';
-import { PuntoRoute } from '@/auth/PuntoRoute';
+import { PuntoClientPagesRoute, PuntoRoute } from '@/auth/PuntoRoute';
 import { RutaRoute } from '@/auth/RutaRoute';
 import { ChangePasswordRoute } from '@/auth/ChangePasswordRoute';
 import { NotFound } from '@/pages/NotFound';
@@ -266,10 +266,12 @@ export function App() {
               <Route element={<PuntoRoute />}>
                 <Route element={<PuntoLayout />}>
                   <Route path="/punto" element={<PuntoHome />} />
-                  <Route path="/punto/clientes" element={<PuntoClients />} />
-                  <Route path="/punto/clientes/:id" element={<PuntoClientDetail />} />
+                  <Route element={<PuntoClientPagesRoute />}>
+                    <Route path="/punto/clientes" element={<PuntoClients />} />
+                    <Route path="/punto/clientes/:id" element={<PuntoClientDetail />} />
+                    <Route path="/punto/prospectos" element={<PuntoLeads />} />
+                  </Route>
                   <Route path="/punto/nuevo" element={<PuntoNewClient />} />
-                  <Route path="/punto/prospectos" element={<PuntoLeads />} />
                   <Route path="/punto/cobrar" element={<PuntoCollect />} />
                   <Route path="/punto/recibo/:id" element={<PuntoReceipt />} />
                   <Route path="/punto/caja" element={<PuntoCash />} />
