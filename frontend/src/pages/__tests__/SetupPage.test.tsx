@@ -16,7 +16,7 @@ describe('Network setup page', () => {
     show();
     expect(screen.getByRole('heading', { level: 1, name: 'Network setup' })).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual([
-      'Polling', 'Alerts', 'Device configuration', 'Fibre plant', 'Customer equipment', 'Sessions and speed', 'Addressing', 'Equipment tools', 'Access',
+      'Polling', 'Alerts', 'Device configuration', 'Fibre plant', 'Sessions and speed', 'Addressing', 'Equipment tools', 'Access',
     ]);
     const alerts = screen.getByRole('region', { name: 'Alerts' });
     expect(within(alerts).getByText(/Who is told when something goes wrong/)).toBeInTheDocument();

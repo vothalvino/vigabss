@@ -265,7 +265,7 @@ describe('tab sets', () => {
 
   it('the setup page lists each setup set as a card with a line on what it is for', () => {
     const cards = visibleSetupCards(admin, 'network');
-    expect(cards.map(c => c.set.id)).toEqual(['polling', 'alerts', 'deviceConfig', 'fibrePlant', 'cpeSetup', 'sessionsSpeed', 'addressing', 'equipmentTools', 'access']);
+    expect(cards.map(c => c.set.id)).toEqual(['polling', 'alerts', 'deviceConfig', 'fibrePlant', 'sessionsSpeed', 'addressing', 'equipmentTools', 'access']);
     expect(cards.every(c => c.set.hintKey)).toBe(true);
     expect(TABSETS.filter(set => set.setup && !SETUP_PAGES[set.section])).toEqual([]);
     expect(routedPaths().get('/network/setup')).toBe('any');

@@ -5,6 +5,15 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Network pages that covered the same thing are one page each.** Every old address still works and opens the matching tab.
+  - *OLT Management* gained the four PON port views (Utilization, ONUs, Power Budget, ONU Migrations) as tabs; the PON Ports page is gone.
+  - *Wireless* gained the three radio metrics views (Signal Distribution, Link Planning, Spectrum Scans) as tabs; the Wireless Metrics page is gone.
+  - *CPE Management* is the one page for client routers: CPE Devices, Firmware, Campaigns, Profiles, Diagnostics and Lifecycle. CPE Profiles, CPE Diagnostics and CPE Inventory were pages of their own, the last one under Inventory.
+  - *IP addresses* has two tabs, Overview and Manage pools; the IP Pools page is gone.
+  - A tab taken in from another page is shown only to someone who could open that page. The open tab is part of the address, so a refresh or a shared link opens the same tab.
+
+- **Devices is the device list alone.** The page was titled "Device / Network Map" and also carried a table of network links. It is now titled Devices: every device under the site it is at, with add, edit, archive and restore. The table of links is on the Topology Map, under the network map, where links are drawn and removed.
+
 - **The analytics dashboard is the first tab of Reports.** It was a page of its own, while the Widgets tab that decides what it shows was inside Reports. Reports now opens on a Dashboard tab; the old address opens Reports.
 
 - **CRT statistical reports are on one page.** Reports had a "CRT Statistical" tab that could create and open a report, and Compliance had a CRT Reports page that could only list them. The Compliance page now does everything the tab did, and the tab is gone from Reports.

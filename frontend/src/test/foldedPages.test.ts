@@ -22,6 +22,12 @@ const FOLDED: Array<[from: string, to: string]> = [
   ['config-backup-schedules', '/device-config-backups'],
   ['dsar', '/regulatory-compliance?tab=dsar'],
   ['analytics-dashboard', '/reports'],
+  ['pon-port-management', '/olt-management?tab=utilization'],
+  ['wireless-metrics', '/wireless?tab=signalDistribution'],
+  ['ip-pools', '/ipam?tab=pools'],
+  ['cpe-profiles', '/cpe-management?tab=profiles'],
+  ['cpe-diagnostics', '/cpe-management?tab=diagnostics'],
+  ['cpe-inventory', '/cpe-management?tab=lifecycle'],
   ['/portal/security', '/portal/account?tab=password'],
 ];
 

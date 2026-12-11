@@ -1,7 +1,8 @@
 // =============================================================================
 // VigaBSS 5.0 — IP Pool Management
 // =============================================================================
-// Standalone page at /ip-pools. Lists IP address pools with a status filter,
+// The Pools tab of the IP addresses page (/ipam?tab=pools; /ip-pools opens it).
+// Lists IP address pools with a status filter,
 // paginated table, and "New Pool" create modal plus per-row Edit and Delete
 // (soft-delete). All mutations go through the typed `api` client + React Query,
 // invalidating the ['ip-pools'] query so the list refreshes automatically.
@@ -671,9 +672,8 @@ export function IpPoolList() {
     id == null ? '—' : sites.find(site => site.id === id)?.name ?? `#${id}`;
 
   return (
-    <div style={styles.page}>
+    <div>
       <div style={styles.header}>
-        <h1 style={styles.pageTitle}>{t('ui.ipPoolList.ipPools')}</h1>
         {meta && <span style={styles.countBadge}>{meta.total} {t('ui.ipPoolList.total')}</span>}
         <button style={{ ...styles.btnSecondary, marginLeft: 'auto' }} onClick={() => setShowSitePools(true)}>
           {t('sitePools.open')}

@@ -198,16 +198,15 @@ export const TABSETS: TabsetDef[] = [
   { id: 'topology', section: 'network', labelKey: 'nav.topologyMap', paths: ['/topology-map'] },
   { id: 'subscribers', section: 'network', labelKey: 'nav.tabsets.subscribers', paths: ['/radius-sessions', '/connection-logs', '/pppoe-diagnostics', '/session-accounting', '/suspension-console'] },
   { id: 'equipment', section: 'network', labelKey: 'nav.tabsets.equipment', paths: ['/sites', '/devices', '/nas', '/olt-management', '/onu-management', '/wireless', '/cpe-management'] },
-  { id: 'addresses', section: 'network', labelKey: 'nav.tabsets.addresses', paths: ['/ipam', '/ip-pools', '/ip-assignments', '/vlans', '/nat-management', '/ipv6-management'] },
+  { id: 'addresses', section: 'network', labelKey: 'nav.tabsets.addresses', paths: ['/ipam', '/ip-assignments', '/vlans', '/nat-management', '/ipv6-management'] },
   // Network, setup: configured once, then left alone.
   { id: 'polling', section: 'network', setup: true, labelKey: 'nav.tabsets.polling', hintKey: 'nav.setupHints.polling', paths: ['/snmp-profiles', '/device-polling-configs', '/poller-nodes', '/snmp-metrics', '/snmp-traps', '/trap-forwarding-rules'] },
   { id: 'alerts', section: 'network', setup: true, labelKey: 'nav.tabsets.alerts', hintKey: 'nav.setupHints.alerts', paths: ['/alert-channels', '/alert-escalation-chains', '/alert-suppression-rules'] },
   { id: 'deviceConfig', section: 'network', setup: true, labelKey: 'nav.tabsets.deviceConfig', hintKey: 'nav.setupHints.deviceConfig', paths: ['/device-config-backups', '/config-templates', '/config-compliance-rules'] },
-  { id: 'fibrePlant', section: 'network', setup: true, labelKey: 'nav.tabsets.fibrePlant', hintKey: 'nav.setupHints.fibrePlant', paths: ['/pon-port-management', '/fiber-plant-management'] },
-  { id: 'cpeSetup', section: 'network', setup: true, labelKey: 'nav.tabsets.cpeSetup', hintKey: 'nav.setupHints.cpeSetup', paths: ['/cpe-profiles', '/cpe-diagnostics'] },
+  { id: 'fibrePlant', section: 'network', setup: true, labelKey: 'nav.tabsets.fibrePlant', hintKey: 'nav.setupHints.fibrePlant', paths: ['/fiber-plant-management'] },
   { id: 'sessionsSpeed', section: 'network', setup: true, labelKey: 'nav.tabsets.sessionsSpeed', hintKey: 'nav.setupHints.sessionsSpeed', paths: ['/pppoe-service-profiles', '/subscriber-certificates', '/mac-move-events', '/qos-bandwidth', '/suspension-rules'] },
   { id: 'addressing', section: 'network', setup: true, labelKey: 'nav.tabsets.addressing', hintKey: 'nav.setupHints.addressing', paths: ['/dhcp-servers', '/ptr-records', '/transition-mechanisms', '/flow-collector'] },
-  { id: 'equipmentTools', section: 'network', setup: true, labelKey: 'nav.tabsets.equipmentTools', hintKey: 'nav.setupHints.equipmentTools', paths: ['/device-groups', '/discovery-scans', '/device-import', '/wireless-metrics'] },
+  { id: 'equipmentTools', section: 'network', setup: true, labelKey: 'nav.tabsets.equipmentTools', hintKey: 'nav.setupHints.equipmentTools', paths: ['/device-groups', '/discovery-scans', '/device-import'] },
   { id: 'access', section: 'network', setup: true, labelKey: 'nav.tabsets.access', hintKey: 'nav.setupHints.access', paths: ['/wg-tunnels'] },
 ];
 
@@ -295,8 +294,7 @@ export const ROUTES: RouteDef[] = [
   { path: '/outages', keywords: ['down', 'caida', 'fuera de servicio'], labelKey: 'nav.outages', section: 'network', guard: 'any', roles: ['technician', 'support'], viewPermissions: ['outages.view'] },
   { path: '/radius-sessions', keywords: ['pppoe', 'sesiones', 'online'], labelKey: 'nav.radiusSessions', tabLabelKey: 'nav.tabNames.sessions', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['connection_logs.view', 'connection_logs.summary'] },
   { path: '/nas', keywords: ['mikrotik', 'router', 'bras'], labelKey: 'nav.nas', tabLabelKey: 'nav.tabNames.nas', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['devices.view'] },
-  { path: '/ipam', keywords: ['ipam', 'ipv4', 'ipv6', 'direcciones'], labelKey: 'nav.ipam', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['ip_pools.utilization'] },
-  { path: '/ip-pools', labelKey: 'nav.ipPools', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['ip_pools.view'] },
+  { path: '/ipam', keywords: ['ipam', 'ipv4', 'ipv6', 'direcciones'], labelKey: 'nav.ipam', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['ip_pools.utilization', 'ip_pools.view'] },
   { path: '/wg-tunnels', keywords: ['wireguard', 'vpn'], labelKey: 'nav.myWgTunnels', section: 'network', guard: 'any', viewPermissions: ['wireguard.peers.view'] },
   { path: '/speed-tests', labelKey: 'nav.speedTests', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['speed_tests.view'] },
   { path: '/connection-logs', labelKey: 'nav.connectionLogs', tabLabelKey: 'nav.tabNames.evidence', section: 'network', guard: 'any', roles: ['technician', 'support'], viewPermissions: ['connection_logs.view'] },
@@ -329,17 +327,11 @@ export const ROUTES: RouteDef[] = [
   { path: '/alert-channels', labelKey: 'nav.alertChannels', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['alert_channels.view'] },
   { path: '/alert-escalation-chains', labelKey: 'nav.alertEscalationChains', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['alert_escalations.view'] },
   { path: '/alert-suppression-rules', labelKey: 'nav.alertSuppressionRules', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['alert_suppression.view'] },
-  { path: '/olt-management', labelKey: 'nav.oltManagement', tabLabelKey: 'nav.tabNames.olt', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['olt_ports.view', 'olt_splitters.view'] },
+  { path: '/olt-management', labelKey: 'nav.oltManagement', tabLabelKey: 'nav.tabNames.olt', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['olt_ports.view', 'olt_splitters.view', 'olt_ports.utilization', 'onu_migration_jobs.view'] },
   { path: '/onu-management', keywords: ['ftth', 'fibra', 'provision'], labelKey: 'nav.onuManagement', tabLabelKey: 'nav.tabNames.onu', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['onu_management.view', 'onu_profiles.view', 'onu_whitelist.view'] },
-  { path: '/pon-port-management', labelKey: 'nav.ponPortManagement', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['olt_ports.utilization', 'onu_migration_jobs.view'] },
   { path: '/fiber-plant-management', labelKey: 'nav.fiberPlantManagement', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['fiber_routes.view', 'odf_frames.view', 'otdr_tests.view'] },
-  { path: '/cpe-management', labelKey: 'nav.cpeManagement', tabLabelKey: 'nav.tabNames.cpe', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['cpe_devices.view', 'cpe_firmware_versions.view', 'cpe_firmware_campaigns.view'] },
-  // cpe_profiles.view is admin-only (mig 276; 391's CPE grants to technician
-  // cover devices/inventory/lifecycle, not profiles)
-  { path: '/cpe-profiles', labelKey: 'nav.cpeProfiles', section: 'network', guard: 'technician', roles: ['admin'], viewPermissions: ['cpe_profiles.view'] },
-  { path: '/cpe-diagnostics', labelKey: 'nav.cpeDiagnostics', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['cpe_devices.view', 'cpe_diagnostics.view', 'cpe_session_logs.view'] },
-  { path: '/wireless', labelKey: 'nav.wireless', tabLabelKey: 'nav.tabNames.wireless', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['ap_sectors.view', 'wireless_clients.view'] },
-  { path: '/wireless-metrics', labelKey: 'nav.wirelessMetrics', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['rf_metrics.view', 'link_planning.view'] },
+  { path: '/cpe-management', labelKey: 'nav.cpeManagement', tabLabelKey: 'nav.tabNames.cpe', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['cpe_devices.view', 'cpe_firmware_versions.view', 'cpe_firmware_campaigns.view', 'cpe_profiles.view', 'cpe_diagnostics.view', 'cpe_session_logs.view', 'cpe_lifecycle_history.view', 'cpe_inventory.view'] },
+  { path: '/wireless', labelKey: 'nav.wireless', tabLabelKey: 'nav.tabNames.wireless', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['ap_sectors.view', 'wireless_clients.view', 'rf_metrics.view', 'link_planning.view'] },
   { path: '/qos-bandwidth', labelKey: 'nav.qosBandwidth', tabLabelKey: 'nav.tabNames.qos', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['quality_classes.view', 'queue_tree_nodes.view', 'rate_limit_templates.view'] },
   { path: '/suspension-rules', labelKey: 'nav.suspensionRules', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['suspension_rules.view'] },
   // The OPERATIONS side of the same feature: preview who a rule would hit, run
@@ -358,7 +350,6 @@ export const ROUTES: RouteDef[] = [
   { path: '/inventory', labelKey: 'nav.inventory', section: 'inventory', guard: 'technician', sub: 'stock', rail: true, roles: ['technician'], viewPermissions: ['inventory.view'] },
   { path: '/inventory-management', labelKey: 'nav.inventoryManagement', section: 'inventory', guard: 'technician', sub: 'stock', rail: true, roles: ['technician'], viewPermissions: ['assets.view', 'rma.view', 'inventory.view'] },
   { path: '/warehouses', labelKey: 'nav.warehouses', section: 'inventory', guard: 'technician', sub: 'stock', rail: true, roles: ['technician'], viewPermissions: ['inventory.view'] },
-  { path: '/cpe-inventory', labelKey: 'nav.cpeInventory', section: 'inventory', guard: 'technician', sub: 'stock', rail: true, roles: ['technician'], viewPermissions: ['cpe_devices.view', 'cpe_lifecycle_history.view', 'cpe_inventory.view'] },
   { path: '/vendors', labelKey: 'nav.vendors', section: 'inventory', guard: 'technician', sub: 'purchasing', rail: true, roles: ['technician'], viewPermissions: ['vendors.view'] },
   { path: '/purchase-orders', labelKey: 'nav.purchaseOrders', section: 'inventory', guard: 'technician', sub: 'purchasing', rail: true, roles: ['technician'], viewPermissions: ['purchase_orders.view'] },
 

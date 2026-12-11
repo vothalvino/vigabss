@@ -23,6 +23,8 @@ vi.mock('@/api/client', () => ({
   tokenStore: { getAccess: () => 'tok', setAccess: vi.fn(), getRefresh: () => null, setRefresh: vi.fn(), clear: vi.fn() },
 }));
 
+vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'admin' } }) }));
+
 const jobs = [
   { id: 1, device_id: 3, command_type: 'reboot', target_value: null, status: 'pending', notes: null, created_at: '2026-11-01', completed_at: null },
   { id: 2, device_id: 3, command_type: 'reboot', target_value: null, status: 'completed', notes: null, created_at: '2026-11-01', completed_at: '2026-11-01' },
@@ -66,5 +68,14 @@ describe('AP command jobs', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel job' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Only pending or queued jobs can be cancelled');
+  });
+
+  // The radio metrics views were a page of their own; they are tabs of this page.
+  it('offers the radio metrics views as tabs of the same page', async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Spectrum Scans' }));
+    await waitFor(() => expect(mockApiGet.mock.calls.some(([path]) => path === '/wireless/spectrum-scans')).toBe(true));
+    expect(screen.getByRole('button', { name: 'Link Planning' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 });

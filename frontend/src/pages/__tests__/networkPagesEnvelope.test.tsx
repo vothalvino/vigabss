@@ -66,18 +66,17 @@ describe('pages', () => {
     expect(mockGet).toHaveBeenCalledWith('/wireless/ap-sectors', expect.anything());
   });
 
-  it('/wireless-metrics link planning lists saved calcs with DECIMAL strings', async () => {
+  it('the link planning tab of /wireless lists saved calcs with DECIMAL strings', async () => {
     mockGet.mockImplementation((path: string) => (path === '/wireless/link-planning'
       ? body({ data: [{ id: 1, name: 'Tower A-B', frequency_mhz: 5800, distance_km: '12.3450', link_budget_db: '-58.2000', created_at: '2026-10-01T00:00:00Z' }], total: 1, page: 1, limit: 20 })
       : body({ data: [] })));
-    renderPage(<WirelessMetricsPage />);
-    fireEvent.click(await screen.findByText('wirelessMetrics.tabs.linkPlanning'));
+    renderPage(<WirelessMetricsPage embeddedTab="linkPlanning" />);
     const row = (await screen.findByText('Tower A-B')).closest('tr')!;
     expect(within(row).getByText('12.345')).toBeInTheDocument();
     expect(within(row).getByText('-58.2')).toBeInTheDocument();
   });
 
-  it('/pon-port-management shows a wrapped utilization payload with string optical values', async () => {
+  it('the utilization tab of /olt-management shows a wrapped utilization payload with string optical values', async () => {
     mockGet.mockImplementation((path: string) => (path === '/olt-management/ports/{portId}/utilization'
       ? body({ data: {
         port: { id: 4, port_name: 'PON 0/1/4', olt_name: 'OLT-Centro', onu_count: 12, max_onus: 64, tx_power_dbm: null, rx_power_dbm: null, bandwidth_up_bps: null, bandwidth_down_bps: null, maintenance_mode: 0, maintenance_note: null, xgspon_mode: 'gpon', xgspon_mode_validated: 1 },
@@ -85,7 +84,7 @@ describe('pages', () => {
         optical_summary: { avg_rx_dbm: '-21.5000', min_rx_dbm: '-24.1000', max_rx_dbm: '-19.0000', avg_tx_dbm: '2.1000' },
       } })
       : body({ data: [] })));
-    renderPage(<PonPortManagementPage />);
+    renderPage(<PonPortManagementPage embeddedTab="utilization" />);
     fireEvent.change(screen.getByPlaceholderText('ponPortManagement.utilization.portId'), { target: { value: '4' } });
     expect(await screen.findByText(/PON 0\/1\/4/)).toBeInTheDocument();
     expect(screen.getByText('-21.50')).toBeInTheDocument();

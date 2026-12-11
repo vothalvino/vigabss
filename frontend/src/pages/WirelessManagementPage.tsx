@@ -16,6 +16,10 @@ import { api } from '@/api/client';
 import { styles, modalStyles, RequiredMark, fmtDate } from './crudStyles';
 import { listTotal } from '@/api/envelope';
 import { extractApiError } from '@/components/ClientFormModal';
+import { useAuth } from '@/auth/AuthContext';
+import { can } from '@/auth/permissions';
+import { useTabParam } from '@/lib/useTabParam';
+import { WirelessMetricsPage, WIRELESS_METRICS_TABS, type WirelessMetricsTab } from './WirelessMetricsPage';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -370,11 +374,18 @@ function interferenceLevelColor(level: string | null): string {
 // Page
 // ---------------------------------------------------------------------------
 
+const OWN_TABS = ['apSectors', 'channelPlans', 'apCommands', 'interference'] as const;
+type Tab = typeof OWN_TABS[number] | WirelessMetricsTab;
+const isMetricsTab = (tab: Tab): tab is WirelessMetricsTab => (WIRELESS_METRICS_TABS as readonly string[]).includes(tab);
+
 export function WirelessManagementPage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-
-  const [tab, setTab] = useState<'apSectors' | 'channelPlans' | 'apCommands' | 'interference'>('apSectors');
+  const { user } = useAuth();
+  // The radio metrics views were a page of their own (/wireless-metrics); they
+  // are tabs here for whoever could open that page.
+  const showMetrics = can(user, 'rf_metrics.view') || can(user, 'link_planning.view');
+  const [tab, setTab] = useTabParam<Tab>(showMetrics ? [...OWN_TABS, ...WIRELESS_METRICS_TABS] : OWN_TABS);
 
   // Shared lookups
   const devicesQ = useQuery({ queryKey: ['devices', 'all'], queryFn: fetchDevices, staleTime: 120_000 });
@@ -583,12 +594,19 @@ export function WirelessManagementPage() {
 
       {/* Tab bar */}
       <div style={{ borderBottom: '1px solid var(--border)', marginBottom: '1.5rem', display: 'flex', gap: '0.25rem' }}>
-        {(['apSectors', 'channelPlans', 'apCommands', 'interference'] as const).map(t2 => (
+        {OWN_TABS.map(t2 => (
           <button key={t2} style={tabBtn(tab === t2)} onClick={() => setTab(t2)}>
             {t(`wirelessManagement.tabs.${t2}`)}
           </button>
         ))}
+        {showMetrics && WIRELESS_METRICS_TABS.map(t2 => (
+          <button key={t2} style={tabBtn(tab === t2)} onClick={() => setTab(t2)}>
+            {t(`wirelessMetrics.tabs.${t2}`)}
+          </button>
+        ))}
       </div>
+
+      {isMetricsTab(tab) && <WirelessMetricsPage embeddedTab={tab} />}
 
       {/* ================================================================ */}
       {/* TAB: AP Sectors */}

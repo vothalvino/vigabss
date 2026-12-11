@@ -100,7 +100,7 @@ Settlement is idempotent per transaction (the second delivery answers
 
 **Recommended setup (multi-tenant / per-org, e.g. Stripe):**
 
-1. Settings → Payment Gateways → add or edit your Stripe gateway; enter the
+1. Billing → Billing setup → Payment Gateways → add or edit your Stripe gateway; enter the
    publishable and secret keys. Save.
 2. Re-open the gateway. Copy the **Webhook URL** shown on the form
    (`https://<your-host>/api/v1/payment-webhooks/stripe/<gatewayId>`).

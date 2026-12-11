@@ -14,6 +14,12 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { styles, modalStyles, RequiredMark } from './crudStyles';
 import { parseApiError } from '@/api/errors';
+import { useAuth } from '@/auth/AuthContext';
+import { can } from '@/auth/permissions';
+import { useTabParam } from '@/lib/useTabParam';
+import { CpeProfilesPage } from './CpeProfilesPage';
+import { CpeDiagnosticsPage } from './CpeDiagnosticsPage';
+import { CpeInventoryPage } from './CpeInventoryPage';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -570,11 +576,26 @@ function CampaignsTab() {
 // Page component
 // ---------------------------------------------------------------------------
 
-type TabKey = 'devices' | 'firmware' | 'campaigns';
+// Profiles, Diagnostics and Lifecycle were pages of their own (/cpe-profiles,
+// /cpe-diagnostics, /cpe-inventory). Each is a tab here, with its own inner
+// tabs, for whoever could open the old page.
+const TAB_PERMISSIONS = {
+  devices: ['cpe_devices.view'],
+  firmware: ['cpe_firmware_versions.view'],
+  campaigns: ['cpe_firmware_campaigns.view'],
+  profiles: ['cpe_profiles.view'],
+  diagnostics: ['cpe_diagnostics.view', 'cpe_session_logs.view'],
+  lifecycle: ['cpe_lifecycle_history.view', 'cpe_inventory.view'],
+} as const;
+type TabKey = keyof typeof TAB_PERMISSIONS;
+const ALL_TABS = Object.keys(TAB_PERMISSIONS) as TabKey[];
 
 export function CpeManagementPage() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<TabKey>('devices');
+  const { user } = useAuth();
+  const tabs = ALL_TABS.filter(key => TAB_PERMISSIONS[key].some(permission => can(user, permission)));
+  // Someone with none of them sees the device list's own refusal, not an empty page.
+  const [tab, setTab] = useTabParam<TabKey>(tabs.length ? tabs : ['devices']);
 
   return (
     <div style={{ padding: 24 }}>
@@ -582,7 +603,7 @@ export function CpeManagementPage() {
       <p style={{ color: 'var(--text-muted)', marginTop: 0, marginBottom: 24 }}>{t('cpeManagement.subtitle')}</p>
 
       <div style={{ marginBottom: 24 }}>
-        {(['devices', 'firmware', 'campaigns'] as TabKey[]).map(k => (
+        {tabs.map(k => (
           <button key={k} style={tabStyle(tab === k)} onClick={() => setTab(k)}>
             {t(`cpeManagement.tabs.${k}`)}
           </button>
@@ -592,6 +613,9 @@ export function CpeManagementPage() {
       {tab === 'devices' && <DevicesTab />}
       {tab === 'firmware' && <FirmwareTab />}
       {tab === 'campaigns' && <CampaignsTab />}
+      {tab === 'profiles' && <CpeProfilesPage />}
+      {tab === 'diagnostics' && <CpeDiagnosticsPage />}
+      {tab === 'lifecycle' && <CpeInventoryPage />}
     </div>
   );
 }

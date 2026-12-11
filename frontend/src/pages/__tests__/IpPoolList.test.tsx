@@ -44,9 +44,10 @@ describe('IpPoolList page', () => {
     });
   });
 
-  it('renders the page heading', async () => {
+  it('offers a new pool, and leaves the page title to the IP addresses page it is a tab of', async () => {
     renderIpPoolList();
-    await waitFor(() => expect(screen.getByText('🌐 IP Pools')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: '+ New Pool' })).toBeInTheDocument());
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
 
   it('renders a pool row and resolves its site name', async () => {

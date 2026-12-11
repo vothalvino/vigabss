@@ -60,10 +60,10 @@ describe('PageTabs', () => {
   });
 
   it('offers the same pages as a drop-down, which a phone shows instead', () => {
-    show('addresses', '/ip-pools');
+    show('addresses', '/ip-assignments');
     const select = screen.getByRole('combobox', { name: 'IP addresses' }) as HTMLSelectElement;
     expect([...select.options].map(o => o.value)).toEqual(set('addresses').paths);
-    expect(select.value).toBe('/ip-pools');
+    expect(select.value).toBe('/ip-assignments');
     fireEvent.change(select, { target: { value: '/vlans' } });
     expect(screen.getByTestId('where').textContent).toBe('/vlans');
   });

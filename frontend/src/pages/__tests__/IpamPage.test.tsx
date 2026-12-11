@@ -24,8 +24,12 @@ const pools = [
   pool(4, { pool_name: 'Old lab', network: '192.168.50.0', site_id: 9, status: 'inactive', percent_used: 99 }),
 ];
 
+let user: Record<string, unknown> = { id: 1, role: 'admin' };
+vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user }) }));
+
 beforeEach(() => {
   vi.clearAllMocks();
+  user = { id: 1, role: 'admin' };
   get.mockImplementation((path: string) => {
     if (path === '/ip-pools/utilization') return Promise.resolve({ data: { data: pools }, error: undefined });
     if (path === '/sites') return Promise.resolve({ data: { data: [{ id: 4, name: 'North tower' }, { id: 9, name: 'Lab' }] }, error: undefined });
@@ -36,15 +40,30 @@ beforeEach(() => {
   });
 });
 
-function renderPage() {
+function renderPage(path = '/ipam') {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter><IpamPage /></MemoryRouter>
+      <MemoryRouter initialEntries={[path]}><IpamPage /></MemoryRouter>
     </QueryClientProvider>,
   );
 }
 
 describe('IP address overview', () => {
+  // Pools (create, edit, delete) was a page of its own; it is a tab here.
+  it('has a Manage pools tab, which the old pools address opens', async () => {
+    renderPage('/ipam?tab=pools');
+    expect(screen.getByRole('button', { name: 'Overview' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '+ New Pool' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('shows no tab strip to someone who may only see the overview', async () => {
+    user = { id: 2, role: 'technician', permissions: ['ip_pools.utilization'] };
+    renderPage('/ipam?tab=pools');
+    expect(screen.queryByRole('button', { name: 'Manage pools' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '+ New Pool' })).not.toBeInTheDocument();
+  });
+
   it('lists IPv4 and IPv6 pools under their site, with pools that have no site last', async () => {
     renderPage();
     const north = await screen.findByRole('region', { name: 'North tower' });

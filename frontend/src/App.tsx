@@ -134,7 +134,6 @@ const AlertEscalationChainList = lazy(() => import('@/pages/AlertEscalationChain
 const MaintenanceWindowList = lazy(() => import('@/pages/MaintenanceWindowList').then((m) => ({ default: m.MaintenanceWindowList })));
 const AlertChannelList = lazy(() => import('@/pages/AlertChannelList').then((m) => ({ default: m.AlertChannelList })));
 const AlertSuppressionList = lazy(() => import('@/pages/AlertSuppressionList').then((m) => ({ default: m.AlertSuppressionList })));
-const IpPoolList = lazy(() => import('@/pages/IpPoolList').then((m) => ({ default: m.IpPoolList })));
 const IpamPage = lazy(() => import('@/pages/IpamPage').then((m) => ({ default: m.IpamPage })));
 const IpAssignmentList = lazy(() => import('@/pages/IpAssignmentList').then((m) => ({ default: m.IpAssignmentList })));
 const VlanList = lazy(() => import('@/pages/VlanList').then((m) => ({ default: m.VlanList })));
@@ -196,14 +195,9 @@ const ChargebackList = lazy(() => import('@/pages/ChargebackList').then((m) => (
 const BillingAdjustmentList = lazy(() => import('@/pages/BillingAdjustmentList').then((m) => ({ default: m.BillingAdjustmentList })));
 const OltManagementPage = lazy(() => import('@/pages/OltManagementPage').then((m) => ({ default: m.OltManagementPage })));
 const OnuManagementPage = lazy(() => import('@/pages/OnuManagementPage').then((m) => ({ default: m.OnuManagementPage })));
-const PonPortManagementPage = lazy(() => import('@/pages/PonPortManagementPage').then((m) => ({ default: m.PonPortManagementPage })));
 const FiberPlantManagementPage = lazy(() => import('@/pages/FiberPlantManagementPage').then((m) => ({ default: m.FiberPlantManagementPage })));
 const CpeManagementPage = lazy(() => import('@/pages/CpeManagementPage').then((m) => ({ default: m.CpeManagementPage })));
-const CpeProfilesPage = lazy(() => import('@/pages/CpeProfilesPage').then((m) => ({ default: m.CpeProfilesPage })));
-const CpeDiagnosticsPage = lazy(() => import('@/pages/CpeDiagnosticsPage').then((m) => ({ default: m.CpeDiagnosticsPage })));
-const CpeInventoryPage = lazy(() => import('@/pages/CpeInventoryPage').then((m) => ({ default: m.CpeInventoryPage })));
 const WirelessManagementPage = lazy(() => import('@/pages/WirelessManagementPage').then((m) => ({ default: m.WirelessManagementPage })));
-const WirelessMetricsPage = lazy(() => import('@/pages/WirelessMetricsPage').then((m) => ({ default: m.WirelessMetricsPage })));
 const QosBandwidthPage = lazy(() => import('@/pages/QosBandwidthPage').then((m) => ({ default: m.QosBandwidthPage })));
 const NocDashboard = lazy(() => import('@/pages/NocDashboard').then((m) => ({ default: m.NocDashboard })));
 const WorkOrders = lazy(() => import('@/pages/WorkOrders').then((m) => ({ default: m.WorkOrders })));
@@ -382,7 +376,7 @@ export function App() {
                 <Route path="mac-move-events" element={<MacMoveEvents />} />
                 <Route path="pppoe-service-profiles" element={<PppoeServiceProfileList />} />
                 <Route path="ipam" element={<IpamPage />} />
-                <Route path="ip-pools" element={<IpPoolList />} />
+                <Route path="ip-pools" element={<Navigate to="/ipam?tab=pools" replace />} />
                 <Route path="ip-assignments" element={<IpAssignmentList />} />
                 <Route path="vlans" element={<VlanList />} />
                 <Route path="service-areas" element={<Navigate to="/coverage-zones" replace />} />
@@ -414,14 +408,14 @@ export function App() {
                 <Route path="alert-suppression-rules" element={<AlertSuppressionList />} />
                 <Route path="olt-management" element={<OltManagementPage />} />
                 <Route path="onu-management" element={<OnuManagementPage />} />
-                <Route path="pon-port-management" element={<PonPortManagementPage />} />
+                <Route path="pon-port-management" element={<Navigate to="/olt-management?tab=utilization" replace />} />
                 <Route path="fiber-plant-management" element={<FiberPlantManagementPage />} />
                 <Route path="cpe-management" element={<CpeManagementPage />} />
-                <Route path="cpe-profiles" element={<CpeProfilesPage />} />
-                <Route path="cpe-diagnostics" element={<CpeDiagnosticsPage />} />
-                <Route path="cpe-inventory" element={<CpeInventoryPage />} />
+                <Route path="cpe-profiles" element={<Navigate to="/cpe-management?tab=profiles" replace />} />
+                <Route path="cpe-diagnostics" element={<Navigate to="/cpe-management?tab=diagnostics" replace />} />
+                <Route path="cpe-inventory" element={<Navigate to="/cpe-management?tab=lifecycle" replace />} />
                 <Route path="wireless" element={<WirelessManagementPage />} />
-                <Route path="wireless-metrics" element={<WirelessMetricsPage />} />
+                <Route path="wireless-metrics" element={<Navigate to="/wireless?tab=signalDistribution" replace />} />
                 <Route path="qos-bandwidth" element={<QosBandwidthPage />} />
                 <Route path="noc-dashboard" element={<NocDashboard />} />
                 <Route path="work-orders" element={<WorkOrders />} />
