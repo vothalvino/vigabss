@@ -27,6 +27,7 @@ import { NetworkMapTab } from './topology/NetworkMapTab';
 import { IncidentsTab } from './topology/IncidentsTab';
 import { parseApiError } from '@/api/errors';
 import { apiFetch } from '@/api/apiFetch';
+import { NetworkLinksTable } from './topology/NetworkLinksTable';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -711,6 +712,7 @@ type Tab = 'tree' | 'treeMap' | 'incidents' | 'fabric' | 'network' | 'geographic
 
 export function TopologyMapPage() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<Tab>('fabric');
 
   const tabs: Array<{ id: Tab; label: string }> = [
@@ -753,6 +755,7 @@ export function TopologyMapPage() {
       {activeTab === 'incidents' && <IncidentsTab />}
       {activeTab === 'fabric' && <NetworkFabricTab />}
       {activeTab === 'network' && <NetworkTopologyTab />}
+      {activeTab === 'network' && can(user, 'network_links.view') && <NetworkLinksTable />}
       {activeTab === 'geographic' && <GeographicMapTab />}
       {activeTab === 'dependency' && <DependencyTab />}
     </div>

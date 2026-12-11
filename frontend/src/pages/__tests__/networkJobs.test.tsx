@@ -18,6 +18,9 @@ vi.mock('@/api/client', () => ({
   tokenStore: { getAccess: () => 'tok', setAccess: vi.fn(), getRefresh: () => null, setRefresh: vi.fn(), clear: vi.fn() },
 }));
 
+let user: Record<string, unknown> = { id: 1, role: 'admin' };
+vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user }) }));
+
 import { DiscoveryScanList } from '../DiscoveryScanList';
 import { WirelessManagementPage } from '../WirelessManagementPage';
 import { CpeManagementPage } from '../CpeManagementPage';
@@ -32,6 +35,7 @@ function wrap(node: ReactNode) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  user = { id: 1, role: 'admin' };
   vi.spyOn(window, 'confirm').mockReturnValue(true);
 });
 
@@ -96,5 +100,30 @@ describe('firmware campaigns', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Launch' }));
     await waitFor(() => expect(mocks.post).toHaveBeenCalledWith('/cpe-management/firmware-campaigns/{id}/launch', { params: { path: { id: 5 } } }));
     expect(await screen.findByRole('alert')).toHaveTextContent("No CPE of this organization matches the campaign's targets");
+  });
+});
+
+// Profiles, Diagnostics and Lifecycle were pages of their own; they are tabs
+// of the CPE page, each shown to whoever could open the old page.
+describe('one CPE page', () => {
+  beforeEach(() => { mocks.get.mockImplementation(() => ok({ data: [], meta: { total: 0, page: 1, limit: 25 } })); });
+
+  it('shows all six tabs to an administrator, under one title', () => {
+    wrap(<CpeManagementPage />);
+    for (const name of ['CPE Devices', 'Firmware', 'Campaigns', 'Profiles', 'Diagnostics', 'Lifecycle']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Lifecycle' }));
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('leaves out the tabs a technician may not open', () => {
+    user = { id: 2, role: 'technician', permissions: ['cpe_devices.view', 'cpe_diagnostics.view'] };
+    wrap(<CpeManagementPage />);
+    expect(screen.getByRole('button', { name: 'CPE Devices' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Diagnostics' })).toBeInTheDocument();
+    for (const name of ['Firmware', 'Campaigns', 'Profiles', 'Lifecycle']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
   });
 });

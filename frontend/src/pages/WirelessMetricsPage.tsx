@@ -208,16 +208,6 @@ async function createSpectrumScan(body: SpectrumScanBody): Promise<void> {
 // Helpers
 // ---------------------------------------------------------------------------
 
-const tabBtn = (active: boolean): React.CSSProperties => ({
-  padding: '0.4rem 1rem',
-  border: 'none',
-  borderBottom: active ? '2px solid var(--primary)' : '2px solid transparent',
-  background: 'transparent',
-  cursor: 'pointer',
-  fontWeight: active ? 700 : 400,
-  color: active ? 'var(--primary)' : 'var(--text-secondary)',
-});
-
 function scanStatusColor(status: string): string {
   switch (status) {
     case 'pending': return '#6b7280';
@@ -361,11 +351,17 @@ function SignalBarChart({ buckets, width = 560, height = 220 }: BarChartProps) {
 // Page
 // ---------------------------------------------------------------------------
 
-export function WirelessMetricsPage() {
+export const WIRELESS_METRICS_TABS = ['signalDistribution', 'linkPlanning', 'spectrumScans'] as const;
+export type WirelessMetricsTab = typeof WIRELESS_METRICS_TABS[number];
+
+/**
+ * The radio metrics views. They are three tabs of the Wireless page, which draws the title
+ * and the tab strip and passes the open tab as `embeddedTab`.
+ */
+export function WirelessMetricsPage({ embeddedTab: tab }: { embeddedTab: WirelessMetricsTab }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
 
-  const [tab, setTab] = useState<'signalDistribution' | 'linkPlanning' | 'spectrumScans'>('signalDistribution');
 
   // Shared lookups
   const devicesQ = useQuery({ queryKey: ['devices', 'all'], queryFn: fetchDevices, staleTime: 120_000 });
@@ -498,26 +494,7 @@ export function WirelessMetricsPage() {
   // ---------------------------------------------------------------------------
 
   return (
-    <div style={styles.page}>
-      {/* Page header */}
-      <div style={styles.header}>
-        <div>
-          <h1 style={styles.pageTitle}>{t('wirelessMetrics.title')}</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', margin: 0 }}>
-            {t('wirelessMetrics.subtitle')}
-          </p>
-        </div>
-      </div>
-
-      {/* Tab bar */}
-      <div style={{ borderBottom: '1px solid var(--border)', marginBottom: '1.5rem', display: 'flex', gap: '0.25rem' }}>
-        {(['signalDistribution', 'linkPlanning', 'spectrumScans'] as const).map(t2 => (
-          <button key={t2} style={tabBtn(tab === t2)} onClick={() => setTab(t2)}>
-            {t(`wirelessMetrics.tabs.${t2}`)}
-          </button>
-        ))}
-      </div>
-
+    <div>
       {/* ================================================================ */}
       {/* TAB: Signal Distribution */}
       {/* ================================================================ */}

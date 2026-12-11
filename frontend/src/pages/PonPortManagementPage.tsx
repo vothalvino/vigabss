@@ -181,20 +181,6 @@ async function cancelMigration(jobId: number): Promise<void> {
   if ((res as { error?: unknown }).error) throw new Error('Failed to cancel migration');
 }
 
-// ---------------------------------------------------------------------------
-// Tab button style helper
-// ---------------------------------------------------------------------------
-
-const tabBtn = (active: boolean): React.CSSProperties => ({
-  padding: '0.4rem 1rem',
-  border: 'none',
-  borderBottom: active ? '2px solid var(--primary)' : '2px solid transparent',
-  background: 'transparent',
-  cursor: 'pointer',
-  fontWeight: active ? 700 : 400,
-  color: active ? 'var(--primary)' : 'var(--text-secondary)',
-});
-
 const card: React.CSSProperties = {
   background: 'var(--bg-card)',
   border: '1px solid var(--border)',
@@ -206,11 +192,17 @@ const card: React.CSSProperties = {
 // Page
 // ---------------------------------------------------------------------------
 
-export function PonPortManagementPage() {
+export const PON_TABS = ['utilization', 'onus', 'powerBudget', 'migrations'] as const;
+export type PonTab = typeof PON_TABS[number];
+
+/**
+ * The PON port views. They are four tabs of the OLT page, which draws the title
+ * and the tab strip and passes the open tab as `embeddedTab`.
+ */
+export function PonPortManagementPage({ embeddedTab: tab }: { embeddedTab: PonTab }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
 
-  const [tab, setTab] = useState<'utilization' | 'onus' | 'powerBudget' | 'migrations'>('utilization');
   const [portId, setPortId] = useState('');
   const portIdNum = portId ? Number(portId) : 0;
 
@@ -315,26 +307,7 @@ export function PonPortManagementPage() {
   // ---------------------------------------------------------------------------
 
   return (
-    <div style={styles.page}>
-      {/* Page header */}
-      <div style={styles.header}>
-        <div>
-          <h1 style={styles.pageTitle}>{t('ponPortManagement.title')}</h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', margin: 0 }}>
-            {t('ponPortManagement.subtitle')}
-          </p>
-        </div>
-      </div>
-
-      {/* Tab bar */}
-      <div style={{ borderBottom: '1px solid var(--border)', marginBottom: '1.5rem', display: 'flex', gap: '0.25rem' }}>
-        {(['utilization', 'onus', 'powerBudget', 'migrations'] as const).map(t2 => (
-          <button key={t2} style={tabBtn(tab === t2)} onClick={() => setTab(t2)}>
-            {t(`ponPortManagement.tabs.${t2}`)}
-          </button>
-        ))}
-      </div>
-
+    <div>
       {/* Port ID selector (shared by utilization + onus) */}
       {(tab === 'utilization' || tab === 'onus') && (
         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', marginBottom: '1.25rem' }}>

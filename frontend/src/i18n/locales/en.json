@@ -812,7 +812,6 @@
       "alerts": "Alerts",
       "deviceConfig": "Device configuration",
       "fibrePlant": "Fibre plant",
-      "cpeSetup": "Customer equipment",
       "sessionsSpeed": "Sessions and speed",
       "addressing": "Addressing",
       "equipmentTools": "Equipment tools",
@@ -831,7 +830,6 @@
       "alerts": "Who is told when something goes wrong, in what order, and what is kept quiet.",
       "deviceConfig": "Saved copies of equipment configuration, templates, and the rules they are checked against.",
       "fibrePlant": "PON ports, fibre routes, frames and test records.",
-      "cpeSetup": "Profiles applied to customer equipment and tools to test it remotely.",
       "sessionsSpeed": "PPPoE profiles, certificates, speed classes and the rules that suspend service.",
       "addressing": "DHCP servers, reverse DNS records and IPv6 transition mechanisms.",
       "equipmentTools": "Group equipment, find it by scanning, import it from a file, and review radio readings.",
@@ -881,7 +879,6 @@
     "sites": "Network sites",
     "nas": "NAS Devices",
     "ipam": "Overview",
-    "ipPools": "IP Pools",
     "ipAssignments": "IP Assignments",
     "vlans": "VLANs",
     "outages": "Outages",
@@ -968,7 +965,6 @@
     },
     "vendors": "Vendors",
     "purchaseOrders": "Purchase Orders",
-    "cpeInventory": "CPE Inventory",
     "macMoveEvents": "MAC Move Events",
     "pppoeServiceProfiles": "PPPoE Profiles",
     "pppoeDiagnostics": "PPPoE Diagnostics",
@@ -989,8 +985,6 @@
     "ponPortManagement": "PON Ports",
     "fiberPlantManagement": "Fiber Plant",
     "cpeManagement": "CPE Management",
-    "cpeProfiles": "CPE Profiles",
-    "cpeDiagnostics": "CPE Diagnostics",
     "wirelessMetrics": "Wireless Metrics",
     "qosBandwidth": "QoS & Bandwidth",
     "topologyMap": "Topology Map",
@@ -4232,8 +4226,6 @@
     }
   },
   "ponPortManagement": {
-    "title": "PON Port Management",
-    "subtitle": "Port utilization, ONU lists, maintenance mode, XGS-PON configuration, and ONU migration jobs.",
     "tabs": {
       "utilization": "Utilization",
       "onus": "ONUs",
@@ -4433,11 +4425,14 @@
   },
   "cpeManagement": {
     "title": "CPE Management",
-    "subtitle": "Manage CPE devices provisioned via CWMP/TR-069. Register devices, push parameter tasks, and run firmware upgrade campaigns.",
+    "subtitle": "CPE devices over TR-069: register devices, upgrade firmware in campaigns, set provisioning profiles, run diagnostics, and follow each device from stock to swap.",
     "tabs": {
       "devices": "CPE Devices",
       "firmware": "Firmware",
-      "campaigns": "Campaigns"
+      "campaigns": "Campaigns",
+      "profiles": "Profiles",
+      "diagnostics": "Diagnostics",
+      "lifecycle": "Lifecycle"
     },
     "devices": {
       "title": "CPE Devices",
@@ -4495,7 +4490,6 @@
     }
   },
   "cpeProfiles": {
-    "title": "CPE Profiles",
     "subtitle": "Manage CPE provisioning profiles and parameter mappings for zero-touch provisioning.",
     "tabs": {
       "profiles": "Profiles",
@@ -4531,7 +4525,6 @@
     }
   },
   "cpeDiagnostics": {
-    "title": "CPE Diagnostics",
     "subtitle": "Run TR-069 diagnostics (ping, traceroute, Wi-Fi, WAN) on CPE devices and view CWMP session logs.",
     "tabs": {
       "diagnostics": "Diagnostics",
@@ -4572,7 +4565,6 @@
     }
   },
   "cpeInventory": {
-    "title": "CPE Inventory",
     "subtitle": "Manage CPE lifecycle, subscriber links, swap workflow, and depreciation tracking.",
     "tabs": {
       "lifecycle": "Lifecycle",
@@ -4753,8 +4745,6 @@
     "confirmDelete": "Are you sure you want to delete this record?"
   },
   "wirelessMetrics": {
-    "title": "Wireless Metrics",
-    "subtitle": "Signal distribution analysis, link planning calculator, and spectrum scan results.",
     "tabs": {
       "signalDistribution": "Signal Distribution",
       "linkPlanning": "Link Planning",
@@ -6831,7 +6821,10 @@
   },
   "ipam": {
     "title": "IP addresses",
-    "managePools": "Manage pools",
+    "tabs": {
+      "overview": "Overview",
+      "pools": "Manage pools"
+    },
     "loading": "Loading…",
     "error": "The pools could not be loaded.",
     "empty": "There are no pools yet. Create one with \"Manage pools\", or use \"Pools for a site\".",
@@ -9402,7 +9395,7 @@
       "archiveDevice2": "Archive Device",
       "archive2": "Archive ",
       "itCanBeRestoredLater": "? It can be restored later from the archived view.",
-      "deviceNetworkMap": "🖧 Device / Network Map",
+      "deviceNetworkMap": "🖧 Devices",
       "newDevice": "+ New Device",
       "filterSitesByName": "Filter sites by name…",
       "allDeviceStatuses": "All device statuses",
@@ -9412,7 +9405,7 @@
       "decommissioned": "Decommissioned",
       "showArchived": "Show archived",
       "clear": "Clear",
-      "loadingNetworkMap": "Loading network map…",
+      "loadingNetworkMap": "Loading devices…",
       "failedToLoadNetworkData": "Failed to load network data.",
       "sites": "📍 Sites",
       "noSitesDefined": "No sites defined.",
@@ -9707,7 +9700,6 @@
       "confirmAction": "Confirm action",
       "noGoBack": "No, go back",
       "yesConfirm": "Yes, confirm",
-      "ipPools": "🌐 IP Pools",
       "total": " total",
       "newPool": "+ New Pool",
       "status2": "Status:",

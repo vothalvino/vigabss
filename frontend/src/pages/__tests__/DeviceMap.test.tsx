@@ -58,7 +58,10 @@ function renderMap() {
 describe('DeviceMap page', () => {
   it('renders the heading and a device', async () => {
     renderMap();
-    expect(screen.getByText('🖧 Device / Network Map')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: '🖧 Devices' })).toBeInTheDocument();
+    // The device list alone: links are on the Topology Map, sites on Sites.
+    expect(screen.queryByText('Network Links')).not.toBeInTheDocument();
+    expect(screen.queryByText('Active Links')).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByText(/Core Router/)).toBeInTheDocument());
   });
 

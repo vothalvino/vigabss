@@ -100,7 +100,7 @@ describe('technician', () => {
       '/coverage-zones',
       '/technician-map', // dispatch: where the technicians are
     ]);
-    expect(nav.inventory.items).toHaveLength(6);
+    expect(nav.inventory.items).toHaveLength(5);
     expect(nav.network.items).toContain('/devices');
     expect(nav.network.hub).toBe(true);
     // the network long tail (previously URL-only pages included) is one click away

@@ -438,13 +438,13 @@ function SessionLogsTab() {
 // CpeDiagnosticsPage
 // ---------------------------------------------------------------------------
 
+/** The Diagnostics tab of the CPE page (/cpe-management?tab=diagnostics), which draws the title. */
 export function CpeDiagnosticsPage() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<'diagnostics' | 'sessionLogs'>('diagnostics');
 
   return (
-    <div style={styles.container}>
-      <h1 style={styles.title}>{t('cpeDiagnostics.title')}</h1>
+    <div>
       <p style={styles.subtitle}>{t('cpeDiagnostics.subtitle')}</p>
 
       <div style={{ marginBottom: 20 }}>

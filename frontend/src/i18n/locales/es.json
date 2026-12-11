@@ -812,7 +812,6 @@
       "alerts": "Alertas",
       "deviceConfig": "Configuración de dispositivos",
       "fibrePlant": "Planta de fibra",
-      "cpeSetup": "Equipo del cliente",
       "sessionsSpeed": "Sesiones y velocidad",
       "addressing": "Direccionamiento",
       "equipmentTools": "Herramientas de equipos",
@@ -831,7 +830,6 @@
       "alerts": "A quién se avisa cuando algo falla, en qué orden y qué se silencia.",
       "deviceConfig": "Copias guardadas de la configuración de los equipos, plantillas y las reglas con que se revisan.",
       "fibrePlant": "Puertos PON, rutas de fibra, bastidores y registros de pruebas.",
-      "cpeSetup": "Perfiles que se aplican al equipo del cliente y herramientas para probarlo a distancia.",
       "sessionsSpeed": "Perfiles PPPoE, certificados, clases de velocidad y las reglas que suspenden el servicio.",
       "addressing": "Servidores DHCP, registros de DNS inverso y mecanismos de transición a IPv6.",
       "equipmentTools": "Agrupar equipos, encontrarlos con un escaneo, importarlos desde un archivo y revisar lecturas de radio.",
@@ -881,7 +879,6 @@
     "sites": "Sitios de red",
     "nas": "Dispositivos NAS",
     "ipam": "Resumen",
-    "ipPools": "Pools de IP",
     "ipAssignments": "Asignaciones de IP",
     "vlans": "VLANs",
     "outages": "Cortes",
@@ -968,7 +965,6 @@
     },
     "vendors": "Proveedores",
     "purchaseOrders": "Órdenes de Compra",
-    "cpeInventory": "Inventario CPE",
     "macMoveEvents": "Eventos de Movimiento MAC",
     "pppoeServiceProfiles": "Perfiles PPPoE",
     "pppoeDiagnostics": "Diagnóstico PPPoE",
@@ -989,8 +985,6 @@
     "ponPortManagement": "Puertos PON",
     "fiberPlantManagement": "Planta de Fibra",
     "cpeManagement": "Gestión de CPE",
-    "cpeProfiles": "Perfiles CPE",
-    "cpeDiagnostics": "Diagnóstico CPE",
     "wirelessMetrics": "Métricas Inalámbricas",
     "qosBandwidth": "QoS y Ancho de Banda",
     "topologyMap": "Mapa de Topología",
@@ -4232,8 +4226,6 @@
     }
   },
   "ponPortManagement": {
-    "title": "Gestión de Puertos PON",
-    "subtitle": "Utilización de puertos, listas de ONUs, modo de mantenimiento, configuración XGS-PON y trabajos de migración de ONUs.",
     "tabs": {
       "utilization": "Utilización",
       "onus": "ONUs",
@@ -4433,11 +4425,14 @@
   },
   "cpeManagement": {
     "title": "Gestión de CPE",
-    "subtitle": "Gestione dispositivos CPE aprovisionados via CWMP/TR-069. Registre dispositivos, envíe tareas de parámetros y ejecute campañas de actualización de firmware.",
+    "subtitle": "Equipos CPE por TR-069: registra equipos, actualiza firmware en campañas, define perfiles de aprovisionamiento, ejecuta diagnósticos y sigue cada equipo del almacén al reemplazo.",
     "tabs": {
       "devices": "Dispositivos CPE",
       "firmware": "Firmware",
-      "campaigns": "Campañas"
+      "campaigns": "Campañas",
+      "profiles": "Perfiles",
+      "diagnostics": "Diagnósticos",
+      "lifecycle": "Ciclo de vida"
     },
     "devices": {
       "title": "Dispositivos CPE",
@@ -4495,7 +4490,6 @@
     }
   },
   "cpeProfiles": {
-    "title": "Perfiles CPE",
     "subtitle": "Gestione perfiles de aprovisionamiento CPE y mapeos de parámetros para aprovisionamiento cero-toque.",
     "tabs": {
       "profiles": "Perfiles",
@@ -4531,7 +4525,6 @@
     }
   },
   "cpeDiagnostics": {
-    "title": "Diagnósticos CPE",
     "subtitle": "Ejecute diagnósticos TR-069 (ping, traceroute, Wi-Fi, WAN) en dispositivos CPE y vea los registros de sesión CWMP.",
     "tabs": {
       "diagnostics": "Diagnósticos",
@@ -4572,7 +4565,6 @@
     }
   },
   "cpeInventory": {
-    "title": "Inventario CPE",
     "subtitle": "Gestione el ciclo de vida del CPE, vínculos de suscriptores, flujo de intercambio y seguimiento de depreciación.",
     "tabs": {
       "lifecycle": "Ciclo de Vida",
@@ -4753,8 +4745,6 @@
     "confirmDelete": "¿Está seguro de que desea eliminar este registro?"
   },
   "wirelessMetrics": {
-    "title": "Métricas Inalámbricas",
-    "subtitle": "Análisis de distribución de señal, calculadora de planificación de enlace y resultados de escaneo de espectro.",
     "tabs": {
       "signalDistribution": "Distribución de Señal",
       "linkPlanning": "Planificación de Enlace",
@@ -6831,7 +6821,10 @@
   },
   "ipam": {
     "title": "Direcciones IP",
-    "managePools": "Administrar pools",
+    "tabs": {
+      "overview": "Resumen",
+      "pools": "Administrar pools"
+    },
     "loading": "Cargando…",
     "error": "No se pudieron cargar los pools.",
     "empty": "Aún no hay pools. Cree uno con \"Administrar pools\" o use \"Pools para un sitio\".",
@@ -9396,7 +9389,7 @@
       "archiveDevice2": "Archivar dispositivo",
       "archive2": "Archivar ",
       "itCanBeRestoredLater": "? Se puede restaurar después desde la vista de archivados.",
-      "deviceNetworkMap": "🖧 Mapa de dispositivos / red",
+      "deviceNetworkMap": "🖧 Dispositivos",
       "newDevice": "+ Nuevo dispositivo",
       "filterSitesByName": "Filtrar sitios por nombre…",
       "allDeviceStatuses": "Todos los estados de dispositivo",
@@ -9406,7 +9399,7 @@
       "decommissioned": "Dado de baja",
       "showArchived": "Mostrar archivados",
       "clear": "Limpiar",
-      "loadingNetworkMap": "Cargando mapa de red…",
+      "loadingNetworkMap": "Cargando dispositivos…",
       "failedToLoadNetworkData": "No se pudieron cargar los datos de la red.",
       "sites": "📍 Sitios",
       "noSitesDefined": "No hay sitios definidos.",
@@ -9701,7 +9694,6 @@
       "confirmAction": "Confirmar acción",
       "noGoBack": "No, regresar",
       "yesConfirm": "Sí, confirmar",
-      "ipPools": "🌐 Pools de IP",
       "total": " en total",
       "newPool": "+ Nuevo pool",
       "status2": "Estado:",

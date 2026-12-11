@@ -1,15 +1,13 @@
 // =============================================================================
-// VigaBSS 5.0 — Device / Network Map
+// VigaBSS 5.0 — Devices
 // =============================================================================
-// Shows the ISP's physical/logical network topology:
-//   • Sites section — site cards with devices grouped under each site
-//   • SNMP status badge per device (online / offline / maintenance + SNMP indicator)
-//   • Network Links table — device-to-device connections with type, capacity, status
-//   • "Unassigned" group for devices not linked to any site
+// The device list (/devices): every device as a chip under the site it is at,
+// with "Unassigned" for devices at no site. Devices are added, edited,
+// archived and restored here. Sites themselves are managed on /sites; the
+// links between devices are drawn and listed on the Topology Map.
 // All data fetched from:
-//   GET /api/v1/sites          — site list
-//   GET /api/v1/devices        — device list (with site_id)
-//   GET /api/v1/network-links  — link list (device_a_id, device_b_id)
+//   GET /api/v1/sites    — site list (the group headings)
+//   GET /api/v1/devices  — device list (with site_id)
 // =============================================================================
 
 import { useState } from 'react';
@@ -77,17 +75,6 @@ export interface Device {
   mac_address?: string | null;
 }
 
-interface NetworkLink {
-  id: number;
-  device_a_id: number;
-  device_b_id: number;
-  link_type: string;
-  capacity_mbps: number | null;
-  interface_a: string | null;
-  interface_b: string | null;
-  status: string;
-}
-
 interface ListResponse<T> {
   data: T[];
   meta?: { total: number; page: number; limit: number; totalPages: number };
@@ -115,10 +102,6 @@ async function fetchSites(): Promise<Site[]> {
 
 async function fetchDevices(includeDeleted = false): Promise<Device[]> {
   return fetchAll<Device>('/devices', includeDeleted ? '&include_deleted=true' : '');
-}
-
-async function fetchLinks(): Promise<NetworkLink[]> {
-  return fetchAll<NetworkLink>('/network-links');
 }
 
 // ---------------------------------------------------------------------------
@@ -150,25 +133,6 @@ function SiteStatusDot({ status }: { status: string }) {
       display: 'inline-block', width: 8, height: 8, borderRadius: '50%',
       background: color, marginRight: 5, verticalAlign: 'middle',
     }} />
-  );
-}
-
-function LinkStatusBadge({ status }: { status: string }) {
-  const map: Record<string, { bg: string; color: string }> = {
-    active:         { bg: 'var(--success-soft)', color: 'var(--success)' },
-    down:           { bg: 'var(--danger-soft)', color: 'var(--danger)' },
-    maintenance:    { bg: 'var(--warning-soft)', color: 'var(--warning)' },
-    decommissioned: { bg: 'var(--bg-subtle)', color: 'var(--text-muted)' },
-  };
-  const s = map[status] ?? { bg: 'var(--bg-subtle)', color: 'var(--text-secondary)' };
-  return (
-    <span style={{
-      background: s.bg, color: s.color,
-      padding: '2px 8px', borderRadius: 12,
-      fontSize: '0.72rem', fontWeight: 600, textTransform: 'capitalize',
-    }}>
-      {status}
-    </span>
   );
 }
 
@@ -358,91 +322,18 @@ function SiteCard({ site, devices, actions }: SiteCardProps) {
 }
 
 // ---------------------------------------------------------------------------
-// Network Links Table
-// ---------------------------------------------------------------------------
-
-interface LinksTableProps {
-  links: NetworkLink[];
-  deviceMap: Map<number, Device>;
-}
-
-function LinksTable({ links, deviceMap }: LinksTableProps) {
-  const { t } = useTranslation();
-  function devLabel(id: number): string {
-    const d = deviceMap.get(id);
-    return d ? d.name : `#${id}`;
-  }
-
-  const LINK_TYPE_COLOR: Record<string, string> = {
-    fiber:    'var(--link)',
-    wireless: '#059669',
-    copper:   '#b45309',
-    virtual:  '#7c3aed',
-    other:    '#6b7280',
-  };
-
-  return (
-    <div style={{ overflowX: 'auto', marginTop: '1.5rem' }}>
-      <h2 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 0.75rem' }}>{t('ui.deviceMap.networkLinks')}</h2>
-      {links.length === 0 ? (
-        <p style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.85rem' }}>{t('ui.deviceMap.noNetworkLinksDefined')}</p>
-      ) : (
-        <table style={tableStyle}>
-          <thead>
-            <tr>
-              <th style={th}>#</th>
-              <th style={th}>{t('ui.deviceMap.deviceA')}</th>
-              <th style={th}>{t('ui.deviceMap.interfaceA')}</th>
-              <th style={th}>{t('ui.deviceMap.deviceB')}</th>
-              <th style={th}>{t('ui.deviceMap.interfaceB')}</th>
-              <th style={th}>{t('ui.deviceMap.type')}</th>
-              <th style={th}>{t('ui.deviceMap.capacity')}</th>
-              <th style={th}>{t('ui.deviceMap.status')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {links.map(l => (
-              <tr key={l.id}>
-                <td style={td}>{l.id}</td>
-                <td style={{ ...td, fontWeight: 500 }}>{devLabel(l.device_a_id)}</td>
-                <td style={{ ...td, fontFamily: 'monospace', fontSize: '0.8rem' }}>{l.interface_a ?? '—'}</td>
-                <td style={{ ...td, fontWeight: 500 }}>{devLabel(l.device_b_id)}</td>
-                <td style={{ ...td, fontFamily: 'monospace', fontSize: '0.8rem' }}>{l.interface_b ?? '—'}</td>
-                <td style={td}>
-                  <span style={{
-                    background: 'var(--bg-subtle)', color: LINK_TYPE_COLOR[l.link_type] ?? 'var(--text-secondary)',
-                    padding: '2px 7px', borderRadius: 10, fontSize: '0.72rem', fontWeight: 600,
-                    textTransform: 'capitalize',
-                  }}>
-                    {l.link_type}
-                  </span>
-                </td>
-                <td style={td}>{l.capacity_mbps ? `${l.capacity_mbps} Mbps` : '—'}</td>
-                <td style={td}><LinkStatusBadge status={l.status} /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Summary bar
 // ---------------------------------------------------------------------------
 
 interface SummaryBarProps {
   sites: Site[];
   devices: Device[];
-  links: NetworkLink[];
 }
 
-function SummaryBar({ sites, devices, links }: SummaryBarProps) {
+function SummaryBar({ sites, devices }: SummaryBarProps) {
   const online = devices.filter(d => d.status === 'online').length;
   const offline = devices.filter(d => d.status === 'offline').length;
   const snmpEnabled = devices.filter(d => d.snmp_enabled === true || d.snmp_enabled === 1).length;
-  const activeLinks = links.filter(l => l.status === 'active').length;
 
   const stat = (label: string, value: string | number, color?: string) => (
     <div style={{
@@ -464,7 +355,6 @@ function SummaryBar({ sites, devices, links }: SummaryBarProps) {
       {stat('Online', online, '#059669')}
       {stat('Offline', offline, offline > 0 ? '#dc2626' : '#059669')}
       {stat('SNMP Monitored', snmpEnabled, '#7c3aed')}
-      {stat('Active Links', activeLinks)}
     </div>
   );
 }
@@ -818,7 +708,6 @@ export function DeviceMap() {
     queryKey: ['devices-all', showArchived],
     queryFn: () => fetchDevices(showArchived),
   });
-  const linksQuery = useQuery({ queryKey: ['network-links'], queryFn: fetchLinks });
 
   const refreshDevices = () => queryClient.invalidateQueries({ queryKey: ['devices-all'] });
 
@@ -839,12 +728,11 @@ export function DeviceMap() {
     onRestore: handleRestore,
   };
 
-  const isLoading = sitesQuery.isLoading || devicesQuery.isLoading || linksQuery.isLoading;
-  const error = sitesQuery.error ?? devicesQuery.error ?? linksQuery.error;
+  const isLoading = sitesQuery.isLoading || devicesQuery.isLoading;
+  const error = sitesQuery.error ?? devicesQuery.error;
 
   const allSites: Site[] = sitesQuery.data ?? [];
   const allDevices: Device[] = devicesQuery.data ?? [];
-  const allLinks: NetworkLink[] = linksQuery.data ?? [];
 
   // Filtered sites
   const sites = allSites.filter(s =>
@@ -856,7 +744,6 @@ export function DeviceMap() {
     !deviceStatusFilter || d.status === deviceStatusFilter,
   );
 
-  const deviceMap = new Map<number, Device>(allDevices.map(d => [d.id, d]));
 
   // Group devices by site
   const devicesBySite = new Map<number | null, Device[]>();
@@ -918,10 +805,9 @@ export function DeviceMap() {
       {!isLoading && !error && (
         <>
           {/* Summary bar */}
-          <SummaryBar sites={allSites} devices={allDevices} links={allLinks} />
+          <SummaryBar sites={allSites} devices={allDevices} />
 
-          {/* Sites + their devices */}
-          <h2 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 0.75rem' }}>{t('ui.deviceMap.sites')}</h2>
+          {/* Devices, grouped under the site they are at */}
           {sites.length === 0 && !siteFilter && (
             <p style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.85rem' }}>{t('ui.deviceMap.noSitesDefined')}</p>
           )}
@@ -959,9 +845,6 @@ export function DeviceMap() {
               />
             </div>
           )}
-
-          {/* Network links */}
-          <LinksTable links={allLinks} deviceMap={deviceMap} />
         </>
       )}
 
@@ -1013,18 +896,4 @@ const chipBtn: React.CSSProperties = {
 const chipDangerBtn: React.CSSProperties = {
   background: 'var(--bg-card)', color: 'var(--danger)', border: '1px solid #fecaca',
   padding: '2px 8px', borderRadius: 6, cursor: 'pointer', fontSize: '0.7rem',
-};
-const tableStyle: React.CSSProperties = {
-  width: '100%', borderCollapse: 'collapse', background: 'var(--bg-card)',
-  borderRadius: 8, overflow: 'hidden',
-  boxShadow: '0 0 0 1px var(--border)',
-};
-const th: React.CSSProperties = {
-  padding: '10px 12px', textAlign: 'left', fontSize: '0.78rem',
-  fontWeight: 700, color: 'var(--text-secondary)', background: 'var(--bg-body)',
-  borderBottom: '1px solid var(--border)',
-};
-const td: React.CSSProperties = {
-  padding: '10px 12px', fontSize: '0.85rem', color: 'var(--text-secondary)',
-  borderBottom: '1px solid var(--border)',
 };

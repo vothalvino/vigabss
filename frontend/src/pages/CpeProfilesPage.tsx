@@ -394,6 +394,7 @@ function MappingsTab({ profile }: { profile: CpeProfile | null }) {
 
 type TabKey = 'profiles' | 'mappings';
 
+/** The Profiles tab of the CPE page (/cpe-management?tab=profiles), which draws the title. */
 export function CpeProfilesPage() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<TabKey>('profiles');
@@ -405,8 +406,7 @@ export function CpeProfilesPage() {
   };
 
   return (
-    <div style={{ padding: 24 }}>
-      <h1 style={{ margin: '0 0 4px' }}>{t('cpeProfiles.title')}</h1>
+    <div>
       <p style={{ color: 'var(--text-muted)', marginTop: 0, marginBottom: 24 }}>{t('cpeProfiles.subtitle')}</p>
 
       <div style={{ marginBottom: 24 }}>

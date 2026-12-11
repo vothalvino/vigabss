@@ -14,6 +14,10 @@ import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { styles, modalStyles, RequiredMark, capitalize } from './crudStyles';
+import { useAuth } from '@/auth/AuthContext';
+import { can } from '@/auth/permissions';
+import { useTabParam } from '@/lib/useTabParam';
+import { PonPortManagementPage, PON_TABS, type PonTab } from './PonPortManagementPage';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -610,11 +614,17 @@ function SplittersTab() {
 // Main page
 // ---------------------------------------------------------------------------
 
-type Tab = 'ports' | 'splitters' | 'live';
+const OWN_TABS = ['ports', 'splitters', 'live'] as const;
+type Tab = typeof OWN_TABS[number] | PonTab;
+const isPonTab = (tab: Tab): tab is PonTab => (PON_TABS as readonly string[]).includes(tab);
 
 export function OltManagementPage() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<Tab>('ports');
+  const { user } = useAuth();
+  // The PON port views were a page of their own (/pon-port-management); they
+  // are tabs here for whoever could open that page.
+  const showPon = can(user, 'olt_ports.utilization') || can(user, 'onu_migration_jobs.view');
+  const [tab, setTab] = useTabParam<Tab>(showPon ? [...OWN_TABS, ...PON_TABS] : OWN_TABS);
 
   return (
     <div style={styles.page}>
@@ -629,11 +639,15 @@ export function OltManagementPage() {
         <button style={tabBtn(tab === 'ports')} onClick={() => setTab('ports')}>{t('oltManagement.tabs.ports')}</button>
         <button style={tabBtn(tab === 'splitters')} onClick={() => setTab('splitters')}>{t('oltManagement.tabs.splitters')}</button>
         <button style={tabBtn(tab === 'live')} onClick={() => setTab('live')}>{t('oltLive.tab')}</button>
+        {showPon && PON_TABS.map(ponTab => (
+          <button key={ponTab} style={tabBtn(tab === ponTab)} onClick={() => setTab(ponTab)}>{t(`ponPortManagement.tabs.${ponTab}`)}</button>
+        ))}
       </div>
 
       {tab === 'ports' && <OltPortsTab />}
       {tab === 'splitters' && <SplittersTab />}
       {tab === 'live' && <OltLiveTab />}
+      {isPonTab(tab) && <PonPortManagementPage embeddedTab={tab} />}
     </div>
   );
 }

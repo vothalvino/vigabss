@@ -787,13 +787,13 @@ function RegisterTab() {
 // CpeInventoryPage
 // ---------------------------------------------------------------------------
 
+/** The Lifecycle tab of the CPE page (/cpe-management?tab=lifecycle), which draws the title. */
 export function CpeInventoryPage() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<'lifecycle' | 'subscribers' | 'swap' | 'depreciation' | 'register'>('lifecycle');
 
   return (
-    <div style={styles.container}>
-      <h1 style={styles.title}>{t('cpeInventory.title')}</h1>
+    <div>
       <p style={styles.subtitle}>{t('cpeInventory.subtitle')}</p>
 
       <div style={{ marginBottom: 20 }}>

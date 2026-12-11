@@ -13,6 +13,10 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { styles } from './crudStyles';
 import { SitePoolsModal } from './ipPools/SitePoolsModal';
+import { useAuth } from '@/auth/AuthContext';
+import { can } from '@/auth/permissions';
+import { useTabParam } from '@/lib/useTabParam';
+import { IpPoolList } from './IpPoolList';
 import { type PoolRow, type SiteOption, type AssignmentRow, groupBySite, matches, summarize, usageColor } from './ipPools/ipam';
 
 type Version = 'all' | '4' | '6';
@@ -104,6 +108,16 @@ function PoolAddresses({ poolId }: { poolId: number }) {
   );
 }
 
+const PAGE_TABS = ['overview', 'pools'] as const;
+type PageTab = typeof PAGE_TABS[number];
+const TAB_PERMISSION: Record<PageTab, string> = { overview: 'ip_pools.utilization', pools: 'ip_pools.view' };
+
+const tabBtn = (active: boolean): React.CSSProperties => ({
+  padding: '0.4rem 1rem', border: 'none', background: 'transparent', cursor: 'pointer',
+  borderBottom: active ? '2px solid var(--primary)' : '2px solid transparent',
+  fontWeight: active ? 700 : 400, color: active ? 'var(--primary)' : 'var(--text-secondary)',
+});
+
 export function IpamPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -111,8 +125,13 @@ export function IpamPage() {
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<number | null>(null);
   const [showSitePools, setShowSitePools] = useState(false);
+  // Pools (create, edit, delete) was a page of its own at /ip-pools. Each tab
+  // is shown to whoever could open its old page.
+  const { user } = useAuth();
+  const tabs = PAGE_TABS.filter(key => can(user, TAB_PERMISSION[key]));
+  const [tab, setTab] = useTabParam<PageTab>(tabs.length ? tabs : ['overview']);
 
-  const poolsQ = useQuery({ queryKey: ['ipam', 'pools'], queryFn: fetchPools });
+  const poolsQ = useQuery({ queryKey: ['ipam', 'pools'], queryFn: fetchPools, enabled: tab === 'overview' });
   const sitesQ = useQuery({ queryKey: ['ipam', 'sites'], queryFn: fetchSites, staleTime: 60_000 });
 
   const sites = useMemo(() => sitesQ.data ?? [], [sitesQ.data]);
@@ -126,15 +145,30 @@ export function IpamPage() {
   const totals = useMemo(() => summarize(all), [all]);
   const number = (n: number) => n.toLocaleString();
 
-  return (
-    <div style={styles.page}>
+  const header = (
+    <>
       <div style={styles.header}>
         <h1 style={styles.pageTitle}>{t('ipam.title')}</h1>
-        <button style={{ ...styles.btnSecondary, marginLeft: 'auto' }} onClick={() => setShowSitePools(true)}>
-          {t('sitePools.open')}
-        </button>
-        <Link to="/ip-pools" style={{ ...styles.btnPrimary, textDecoration: 'none' }}>{t('ipam.managePools')}</Link>
+        {tab === 'overview' && (
+          <button style={{ ...styles.btnSecondary, marginLeft: 'auto' }} onClick={() => setShowSitePools(true)}>
+            {t('sitePools.open')}
+          </button>
+        )}
       </div>
+      {tabs.length > 1 && (
+        <div style={{ display: 'flex', borderBottom: '1px solid var(--border)', marginBottom: '1.25rem' }}>
+          {tabs.map(key => (
+            <button key={key} type="button" style={tabBtn(tab === key)} onClick={() => setTab(key)}>{t(`ipam.tabs.${key}`)}</button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+  if (tab === 'pools') return <div style={styles.page}>{header}<IpPoolList /></div>;
+
+  return (
+    <div style={styles.page}>
+      {header}
 
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: '1rem' }}>
         <div style={tile}>
