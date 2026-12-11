@@ -2,7 +2,8 @@
 // VigaBSS 5.0 — Portal Security: change the portal password (FE-26)
 // =============================================================================
 // PUT /portal/auth/password existed with no page calling it, so a subscriber
-// could change their password only through "forgot password".
+// could change their password only through "forgot password". The form is the
+// Password tab of the account page; /portal/security opens that tab.
 // =============================================================================
 
 import { useState, type FormEvent } from 'react';
@@ -13,7 +14,7 @@ import { portalPageStyles as styles } from './portalPageStyles';
 
 const MIN_LENGTH = 8;
 
-export function PortalSecurity() {
+export function PortalPasswordForm() {
   const { t } = useTranslation();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -42,11 +43,9 @@ export function PortalSecurity() {
   }
 
   return (
-    <div>
-      <h1 style={styles.heading}>{t('portalSecurity.title')}</h1>
-      <p style={styles.sub}>{t('portalSecurity.subtitle')}</p>
-      <section style={styles.card}>
+    <section style={styles.card}>
         <h2 style={styles.sectionTitle}>{t('portalSecurity.changePassword')}</h2>
+        <p style={styles.muted}>{t('portalSecurity.subtitle')}</p>
         <form onSubmit={submit} noValidate>
           <label style={styles.label} htmlFor="portal-current-password">{t('portalSecurity.current')}</label>
           <input id="portal-current-password" style={styles.input} type="password" autoComplete="current-password"
@@ -67,7 +66,6 @@ export function PortalSecurity() {
             {change.isPending ? t('portalSecurity.saving') : t('portalSecurity.save')}
           </button>
         </form>
-      </section>
-    </div>
+    </section>
   );
 }

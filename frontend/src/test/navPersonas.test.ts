@@ -98,7 +98,6 @@ describe('technician', () => {
       '/work-orders',
       '/maintenance-windows',
       '/coverage-zones',
-      '/service-areas',
       '/technician-map', // dispatch: where the technicians are
     ]);
     expect(nav.inventory.items).toHaveLength(6);

@@ -13,6 +13,8 @@ import { useAuth } from '@/auth/AuthContext';
 import { api } from '@/api/client';
 import { styles, modalStyles, RequiredMark, capitalize } from './crudStyles';
 import { LoadingState } from '@/components/FetchStates';
+import { can } from '@/auth/permissions';
+import { PollerPerformancePanel } from './PollerPerformanceDashboard';
 import { StatusBadge, type StatusColors } from '@/components/ui/StatusBadge';
 
 // ---------------------------------------------------------------------------
@@ -347,6 +349,8 @@ export function PollerNodeList() {
           </div>
         </div>
       )}
+
+      {can(user, 'poller_performance.view') && <PollerPerformancePanel />}
     </div>
   );
 }

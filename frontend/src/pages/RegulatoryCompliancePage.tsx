@@ -20,16 +20,13 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
-import {
-  MxContractEnvironmentBadge,
-  type MxContractEnvironment,
-  type MxContractSourceStatus,
-} from '@/components/MxContractEnvironment';
+import { MxContractEnvironmentBadge, type MxContractEnvironment, type MxContractSourceStatus } from '@/components/MxContractEnvironment';
 import { LEGAL_DOCUMENT_PLACEHOLDER_HELP } from '@/legalDocumentPlaceholders';
 import { apiFetch } from '@/api/apiFetch';
+import { DsarExportSection } from './DsarTool';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -172,7 +169,9 @@ const TAB_VIEW_PERMISSIONS: Record<Tab, string[]> = {
 export default function RegulatoryCompliancePage() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<Tab>('consent');
+  // ?tab=dsar is where /dsar, the old address of the data export, lands.
+  const linkedTab = useSearchParams()[0].get('tab') as Tab | null;
+  const [activeTab, setActiveTab] = useState<Tab>(linkedTab && TABS.includes(linkedTab) ? linkedTab : 'consent');
 
   // /consumer-protection/* is MX-locale-gated (404 REGION_DISABLED otherwise) —
   // hide its tab for global-locale orgs instead of rendering it as forever-empty.
@@ -538,6 +537,7 @@ function DsarTab() {
           </tbody>
         </table>
       )}
+      <DsarExportSection />
     </div>
   );
 }

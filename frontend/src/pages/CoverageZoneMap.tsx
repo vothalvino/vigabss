@@ -35,6 +35,7 @@ interface ServiceArea {
   name: string;
   status: string;
   color: string | null;
+  description?: string | null;
 }
 
 interface GeoJsonPolygon {
@@ -506,6 +507,7 @@ export function CoverageZoneMap() {
 
   const serviceAreasQuery = useQuery({ queryKey: ['service-areas'], queryFn: fetchServiceAreas });
   const serviceAreas: ServiceArea[] = serviceAreasQuery.data ?? [];
+  const selectedSa = serviceAreas.find(sa => sa.id === selectedSaId);
 
   // ---- Mutations ----
 
@@ -673,6 +675,13 @@ export function CoverageZoneMap() {
                 <option key={sa.id} value={sa.id}>{sa.name}</option>
               ))}
             </select>
+          )}
+          {/* What the separate service-area list used to show for an area. */}
+          {selectedSa && (
+            <div style={{ marginTop: 6, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+              <StatusBadge status={selectedSa.status} />
+              {selectedSa.description && <p style={{ margin: '4px 0 0', overflowWrap: 'anywhere' }}>{selectedSa.description}</p>}
+            </div>
           )}
         </div>
 

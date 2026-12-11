@@ -1,7 +1,8 @@
 // =============================================================================
 // VigaBSS 5.0 — DSAR (Data Subject Access Request) Tool
 // =============================================================================
-// Admin page at /dsar. Operators enter a client ID to assemble the enumerated
+// A panel of the DSAR Requests tab of Regulatory Compliance (its old address,
+// /dsar, opens that tab). Operators enter a client ID to assemble the enumerated
 // VigaBSS datasets attributable to that client (LFPDPPP / GDPR data-subject
 // access request) via GET /dsar/clients/{id}, review the declared export scope,
 // and download the JSON document for case review. This is a read/export tool,
@@ -13,6 +14,8 @@ import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { styles } from './crudStyles';
+import { useAuth } from '@/auth/AuthContext';
+import { can } from '@/auth/permissions';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -123,7 +126,7 @@ function downloadJson(payload: DsarExport): void {
 // DsarTool component
 // ---------------------------------------------------------------------------
 
-export function DsarTool() {
+export function DsarExportPanel() {
   const { t, i18n } = useTranslation();
   const [clientId, setClientId] = useState('');
 
@@ -150,11 +153,11 @@ export function DsarTool() {
     : result?.meta.cancellation.handling?.trim() || notReported;
 
   return (
-    <div style={styles.page}>
+    <section style={{ marginTop: '2rem' }}>
       <div style={styles.header}>
-        <h1 style={styles.pageTitle}>
+        <h3 style={styles.pageTitle}>
           <span aria-hidden="true">🔐 </span>{t('dsarTool.title')}
-        </h1>
+        </h3>
       </div>
 
       <p id="dsar-tool-description" style={{ margin: '0 0 1rem', fontSize: '0.85rem', color: 'var(--text-secondary)', maxWidth: 720 }}>
@@ -311,6 +314,17 @@ export function DsarTool() {
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
+}
+
+/**
+ * The export for the DSAR Requests tab, shown only to someone the server will
+ * answer: it reads the client, the request log and connection records, and
+ * asks for all three permissions.
+ */
+export function DsarExportSection() {
+  const { user } = useAuth();
+  const allowed = ['clients.view', 'dsar_requests.manage', 'connection_logs.export'].every(p => can(user, p));
+  return allowed ? <DsarExportPanel /> : null;
 }

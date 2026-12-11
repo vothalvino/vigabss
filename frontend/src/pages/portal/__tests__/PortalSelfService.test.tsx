@@ -13,7 +13,7 @@ import { resolve } from 'node:path';
 const mocks = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock('@/auth/PortalAuthContext', () => ({ portalAuthedFetch: (...a: unknown[]) => mocks.fetch(...a) }));
 
-import { PortalSecurity } from '../PortalSecurity';
+import { PortalPasswordForm } from '../PortalSecurity';
 import { PortalPayments } from '../PortalPayments';
 import { PortalDataPacks } from '../PortalDataPacks';
 
@@ -35,7 +35,7 @@ describe('portal self-service pages', () => {
   it('Security changes the password with the current one, after checking the confirmation', async () => {
     mocks.fetch.mockResolvedValue(json({ message: 'Password updated successfully' }));
     const user = userEvent.setup();
-    renderPage(<PortalSecurity />);
+    renderPage(<PortalPasswordForm />);
 
     await user.type(screen.getByLabelText('Current password'), 'old-secret');
     await user.type(screen.getByLabelText('New password'), 'new-secret-1');
@@ -57,7 +57,7 @@ describe('portal self-service pages', () => {
   it('Security shows the server\'s refusal', async () => {
     mocks.fetch.mockResolvedValue(json({ error: { message: 'Current password is incorrect' } }, 422));
     const user = userEvent.setup();
-    renderPage(<PortalSecurity />);
+    renderPage(<PortalPasswordForm />);
     await user.type(screen.getByLabelText('Current password'), 'wrong');
     await user.type(screen.getByLabelText('New password'), 'new-secret-1');
     await user.type(screen.getByLabelText('Confirm new password'), 'new-secret-1');
@@ -122,8 +122,14 @@ describe('portal self-service pages', () => {
 
   it('the portal navigation links the new pages and the chat', () => {
     const layout = readFileSync(resolve(__dirname, '../../../components/PortalLayout.tsx'), 'utf8');
-    for (const path of ['/portal/payments', '/portal/data-packs', '/portal/security', '/portal/chat']) {
+    for (const path of ['/portal/payments', '/portal/data-packs', '/portal/chat']) {
       expect(layout).toContain(`to="${path}"`);
     }
+    // The password form is a tab of the account page; its old address opens that tab.
+    expect(layout).not.toContain('to="/portal/security"');
+    const app = readFileSync(resolve(__dirname, '../../../App.tsx'), 'utf8');
+    expect(app).toContain('path="/portal/security" element={<Navigate to="/portal/account?tab=password" replace />}');
+    const account = readFileSync(resolve(__dirname, '../PortalAccount.tsx'), 'utf8');
+    expect(account).toContain("activeTab === 'password' && <PortalPasswordForm />");
   });
 });

@@ -1,6 +1,9 @@
 // =============================================================================
 // VigaBSS 5.0 — Config Backup Schedule Management — §6.6
 // =============================================================================
+// A panel at the foot of Device Config Backups (its old address,
+// /config-backup-schedules, opens that page).
+// =============================================================================
 
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -114,7 +117,7 @@ function ScheduleForm({ initial, onSave, onClose, saving, editMode }: ScheduleFo
   );
 }
 
-export function ConfigBackupScheduleList() {
+export function ConfigBackupSchedulePanel() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
@@ -157,9 +160,9 @@ export function ConfigBackupScheduleList() {
   const totalPages = meta ? Math.ceil(meta.total / PAGE_SIZE) : 1;
 
   return (
-    <div style={styles.page}>
+    <section style={{ marginTop: '2rem' }}>
       <div style={styles.header}>
-        <h1 style={styles.pageTitle}>{t('config_backup_schedules.title')}</h1>
+        <h2 style={styles.pageTitle}>{t('config_backup_schedules.title')}</h2>
         {meta && <span style={styles.countBadge}>{meta.total} {t('ui.configBackupScheduleList.total')}</span>}
         <button style={{ ...styles.btnPrimary, marginLeft: 'auto' }} onClick={() => setShowForm(true)}>
           + {t('config_backup_schedules.new')}
@@ -231,6 +234,6 @@ export function ConfigBackupScheduleList() {
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

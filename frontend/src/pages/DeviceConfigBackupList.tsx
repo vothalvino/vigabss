@@ -13,6 +13,9 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { styles, fmtDate } from './crudStyles';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/auth/AuthContext';
+import { can } from '@/auth/permissions';
+import { ConfigBackupSchedulePanel } from './ConfigBackupScheduleList';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -76,6 +79,7 @@ function methodLabel(method: string): string {
 
 export function DeviceConfigBackupList() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [methodFilter, setMethodFilter] = useState('');
 
@@ -173,6 +177,8 @@ export function DeviceConfigBackupList() {
           </>
         )}
       </div>
+
+      {can(user, 'config_backup_schedules.view') && <ConfigBackupSchedulePanel />}
     </div>
   );
 }

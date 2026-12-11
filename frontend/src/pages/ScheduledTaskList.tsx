@@ -16,6 +16,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { extractApiError } from '@/components/ClientFormModal';
 import { styles, modalStyles, RequiredMark, capitalize, fmtDate } from './crudStyles';
+import { QueueStatusPanel } from './QueueStats';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -654,6 +655,8 @@ export function ScheduledTaskList() {
           }}
         />
       )}
+
+      {can(user, 'settings.view') && <QueueStatusPanel />}
     </div>
   );
 }

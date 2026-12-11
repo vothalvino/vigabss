@@ -13,6 +13,9 @@ vi.mock('@/api/client', () => ({
   tokenStore: { getAccess: () => 'tok', setAccess: vi.fn(), getRefresh: () => null, setRefresh: vi.fn(), clear: vi.fn() },
 }));
 
+// No schedule permission: the page under test is the backup list alone.
+vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user: { role: 'readonly', permissions: ['device_config_backups.view'] } }) }));
+
 const backup1 = {
   id: 1, device_id: 4, version: 3, config_type: 'mikrotik_export', file_size: 2048,
   checksum: 'abcdef0123456789abcdef', capture_method: 'scheduled', created_at: '2026-01-15T10:00:00Z',

@@ -187,9 +187,9 @@ export const TABSETS: TabsetDef[] = [
   { id: 'peopleAccess', section: 'admin', labelKey: 'nav.tabsets.peopleAccess', paths: ['/users', '/roles', '/menu-templates', '/security-access-control', '/api-tokens', '/admin/user-tunnels'] },
   { id: 'organization', section: 'admin', labelKey: 'nav.tabsets.organization', paths: ['/organizations', '/settings', '/sla-definitions', '/document-templates'] },
   { id: 'pointsOfSale', section: 'admin', labelKey: 'nav.tabsets.pointsOfSale', paths: ['/resellers', '/cash-bags'] },
-  { id: 'auditSafety', section: 'admin', labelKey: 'nav.tabsets.auditSafety', paths: ['/audit-logs', '/dsar', '/backups', '/dr-drill', '/standby-servers'] },
+  { id: 'auditSafety', section: 'admin', labelKey: 'nav.tabsets.auditSafety', paths: ['/audit-logs', '/backups', '/dr-drill', '/standby-servers'] },
   // Administration, setup.
-  { id: 'automation', section: 'admin', setup: true, labelKey: 'nav.tabsets.automation', hintKey: 'nav.setupHints.automation', paths: ['/automation', '/scheduled-tasks', '/queue-stats'] },
+  { id: 'automation', section: 'admin', setup: true, labelKey: 'nav.tabsets.automation', hintKey: 'nav.setupHints.automation', paths: ['/automation', '/scheduled-tasks'] },
   { id: 'connections', section: 'admin', setup: true, labelKey: 'nav.tabsets.connections', hintKey: 'nav.setupHints.connections', paths: ['/integrations', '/webhooks', '/message-templates'] },
   { id: 'assistant', section: 'admin', setup: true, labelKey: 'nav.tabsets.assistant', hintKey: 'nav.setupHints.assistant', paths: ['/ai-support'] },
   // Network, everyday: watching the network, looking at a subscriber's
@@ -200,9 +200,9 @@ export const TABSETS: TabsetDef[] = [
   { id: 'equipment', section: 'network', labelKey: 'nav.tabsets.equipment', paths: ['/sites', '/devices', '/nas', '/olt-management', '/onu-management', '/wireless', '/cpe-management'] },
   { id: 'addresses', section: 'network', labelKey: 'nav.tabsets.addresses', paths: ['/ipam', '/ip-pools', '/ip-assignments', '/vlans', '/nat-management', '/ipv6-management'] },
   // Network, setup: configured once, then left alone.
-  { id: 'polling', section: 'network', setup: true, labelKey: 'nav.tabsets.polling', hintKey: 'nav.setupHints.polling', paths: ['/snmp-profiles', '/device-polling-configs', '/poller-nodes', '/poller-performance', '/snmp-metrics', '/snmp-traps', '/trap-forwarding-rules'] },
+  { id: 'polling', section: 'network', setup: true, labelKey: 'nav.tabsets.polling', hintKey: 'nav.setupHints.polling', paths: ['/snmp-profiles', '/device-polling-configs', '/poller-nodes', '/snmp-metrics', '/snmp-traps', '/trap-forwarding-rules'] },
   { id: 'alerts', section: 'network', setup: true, labelKey: 'nav.tabsets.alerts', hintKey: 'nav.setupHints.alerts', paths: ['/alert-channels', '/alert-escalation-chains', '/alert-suppression-rules'] },
-  { id: 'deviceConfig', section: 'network', setup: true, labelKey: 'nav.tabsets.deviceConfig', hintKey: 'nav.setupHints.deviceConfig', paths: ['/device-config-backups', '/config-templates', '/config-backup-schedules', '/config-compliance-rules'] },
+  { id: 'deviceConfig', section: 'network', setup: true, labelKey: 'nav.tabsets.deviceConfig', hintKey: 'nav.setupHints.deviceConfig', paths: ['/device-config-backups', '/config-templates', '/config-compliance-rules'] },
   { id: 'fibrePlant', section: 'network', setup: true, labelKey: 'nav.tabsets.fibrePlant', hintKey: 'nav.setupHints.fibrePlant', paths: ['/pon-port-management', '/fiber-plant-management'] },
   { id: 'cpeSetup', section: 'network', setup: true, labelKey: 'nav.tabsets.cpeSetup', hintKey: 'nav.setupHints.cpeSetup', paths: ['/cpe-profiles', '/cpe-diagnostics'] },
   { id: 'sessionsSpeed', section: 'network', setup: true, labelKey: 'nav.tabsets.sessionsSpeed', hintKey: 'nav.setupHints.sessionsSpeed', paths: ['/pppoe-service-profiles', '/subscriber-certificates', '/mac-move-events', '/qos-bandwidth', '/suspension-rules'] },
@@ -283,7 +283,6 @@ export const ROUTES: RouteDef[] = [
   // with the equipment, first: devices, pools and VLANs are attached to one.
   { path: '/sites', keywords: ['tower', 'torre', 'pop', 'nodo', 'node', 'sitio'], labelKey: 'nav.sites', tabLabelKey: 'nav.tabNames.sites', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['sites.view'] },
   { path: '/coverage-zones', labelKey: 'nav.coverageZones', section: 'fieldops', guard: 'technician', rail: true, roles: ['technician'], viewPermissions: ['coverage_zones.view'] },
-  { path: '/service-areas', labelKey: 'nav.serviceAreas', section: 'fieldops', guard: 'technician', rail: true, roles: ['technician'], viewPermissions: ['service_areas.view'] },
 
   // --- Network (hub: /network) ---------------------------------------------------
   // noc.view: admin/support/readonly (298) + technician (394); support/readonly
@@ -324,11 +323,9 @@ export const ROUTES: RouteDef[] = [
   { path: '/snmp-profiles', labelKey: 'nav.snmpProfiles', tabLabelKey: 'nav.tabNames.profiles', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['snmp_profiles.view'] },
   { path: '/device-config-backups', labelKey: 'nav.deviceConfigBackups', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['device_config_backups.view'] },
   { path: '/config-templates', labelKey: 'nav.configTemplates', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['config_templates.view'] },
-  { path: '/config-backup-schedules', labelKey: 'nav.configBackupSchedules', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['config_backup_schedules.view'] },
   { path: '/config-compliance-rules', labelKey: 'nav.configComplianceRules', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['config_compliance.view'] },
   { path: '/poller-nodes', labelKey: 'nav.pollerNodes', tabLabelKey: 'nav.tabNames.nodes', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['poller_nodes.view'] },
   { path: '/device-polling-configs', labelKey: 'nav.devicePollingConfigs', tabLabelKey: 'nav.tabNames.polling', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['polling_configs.view'] },
-  { path: '/poller-performance', labelKey: 'nav.pollerPerformance', tabLabelKey: 'nav.tabNames.performance', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['poller_performance.view'] },
   { path: '/trap-forwarding-rules', labelKey: 'nav.trapForwardingRules', tabLabelKey: 'nav.tabNames.trapForwarding', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['trap_forwarding.view'] },
   { path: '/alert-channels', labelKey: 'nav.alertChannels', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['alert_channels.view'] },
   { path: '/alert-escalation-chains', labelKey: 'nav.alertEscalationChains', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['alert_escalations.view'] },
@@ -410,14 +407,12 @@ export const ROUTES: RouteDef[] = [
   { path: '/cash-bags', keywords: ['bolsas', 'efectivo', 'transportista', 'recoleccion'], labelKey: 'nav.cashBags', section: 'admin', guard: 'admin', viewPermissions: ['cash_bags.view', 'carriers.manage'] },
   { path: '/sla-definitions', labelKey: 'nav.slaDefinitions', section: 'admin', guard: 'admin', viewPermissions: ['sla_definitions.view'] },
   { path: '/scheduled-tasks', labelKey: 'nav.scheduledTasks', section: 'admin', guard: 'admin', viewPermissions: ['scheduled_tasks.view'] },
-  { path: '/queue-stats', labelKey: 'nav.queueStats', section: 'admin', guard: 'admin', viewPermissions: ['settings.view'] },
   { path: '/webhooks', labelKey: 'nav.webhooks', section: 'admin', guard: 'admin', viewPermissions: ['webhooks.view'] },
   { path: '/integrations', labelKey: 'nav.integrations', section: 'admin', guard: 'admin', viewPermissions: ['integration_connections.view', 'integration_providers.view', 'integration_sync_logs.view'] },
   { path: '/message-templates', labelKey: 'nav.messageTemplates', section: 'admin', guard: 'admin', viewPermissions: ['settings.view'] },
   { path: '/document-templates', keywords: ['contrato', 'adhesion', 'firma', 'legal'], labelKey: 'nav.documentTemplates', section: 'admin', guard: 'admin', requiredLocale: 'MX', viewPermissions: ['document_templates.view'] },
   { path: '/ai-support', keywords: ['assistant', 'asistente', 'chatbot', 'claude', 'llm'], labelKey: 'nav.aiSupport', section: 'admin', guard: 'admin', viewPermissions: ['support.conversations.view', 'support.kb.view', 'ai.policy.read', 'ai.providers.read'] },
   { path: '/noc-insights', labelKey: 'nav.nocInsights', section: 'network', guard: 'admin', viewPermissions: ['noc_ai.read'] },
-  { path: '/dsar', labelKey: 'nav.dsar', section: 'admin', guard: 'admin', viewPermissions: ['clients.view', 'dsar_requests.manage', 'connection_logs.export'] },
   { path: '/dr-drill', labelKey: 'nav.drDrill', section: 'admin', guard: 'admin', installOperatorOnly: true, viewPermissions: ['settings.view'] },
   { path: '/backups', labelKey: 'nav.backups', section: 'admin', guard: 'admin', installOperatorOnly: true, viewPermissions: ['backup_settings.view'] },
   { path: '/standby-servers', keywords: ['replica', 'failover', 'respaldo', 'reserva'], labelKey: 'nav.standbyServers', section: 'admin', guard: 'admin', installOperatorOnly: true, viewPermissions: ['settings.view'] },

@@ -96,7 +96,6 @@
   "pages/SatCatalogList.tsx": 1,
   "pages/SatisfactionSurveyList.tsx": 2,
   "pages/ScheduledTaskList.tsx": 1,
-  "pages/ServiceAreaList.tsx": 1,
   "pages/ServiceOrderList.tsx": 10,
   "pages/SiteList.tsx": 1,
   "pages/SlaDefinitionList.tsx": 2,
