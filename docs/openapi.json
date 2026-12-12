@@ -62,7 +62,7 @@
     },
     {
       "name": "Lifecycle",
-      "description": "Customer lifecycle analytics — churn and at-risk"
+      "description": "Customer lifecycle analytics — monthly churn"
     },
     {
       "name": "Contracts",
@@ -5859,42 +5859,6 @@
         "responses": {
           "200": {
             "description": "Churn report",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/lifecycle/at-risk": {
-      "get": {
-        "tags": [
-          "Lifecycle"
-        ],
-        "summary": "Predictive at-risk (churn) client alerts",
-        "operationId": "getAtRiskClients",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "At-risk clients",
             "content": {
               "application/json": {
                 "schema": {

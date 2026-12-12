@@ -57,7 +57,7 @@ function generateSpec() {
       { name: 'Leads', description: 'Lead capture and prospect pipeline' },
       { name: 'Service Orders', description: 'Service order workflow — new → in_process → done, or cancelled' },
       { name: 'Win-back Campaigns', description: 'Win-back campaigns for cancelled customers' },
-      { name: 'Lifecycle', description: 'Customer lifecycle analytics — churn and at-risk' },
+      { name: 'Lifecycle', description: 'Customer lifecycle analytics — monthly churn' },
       { name: 'Contracts', description: 'Contract management' },
       { name: 'Plans', description: 'Service plan management' },
       { name: 'Invoices', description: 'Invoice management' },
@@ -405,7 +405,6 @@ function generateSpec() {
 
       // ---- Lifecycle analytics ----
       '/lifecycle/churn': { get: { tags: ['Lifecycle'], summary: 'Monthly churn report', operationId: 'getChurnReport', security: [{ bearerAuth: [] }], parameters: [{ name: 'months', in: 'query', required: false, schema: { type: 'integer' } }], responses: r200('Churn report') } },
-      '/lifecycle/at-risk': { get: { tags: ['Lifecycle'], summary: 'Predictive at-risk (churn) client alerts', operationId: 'getAtRiskClients', security: [{ bearerAuth: [] }], parameters: [{ name: 'limit', in: 'query', required: false, schema: { type: 'integer' } }], responses: r200('At-risk clients') } },
 
       // ---- Plans ----
       ...crudPaths('plans', 'Plans', 'Plan'),

@@ -1677,17 +1677,6 @@ describe('churnReport', () => {
   });
 });
 
-describe('atRiskClients', () => {
-  test('scores clients by suspended contracts and overdue invoices', async () => {
-    db.queryReplica.mockResolvedValue([[
-      { client_id: 1, name: 'A', email: 'a@x.com', suspended_contracts: 1, overdue_invoices: 2, max_days_overdue: 40 },
-    ]]);
-    const report = await lifecycleService.atRiskClients(1, {});
-    // 1*40 + 2*15 + min(40,60)/2 = 40 + 30 + 20 = 90
-    expect(report.clients[0].risk_score).toBe(90);
-  });
-});
-
 describe('winbackTargets', () => {
   test('queries cancelled clients for the segment', async () => {
     db.queryReplica.mockResolvedValue([[{ client_id: 3, name: 'Gone', email: null, phone: '555' }]]);

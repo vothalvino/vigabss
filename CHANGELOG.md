@@ -23,6 +23,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 - **Reports opens on a tab the user may see.** Someone allowed to view reports but not dashboard widgets landed on the Dashboard tab with "Failed to load widgets". The Dashboard and Widgets tabs are now shown only with the widget permission, and Reports opens on Revenue without it.
 
+- **One churn score.** Two screens ranked clients by churn risk with two different scores. *Churn Analytics* now shows the monthly churn report and, under it, the stored score: one per active client, from overdue invoices, suspensions in the last 30 days, open tickets, short tenure and late payments in the last 90 days, recomputed on a schedule, with a risk band from low to critical. The list can be filtered by band, shows what each score was made from, and links to the client. The score that was calculated when the page opened, from suspended contracts and overdue invoices only, is removed along with `GET /lifecycle/at-risk`. The Analytics tab of Automation & Scripting keeps anomalies only. The billing, support and read-only roles, which open Churn Analytics, can now read the scores (migration 065); recomputing them by hand still needs its own permission.
+
 ## 0.1.0-alpha.67 — 2026-12-11
 
 - **The general request limit is counted per signed-in user.** It was counted per address, so everyone in an office, and every portal subscriber behind the same carrier-grade NAT, shared one allowance of 1,000 requests per 15 minutes, and one busy screen could lock the others out. Each signed-in staff user and each portal subscriber now has that allowance to themselves. Requests without a valid session, including forged or expired tokens, are still counted per address.

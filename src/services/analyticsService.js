@@ -363,6 +363,7 @@ async function getChurnScores(organizationId, { risk_band, page = 1, limit = 50 
   return {
     data: rows,
     total: countResult[0].total,
+    meta: { total: countResult[0].total, page: Math.max(1, parseInt(page, 10) || 1), limit: safeLimit },
     note: 'HEURISTIC rule-based churn scoring — not ML predictions',
   };
 }
