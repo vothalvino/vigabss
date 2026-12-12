@@ -142,6 +142,21 @@ describe('GET /api/v1/regulatory-compliance/consent', () => {
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('data');
   });
+
+  it('answers 200 with no data when nothing is configured yet', async () => {
+    db.query.mockImplementation((sql) => {
+      if (typeof sql === 'string' && sql.includes('WHERE id = ?')) {
+        return Promise.resolve([[{ id: 1, email: 'admin@test.com', role: 'admin', status: 'active', organization_id: 10 }]]);
+      }
+      return Promise.resolve([[]]);
+    });
+    const res = await request(app)
+      .get('/api/v1/data-residency')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .set('X-Org-Id', '10');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ data: null });
+  });
 });
 
 describe('POST /api/v1/regulatory-compliance/consent', () => {

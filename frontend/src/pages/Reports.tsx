@@ -28,6 +28,8 @@ import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
+import { can } from '@/auth/permissions';
+import { useTabParam } from '@/lib/useTabParam';
 import { localToday } from '@/lib/dates';
 import { apiFetch } from '@/api/apiFetch';
 import { LineChart } from './reports/LineChart';
@@ -38,7 +40,8 @@ import { AnalyticsDashboard } from './AnalyticsDashboard';
 // Types
 // ---------------------------------------------------------------------------
 
-type Tab = 'dashboard' | 'revenue' | 'growth' | 'aging' | 'technicians' | 'exports' | 'network' | 'compliance' | 'scheduled' | 'custom' | 'widgets';
+const ALL_TABS = ['dashboard', 'revenue', 'growth', 'aging', 'technicians', 'exports', 'network', 'compliance', 'scheduled', 'custom', 'widgets'] as const;
+type Tab = typeof ALL_TABS[number];
 
 // Revenue
 interface FinancialData {
@@ -1385,9 +1388,9 @@ function WidgetsTab() {
 // Main page
 // ---------------------------------------------------------------------------
 
-function ReportsTabBar({ tab, onTabChange }: { tab: Tab; onTabChange: (t: Tab) => void }) {
+function ReportsTabBar({ tab, shown, onTabChange }: { tab: Tab; shown: readonly Tab[]; onTabChange: (t: Tab) => void }) {
   const { t } = useTranslation();
-  const TABS: { key: Tab; label: string }[] = [
+  const TABS = ([
     { key: 'dashboard', label: t('reports.dashboardTab') },
     { key: 'revenue', label: '💰 Revenue' },
     { key: 'growth', label: '📈 Subscriber Growth' },
@@ -1399,7 +1402,7 @@ function ReportsTabBar({ tab, onTabChange }: { tab: Tab; onTabChange: (t: Tab) =
     { key: 'scheduled', label: t('reports.scheduledTab') },
     { key: 'custom', label: t('reports.customTab') },
     { key: 'widgets', label: t('reports.widgetsTab') },
-  ];
+  ] as { key: Tab; label: string }[]).filter(tabDef => shown.includes(tabDef.key));
   return (
     <div style={styles.tabs}>
       {TABS.map(tabDef => (
@@ -1468,13 +1471,18 @@ function ExportPanel() {
 
 export function Reports() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<Tab>('dashboard');
+  const { user } = useAuth();
+  // The dashboard and its Widgets tab need the widget permissions. Without
+  // them Reports opens on Revenue instead of on a refused request.
+  const shown = ALL_TABS.filter(key => (key === 'dashboard' ? can(user, 'dashboard_widgets.view')
+    : key === 'widgets' ? can(user, 'dashboard_widgets.view') : true));
+  const [tab, setTab] = useTabParam<Tab>(shown);
 
   return (
     <div style={styles.page}>
       <h1 style={styles.pageTitle}>{t('ui.reports.reports')}</h1>
 
-      <ReportsTabBar tab={tab} onTabChange={setTab} />
+      <ReportsTabBar tab={tab} shown={shown} onTabChange={setTab} />
 
       {tab === 'dashboard' && <AnalyticsDashboard />}
       {tab === 'revenue' && <RevenueTab />}

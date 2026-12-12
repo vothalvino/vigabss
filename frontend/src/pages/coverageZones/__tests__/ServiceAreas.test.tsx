@@ -24,6 +24,7 @@ vi.mock('react-leaflet', () => ({
   Tooltip: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
 }));
 
+import { authedFetch } from '@/api/client';
 import { CoverageZoneMap } from '../../CoverageZoneMap';
 
 const square = { type: 'Polygon', coordinates: [[[-99.2, 19.3], [-99.1, 19.3], [-99.1, 19.4], [-99.2, 19.4], [-99.2, 19.3]]] };
@@ -126,6 +127,23 @@ describe('service areas on the Coverage Zones page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('boundary ring must be closed');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('a polygon drawn before New Zone is the new zone\'s boundary', async () => {
+    areas = [{ id: 7, name: 'North', status: 'planned', color: null, boundary: square }];
+    renderPage();
+    await screen.findByRole('option', { name: 'North' });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '7' } });
+    drawTriangle();
+    fireEvent.click(await screen.findByRole('button', { name: /New Zone/ }));
+    expect(screen.queryByText(/Close this modal and draw a polygon/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'ZZ zone' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Save$|Create/ }));
+    await waitFor(() => expect(authedFetch).toHaveBeenCalled());
+    const [path, init] = vi.mocked(authedFetch).mock.calls[0] as [string, { method: string; body: string }];
+    expect(path).toBe('/api/v1/coverage-zones');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body).boundary.coordinates[0]).toHaveLength(4);
   });
 
   it('offers neither button to someone who can only view', async () => {

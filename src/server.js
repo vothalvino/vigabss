@@ -141,6 +141,13 @@ async function start() {
     logger.info({ port: config.port, env: config.env, version: product.version }, `${product.displayName} listening`);
   });
 
+  // The proxy in front keeps idle connections to the app for 60 seconds. Node
+  // closes an idle connection after 5 by default, so the proxy would send a
+  // request down a connection that had just been closed, mark the app as
+  // failed and answer 502 for a while. Outlive the proxy's idle time instead.
+  server.keepAliveTimeout = 65 * 1000;
+  server.headersTimeout = 66 * 1000;
+
   // Attach the FireRelay WebSocket tunnel to the HTTP server
   try {
     tunnelServer.attach(server);

@@ -25,8 +25,8 @@ router.get('/', requirePermission('data_residency.view'), async (req, res, next)
       [req.orgId],
     );
 
-    if (!row) return res.status(404).json({ error: 'No data residency config found' });
-    res.json({ data: row });
+    // No configuration yet is an answer, not a missing page.
+    res.json({ data: row ?? null });
   } catch (err) {
     next(err);
   }

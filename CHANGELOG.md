@@ -5,6 +5,16 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A coverage zone can be created again.** Drawing a polygon and then choosing New Zone threw the polygon away, and the form refused to save without one, so no zone could be made from the page. The drawn polygon is now the new zone's boundary.
+
+- **No more bursts of "502 Bad Gateway" while browsing.** The app closed an idle connection after 5 seconds while the proxy in front of it kept the same connection for 60, so a click after a short pause could be sent into a closed connection; after two of those the proxy refused every request for about ten seconds. The app now keeps idle connections longer than the proxy does.
+
+- **Regulatory Compliance and Reports keep the open tab in the address.** Arriving from the old data export address and then choosing another tab left the address on the export tab, so a refresh went back to it. On both pages a refresh or a shared link now opens the tab that was open.
+
+- **The Data Residency tab no longer asks for a missing page.** With nothing configured yet the server answered "not found"; it now answers that there is no configuration.
+
+- **Reports opens on a tab the user may see.** Someone allowed to view reports but not dashboard widgets landed on the Dashboard tab with "Failed to load widgets". The Dashboard and Widgets tabs are now shown only with the widget permission, and Reports opens on Revenue without it.
+
 ## 0.1.0-alpha.67 — 2026-12-11
 
 - **The general request limit is counted per signed-in user.** It was counted per address, so everyone in an office, and every portal subscriber behind the same carrier-grade NAT, shared one allowance of 1,000 requests per 15 minutes, and one busy screen could lock the others out. Each signed-in staff user and each portal subscriber now has that allowance to themselves. Requests without a valid session, including forged or expired tokens, are still counted per address.
