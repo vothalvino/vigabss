@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The general request limit is counted per signed-in user.** It was counted per address, so everyone in an office, and every portal subscriber behind the same carrier-grade NAT, shared one allowance of 1,000 requests per 15 minutes, and one busy screen could lock the others out. Each signed-in staff user and each portal subscriber now has that allowance to themselves. Requests without a valid session, including forged or expired tokens, are still counted per address. The per-organization limit (`RATE_LIMIT_TENANT_API`, 2,000 per 15 minutes by default) is unchanged and still shared by all of an organization's users.
+
 - **Service areas are created and edited on the Coverage Zones page.** An area could only be made through the API, yet the page needs one before any zone can be drawn. Draw a polygon on the map, choose New area, and give it a name, status and colour; Edit area changes the selected one and replaces its boundary only if a new polygon was drawn. The selected area's outline is drawn behind its zones, and the view frames it. The buttons need the service area create and update permissions. Reading a service area now returns its boundary as GeoJSON, the same shape a create or an update takes.
 
 - **Network pages that covered the same thing are one page each.** Every old address still works and opens the matching tab.

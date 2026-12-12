@@ -5,7 +5,8 @@
 // Each tier has a different request quota.
 // All thresholds are configurable via environment variables — see config/index.js.
 //
-// Per-tenant rate limiting is layered on top of the IP-based limits.
+// Per-tenant rate limiting is layered on top of the general limit, which is
+// counted per signed-in user and otherwise per address.
 // Authenticated requests are additionally limited per organization so that one
 // tenant's traffic cannot starve another.  The tenant limiter uses the shared
 // cacheService (Redis when available, in-memory otherwise) for accurate counts
@@ -16,6 +17,8 @@ const rateLimit = require('express-rate-limit');
 const config = require('../config');
 const cacheService = require('../services/cacheService');
 const { AppError } = require('../utils/errors');
+const { verifyStaffAccessToken, verifyPortalAccessToken } = require('../utils/accessTokens');
+const { bearerToken } = require('../utils/bearerToken');
 
 const rl = config.rateLimit;
 
@@ -133,9 +136,35 @@ function oncePerRequest(limiter, flag) {
   return once;
 }
 
-/** General API rate limiter — configurable via RATE_LIMIT_API (default 1000). */
+/**
+ * Whose budget a request spends in the general limiter.
+ *
+ * A signed-in person has a budget of their own: an office, or the subscribers
+ * of a carrier-grade NAT, share one address, and one busy screen used to spend
+ * the allowance of everyone behind it. This runs before authentication, so the
+ * identity is taken only from an access token whose signature and expiry
+ * check out; that needs no database. Anything else, including an API token, a
+ * forged or expired token and a request with none, is counted by address as
+ * before, so inventing tokens buys no extra budget.
+ */
+function apiLimiterKey(req) {
+  const token = bearerToken(req) || req.cookies?.vigabss_access;
+  if (token) {
+    try { return `user:${verifyStaffAccessToken(token).sub}`; } catch (_err) { /* not a staff token */ }
+    try { return `client:${verifyPortalAccessToken(token).sub}`; } catch (_err) { /* not a portal token */ }
+  }
+  return `ip:${rateLimit.ipKeyGenerator(req.ip)}`;
+}
+
+/**
+ * General API rate limiter — configurable via RATE_LIMIT_API (default 1000),
+ * counted per signed-in user or subscriber, else per address.
+ */
 const apiLimiter = oncePerRequest(
-  makeLimiter('api', rl.api, undefined, { skip: req => isSessionPath(req) || isCollectorPath(req) || isWebhookPath(req) }),
+  makeLimiter('api', rl.api, undefined, {
+    skip: req => isSessionPath(req) || isCollectorPath(req) || isWebhookPath(req),
+    keyGenerator: apiLimiterKey,
+  }),
   '_apiLimited',
 );
 
@@ -521,6 +550,7 @@ const tenantApiLimiter = oncePerRequest(
 
 module.exports = {
   apiLimiter,
+  apiLimiterKey,
   authLimiter,
   portalAuthLimiter,
   passwordResetLimiter,
