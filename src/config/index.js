@@ -131,15 +131,14 @@ const config = {
     // to 1000 recipients, so request-count alone under-protects against
     // mail-bombing). Enforced via cacheService, not express-rate-limit.
     bulkEmailDailyRecipients: parseIntEnv('RATE_LIMIT_BULK_EMAIL_DAILY_RECIPIENTS', 5000),
-    // Per-tenant limits — apply to all authenticated/org-scoped requests
+    // The window of the per-user limit on org-scoped requests
     tenantWindowMs: parseIntEnv('RATE_LIMIT_TENANT_WINDOW_MS', 15 * 60 * 1000),
-    tenantApi: parseIntEnv('RATE_LIMIT_TENANT_API', 2000),
     // Concurrent long-lived streams (SSE, GraphQL subscriptions) per user or
     // API token, and per organization (GQL-06).
     streamsPerPrincipal: parseIntEnv('RATE_LIMIT_STREAMS_PER_PRINCIPAL', 10),
     streamsPerOrg: parseIntEnv('RATE_LIMIT_STREAMS_PER_ORG', 200),
-    // Each user or API token's share of its tenant's budget (SEC-13).
-    tenantPrincipalApi: parseIntEnv('RATE_LIMIT_TENANT_PRINCIPAL_API', Math.floor(parseIntEnv('RATE_LIMIT_TENANT_API', 2000) / 2)),
+    // Org-scoped requests per user or API token inside one organization.
+    tenantPrincipalApi: parseIntEnv('RATE_LIMIT_TENANT_PRINCIPAL_API', 1000),
   },
 
   // TR-069 ACS (/acs/cwmp). Every CWMP message must authenticate (NET-04):

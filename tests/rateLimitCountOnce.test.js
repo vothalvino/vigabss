@@ -58,7 +58,7 @@ test.each([
   expect(remaining(first) - remaining(second)).toBe(1);
 });
 
-test('the tenant limiter counts a request once however many routers apply orgScope', async () => {
+test('the per-user limiter counts a request once however many routers apply orgScope', async () => {
   const { tenantApiLimiter } = require('../src/middleware/rateLimit');
   const req = { orgId: 9001, ip: '1.2.3.4', headers: {}, socket: { remoteAddress: '1.2.3.4' }, user: { id: 5 } };
   for (let i = 0; i < 3; i++) expect(await passes(tenantApiLimiter, req)).toBe(true);
@@ -66,20 +66,24 @@ test('the tenant limiter counts a request once however many routers apply orgSco
   const probe = new CacheStore();
   probe.init({ windowMs: config.rateLimit.tenantWindowMs });
   // One more hit on the same key reports 2 if the three passes counted once.
-  expect((await probe.increment('tenant:9001')).totalHits).toBe(2);
+  expect((await probe.increment('tenant:9001:user:5')).totalHits).toBe(2);
 });
 
-test('one user cannot spend the whole tenant budget', async () => {
+test('each user and each API token of an organization has a budget of its own', async () => {
   const { tenantApiLimiter } = require('../src/middleware/rateLimit');
   const cap = config.rateLimit.tenantPrincipalApi;
-  expect(cap).toBeLessThan(config.rateLimit.tenantApi);
-  const mk = (userId) => ({ orgId: 9002, ip: '1.2.3.4', headers: {}, socket: { remoteAddress: '1.2.3.4' }, user: { id: userId } });
+  const mk = (user) => ({ orgId: 9002, ip: '1.2.3.4', headers: {}, socket: { remoteAddress: '1.2.3.4' }, user });
   let passed = 0;
   for (let i = 0; i < cap + 5; i++) {
-    if (await passes(tenantApiLimiter, mk(7))) passed++;
+    if (await passes(tenantApiLimiter, mk({ id: 7 }))) passed++;
   }
   expect(passed).toBe(cap);
-  expect(await passes(tenantApiLimiter, mk(8))).toBe(true);
+  // No budget shared by the organization: the others are untouched, however
+  // many requests the organization has made in all.
+  for (let i = 0; i < cap; i++) expect(await passes(tenantApiLimiter, mk({ id: 8 }))).toBe(true);
+  expect(await passes(tenantApiLimiter, mk({ id: 8 }))).toBe(false);
+  expect(await passes(tenantApiLimiter, mk({ id: 9 }))).toBe(true);
+  expect(await passes(tenantApiLimiter, mk({ id: 7, apiTokenId: 3 }))).toBe(true);
 });
 
 test('the Helm and k8s defaults match the 1000 per-window config default', () => {

@@ -5,9 +5,9 @@
 // Each tier has a different request quota.
 // All thresholds are configurable via environment variables — see config/index.js.
 //
-// Per-tenant rate limiting is layered on top of the IP-based limits.
-// Authenticated requests are additionally limited per organization so that one
-// tenant's traffic cannot starve another.  The tenant limiter uses the shared
+// On top of the general limit, which is counted per signed-in user and
+// otherwise per address, org-scoped requests are limited per user or API
+// token inside the organization.  That limiter uses the shared
 // cacheService (Redis when available, in-memory otherwise) for accurate counts
 // across multiple app instances.
 // =============================================================================
@@ -16,6 +16,8 @@ const rateLimit = require('express-rate-limit');
 const config = require('../config');
 const cacheService = require('../services/cacheService');
 const { AppError } = require('../utils/errors');
+const { verifyStaffAccessToken, verifyPortalAccessToken } = require('../utils/accessTokens');
+const { bearerToken } = require('../utils/bearerToken');
 
 const rl = config.rateLimit;
 
@@ -133,9 +135,35 @@ function oncePerRequest(limiter, flag) {
   return once;
 }
 
-/** General API rate limiter — configurable via RATE_LIMIT_API (default 1000). */
+/**
+ * Whose budget a request spends in the general limiter.
+ *
+ * A signed-in person has a budget of their own: an office, or the subscribers
+ * of a carrier-grade NAT, share one address, and one busy screen used to spend
+ * the allowance of everyone behind it. This runs before authentication, so the
+ * identity is taken only from an access token whose signature and expiry
+ * check out; that needs no database. Anything else, including an API token, a
+ * forged or expired token and a request with none, is counted by address as
+ * before, so inventing tokens buys no extra budget.
+ */
+function apiLimiterKey(req) {
+  const token = bearerToken(req) || req.cookies?.vigabss_access;
+  if (token) {
+    try { return `user:${verifyStaffAccessToken(token).sub}`; } catch (_err) { /* not a staff token */ }
+    try { return `client:${verifyPortalAccessToken(token).sub}`; } catch (_err) { /* not a portal token */ }
+  }
+  return `ip:${rateLimit.ipKeyGenerator(req.ip)}`;
+}
+
+/**
+ * General API rate limiter — configurable via RATE_LIMIT_API (default 1000),
+ * counted per signed-in user or subscriber, else per address.
+ */
 const apiLimiter = oncePerRequest(
-  makeLimiter('api', rl.api, undefined, { skip: req => isSessionPath(req) || isCollectorPath(req) || isWebhookPath(req) }),
+  makeLimiter('api', rl.api, undefined, {
+    skip: req => isSessionPath(req) || isCollectorPath(req) || isWebhookPath(req),
+    keyGenerator: apiLimiterKey,
+  }),
   '_apiLimited',
 );
 
@@ -478,34 +506,22 @@ async function checkBulkEmailDailyBudget(orgId, count, limit = rl.bulkEmailDaily
 }
 
 /**
- * Per-tenant API rate limiter.
+ * The limit on org-scoped requests, per principal: an API token, else a user,
+ * inside one organization. Applied after authenticate + orgScope, so
+ * req.orgId and req.user are set.
  *
- * Keyed by organization ID (req.orgId) so that each tenant's quota is tracked
- * independently.  Must be applied after authenticate + orgScope middleware so
- * that req.orgId is already set.
+ * There was also one budget shared by every user and token of an
+ * organization. It is gone: a busy office reached it together, and each
+ * person's own limits already bound what one caller can do.
  *
  * Configurable via:
- *   RATE_LIMIT_TENANT_WINDOW_MS  (default 900000 = 15 min)
- *   RATE_LIMIT_TENANT_API        (default 500 requests per window)
+ *   RATE_LIMIT_TENANT_WINDOW_MS      (default 900000 = 15 min)
+ *   RATE_LIMIT_TENANT_PRINCIPAL_API  (default 1000 requests per window)
  */
-const tenantBucket = rateLimit({
-  windowMs: rl.tenantWindowMs,
-  max: rl.tenantApi,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: RATE_LIMITED_BODY('Tenant API rate limit exceeded, please slow down'),
-  keyGenerator: (req) => `tenant:${req.orgId}`,
-  store: new CacheStore(),
-});
-
-// The tenant bucket is shared by every user and token of the organization, so
-// one busy script could spend it for everyone (SEC-13). Each principal — an
-// API token, else a user — also has its own sub-limit inside the tenant
-// (RATE_LIMIT_TENANT_PRINCIPAL_API, default half the tenant budget).
 const principalBucket = rateLimit({
   windowMs: rl.tenantWindowMs,
   max: rl.tenantPrincipalApi,
-  standardHeaders: false,
+  standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: RATE_LIMITED_BODY('Per-user API rate limit exceeded, please slow down'),
   keyGenerator: (req) => (req.user?.apiTokenId
@@ -514,13 +530,11 @@ const principalBucket = rateLimit({
   store: new CacheStore(),
 });
 
-const tenantApiLimiter = oncePerRequest(
-  (req, res, next) => tenantBucket(req, res, (err) => (err ? next(err) : principalBucket(req, res, next))),
-  '_tenantLimited',
-);
+const tenantApiLimiter = oncePerRequest(principalBucket, '_tenantLimited');
 
 module.exports = {
   apiLimiter,
+  apiLimiterKey,
   authLimiter,
   portalAuthLimiter,
   passwordResetLimiter,

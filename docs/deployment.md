@@ -1815,7 +1815,7 @@ Run these checks against the Green environment before switching traffic:
 
 More than one app replica needs `REDIS_URL`. With it, the replicas share:
 
-- **Rate limits:** every per-IP and per-tenant limit is counted in Redis, so N replicas still allow the configured budget, not N times it. If Redis becomes unreachable, the general limits let requests through; the login, password-reset, verification and bulk-email limits refuse them.
+- **Rate limits:** every per-IP, per-user and per-tenant limit is counted in Redis, so N replicas still allow the configured budget, not N times it. If Redis becomes unreachable, the general limits let requests through; the login, password-reset, verification and bulk-email limits refuse them.
 - **Live events:** SSE, browser WebSocket and GraphQL subscription events are relayed between processes over one Redis pub/sub channel (`vigabss:realtime`), including events produced by the worker process. Delivery is best effort: an event published while Redis is down reaches only the clients of the process that produced it.
 - **Job queues and caches** (BullMQ and the shared cache).
 
