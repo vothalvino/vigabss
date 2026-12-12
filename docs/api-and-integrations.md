@@ -1,4 +1,4 @@
-# VigaBSS 0.1.0-alpha.67 — APIs & Integrations (§20)
+# VigaBSS 0.1.0-alpha.68 — APIs & Integrations (§20)
 
 ## 20.1 Core REST API
 
