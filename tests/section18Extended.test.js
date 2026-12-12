@@ -1153,6 +1153,17 @@ describe('analyticsService', () => {
       expect(db.query.mock.calls[0][0]).toContain('risk_band');
       expect(result.data).toHaveLength(0);
     });
+
+    it('counts a band over each client\'s latest score, as the rows are', async () => {
+      db.query
+        .mockResolvedValueOnce([[], []])
+        .mockResolvedValueOnce([[{ total: 0 }], []]);
+      const result = await svc.getChurnScores(1, { risk_band: 'low', page: 2, limit: 10 });
+      const [countSql, countParams] = db.query.mock.calls[1];
+      expect(countSql).toMatch(/MAX\(scored_at\) AS latest[\s\S]*lcs\.latest = cs\.scored_at/);
+      expect(countParams).toEqual([1, 1, 'low']);
+      expect(result.meta).toEqual({ total: 0, page: 2, limit: 10 });
+    });
   });
 });
 

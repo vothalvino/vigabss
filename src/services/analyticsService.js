@@ -355,10 +355,17 @@ async function getChurnScores(organizationId, { risk_band, page = 1, limit = 50 
     [organizationId, ...params],
   );
   const [countResult] = await db.query(
+    // Counted over each client's latest score, as the rows are: a client who
+    // was once in a band and has since left it is not in that band's total.
     `SELECT COUNT(DISTINCT cs.client_id) AS total
      FROM churn_scores cs
+     INNER JOIN (
+       SELECT client_id, MAX(scored_at) AS latest
+       FROM churn_scores WHERE organization_id = ?
+       GROUP BY client_id
+     ) lcs ON lcs.client_id = cs.client_id AND lcs.latest = cs.scored_at
      WHERE ${conditions.join(' AND ')}`,
-    params,
+    [organizationId, ...params],
   );
   return {
     data: rows,

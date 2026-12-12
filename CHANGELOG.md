@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Churn risk by client: the total for a risk band counts the clients in it now.** Filtering the list by band showed the right clients under a total that also counted every client who had been in that band on an earlier computation.
+
 ## 0.1.0-alpha.68 — 2026-12-12
 
 - **Six more pairs of pages that covered the same thing are one page each.** Every old address still works and opens the matching tab, and a tab taken in from another page is shown only to someone who could open that page.
