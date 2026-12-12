@@ -15,6 +15,9 @@ import { api } from '@/api/client';
 import type { operations } from '@/api/schema';
 import { styles } from './crudStyles';
 import { LoadingState } from '@/components/FetchStates';
+import { useAuth } from '@/auth/AuthContext';
+import { can } from '@/auth/permissions';
+import { useTabParam } from '@/lib/useTabParam';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -121,8 +124,8 @@ interface ReadinessResponse {
 // ---------------------------------------------------------------------------
 
 const PAGE_SIZE = 25;
-const TABS = ['auth_failures', 'event_log', 'mac_moves', 'mtu_issues'] as const;
-type TabId = typeof TABS[number];
+const ALL_TABS = ['auth_failures', 'event_log', 'mac_moves', 'mtu_issues'] as const;
+type TabId = typeof ALL_TABS[number];
 
 // ---------------------------------------------------------------------------
 // Wire-shape validation
@@ -908,7 +911,11 @@ function MtuIssuesTab() {
 
 export function PppoeDiagnostics() {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<TabId>('auth_failures');
+  // MAC moves was also a page of its own; its tab is shown to whoever could
+  // open that page. The open tab is kept in the address.
+  const { user } = useAuth();
+  const TABS = ALL_TABS.filter(tab => tab !== 'mac_moves' || can(user, 'radius.mac_move_events.view'));
+  const [activeTab, setActiveTab] = useTabParam<TabId>(TABS);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const tabLabel: Record<TabId, string> = {

@@ -5,6 +5,14 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Six more pairs of pages that covered the same thing are one page each.** Every old address still works and opens the matching tab, and a tab taken in from another page is shown only to someone who could open that page.
+  - *Inventory* has two tabs, Items and Movements. The read-only history of stock movements was a tab of Assets & Returns, away from the items it is about; Assets & Returns keeps Assets and RMA.
+  - *PPPoE Diagnostics* already listed MAC moves in a tab; the separate MAC Move Events page is gone.
+  - *Payments* has a Gateway transactions tab in place of the Payment Transactions page.
+  - *NOC Dashboard* has two tabs, Now and Daily history. The history was the Network Health page. Support staff, who could open Network Health, open the NOC Dashboard for it.
+  - *Alert Rules* is a page of its own under Network setup, Alerts, next to alert channels, escalation chains and suppression rules. It was a tab of Settings.
+  - *Topology Map* has one Map tab in place of three map tabs. The equipment tree, the links with their utilization, and the customers with the fiber routes are layers of the same map, switched on and off above it; each layer's controls, legend and lists sit under the map. The open tab of the page is kept in the address.
+
 - **A coverage zone can be created again.** Drawing a polygon and then choosing New Zone threw the polygon away, and the form refused to save without one, so no zone could be made from the page. The drawn polygon is now the new zone's boundary.
 
 - **No more bursts of "502 Bad Gateway" while browsing.** The app closed an idle connection after 5 seconds while the proxy in front of it kept the same connection for 60, so a click after a short pause could be sent into a closed connection; after two of those the proxy refused every request for about ten seconds. The app now keeps idle connections longer than the proxy does.

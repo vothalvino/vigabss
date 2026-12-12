@@ -168,7 +168,7 @@ export const TABSETS: TabsetDef[] = [
   // Billing, everyday: what is owed, what came in, chasing what did not, the
   // plans being sold, and how the business is doing.
   { id: 'invoicing', section: 'billing', labelKey: 'nav.tabsets.invoicing', paths: ['/invoices', '/credit-notes', '/cfdi', '/billing-adjustments'] },
-  { id: 'paymentsIn', section: 'billing', labelKey: 'nav.tabsets.paymentsIn', paths: ['/payments', '/cash-reconciliation', '/money-tieout', '/payment-transactions', '/recurring-payment-profiles', '/payment-problems'] },
+  { id: 'paymentsIn', section: 'billing', labelKey: 'nav.tabsets.paymentsIn', paths: ['/payments', '/cash-reconciliation', '/money-tieout', '/recurring-payment-profiles', '/payment-problems'] },
   { id: 'collections', section: 'billing', labelKey: 'nav.tabsets.collections', paths: ['/payment-plans', '/billing-disputes', '/refund-requests', '/chargebacks'] },
   { id: 'plans', section: 'billing', labelKey: 'nav.plans', paths: ['/plans'] },
   { id: 'billingReports', section: 'billing', labelKey: 'nav.tabsets.billingReports', paths: ['/reports', '/tax-reports', '/expenses'] },
@@ -194,17 +194,17 @@ export const TABSETS: TabsetDef[] = [
   { id: 'assistant', section: 'admin', setup: true, labelKey: 'nav.tabsets.assistant', hintKey: 'nav.setupHints.assistant', paths: ['/ai-support'] },
   // Network, everyday: watching the network, looking at a subscriber's
   // connection, working on equipment, handing out addresses.
-  { id: 'monitor', section: 'network', labelKey: 'nav.tabsets.monitor', paths: ['/noc-dashboard', '/network-health', '/outages', '/speed-tests', '/noc-insights'] },
+  { id: 'monitor', section: 'network', labelKey: 'nav.tabsets.monitor', paths: ['/noc-dashboard', '/outages', '/speed-tests', '/noc-insights'] },
   { id: 'topology', section: 'network', labelKey: 'nav.topologyMap', paths: ['/topology-map'] },
   { id: 'subscribers', section: 'network', labelKey: 'nav.tabsets.subscribers', paths: ['/radius-sessions', '/connection-logs', '/pppoe-diagnostics', '/session-accounting', '/suspension-console'] },
   { id: 'equipment', section: 'network', labelKey: 'nav.tabsets.equipment', paths: ['/sites', '/devices', '/nas', '/olt-management', '/onu-management', '/wireless', '/cpe-management'] },
   { id: 'addresses', section: 'network', labelKey: 'nav.tabsets.addresses', paths: ['/ipam', '/ip-assignments', '/vlans', '/nat-management', '/ipv6-management'] },
   // Network, setup: configured once, then left alone.
   { id: 'polling', section: 'network', setup: true, labelKey: 'nav.tabsets.polling', hintKey: 'nav.setupHints.polling', paths: ['/snmp-profiles', '/device-polling-configs', '/poller-nodes', '/snmp-metrics', '/snmp-traps', '/trap-forwarding-rules'] },
-  { id: 'alerts', section: 'network', setup: true, labelKey: 'nav.tabsets.alerts', hintKey: 'nav.setupHints.alerts', paths: ['/alert-channels', '/alert-escalation-chains', '/alert-suppression-rules'] },
+  { id: 'alerts', section: 'network', setup: true, labelKey: 'nav.tabsets.alerts', hintKey: 'nav.setupHints.alerts', paths: ['/alert-rules', '/alert-channels', '/alert-escalation-chains', '/alert-suppression-rules'] },
   { id: 'deviceConfig', section: 'network', setup: true, labelKey: 'nav.tabsets.deviceConfig', hintKey: 'nav.setupHints.deviceConfig', paths: ['/device-config-backups', '/config-templates', '/config-compliance-rules'] },
   { id: 'fibrePlant', section: 'network', setup: true, labelKey: 'nav.tabsets.fibrePlant', hintKey: 'nav.setupHints.fibrePlant', paths: ['/fiber-plant-management'] },
-  { id: 'sessionsSpeed', section: 'network', setup: true, labelKey: 'nav.tabsets.sessionsSpeed', hintKey: 'nav.setupHints.sessionsSpeed', paths: ['/pppoe-service-profiles', '/subscriber-certificates', '/mac-move-events', '/qos-bandwidth', '/suspension-rules'] },
+  { id: 'sessionsSpeed', section: 'network', setup: true, labelKey: 'nav.tabsets.sessionsSpeed', hintKey: 'nav.setupHints.sessionsSpeed', paths: ['/pppoe-service-profiles', '/subscriber-certificates', '/qos-bandwidth', '/suspension-rules'] },
   { id: 'addressing', section: 'network', setup: true, labelKey: 'nav.tabsets.addressing', hintKey: 'nav.setupHints.addressing', paths: ['/dhcp-servers', '/ptr-records', '/transition-mechanisms', '/flow-collector'] },
   { id: 'equipmentTools', section: 'network', setup: true, labelKey: 'nav.tabsets.equipmentTools', hintKey: 'nav.setupHints.equipmentTools', paths: ['/device-groups', '/discovery-scans', '/device-import'] },
   { id: 'access', section: 'network', setup: true, labelKey: 'nav.tabsets.access', hintKey: 'nav.setupHints.access', paths: ['/wg-tunnels'] },
@@ -232,7 +232,7 @@ export const ROUTES: RouteDef[] = [
 
   // --- Billing (hub: /billing) ------------------------------------------------
   { path: '/invoices', keywords: ['facturas', 'cobro'], labelKey: 'nav.invoices', section: 'billing', guard: 'any', roles: ['billing'], viewPermissions: ['invoices.view'] },
-  { path: '/payments', keywords: ['pagos', 'abonos'], labelKey: 'nav.payments', section: 'billing', guard: 'any', roles: ['billing'], viewPermissions: ['payments.view'] },
+  { path: '/payments', keywords: ['pagos', 'abonos'], labelKey: 'nav.payments', section: 'billing', guard: 'any', roles: ['billing'], viewPermissions: ['payments.view', 'payment_transactions.view'] },
   { path: '/cfdi', keywords: ['sat', 'timbrado', 'stamp', 'factura'], labelKey: 'nav.cfdi', section: 'billing', guard: 'billing', roles: ['billing'], requiredLocale: 'MX', viewPermissions: ['cfdi_documents.view'] },
   { path: '/credit-notes', labelKey: 'nav.creditNotes', section: 'billing', guard: 'billing', roles: ['billing'], viewPermissions: ['credit_notes.view'] },
   { path: '/cash-reconciliation', keywords: ['corte', 'caja'], labelKey: 'nav.cashReconciliation', tabLabelKey: 'nav.tabNames.cash', section: 'billing', guard: 'billing', roles: ['billing'], viewPermissions: ['cash_reconciliation.view'] },
@@ -247,7 +247,6 @@ export const ROUTES: RouteDef[] = [
   { path: '/chargebacks', labelKey: 'nav.chargebacks', section: 'billing', guard: 'billing', roles: ['billing'], viewPermissions: ['chargebacks.view'] },
   { path: '/payment-gateways', labelKey: 'nav.paymentGateways', section: 'billing', guard: 'billing', roles: ['billing'], viewPermissions: ['payment_gateways.view'] },
   { path: '/payment-problems', keywords: ['webhooks', 'conciliacion', 'pagos', 'reembolsos', 'rep'], labelKey: 'nav.paymentProblems', tabLabelKey: 'nav.tabNames.problems', section: 'billing', guard: 'billing', roles: ['billing'], viewPermissions: ['payment_gateways.view'] },
-  { path: '/payment-transactions', labelKey: 'nav.paymentTransactions', tabLabelKey: 'nav.tabNames.transactions', section: 'billing', guard: 'billing', roles: ['billing'], viewPermissions: ['payment_transactions.view'] },
   { path: '/recurring-payment-profiles', labelKey: 'nav.recurringPaymentProfiles', tabLabelKey: 'nav.tabNames.recurring', section: 'billing', guard: 'billing', roles: ['billing'], viewPermissions: ['recurring_payment_profiles.view'] },
   { path: '/tax-reports', keywords: ['iva', 'impuestos', 'fiscal'], labelKey: 'nav.taxReports', section: 'billing', guard: 'billing', roles: ['billing'], viewPermissions: ['billing.tax_reports'] },
   { path: '/tax-rules', keywords: ['iva', 'impuestos'], labelKey: 'nav.taxRules', section: 'billing', guard: 'billing', roles: ['billing'], viewPermissions: ['tax_rules.view'] },
@@ -283,14 +282,13 @@ export const ROUTES: RouteDef[] = [
   { path: '/coverage-zones', labelKey: 'nav.coverageZones', section: 'fieldops', guard: 'technician', rail: true, roles: ['technician'], viewPermissions: ['coverage_zones.view'] },
 
   // --- Network (hub: /network) ---------------------------------------------------
-  // noc.view: admin/support/readonly (298) + technician (394); support/readonly
-  // still fail the technician route guard
-  { path: '/noc-dashboard', labelKey: 'nav.nocDashboard', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['noc.view'] },
+  // Two tabs: the live board (noc.view) and the daily history that was the
+  // Network Health page (network_health.view), which support could open.
+  { path: '/noc-dashboard', labelKey: 'nav.nocDashboard', section: 'network', guard: 'any', roles: ['technician', 'support'], viewPermissions: ['noc.view', 'network_health.view'] },
   // support lacks devices.view (deliberately — see mig 383 notes) — audited
   { path: '/devices', labelKey: 'nav.devices', section: 'network', guard: 'any', roles: ['technician'], viewPermissions: ['devices.view'] },
   // any-auth guard + support in the allowlist: support has network_health.view /
   // outages.view via mig 377 — the "is it down?" subset
-  { path: '/network-health', labelKey: 'nav.networkHealth', section: 'network', guard: 'any', roles: ['technician', 'support'], viewPermissions: ['network_health.view'] },
   { path: '/outages', keywords: ['down', 'caida', 'fuera de servicio'], labelKey: 'nav.outages', section: 'network', guard: 'any', roles: ['technician', 'support'], viewPermissions: ['outages.view'] },
   { path: '/radius-sessions', keywords: ['pppoe', 'sesiones', 'online'], labelKey: 'nav.radiusSessions', tabLabelKey: 'nav.tabNames.sessions', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['connection_logs.view', 'connection_logs.summary'] },
   { path: '/nas', keywords: ['mikrotik', 'router', 'bras'], labelKey: 'nav.nas', tabLabelKey: 'nav.tabNames.nas', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['devices.view'] },
@@ -303,7 +301,6 @@ export const ROUTES: RouteDef[] = [
   { path: '/snmp-traps', labelKey: 'nav.snmpTraps', tabLabelKey: 'nav.tabNames.traps', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['devices.view'] },
   { path: '/session-accounting', labelKey: 'nav.sessionAccounting', tabLabelKey: 'nav.tabNames.accounting', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['connection_logs.view'] },
   { path: '/subscriber-certificates', labelKey: 'nav.subscriberCertificates', tabLabelKey: 'nav.tabNames.certificates', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['subscriber_certificates.view'] },
-  { path: '/mac-move-events', labelKey: 'nav.macMoveEvents', tabLabelKey: 'nav.tabNames.macMoves', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['radius.mac_move_events.view'] },
   { path: '/pppoe-service-profiles', labelKey: 'nav.pppoeServiceProfiles', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['pppoe_service_profiles.view'] },
   { path: '/pppoe-diagnostics', labelKey: 'nav.pppoeDiagnostics', tabLabelKey: 'nav.tabNames.diagnostics', section: 'network', guard: 'any', roles: ['technician', 'support', 'readonly'], viewPermissions: ['pppoe.diagnostics'] },
   { path: '/ip-assignments', labelKey: 'nav.ipAssignments', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['ip_assignments.view'] },
@@ -324,6 +321,8 @@ export const ROUTES: RouteDef[] = [
   { path: '/poller-nodes', labelKey: 'nav.pollerNodes', tabLabelKey: 'nav.tabNames.nodes', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['poller_nodes.view'] },
   { path: '/device-polling-configs', labelKey: 'nav.devicePollingConfigs', tabLabelKey: 'nav.tabNames.polling', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['polling_configs.view'] },
   { path: '/trap-forwarding-rules', labelKey: 'nav.trapForwardingRules', tabLabelKey: 'nav.tabNames.trapForwarding', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['trap_forwarding.view'] },
+  // Alert rules are read with devices.view, the permission their API asks for.
+  { path: '/alert-rules', labelKey: 'nav.alertRules', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['devices.view'] },
   { path: '/alert-channels', labelKey: 'nav.alertChannels', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['alert_channels.view'] },
   { path: '/alert-escalation-chains', labelKey: 'nav.alertEscalationChains', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['alert_escalations.view'] },
   { path: '/alert-suppression-rules', labelKey: 'nav.alertSuppressionRules', section: 'network', guard: 'technician', roles: ['technician'], viewPermissions: ['alert_suppression.view'] },

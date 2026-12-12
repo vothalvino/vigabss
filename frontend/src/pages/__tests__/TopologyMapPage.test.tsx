@@ -21,6 +21,7 @@ vi.mock('react-leaflet', () => ({
     <div data-testid="map-container">{children}</div>
   ),
   TileLayer: () => null,
+  useMap: () => ({ setView: vi.fn(), fitBounds: vi.fn() }),
   useMapEvents: (handlers: { click?: (e: { latlng: { lat: number; lng: number } }) => void }) => {
     lastMapClick = handlers.click ?? null;
     return null;
@@ -182,6 +183,13 @@ function renderPage() {
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
+// Opens the Map tab with only the named layer switched on.
+async function openLayer(name: string) {
+  fireEvent.click(await screen.findByRole('button', { name: 'Map' }));
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Equipment tree' }));
+  fireEvent.click(screen.getByRole('checkbox', { name }));
+}
+
 describe('TopologyMapPage (§13)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -199,8 +207,9 @@ describe('TopologyMapPage (§13)', () => {
     renderPage();
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /network fabric/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /network topology/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /geographic map/i })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Map' })).toBeInTheDocument();
+      // The three map tabs are layers of the one Map tab now.
+      expect(screen.queryByRole('button', { name: /network topology|geographic map|network map/i })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: /dependency/i })).toBeInTheDocument();
     });
   });
@@ -218,7 +227,7 @@ describe('TopologyMapPage (§13)', () => {
 
   it('renders the Leaflet map container on Network Topology tab', async () => {
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: /network topology/i }));
+    await openLayer('Links and utilization');
     await waitFor(() =>
       expect(screen.getAllByTestId('map-container').length).toBeGreaterThan(0),
     );
@@ -226,7 +235,7 @@ describe('TopologyMapPage (§13)', () => {
 
   it('renders device markers when network data loads', async () => {
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: /network topology/i }));
+    await openLayer('Links and utilization');
     await waitFor(() =>
       expect(screen.getAllByTestId('circle-marker').length).toBeGreaterThan(0),
     );
@@ -234,7 +243,7 @@ describe('TopologyMapPage (§13)', () => {
 
   it('renders link polylines when edges have positions', async () => {
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: /network topology/i }));
+    await openLayer('Links and utilization');
     await waitFor(() =>
       expect(screen.getAllByTestId('polyline').length).toBeGreaterThan(0),
     );
@@ -242,7 +251,7 @@ describe('TopologyMapPage (§13)', () => {
 
   it('device search box is present on Network Topology tab', async () => {
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: /network topology/i }));
+    await openLayer('Links and utilization');
     await waitFor(() => {
       const inputs = screen.getAllByRole('textbox');
       expect(inputs.length).toBeGreaterThan(0);
@@ -251,8 +260,7 @@ describe('TopologyMapPage (§13)', () => {
 
   it('switching to Geographic Map tab renders the map', async () => {
     renderPage();
-    const geoTab = await screen.findByRole('button', { name: /geographic map/i });
-    await userEvent.click(geoTab);
+    await openLayer('Customers and fiber');
     await waitFor(() =>
       expect(screen.getAllByTestId('map-container').length).toBeGreaterThan(0),
     );
@@ -283,7 +291,7 @@ describe('TopologyMapPage (§13)', () => {
 
   it('calls network API when the Network Topology tab is opened', async () => {
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: /network topology/i }));
+    await openLayer('Links and utilization');
     await waitFor(() =>
       expect(mockApiGet).toHaveBeenCalledWith(
         expect.stringContaining('/topology/map/network'),
@@ -294,8 +302,7 @@ describe('TopologyMapPage (§13)', () => {
 
   it('calls customers API when Geographic Map tab is opened', async () => {
     renderPage();
-    const geoTab = await screen.findByRole('button', { name: /geographic map/i });
-    await userEvent.click(geoTab);
+    await openLayer('Customers and fiber');
     await waitFor(() =>
       expect(mockApiGet).toHaveBeenCalledWith(
         expect.stringContaining('/topology/map/customers'),
@@ -320,7 +327,7 @@ describe('TopologyMapPage — edit positions', () => {
 
   async function enterTopologyEditMode() {
     renderPage();
-    fireEvent.click(await screen.findByText('Network Topology'));
+    await openLayer('Links and utilization');
     await screen.findByTestId('map-container');
     fireEvent.click(await screen.findByText('📍 Edit positions'));
   }
@@ -357,3 +364,16 @@ describe('TopologyMapPage — edit positions', () => {
   });
 });
 
+describe('TopologyMapPage — one map', () => {
+  it('draws every layer on the same map and lists each layer under it', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Map' }));
+    expect(screen.getByRole('checkbox', { name: 'Equipment tree' })).toBeChecked();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Links and utilization' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Customers and fiber' }));
+    expect(await screen.findByRole('region', { name: 'Links and utilization' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Customers and fiber' })).toBeInTheDocument();
+    expect(screen.getAllByTestId('map-container')).toHaveLength(1);
+    await waitFor(() => expect(mockApiGet).toHaveBeenCalledWith('/topology/map/customers', expect.anything()));
+  });
+});

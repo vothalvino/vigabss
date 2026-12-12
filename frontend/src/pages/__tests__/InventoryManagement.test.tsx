@@ -13,6 +13,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { InventoryManagement } from '../InventoryManagement';
+import { InventoryMovements } from '../inventory/InventoryMovements';
 
 const mockApiGet = vi.fn();
 vi.mock('@/api/client', () => ({
@@ -30,11 +31,11 @@ const realAsset = {
   assigned_to_client_id: null,
 };
 
-function renderPage() {
+function renderPage(page = <InventoryManagement />) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <InventoryManagement />
+      {page}
     </QueryClientProvider>,
   );
 }
@@ -71,7 +72,8 @@ const movementRow = {
   warehouse_name: 'Main Warehouse',
 };
 
-describe('InventoryManagement page — Movements tab', () => {
+// The ledger is a tab of the Inventory page now.
+describe('stock movements', () => {
   beforeEach(() => {
     mockApiGet.mockImplementation((path: string) => {
       if (path === '/inventory/transactions')
@@ -83,8 +85,7 @@ describe('InventoryManagement page — Movements tab', () => {
   });
 
   it('renders ledger rows enriched with item/warehouse names', async () => {
-    renderPage();
-    fireEvent.click(screen.getByRole('tab', { name: 'Movements' }));
+    renderPage(<InventoryMovements />);
 
     // 'INV-000005' (the reference) only ever comes from the loaded ledger
     // row — unlike 'sell_to_client', it can't false-positive-match the
@@ -96,8 +97,7 @@ describe('InventoryManagement page — Movements tab', () => {
   });
 
   it('re-queries with the item filter applied', async () => {
-    renderPage();
-    fireEvent.click(screen.getByRole('tab', { name: 'Movements' }));
+    renderPage(<InventoryMovements />);
     await waitFor(() => expect(screen.getByText('INV-000005')).toBeInTheDocument());
 
     fireEvent.change(screen.getByLabelText('Item'), { target: { value: '7' } });
@@ -109,10 +109,10 @@ describe('InventoryManagement page — Movements tab', () => {
   });
 });
 
-describe('InventoryManagement page — only its own three tabs', () => {
-  it('opens on Assets and does not repeat Stock, Vendors or Purchase Orders', () => {
+describe('InventoryManagement page — only its own two tabs', () => {
+  it('opens on Assets and does not repeat Stock, its movements, Vendors or Purchase Orders', () => {
     renderPage();
-    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Assets', 'RMA', 'Movements']);
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Assets', 'RMA']);
     expect(screen.getByRole('tab', { name: 'Assets' })).toHaveAttribute('aria-selected', 'true');
   });
 });

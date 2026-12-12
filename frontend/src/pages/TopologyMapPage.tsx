@@ -15,6 +15,8 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { MapContainer, CircleMarker, Polyline, Popup, Tooltip, useMapEvents } from 'react-leaflet';
+import { MapPanel, MapPanelsContext, SharedMap } from './topology/sharedMap';
+import { useTabParam } from '@/lib/useTabParam';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import 'leaflet/dist/leaflet.css';
@@ -237,7 +239,7 @@ function NetworkTopologyTab() {
     : DEFAULT_CENTER;
 
   return (
-    <div>
+    <MapPanel title={t('topologyMap.layerLinks')}>
       <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         <input
           placeholder={t('topologyMap.searchDevices')}
@@ -330,8 +332,7 @@ function NetworkTopologyTab() {
 
       {isLoading && <p>{t('topologyMap.loading')}</p>}
 
-      <MapContainer center={center} zoom={DEFAULT_ZOOM} style={{ height: 500, borderRadius: 8 }}>
-        <MapTiles />
+      <SharedMap center={center} zoom={DEFAULT_ZOOM} located={Boolean(firstGeo)} height={500}>
         <PlaceClickCatcher
           enabled={editMode && placing !== null}
           onPick={(lat, lng) => { if (placing) placeMutation.mutate({ id: placing.id, lat, lng }); }}
@@ -391,7 +392,7 @@ function NetworkTopologyTab() {
               {(editMode || linking) && <Tooltip>{node.name}</Tooltip>}
             </CircleMarker>
           ))}
-      </MapContainer>
+      </SharedMap>
 
       {(graphData?.nas_without_location?.length ?? 0) > 0 && (
         <p role="note" style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--text-secondary)' }}>
@@ -406,7 +407,8 @@ function NetworkTopologyTab() {
         <span style={{ color: '#ef4444' }}>&#9632; {t('topologyMap.legendRed')}</span>
         <span style={{ color: '#94a3b8' }}>&#9632; {t('topologyMap.legendGray')}</span>
       </div>
-    </div>
+      {can(user, 'network_links.view') && <NetworkLinksTable />}
+    </MapPanel>
   );
 }
 
@@ -456,9 +458,8 @@ function GeographicMapTab() {
         : DEFAULT_CENTER;
 
   return (
-    <div>
-      <MapContainer center={center} zoom={DEFAULT_ZOOM} style={{ height: 520, borderRadius: 8 }}>
-        <MapTiles />
+    <MapPanel title={t('topologyMap.layerCustomers')}>
+      <SharedMap center={center} zoom={DEFAULT_ZOOM} located={Boolean(firstCustomer || firstInfra)} height={520}>
 
         {(customers ?? []).map(c => (
           <CircleMarker
@@ -516,14 +517,14 @@ function GeographicMapTab() {
               ) : null;
             }),
         )}
-      </MapContainer>
+      </SharedMap>
 
       <div style={{ marginTop: 8, fontSize: 12, color: '#64748b', display: 'flex', gap: 16 }}>
         <span style={{ color: '#3b82f6' }}>&#9632; {t('topologyMap.customers')}</span>
         <span style={{ color: '#8b5cf6' }}>&#9632; {t('topologyMap.infrastructure')}</span>
         <span style={{ color: '#f97316' }}>&#9632; {t('topologyMap.fiberRoutes')}</span>
       </div>
-    </div>
+    </MapPanel>
   );
 }
 
@@ -708,20 +709,52 @@ function DependencyTab() {
 // Root page
 // ---------------------------------------------------------------------------
 
-type Tab = 'tree' | 'treeMap' | 'incidents' | 'fabric' | 'network' | 'geographic' | 'dependency';
+const TABS = ['tree', 'map', 'incidents', 'fabric', 'dependency'] as const;
+type Tab = typeof TABS[number];
+const OPENS_ON_FABRIC: Tab[] = ['fabric', ...TABS.filter(tab => tab !== 'fabric')];
+const LAYERS = ['tree', 'links', 'customers'] as const;
+type Layer = typeof LAYERS[number];
+
+// One map; the equipment tree, the links and the customers are layers of it.
+function MapTab() {
+  const { t } = useTranslation();
+  const [on, setOn] = useState<Record<Layer, boolean>>({ tree: true, links: false, customers: false });
+  const [panels, setPanels] = useState<HTMLElement | null>(null);
+  const label: Record<Layer, string> = { tree: t('topologyMap.layerTree'), links: t('topologyMap.layerLinks'), customers: t('topologyMap.layerCustomers') };
+  return (
+    <div>
+      <fieldset style={{ border: 'none', padding: 0, margin: '0 0 10px', display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+        <legend style={{ float: 'left', marginRight: 12, fontWeight: 600 }}>{t('topologyMap.layersLabel')}</legend>
+        {LAYERS.map(layer => (
+          <label key={layer} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}>
+            <input type="checkbox" checked={on[layer]} onChange={e => setOn(cur => ({ ...cur, [layer]: e.target.checked }))} />
+            {label[layer]}
+          </label>
+        ))}
+      </fieldset>
+      <MapPanelsContext.Provider value={panels}>
+        <MapContainer center={DEFAULT_CENTER} zoom={DEFAULT_ZOOM} style={{ height: 540, borderRadius: 8 }}>
+          <MapTiles />
+          {on.tree && <NetworkMapTab />}
+          {on.links && <NetworkTopologyTab />}
+          {on.customers && <GeographicMapTab />}
+        </MapContainer>
+      </MapPanelsContext.Provider>
+      <div ref={setPanels} />
+    </div>
+  );
+}
 
 export function TopologyMapPage() {
   const { t } = useTranslation();
-  const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<Tab>('fabric');
+  // 'fabric' stays the tab the page opens on; the open tab is in the address.
+  const [activeTab, setActiveTab] = useTabParam<Tab>(OPENS_ON_FABRIC);
 
   const tabs: Array<{ id: Tab; label: string }> = [
     { id: 'tree', label: t('topologyMap.tabTree') },
-    { id: 'treeMap', label: t('topologyMap.tabTreeMap') },
+    { id: 'map', label: t('topologyMap.tabMap') },
     { id: 'incidents', label: t('topologyMap.tabIncidents') },
     { id: 'fabric', label: t('topologyMap.tabFabric') },
-    { id: 'network', label: t('topologyMap.tabNetwork') },
-    { id: 'geographic', label: t('topologyMap.tabGeographic') },
     { id: 'dependency', label: t('topologyMap.tabDependency') },
   ];
 
@@ -751,12 +784,9 @@ export function TopologyMapPage() {
       </div>
 
       {activeTab === 'tree' && <NetworkTreeTab />}
-      {activeTab === 'treeMap' && <NetworkMapTab />}
+      {activeTab === 'map' && <MapTab />}
       {activeTab === 'incidents' && <IncidentsTab />}
       {activeTab === 'fabric' && <NetworkFabricTab />}
-      {activeTab === 'network' && <NetworkTopologyTab />}
-      {activeTab === 'network' && can(user, 'network_links.view') && <NetworkLinksTable />}
-      {activeTab === 'geographic' && <GeographicMapTab />}
       {activeTab === 'dependency' && <DependencyTab />}
     </div>
   );

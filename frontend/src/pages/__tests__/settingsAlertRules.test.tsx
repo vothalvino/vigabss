@@ -1,12 +1,12 @@
 // =============================================================================
-// Settings / Alert Rules — canonical RF metrics and safe defaults
+// Alert Rules page (was a tab of Settings) — canonical RF metrics and safe defaults
 // =============================================================================
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { Settings } from '../Settings';
+import { AlertRuleList } from '../AlertRuleList';
 
 const mockFetch = vi.fn();
 vi.stubGlobal('fetch', mockFetch);
@@ -37,7 +37,7 @@ function renderSettings() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter><Settings /></MemoryRouter>
+      <MemoryRouter><AlertRuleList /></MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -51,10 +51,9 @@ beforeEach(() => {
   });
 });
 
-describe('Settings alert-rule editor', () => {
+describe('alert-rule editor', () => {
   it('offers every canonical RF gauge, ==, and no cumulative-octet pseudo-bandwidth option', async () => {
     renderSettings();
-    fireEvent.click(screen.getByRole('button', { name: /Alert Rules/ }));
     fireEvent.click(await screen.findByRole('button', { name: '+ New Rule' }));
 
     const metric = screen.getByLabelText(/Metric/) as HTMLSelectElement;
@@ -78,7 +77,6 @@ describe('Settings alert-rule editor', () => {
 
   it('submits canonical RF names and operators unchanged', async () => {
     renderSettings();
-    fireEvent.click(screen.getByRole('button', { name: /Alert Rules/ }));
     fireEvent.click(await screen.findByRole('button', { name: '+ New Rule' }));
 
     fireEvent.change(screen.getByLabelText(/Name \*/), { target: { value: 'Low C5c SNR' } });

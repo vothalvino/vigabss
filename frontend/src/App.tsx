@@ -82,7 +82,7 @@ const ContractList = lazy(() => import('@/pages/ContractList').then((m) => ({ de
 const ContractDetail = lazy(() => import('@/pages/ContractDetail').then((m) => ({ default: m.ContractDetail })));
 const InvoiceList = lazy(() => import('@/pages/InvoiceList').then((m) => ({ default: m.InvoiceList })));
 const InvoiceDetail = lazy(() => import('@/pages/InvoiceDetail').then((m) => ({ default: m.InvoiceDetail })));
-const PaymentList = lazy(() => import('@/pages/PaymentList').then((m) => ({ default: m.PaymentList })));
+const PaymentsPage = lazy(() => import('@/pages/mergedPages').then((m) => ({ default: m.PaymentsPage })));
 const PaymentDetail = lazy(() => import('@/pages/PaymentDetail').then((m) => ({ default: m.PaymentDetail })));
 const TicketList = lazy(() => import('@/pages/TicketList').then((m) => ({ default: m.TicketList })));
 const TicketDetail = lazy(() => import('@/pages/TicketDetail').then((m) => ({ default: m.TicketDetail })));
@@ -98,7 +98,7 @@ const QuoteList = lazy(() => import('@/pages/QuoteList').then((m) => ({ default:
 const QuoteDetail = lazy(() => import('@/pages/QuoteDetail').then((m) => ({ default: m.QuoteDetail })));
 const CreditNoteList = lazy(() => import('@/pages/CreditNoteList').then((m) => ({ default: m.CreditNoteList })));
 const ExpenseList = lazy(() => import('@/pages/ExpenseList').then((m) => ({ default: m.ExpenseList })));
-const InventoryList = lazy(() => import('@/pages/InventoryList').then((m) => ({ default: m.InventoryList })));
+const InventoryPage = lazy(() => import('@/pages/mergedPages').then((m) => ({ default: m.InventoryPage })));
 const WarehouseList = lazy(() => import('@/pages/WarehouseList').then((m) => ({ default: m.WarehouseList })));
 const VendorList = lazy(() => import('@/pages/VendorList').then((m) => ({ default: m.VendorList })));
 const PurchaseOrderList = lazy(() => import('@/pages/PurchaseOrderList').then((m) => ({ default: m.PurchaseOrderList })));
@@ -113,7 +113,6 @@ const SiteDetail = lazy(() => import('@/pages/SiteDetail').then((m) => ({ defaul
 const NasList = lazy(() => import('@/pages/NasList').then((m) => ({ default: m.NasList })));
 const NasDetail = lazy(() => import('@/pages/NasDetail').then((m) => ({ default: m.NasDetail })));
 const DeviceDetail = lazy(() => import('@/pages/DeviceDetail').then((m) => ({ default: m.DeviceDetail })));
-const MacMoveEvents = lazy(() => import('@/pages/MacMoveEvents').then((m) => ({ default: m.MacMoveEvents })));
 const MessageOutbox = lazy(() => import('@/pages/MessageOutbox').then((m) => ({ default: m.MessageOutbox })));
 const PppoeServiceProfileList = lazy(() => import('@/pages/PppoeServiceProfileList').then((m) => ({ default: m.PppoeServiceProfileList })));
 const PppoeDiagnostics = lazy(() => import('@/pages/PppoeDiagnostics').then((m) => ({ default: m.PppoeDiagnostics })));
@@ -140,7 +139,6 @@ const VlanList = lazy(() => import('@/pages/VlanList').then((m) => ({ default: m
 const OutageList = lazy(() => import('@/pages/OutageList').then((m) => ({ default: m.OutageList })));
 const SpeedTestList = lazy(() => import('@/pages/SpeedTestList').then((m) => ({ default: m.SpeedTestList })));
 const ConnectionLogList = lazy(() => import('@/pages/ConnectionLogList').then((m) => ({ default: m.ConnectionLogList })));
-const NetworkHealthList = lazy(() => import('@/pages/NetworkHealthList').then((m) => ({ default: m.NetworkHealthList })));
 const SnmpProfileList = lazy(() => import('@/pages/SnmpProfileList').then((m) => ({ default: m.SnmpProfileList })));
 const DeviceConfigBackupList = lazy(() => import('@/pages/DeviceConfigBackupList').then((m) => ({ default: m.DeviceConfigBackupList })));
 const ConfigTemplateList = lazy(() => import('@/pages/ConfigTemplateList').then((m) => ({ default: m.ConfigTemplateList })));
@@ -183,7 +181,6 @@ const TaxRuleList = lazy(() => import('@/pages/TaxRuleList').then((m) => ({ defa
 const TaxRateList = lazy(() => import('@/pages/TaxRateList').then((m) => ({ default: m.TaxRateList })));
 const PaymentGatewayList = lazy(() => import('@/pages/PaymentGatewayList').then((m) => ({ default: m.PaymentGatewayList })));
 const PaymentProblems = lazy(() => import('@/pages/PaymentProblems').then((m) => ({ default: m.PaymentProblems })));
-const PaymentTransactionList = lazy(() => import('@/pages/PaymentTransactionList').then((m) => ({ default: m.PaymentTransactionList })));
 const RecurringPaymentProfileList = lazy(() => import('@/pages/RecurringPaymentProfileList').then((m) => ({ default: m.RecurringPaymentProfileList })));
 const PaymentPlanList = lazy(() => import('@/pages/PaymentPlanList').then((m) => ({ default: m.PaymentPlanList })));
 const CashReconciliationList = lazy(() => import('@/pages/CashReconciliationList').then((m) => ({ default: m.CashReconciliationList })));
@@ -199,7 +196,8 @@ const FiberPlantManagementPage = lazy(() => import('@/pages/FiberPlantManagement
 const CpeManagementPage = lazy(() => import('@/pages/CpeManagementPage').then((m) => ({ default: m.CpeManagementPage })));
 const WirelessManagementPage = lazy(() => import('@/pages/WirelessManagementPage').then((m) => ({ default: m.WirelessManagementPage })));
 const QosBandwidthPage = lazy(() => import('@/pages/QosBandwidthPage').then((m) => ({ default: m.QosBandwidthPage })));
-const NocDashboard = lazy(() => import('@/pages/NocDashboard').then((m) => ({ default: m.NocDashboard })));
+const AlertRuleList = lazy(() => import('@/pages/AlertRuleList').then((m) => ({ default: m.AlertRuleList })));
+const NocPage = lazy(() => import('@/pages/mergedPages').then((m) => ({ default: m.NocPage })));
 const WorkOrders = lazy(() => import('@/pages/WorkOrders').then((m) => ({ default: m.WorkOrders })));
 const TopologyMapPage = lazy(() => import('@/pages/TopologyMapPage').then((m) => ({ default: m.TopologyMapPage })));
 const InventoryManagement = lazy(() => import('@/pages/InventoryManagement').then((m) => ({ default: m.InventoryManagement })));
@@ -314,7 +312,7 @@ export function App() {
                 <Route path="contracts/:id" element={<ContractDetail />} />
                 <Route path="invoices" element={<InvoiceList />} />
                 <Route path="invoices/:id" element={<InvoiceDetail />} />
-                <Route path="payments" element={<PaymentList />} />
+                <Route path="payments" element={<PaymentsPage />} />
                 <Route path="payments/:id" element={<PaymentDetail />} />
                 <Route path="tickets" element={<TicketList />} />
                 <Route path="tickets/:id" element={<TicketDetail />} />
@@ -331,7 +329,10 @@ export function App() {
                     outages.view / network_health.view — support has both,
                     migration 377) */}
                 <Route path="outages" element={<OutageList />} />
-                <Route path="network-health" element={<NetworkHealthList />} />
+                {/* The live board needs noc.view and the daily history
+                    network_health.view; each is a tab shown to whoever holds it. */}
+                <Route path="noc-dashboard" element={<NocPage />} />
+                <Route path="network-health" element={<Navigate to="/noc-dashboard?tab=history" replace />} />
                 {/* Backend pppoe.diagnostics / MAC-move permissions determine
                     which datasets each authenticated role may read. */}
                 <Route path="pppoe-diagnostics" element={<PppoeDiagnostics />} />
@@ -358,7 +359,7 @@ export function App() {
             <Route element={<PrivateRoute requiredRole="technician" />}>
               <Route element={<Layout />}>
                 <Route path="network" element={<HubPage section="network" />} />
-                <Route path="inventory" element={<InventoryList />} />
+                <Route path="inventory" element={<InventoryPage />} />
                 <Route path="warehouses" element={<WarehouseList />} />
                 <Route path="vendors" element={<VendorList />} />
                 <Route path="purchase-orders" element={<PurchaseOrderList />} />
@@ -373,7 +374,7 @@ export function App() {
                 <Route path="sites/:id" element={<SiteDetail />} />
                 <Route path="nas" element={<NasList />} />
                 <Route path="nas/:id" element={<NasDetail />} />
-                <Route path="mac-move-events" element={<MacMoveEvents />} />
+                <Route path="mac-move-events" element={<Navigate to="/pppoe-diagnostics?tab=mac_moves" replace />} />
                 <Route path="pppoe-service-profiles" element={<PppoeServiceProfileList />} />
                 <Route path="ipam" element={<IpamPage />} />
                 <Route path="ip-pools" element={<Navigate to="/ipam?tab=pools" replace />} />
@@ -404,6 +405,7 @@ export function App() {
                 <Route path="poller-performance" element={<Navigate to="/poller-nodes" replace />} />
                 <Route path="alert-escalation-chains" element={<AlertEscalationChainList />} />
                 <Route path="maintenance-windows" element={<MaintenanceWindowList />} />
+                <Route path="alert-rules" element={<AlertRuleList />} />
                 <Route path="alert-channels" element={<AlertChannelList />} />
                 <Route path="alert-suppression-rules" element={<AlertSuppressionList />} />
                 <Route path="olt-management" element={<OltManagementPage />} />
@@ -417,7 +419,6 @@ export function App() {
                 <Route path="wireless" element={<WirelessManagementPage />} />
                 <Route path="wireless-metrics" element={<Navigate to="/wireless?tab=signalDistribution" replace />} />
                 <Route path="qos-bandwidth" element={<QosBandwidthPage />} />
-                <Route path="noc-dashboard" element={<NocDashboard />} />
                 <Route path="work-orders" element={<WorkOrders />} />
                 <Route path="topology-map" element={<TopologyMapPage />} />
                 <Route path="inventory-management" element={<InventoryManagement />} />
@@ -439,7 +440,7 @@ export function App() {
                 <Route path="tax-rates" element={<TaxRateList />} />
                 <Route path="payment-gateways" element={<PaymentGatewayList />} />
                 <Route path="payment-problems" element={<PaymentProblems />} />
-                <Route path="payment-transactions" element={<PaymentTransactionList />} />
+                <Route path="payment-transactions" element={<Navigate to="/payments?tab=transactions" replace />} />
                 <Route path="recurring-payment-profiles" element={<RecurringPaymentProfileList />} />
                 <Route path="payment-plans" element={<PaymentPlanList />} />
                 <Route path="cash-reconciliation" element={<CashReconciliationList />} />

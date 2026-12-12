@@ -51,13 +51,12 @@
   "pages/ExpenseList.tsx": 1,
   "pages/FiberPlantManagementPage.tsx": 4,
   "pages/FollowUpReminderList.tsx": 1,
-  "pages/InventoryManagement.tsx": 4,
+  "pages/InventoryManagement.tsx": 2,
   "pages/InvoiceDetail.tsx": 2,
   "pages/IpAssignmentList.tsx": 2,
   "pages/IpPoolList.tsx": 4,
   "pages/Ipv6ManagementPage.tsx": 3,
   "pages/LeadList.tsx": 11,
-  "pages/MacMoveEvents.tsx": 1,
   "pages/MaintenanceWindowList.tsx": 1,
   "pages/MessageTemplateList.tsx": 1,
   "pages/NasList.tsx": 1,
@@ -113,5 +112,6 @@
   "pages/WinbackCampaignList.tsx": 1,
   "pages/WirelessManagementPage.tsx": 7,
   "pages/WirelessMetricsPage.tsx": 4,
-  "pages/WorkOrders.tsx": 5
+  "pages/WorkOrders.tsx": 5,
+  "pages/inventory/InventoryMovements.tsx": 2
 }

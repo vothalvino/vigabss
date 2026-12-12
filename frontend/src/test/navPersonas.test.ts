@@ -123,7 +123,7 @@ describe('billing', () => {
       // Invoices
       '/invoices', '/credit-notes', '/cfdi', '/billing-adjustments',
       // Payments
-      '/payments', '/cash-reconciliation', '/money-tieout', '/payment-transactions', '/recurring-payment-profiles', '/payment-problems',
+      '/payments', '/cash-reconciliation', '/money-tieout', '/recurring-payment-profiles', '/payment-problems',
       // Collections
       '/payment-plans', '/billing-disputes', '/refund-requests', '/chargebacks',
       // Plans
@@ -135,7 +135,7 @@ describe('billing', () => {
       '/tax-rules', '/tax-rates', '/invoice-settings', '/payment-gateways', '/late-fee-rules', '/payment-reminder-settings', '/data-import',
     ]);
     expect(nav.billing.hub).toBe(true);
-    expect(nav.billing.count).toBe(25);
+    expect(nav.billing.count).toBe(24);
   });
   it('gets retention + quotes in Clients', () => {
     expect(nav.clients.items).toContain('/quotes');
@@ -172,7 +172,7 @@ describe('support', () => {
     ]);
   });
   it('gets the support-safe network subset and PPPoE diagnostics — not the device map (no devices.view — audit)', () => {
-    expect(nav.network.items).toEqual(['/network-health', '/outages', '/connection-logs', '/pppoe-diagnostics', '/wg-tunnels']);
+    expect(nav.network.items).toEqual(['/noc-dashboard', '/outages', '/connection-logs', '/pppoe-diagnostics', '/wg-tunnels']);
     expect(nav.network.hub).toBe(false);
   });
   it('can discover subscriber connections in both global and MX organizations', () => {
