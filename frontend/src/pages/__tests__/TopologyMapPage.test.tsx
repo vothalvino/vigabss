@@ -16,12 +16,14 @@ vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'a
 // Captured by the useMapEvents mock so tests can simulate a map click.
 let lastMapClick: ((e: { latlng: { lat: number; lng: number } }) => void) | null = null;
 
+// The one map's view, so a test can see where the layers moved it.
+const mapView = vi.hoisted(() => ({ setView: vi.fn(), fitBounds: vi.fn() }));
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="map-container">{children}</div>
   ),
   TileLayer: () => null,
-  useMap: () => ({ setView: vi.fn(), fitBounds: vi.fn() }),
+  useMap: () => mapView,
   useMapEvents: (handlers: { click?: (e: { latlng: { lat: number; lng: number } }) => void }) => {
     lastMapClick = handlers.click ?? null;
     return null;
@@ -375,5 +377,16 @@ describe('TopologyMapPage — one map', () => {
     expect(screen.getByRole('region', { name: 'Customers and fiber' })).toBeInTheDocument();
     expect(screen.getAllByTestId('map-container')).toHaveLength(1);
     await waitFor(() => expect(mockApiGet).toHaveBeenCalledWith('/topology/map/customers', expect.anything()));
+  });
+
+  it('fits the map to what the switched-on layers show, not to a fixed country view', async () => {
+    mapView.setView.mockClear(); mapView.fitBounds.mockClear();
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Map' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Links and utilization' }));
+    await waitFor(() => expect(mapView.fitBounds.mock.calls.length + mapView.setView.mock.calls.length).toBeGreaterThan(0));
+    // Never the country-wide zoom the layers used to reset the map to.
+    for (const [, zoom] of mapView.setView.mock.calls) expect(zoom).toBe(15);
+    for (const [points] of mapView.fitBounds.mock.calls) expect(points.length).toBeGreaterThan(1);
   });
 });

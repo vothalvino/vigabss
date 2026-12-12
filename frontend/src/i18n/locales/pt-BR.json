@@ -279,10 +279,10 @@
     }
   },
   "networkMap": {
-    "intro": "Um mapa para cada NAS principal. Coloque tudo o que está na árvore dele; uma linha liga cada equipamento ao que o alimenta.",
+    "intro": "A árvore de um NAS principal por vez. Coloque tudo o que está na árvore dele; uma linha liga cada equipamento ao que o alimenta.",
     "mainNas": "NAS principal",
     "choose": "Escolha um NAS principal…",
-    "noMain": "Nenhum NAS está marcado como principal. Marque um na aba Árvore para ter o mapa dele.",
+    "noMain": "Nenhum NAS está marcado como principal. Marque um na aba Árvore para ver a árvore dele aqui.",
     "nothingPlaced": "Nada de {{name}} está no mapa ainda. Aproxime o mapa de onde ele está e coloque-o pela lista abaixo.",
     "clickToPlace": "Clique no mapa onde está {{name}}.",
     "moveHint": "Para mover algo, clique nele e depois no novo lugar.",

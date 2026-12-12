@@ -8,7 +8,7 @@
 // <MapPanel>. Inside the page's one map, SharedMap draws onto that map and
 // MapPanel shows up under it; on its own, a layer still gets a map of its own.
 // =============================================================================
-import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { MapContainer, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -32,10 +32,37 @@ export function MapPanel({ title, children }: { title: string; children: ReactNo
   );
 }
 
+/**
+ * How a layer tells the page's one map where its things are. The map fits what
+ * every switched-on layer reports, so switching a layer on widens the view to
+ * take it in and never throws the others out of sight.
+ */
+export const MapViewContext = createContext<((layer: string, view: LayerView | null) => void) | null>(null);
+export interface LayerView { key: string; points: LatLng[] }
+
+const CLOSE_UP = 15;
+
+/** Inside the page's one map: fits it to what the layers reported. */
+export function FitLayers({ views }: { views: Record<string, LayerView> }) {
+  const map = useMap();
+  // Moves when a layer is switched on or off, shows something else, or gets its
+  // first place: not each time a place changes, which would undo the user's zoom.
+  const signature = Object.keys(views).sort().map(id => `${id}:${views[id].key}:${views[id].points.length > 0}`).join('|');
+  useEffect(() => {
+    const points = Object.values(views).flatMap(view => view.points);
+    if (points.length === 0) return;
+    if (points.length === 1) map.setView(points[0], CLOSE_UP);
+    else map.fitBounds(points, { padding: [40, 40], maxZoom: 17 });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, signature]);
+  return null;
+}
+
 interface SharedMapProps {
-  /** Where this layer's things are, when it has any. */
+  /** Where the layer's map starts when it stands alone. */
   center: LatLng;
   zoom: number;
+  /** Every place the layer draws. */
   bounds?: LatLng[];
   /** False while the layer has nothing placed: it must not move the map. */
   located: boolean;
@@ -45,21 +72,23 @@ interface SharedMapProps {
   children: ReactNode;
 }
 
-// Shows the layer's own area when the layer is switched on or changes subject.
-function MoveTo({ center, zoom, bounds, located, viewKey }: Omit<SharedMapProps, 'height' | 'children'>) {
-  const map = useMap();
+// Reports the layer's places to the page's map for as long as the layer is on.
+function Report({ center, bounds, located, viewKey }: Omit<SharedMapProps, 'height' | 'children' | 'zoom'>) {
+  const report = useContext(MapViewContext);
+  const layer = useId();
+  const points: LatLng[] = !located ? [] : bounds && bounds.length > 0 ? bounds : [center];
+  const places = points.map(point => point.join(',')).join(';');
   useEffect(() => {
-    if (!located) return;
-    if (bounds && bounds.length > 1) map.fitBounds(bounds, { padding: [40, 40] });
-    else map.setView(center, zoom);
+    report?.(layer, { key: viewKey ?? '', points });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, located, viewKey]);
+  }, [report, layer, viewKey, places]);
+  useEffect(() => () => report?.(layer, null), [report, layer]);
   return null;
 }
 
 export function SharedMap({ center, zoom, bounds, located, viewKey, height, children }: SharedMapProps) {
   const shared = useContext(MapPanelsContext) !== undefined;
-  if (shared) return <><MoveTo center={center} zoom={zoom} bounds={bounds} located={located} viewKey={viewKey} />{children}</>;
+  if (shared) return <><Report center={center} bounds={bounds} located={located} viewKey={viewKey} />{children}</>;
   return (
     <MapContainer
       key={viewKey}

@@ -1,7 +1,7 @@
 // =============================================================================
 // VigaBSS 5.0 — one network on a map
 // =============================================================================
-// One map per main NAS. Pick a main NAS and place everything in its tree: the
+// The tree of one main NAS at a time. Pick a main NAS and place everything in its tree: the
 // sub-NAS routers, links, OLTs, switches, battery monitors and so on. A line
 // joins each piece to the equipment that feeds it (its parent in the tree).
 // Equipment that is not in the tree yet is placed in the Tree tab first.
