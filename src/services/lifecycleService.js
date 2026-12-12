@@ -16,7 +16,6 @@
 //                            cancels + deprovisions a still-pending
 //                            auto-created contract (migration 380)
 //   • churnReport          — monthly churn rate from contract status changes
-//   • atRiskClients        — predictive churn alerts (overdue / suspended)
 //   • winbackTargets       — cancelled-customer cohorts for a win-back campaign
 //
 // startOrder/completeOrder/cancelOrder all lock the service_orders row with
@@ -1346,67 +1345,6 @@ async function churnReport(organizationId, { months = 12 } = {}) {
 }
 
 /**
- * Predictive churn alerts — clients at risk based on suspended contracts and
- * overdue invoices. Returns a risk score (0-100) per client, highest first.
- *
- * @param {number|null} organizationId
- * @param {object} [options]
- * @param {number} [options.limit=50]
- */
-async function atRiskClients(organizationId, { limit = 50 } = {}) {
-  const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 50, 1), 200);
-
-  const [rows] = await db.queryReplica(`
-    SELECT
-      cl.id AS client_id,
-      cl.name,
-      cl.email,
-      COUNT(DISTINCT CASE WHEN co.status = 'suspended' THEN co.id END) AS suspended_contracts,
-      COUNT(DISTINCT CASE WHEN i.status = 'issued' AND i.due_date < ${sqlBusinessToday()} THEN i.id END) AS overdue_invoices,
-      -- Only count days for invoices that are ACTUALLY overdue (issued + past due);
-      -- otherwise old PAID invoices made every long-tenured client look 400+ days overdue.
-      COALESCE(MAX(CASE WHEN i.status = 'issued' AND i.due_date < ${sqlBusinessToday()} THEN DATEDIFF(${sqlBusinessToday()}, i.due_date) END), 0) AS max_days_overdue
-    FROM clients cl
-    -- Live rows of the client's own organization only (RTE-11): a soft-
-    -- deleted overdue invoice no longer makes a client look at risk.
-    LEFT JOIN contracts co ON co.client_id = cl.id
-      AND co.deleted_at IS NULL AND co.organization_id <=> cl.organization_id
-    LEFT JOIN invoices i ON i.client_id = cl.id
-      AND i.deleted_at IS NULL AND i.organization_id <=> cl.organization_id
-    WHERE (? IS NULL OR cl.organization_id = ?)
-      AND cl.deleted_at IS NULL
-    GROUP BY cl.id, cl.name, cl.email
-    HAVING suspended_contracts > 0 OR overdue_invoices > 0
-    ORDER BY suspended_contracts DESC, max_days_overdue DESC
-    LIMIT ${safeLimit}
-  `, [organizationId, organizationId]);
-
-  const clients = rows.map(r => {
-    const suspended = Number(r.suspended_contracts) || 0;
-    const overdue = Number(r.overdue_invoices) || 0;
-    const daysOverdue = Number(r.max_days_overdue) || 0;
-    // Weighted risk score, capped at 100.
-    let score = suspended * 40 + overdue * 15 + Math.min(daysOverdue, 60) / 2;
-    score = Math.min(Math.round(score), 100);
-    return {
-      client_id: r.client_id,
-      name: r.name,
-      email: r.email,
-      suspended_contracts: suspended,
-      overdue_invoices: overdue,
-      max_days_overdue: daysOverdue,
-      risk_score: score,
-    };
-  });
-
-  return {
-    generated_at: new Date().toISOString(),
-    organization_id: organizationId,
-    clients,
-  };
-}
-
-/**
  * Resolve the cancelled-customer cohort targeted by a win-back campaign segment.
  *
  * @param {string} segment - all_cancelled | cancelled_30d | cancelled_90d | high_value
@@ -1451,6 +1389,5 @@ module.exports = {
   completeOrder,
   cancelOrder,
   churnReport,
-  atRiskClients,
   winbackTargets,
 };

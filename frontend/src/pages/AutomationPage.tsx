@@ -8,7 +8,7 @@
 //   4. Remediation       — auto-remediation rules
 //   5. Scripts           — script storage, library, execution log
 //   6. Router Drivers    — vendor router API configs + command dispatch
-//   7. Analytics         — anomaly detection, predictive failure, churn scoring
+//   7. Analytics         — anomaly detection (churn scores are on Churn Analytics)
 // =============================================================================
 
 import { useState, useEffect, useCallback } from 'react';
@@ -99,15 +99,6 @@ interface Anomaly {
   z_score: number | null;
   is_acknowledged: number;
   detected_at: string;
-}
-
-interface ChurnScore {
-  id: number;
-  client_id: number;
-  client_name: string | null;
-  score: number;
-  risk_band: string;
-  scored_at: string;
 }
 
 interface ListMeta { total: number; page: number; limit: number; pages: number }
@@ -703,23 +694,16 @@ function RouterDriversTab() {
 function AnalyticsAITab() {
   const { t } = useTranslation();
   const [anomalies, setAnomalies] = useState<Anomaly[]>([]);
-  const [churnScores, setChurnScores] = useState<ChurnScore[]>([]);
   const [anomaliesMeta, setAnomaliesMeta] = useState<ListMeta | null>(null);
-  const [churnMeta, setChurnMeta] = useState<ListMeta | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [detecting, setDetecting] = useState(false);
-  const [scoring, setScoring] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError(null);
     try {
-      const [aRes, cRes] = await Promise.all([
-        apiFetch<ApiList<Anomaly>>('/analytics/anomalies?limit=10'),
-        apiFetch<ApiList<ChurnScore>>('/analytics/churn-scores?limit=10'),
-      ]);
+      const aRes = await apiFetch<ApiList<Anomaly>>('/analytics/anomalies?limit=10');
       setAnomalies(aRes.data); setAnomaliesMeta(aRes.meta);
-      setChurnScores(cRes.data); setChurnMeta(cRes.meta);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('automation.errorLoading'));
     } finally { setLoading(false); }
@@ -737,16 +721,6 @@ function AnalyticsAITab() {
     finally { setDetecting(false); }
   };
 
-  const computeChurn = async () => {
-    setScoring(true);
-    try {
-      const res = await apiFetch<{ data: { clients_scored: number } }>('/analytics/churn-scores/compute', { method: 'POST' });
-      alert(t('automation.churnScored', { scored: res.data.clients_scored }));
-      load();
-    } catch (err) { alert(err instanceof Error ? err.message : t('automation.errorChurn')); }
-    finally { setScoring(false); }
-  };
-
   const acknowledgeAnomaly = async (id: number) => {
     try {
       await apiFetch(`/analytics/anomalies/${id}/acknowledge`, { method: 'POST' });
@@ -758,13 +732,12 @@ function AnalyticsAITab() {
     <div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
         <ActionButton label={t('automation.detectAnomalies')} onClick={detectAnomalies} disabled={detecting} />
-        <ActionButton label={t('automation.computeChurn')} onClick={computeChurn} disabled={scoring} variant="success" />
       </div>
       {error && <p style={{ color: 'red' }}>{error}</p>}
       {loading ? <p>{t('common.loading')}</p> : (
         <>
           <h4>{t('automation.anomalies')} ({anomaliesMeta?.total ?? 0})</h4>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginBottom: 24 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ background: 'var(--bg-subtle)' }}>
                 <th style={th}>ID</th>
@@ -792,33 +765,6 @@ function AnalyticsAITab() {
               ))}
               {anomalies.length === 0 && (
                 <tr><td colSpan={6} style={{ ...td, textAlign: 'center', color: 'var(--text-muted)' }}>{t('automation.noAnomalies')}</td></tr>
-              )}
-            </tbody>
-          </table>
-
-          <h4>{t('automation.churnScores')} ({churnMeta?.total ?? 0})</h4>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead>
-              <tr style={{ background: 'var(--bg-subtle)' }}>
-                <th style={th}>{t('automation.clientId')}</th>
-                <th style={th}>{t('common.name')}</th>
-                <th style={th}>{t('automation.score')}</th>
-                <th style={th}>{t('automation.riskBand')}</th>
-                <th style={th}>{t('automation.scoredAt')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {churnScores.map(c => (
-                <tr key={c.id} style={{ borderBottom: '1px solid #eee' }}>
-                  <td style={td}>{c.client_id}</td>
-                  <td style={td}>{c.client_name ?? '-'}</td>
-                  <td style={td}>{Number(c.score).toFixed(1)}</td>
-                  <td style={td}><StatusBadge value={c.risk_band} /></td>
-                  <td style={td}>{new Date(c.scored_at).toLocaleString()}</td>
-                </tr>
-              ))}
-              {churnScores.length === 0 && (
-                <tr><td colSpan={5} style={{ ...td, textAlign: 'center', color: 'var(--text-muted)' }}>{t('automation.noChurnScores')}</td></tr>
               )}
             </tbody>
           </table>
