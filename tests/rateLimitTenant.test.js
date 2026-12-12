@@ -239,10 +239,10 @@ describe('orgScope with tenant rate limiting', () => {
 // ---------------------------------------------------------------------------
 
 describe('config rateLimit tenant', () => {
-  it('exposes tenantApi and tenantWindowMs defaults', () => {
+  it('exposes the per-user limit and its window, and no organization-wide budget', () => {
     const config = require('../src/config');
-    expect(typeof config.rateLimit.tenantApi).toBe('number');
-    expect(config.rateLimit.tenantApi).toBeGreaterThan(0);
+    expect(config.rateLimit.tenantPrincipalApi).toBe(1000);
+    expect(config.rateLimit.tenantApi).toBeUndefined();
     expect(typeof config.rateLimit.tenantWindowMs).toBe('number');
     expect(config.rateLimit.tenantWindowMs).toBeGreaterThan(0);
   });

@@ -81,7 +81,7 @@ jest.mock('../src/services/securityService', () => ({
 }));
 
 process.env.RATE_LIMIT_API = '9999';
-process.env.RATE_LIMIT_TENANT_API = '9999';
+process.env.RATE_LIMIT_TENANT_PRINCIPAL_API = '9999';
 
 const request = require('supertest');
 const jwt = require('./helpers/staffJwt');

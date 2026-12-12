@@ -64,7 +64,7 @@ jest.mock('../src/middleware/orgLocale', () => ({
 
 // Raise rate limits well above the test request count so no 429s during testing
 process.env.RATE_LIMIT_API = '9999';
-process.env.RATE_LIMIT_TENANT_API = '9999';
+process.env.RATE_LIMIT_TENANT_PRINCIPAL_API = '9999';
 
 const request = require('supertest');
 const jwt = require('./helpers/staffJwt');

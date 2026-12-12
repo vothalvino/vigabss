@@ -28,7 +28,7 @@ const LEAK_RE = /zqxb/i;
 
 // Rate limits sized for a human would turn the route sweep into 429s.
 function relaxLimits() {
-  for (const key of ['RATE_LIMIT_API', 'RATE_LIMIT_TENANT_API', 'RATE_LIMIT_TENANT_PRINCIPAL_API',
+  for (const key of ['RATE_LIMIT_API', 'RATE_LIMIT_TENANT_PRINCIPAL_API',
     'RATE_LIMIT_EXPORT', 'RATE_LIMIT_SSE', 'RATE_LIMIT_UPLOAD', 'RATE_LIMIT_PUBLIC', 'RATE_LIMIT_SESSION']) {
     process.env[key] = '1000000';
   }
