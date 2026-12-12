@@ -9,9 +9,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { MapContainer, CircleMarker, Polyline, Tooltip, useMapEvents } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
-import { MapTiles } from '@/components/MapTiles';
+import { CircleMarker, Polyline, Tooltip, useMapEvents } from 'react-leaflet';
+import { MapPanel, SharedMap } from './sharedMap';
 import { useMutation } from '@/api/useMutation';
 import { apiFetch } from '@/api/apiFetch';
 import { useAuth } from '@/auth/AuthContext';
@@ -47,9 +46,9 @@ export function NetworkMapTab() {
     onSuccess: () => { setPlacing(null); void qc.invalidateQueries({ queryKey: TREE_QUERY_KEY }); },
   });
 
-  if (isLoading) return <p>{t('networkTree.loading')}</p>;
-  if (isError || !data) return <p role="alert">{t('networkTree.loadFailed')}</p>;
-  if (data.trees.length === 0) return <p>{t('networkMap.noMain')}</p>;
+  if (isLoading) return <MapPanel title={t('topologyMap.layerTree')}><p>{t('networkTree.loading')}</p></MapPanel>;
+  if (isError || !data) return <MapPanel title={t('topologyMap.layerTree')}><p role="alert">{t('networkTree.loadFailed')}</p></MapPanel>;
+  if (data.trees.length === 0) return <MapPanel title={t('topologyMap.layerTree')}><p>{t('networkMap.noMain')}</p></MapPanel>;
 
   // With a single network there is nothing to choose.
   const main = data.trees.length === 1 ? data.trees[0] : data.trees.find(tree => String(tree.id) === chosen) ?? null;
@@ -62,7 +61,7 @@ export function NetworkMapTab() {
   const start: [number, number] | null = points[0] ?? (mainSite ? [mainSite.latitude as number, mainSite.longitude as number] : null);
 
   return (
-    <div>
+    <MapPanel title={t('topologyMap.layerTree')}>
       <p style={{ marginTop: 0, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>{t('networkMap.intro')}</p>
       {data.trees.length > 1 && (
         <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', marginBottom: 12 }}>
@@ -86,12 +85,14 @@ export function NetworkMapTab() {
           )}
           {placeMutation.isError && <p role="alert" style={{ color: '#991b1b' }}>{(placeMutation.error as Error).message}</p>}
 
-          <MapContainer
-            key={String(main.id)}
-            {...(points.length > 1 ? { bounds: points, boundsOptions: { padding: [40, 40] as [number, number] } } : { center: start ?? FALLBACK_CENTER, zoom: start ? 15 : 5 })}
-            style={{ height: 520, borderRadius: 8 }}
+          <SharedMap
+            viewKey={String(main.id)}
+            bounds={points}
+            center={start ?? FALLBACK_CENTER}
+            zoom={start ? 15 : 5}
+            located={start !== null}
+            height={520}
           >
-            <MapTiles />
             <ClickCatcher enabled={placing !== null} onPick={(lat, lng) => { if (placing) placeMutation.mutate({ node: placing.id, lat, lng }); }} />
             {onMap.map(node => {
               const from = node.parent_id !== null ? position.get(node.parent_id) : undefined;
@@ -116,7 +117,7 @@ export function NetworkMapTab() {
                 </Tooltip>
               </CircleMarker>
             ))}
-          </MapContainer>
+          </SharedMap>
           {canPlace && onMap.length > 0 && <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{t('networkMap.moveHint')}</p>}
 
           {notOnMap.length > 0 && (
@@ -139,6 +140,6 @@ export function NetworkMapTab() {
           )}
         </>
       )}
-    </div>
+    </MapPanel>
   );
 }

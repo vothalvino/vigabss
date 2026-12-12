@@ -506,7 +506,7 @@ describe('Layout — grouped sidebar navigation', () => {
     mockUseAuth(makeUser('admin'));
     renderLayout({ initialEntries: ['/alert-escalation-chains'] });
     const strip = document.querySelector('.page-tabs-strip') as HTMLElement;
-    expect(within(strip).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/network/setup', '/alert-channels', '/alert-escalation-chains', '/alert-suppression-rules']);
+    expect(within(strip).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/network/setup', '/alert-rules', '/alert-channels', '/alert-escalation-chains', '/alert-suppression-rules']);
     expect(document.querySelector('.app-topbar-title')?.textContent).toBe('Alerts');
     const nav = screen.getByRole('navigation', { name: 'Primary navigation' });
     const row = within(nav).getByRole('link', { current: 'page' });

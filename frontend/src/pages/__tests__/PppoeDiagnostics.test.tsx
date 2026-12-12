@@ -30,6 +30,8 @@ vi.mock('react-i18next', () => ({
 
 const mockApiGet = vi.fn();
 
+vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'admin', permissions: [] } }) }));
+
 vi.mock('@/api/client', () => ({
   api: { GET: (...args: unknown[]) => mockApiGet(...args) },
   tokenStore: {

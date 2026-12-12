@@ -20,7 +20,7 @@ describe('Network setup page', () => {
     ]);
     const alerts = screen.getByRole('region', { name: 'Alerts' });
     expect(within(alerts).getByText(/Who is told when something goes wrong/)).toBeInTheDocument();
-    expect(within(alerts).getAllByRole('link').map(l => l.getAttribute('href'))).toEqual(['/alert-channels', '/alert-escalation-chains', '/alert-suppression-rules']);
+    expect(within(alerts).getAllByRole('link').map(l => l.getAttribute('href'))).toEqual(['/alert-rules', '/alert-channels', '/alert-escalation-chains', '/alert-suppression-rules']);
   });
 
   it('lists only what the person can open', () => {

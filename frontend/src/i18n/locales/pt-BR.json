@@ -978,6 +978,7 @@
     "devicePollingConfigs": "Configuração de Sondagem",
     "alertEscalationChains": "Cadeias de Escalonamento",
     "maintenanceWindows": "Janelas de Manutenção",
+    "alertRules": "Regras de alerta",
     "alertChannels": "Canais de Alerta",
     "alertSuppressionRules": "Supressão de Alertas",
     "oltManagement": "Gestão de OLT",
@@ -5155,7 +5156,6 @@
   "topologyMap": {
     "tabIncidents": "Incidentes",
     "tabTree": "Árvore",
-    "tabTreeMap": "Mapa de rede",
     "linkStart": "Adicionar um enlace",
     "linkCancel": "Parar de enlaçar",
     "linkPickFirst": "Clique no primeiro ponto do enlace no mapa.",
@@ -5211,8 +5211,11 @@
         "unmaintenance": "Remover manutencao"
       }
     },
-    "tabNetwork": "Topologia de Rede",
-    "tabGeographic": "Mapa Geografico",
+    "tabMap": "Mapa",
+    "layersLabel": "Mostrar no mapa",
+    "layerTree": "Árvore de equipamentos",
+    "layerLinks": "Enlaces e utilização",
+    "layerCustomers": "Clientes e fibra",
     "tabDependency": "Analise de Dependencias",
     "searchDevices": "Pesquisar dispositivos...",
     "allLayers": "Todas as Camadas",
@@ -5258,6 +5261,14 @@
     "clickToPlace": "Clique no mapa para posicionar “{{name}}”.",
     "cancelPlacing": "Cancelar",
     "unpinned": "Não posicionados"
+  },
+  "pageTabs": {
+    "items": "Itens",
+    "movements": "Movimentações",
+    "payments": "Pagamentos",
+    "gatewayTransactions": "Transações do gateway",
+    "nocLive": "Agora",
+    "nocHistory": "Histórico diário"
   },
   "inventoryManagement": {
     "title": "Ativos e devoluções",

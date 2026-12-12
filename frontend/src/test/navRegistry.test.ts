@@ -332,7 +332,7 @@ describe('tab sets', () => {
   it('the hub shows every set, everyday ones first', () => {
     const cards = visibleHubCards(admin, 'network');
     expect(cards.map(c => c.card)).toEqual(TABSETS.filter(set => set.section === 'network').map(set => set.id));
-    expect(cards.find(c => c.card === 'alerts')?.items.map(i => i.path)).toEqual(['/alert-channels', '/alert-escalation-chains', '/alert-suppression-rules']);
+    expect(cards.find(c => c.card === 'alerts')?.items.map(i => i.path)).toEqual(['/alert-rules', '/alert-channels', '/alert-escalation-chains', '/alert-suppression-rules']);
     expect(cards.find(c => c.card === 'alerts')?.labelKey).toBe('nav.tabsets.alerts');
     expect(visibleHubCards(admin, 'admin')[0].labelKey).toBe('nav.tabsets.peopleAccess');
     // Every hub section is described by tab sets now; none lists cards of its own.
@@ -349,7 +349,7 @@ describe('tab sets', () => {
     const support = { role: 'support', organization_locale: 'MX' } as Parameters<typeof visibleRailItems>[0];
     const rows = visibleRailRows(support, 'network');
     expect(rows.map(r => [r.key, r.labelKey, r.paths])).toEqual([
-      ['monitor', 'nav.tabsets.monitor', ['/network-health', '/outages']],
+      ['monitor', 'nav.tabsets.monitor', ['/noc-dashboard', '/outages']],
       ['subscribers', 'nav.tabsets.subscribers', ['/connection-logs', '/pppoe-diagnostics']],
       ['setup', 'nav.myWgTunnels', ['/wg-tunnels']],
     ]);

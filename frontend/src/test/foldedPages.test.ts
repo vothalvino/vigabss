@@ -28,6 +28,9 @@ const FOLDED: Array<[from: string, to: string]> = [
   ['cpe-profiles', '/cpe-management?tab=profiles'],
   ['cpe-diagnostics', '/cpe-management?tab=diagnostics'],
   ['cpe-inventory', '/cpe-management?tab=lifecycle'],
+  ['mac-move-events', '/pppoe-diagnostics?tab=mac_moves'],
+  ['payment-transactions', '/payments?tab=transactions'],
+  ['network-health', '/noc-dashboard?tab=history'],
   ['/portal/security', '/portal/account?tab=password'],
 ];
 

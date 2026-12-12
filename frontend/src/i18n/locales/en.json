@@ -978,6 +978,7 @@
     "devicePollingConfigs": "Polling Configs",
     "alertEscalationChains": "Escalation Chains",
     "maintenanceWindows": "Maintenance Windows",
+    "alertRules": "Alert Rules",
     "alertChannels": "Alert Channels",
     "alertSuppressionRules": "Alert Suppression",
     "oltManagement": "OLT Management",
@@ -5155,7 +5156,6 @@
   "topologyMap": {
     "tabIncidents": "Incidents",
     "tabTree": "Tree",
-    "tabTreeMap": "Network map",
     "linkStart": "Add a link",
     "linkCancel": "Stop linking",
     "linkPickFirst": "Click the first point of the link on the map.",
@@ -5211,8 +5211,11 @@
         "unmaintenance": "Un-maintenance"
       }
     },
-    "tabNetwork": "Network Topology",
-    "tabGeographic": "Geographic Map",
+    "tabMap": "Map",
+    "layersLabel": "Show on the map",
+    "layerTree": "Equipment tree",
+    "layerLinks": "Links and utilization",
+    "layerCustomers": "Customers and fiber",
     "tabDependency": "Dependency Analysis",
     "searchDevices": "Search devices...",
     "allLayers": "All Layers",
@@ -5258,6 +5261,14 @@
     "clickToPlace": "Click the map to place “{{name}}”.",
     "cancelPlacing": "Cancel",
     "unpinned": "Unpinned devices"
+  },
+  "pageTabs": {
+    "items": "Items",
+    "movements": "Movements",
+    "payments": "Payments",
+    "gatewayTransactions": "Gateway transactions",
+    "nocLive": "Now",
+    "nocHistory": "Daily history"
   },
   "inventoryManagement": {
     "title": "Assets & Returns",

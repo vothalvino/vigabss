@@ -978,6 +978,7 @@
     "devicePollingConfigs": "Configuración de Sondeo",
     "alertEscalationChains": "Cadenas de Escalación",
     "maintenanceWindows": "Ventanas de Mantenimiento",
+    "alertRules": "Reglas de alerta",
     "alertChannels": "Canales de Alerta",
     "alertSuppressionRules": "Supresión de Alertas",
     "oltManagement": "Gestión de OLT",
@@ -5155,7 +5156,6 @@
   "topologyMap": {
     "tabIncidents": "Incidentes",
     "tabTree": "Árbol",
-    "tabTreeMap": "Mapa de red",
     "linkStart": "Agregar un enlace",
     "linkCancel": "Dejar de enlazar",
     "linkPickFirst": "Haz clic en el primer punto del enlace en el mapa.",
@@ -5211,8 +5211,11 @@
         "unmaintenance": "Quitar mantenimiento"
       }
     },
-    "tabNetwork": "Topologia de Red",
-    "tabGeographic": "Mapa Geografico",
+    "tabMap": "Mapa",
+    "layersLabel": "Mostrar en el mapa",
+    "layerTree": "Árbol de equipos",
+    "layerLinks": "Enlaces y utilización",
+    "layerCustomers": "Clientes y fibra",
     "tabDependency": "Analisis de Dependencias",
     "searchDevices": "Buscar dispositivos...",
     "allLayers": "Todas las Capas",
@@ -5258,6 +5261,14 @@
     "clickToPlace": "Haz clic en el mapa para ubicar “{{name}}”.",
     "cancelPlacing": "Cancelar",
     "unpinned": "Sin ubicar"
+  },
+  "pageTabs": {
+    "items": "Artículos",
+    "movements": "Movimientos",
+    "payments": "Pagos",
+    "gatewayTransactions": "Transacciones de pasarela",
+    "nocLive": "Ahora",
+    "nocHistory": "Historial diario"
   },
   "inventoryManagement": {
     "title": "Activos y devoluciones",
