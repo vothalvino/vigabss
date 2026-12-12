@@ -1,4 +1,4 @@
-# VigaBSS 0.1.0-alpha.66 — RBAC Permission Matrix
+# VigaBSS 0.1.0-alpha.67 — RBAC Permission Matrix
 
 > Extracted from `database/migrations/119_seed_default_roles_and_permissions.sql`.
 >
