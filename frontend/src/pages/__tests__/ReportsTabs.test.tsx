@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '@/i18n';
+import { MemoryRouter } from 'react-router-dom';
 import { Reports } from '../Reports';
 
 const mocks = vi.hoisted(() => ({ authedFetch: vi.fn() }));
@@ -11,12 +12,14 @@ vi.mock('@/api/client', () => ({
   api: { GET: vi.fn(), POST: vi.fn(), PUT: vi.fn(), DELETE: vi.fn() },
   authedFetch: (...args: unknown[]) => mocks.authedFetch(...args),
 }));
+let role = 'admin';
 vi.mock('@/auth/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 1, role: 'admin', organization_locale: 'MX' } }),
+  useAuth: () => ({ user: { id: 1, role, permissions: role === 'admin' ? [] : ['reports.view'], organization_locale: 'MX' } }),
 }));
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  role = 'admin';
   await i18n.changeLanguage('en');
   mocks.authedFetch.mockResolvedValue({
     ok: true, status: 200, statusText: 'OK',
@@ -24,17 +27,33 @@ beforeEach(async () => {
   } as unknown as Response);
 });
 
-describe('Reports tabs', () => {
-  it('opens on the Dashboard tab, which asks for the widgets', async () => {
-    render(
+function renderPage() {
+  return render(
+    <MemoryRouter>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>
         <Reports />
-      </QueryClientProvider>,
-    );
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe('Reports tabs', () => {
+  it('opens on the Dashboard tab, which asks for the widgets', async () => {
+    renderPage();
     const tabs = screen.getAllByRole('button').map(b => b.textContent);
     expect(tabs[0]).toBe('Dashboard');
     expect(tabs.join('|')).not.toMatch(/CRT/);
     expect(await screen.findByText('No widgets configured.')).toBeInTheDocument();
     expect(mocks.authedFetch.mock.calls.some(([url]) => String(url).includes('/dashboard-widgets'))).toBe(true);
+  });
+
+  it('without the widget permission, opens on Revenue and asks for no widgets', async () => {
+    role = 'viewer';
+    renderPage();
+    const tabs = screen.getAllByRole('button').map(b => b.textContent).join('|');
+    expect(tabs).not.toMatch(/Dashboard|Widgets/);
+    expect(tabs).toMatch(/Revenue/);
+    expect(screen.queryByText('No widgets configured.')).not.toBeInTheDocument();
+    expect(mocks.authedFetch.mock.calls.some(([url]) => String(url).includes('/dashboard-widgets'))).toBe(false);
   });
 });

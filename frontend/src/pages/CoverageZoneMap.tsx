@@ -506,7 +506,7 @@ export function CoverageZoneMap() {
               <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
                 {t('ui.coverageZoneMap.zones')}{zones.length})
               </span>
-              <button style={btnPrimary} onClick={() => { setCreateModalOpen(true); setModalError(null); setDraftBoundary(null); }}>
+              <button style={btnPrimary} onClick={() => { setCreateModalOpen(true); setModalError(null); }}>
                 {t('ui.coverageZoneMap.newZone')}
               </button>
             </div>
