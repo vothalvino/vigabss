@@ -19,7 +19,7 @@
 //   DELETE /api/v1/coverage-zones/:id — delete zone
 // =============================================================================
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { authedFetch } from '@/api/client';
@@ -28,6 +28,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { AreaModal, type AreaFormData } from './coverageZones/AreaModal';
+import { ZoneMapCanvas, boundsOf, type GeoJsonPolygon, type LngLat } from './coverageZones/ZoneMapCanvas';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -40,11 +41,6 @@ interface ServiceArea {
   color: string | null;
   description?: string | null;
   boundary?: GeoJsonPolygon | null;
-}
-
-interface GeoJsonPolygon {
-  type: 'Polygon';
-  coordinates: [number, number][][]; // [[[lng, lat], ...]]
 }
 
 interface CoverageZone {
@@ -81,93 +77,6 @@ const DEFAULT_FORM: ZoneFormData = {
   color: '#3B82F6',
   status: 'planned',
 };
-
-// ---------------------------------------------------------------------------
-// Coordinate projection helpers
-// ---------------------------------------------------------------------------
-
-interface ViewPort {
-  minLng: number;
-  minLat: number;
-  maxLng: number;
-  maxLat: number;
-}
-
-const DEFAULT_VIEWPORT: ViewPort = {
-  minLng: -100,
-  minLat: 15,
-  maxLng: -86,
-  maxLat: 23,
-};
-
-function lngLatToSvg(
-  lng: number,
-  lat: number,
-  vp: ViewPort,
-  svgW: number,
-  svgH: number,
-): [number, number] {
-  const x = ((lng - vp.minLng) / (vp.maxLng - vp.minLng)) * svgW;
-  // Invert Y axis: higher latitudes = lower Y in SVG
-  const y = ((vp.maxLat - lat) / (vp.maxLat - vp.minLat)) * svgH;
-  return [x, y];
-}
-
-function svgToLngLat(
-  x: number,
-  y: number,
-  vp: ViewPort,
-  svgW: number,
-  svgH: number,
-): [number, number] {
-  const lng = (x / svgW) * (vp.maxLng - vp.minLng) + vp.minLng;
-  const lat = vp.maxLat - (y / svgH) * (vp.maxLat - vp.minLat);
-  return [parseFloat(lng.toFixed(6)), parseFloat(lat.toFixed(6))];
-}
-
-function boundaryToSvgPoints(
-  boundary: GeoJsonPolygon | null,
-  vp: ViewPort,
-  svgW: number,
-  svgH: number,
-): [number, number][] {
-  if (!boundary?.coordinates?.[0]) return [];
-  return boundary.coordinates[0].map(([lng, lat]) =>
-    lngLatToSvg(lng, lat, vp, svgW, svgH),
-  );
-}
-
-/** Compute a viewport that fits all zone boundaries with 10% padding. */
-function fitViewport(zones: Array<{ boundary?: GeoJsonPolygon | null }>): ViewPort {
-  const lngs: number[] = [];
-  const lats: number[] = [];
-
-  for (const z of zones) {
-    if (z.boundary?.coordinates?.[0]) {
-      for (const [lng, lat] of z.boundary.coordinates[0]) {
-        lngs.push(lng);
-        lats.push(lat);
-      }
-    }
-  }
-
-  if (lngs.length === 0) return DEFAULT_VIEWPORT;
-
-  const minLng = Math.min(...lngs);
-  const maxLng = Math.max(...lngs);
-  const minLat = Math.min(...lats);
-  const maxLat = Math.max(...lats);
-
-  const padLng = Math.max((maxLng - minLng) * 0.1, 0.01);
-  const padLat = Math.max((maxLat - minLat) * 0.1, 0.01);
-
-  return {
-    minLng: minLng - padLng,
-    maxLng: maxLng + padLng,
-    minLat: minLat - padLat,
-    maxLat: maxLat + padLat,
-  };
-}
 
 // ---------------------------------------------------------------------------
 // Fetch helpers
@@ -336,152 +245,6 @@ function ZoneModal({
 }
 
 // ---------------------------------------------------------------------------
-// SVG Map Canvas
-// ---------------------------------------------------------------------------
-
-interface MapCanvasProps {
-  zones: CoverageZone[];
-  areaBoundary: GeoJsonPolygon | null;
-  areaColor: string;
-  selectedZoneId: number | null;
-  drawingMode: boolean;
-  draftVertices: [number, number][]; // SVG coords
-  viewport: ViewPort;
-  svgW: number;
-  svgH: number;
-  onCanvasClick: (x: number, y: number) => void;
-  onZoneClick: (id: number) => void;
-}
-
-function MapCanvas({
-  zones, areaBoundary, areaColor, selectedZoneId, drawingMode, draftVertices,
-  viewport, svgW, svgH, onCanvasClick, onZoneClick,
-}: MapCanvasProps) {
-  const svgRef = useRef<SVGSVGElement>(null);
-
-  function handleClick(e: React.MouseEvent<SVGSVGElement>) {
-    if (!drawingMode) return;
-    const rect = svgRef.current!.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * svgW;
-    const y = ((e.clientY - rect.top) / rect.height) * svgH;
-    onCanvasClick(x, y);
-  }
-
-  // Lat/lng grid lines
-  const gridLines: React.ReactNode[] = [];
-  const lngStep = Math.ceil((viewport.maxLng - viewport.minLng) / 5 * 10) / 10;
-  const latStep = Math.ceil((viewport.maxLat - viewport.minLat) / 5 * 10) / 10;
-
-  for (let lng = Math.ceil(viewport.minLng / lngStep) * lngStep; lng <= viewport.maxLng; lng += lngStep) {
-    const [x] = lngLatToSvg(lng, viewport.minLat, viewport, svgW, svgH);
-    gridLines.push(
-      <line key={`vg${lng}`} x1={x} y1={0} x2={x} y2={svgH}
-        stroke="#e5e7eb" strokeWidth={0.5} />,
-    );
-  }
-  for (let lat = Math.ceil(viewport.minLat / latStep) * latStep; lat <= viewport.maxLat; lat += latStep) {
-    const [, y] = lngLatToSvg(viewport.minLng, lat, viewport, svgW, svgH);
-    gridLines.push(
-      <line key={`hg${lat}`} x1={0} y1={y} x2={svgW} y2={y}
-        stroke="#e5e7eb" strokeWidth={0.5} />,
-    );
-  }
-
-  return (
-    <svg
-      ref={svgRef}
-      viewBox={`0 0 ${svgW} ${svgH}`}
-      style={{
-        width: '100%',
-        height: '100%',
-        background: '#f0f4ff',
-        borderRadius: 8,
-        cursor: drawingMode ? 'crosshair' : 'default',
-        display: 'block',
-      }}
-      onClick={handleClick}
-    >
-      {/* Grid */}
-      {gridLines}
-
-      {/* The outline of the service area the zones sit in */}
-      {(() => {
-        const pts = boundaryToSvgPoints(areaBoundary, viewport, svgW, svgH);
-        if (pts.length < 3) return null;
-        return (
-          <polygon data-testid="area-outline" points={pts.map(([x, y]) => `${x},${y}`).join(' ')}
-            fill="none" stroke={areaColor} strokeWidth={2} strokeDasharray="8 5" style={{ pointerEvents: 'none' }} />
-        );
-      })()}
-
-      {/* Existing zones */}
-      {zones.map(zone => {
-        const pts = boundaryToSvgPoints(zone.boundary, viewport, svgW, svgH);
-        if (pts.length < 2) return null;
-        const pointsStr = pts.map(([x, y]) => `${x},${y}`).join(' ');
-        const zoneColor = zone.color ?? '#3B82F6';
-        const isSelected = zone.id === selectedZoneId;
-        return (
-          <g key={zone.id} onClick={e => { e.stopPropagation(); onZoneClick(zone.id); }}>
-            <polygon
-              points={pointsStr}
-              fill={zoneColor + '33'} // 20% opacity
-              stroke={zoneColor}
-              strokeWidth={isSelected ? 2.5 : 1.5}
-              style={{ cursor: 'pointer' }}
-            />
-            {/* Zone label — centroid approximation */}
-            {(() => {
-              const cx = pts.reduce((s, [x]) => s + x, 0) / pts.length;
-              const cy = pts.reduce((s, [, y]) => s + y, 0) / pts.length;
-              return (
-                <text
-                  x={cx} y={cy}
-                  textAnchor="middle" dominantBaseline="middle"
-                  fontSize={10} fontWeight={isSelected ? 700 : 500}
-                  fill={zoneColor}
-                  style={{ pointerEvents: 'none', userSelect: 'none' }}
-                >
-                  {zone.name}
-                </text>
-              );
-            })()}
-          </g>
-        );
-      })}
-
-      {/* Draft polygon being drawn */}
-      {draftVertices.length > 0 && (
-        <g>
-          {/* Edges so far */}
-          {draftVertices.length > 1 && (
-            <polyline
-              points={draftVertices.map(([x, y]) => `${x},${y}`).join(' ')}
-              fill="none" stroke="#f59e0b" strokeWidth={1.5} strokeDasharray="4 3"
-            />
-          )}
-          {/* Close-line preview */}
-          {draftVertices.length > 2 && (
-            <line
-              x1={draftVertices[draftVertices.length - 1][0]}
-              y1={draftVertices[draftVertices.length - 1][1]}
-              x2={draftVertices[0][0]}
-              y2={draftVertices[0][1]}
-              stroke="#f59e0b" strokeWidth={1} strokeDasharray="2 4" opacity={0.5}
-            />
-          )}
-          {/* Vertex dots */}
-          {draftVertices.map(([x, y], i) => (
-            <circle key={i} cx={x} cy={y} r={4}
-              fill={i === 0 ? '#10b981' : '#f59e0b'} stroke="#fff" strokeWidth={1.5} />
-          ))}
-        </g>
-      )}
-    </svg>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Main Page
 // ---------------------------------------------------------------------------
 
@@ -502,7 +265,7 @@ export function CoverageZoneMap() {
 
   // Drawing mode
   const [drawingMode, setDrawingMode] = useState(false);
-  const [draftVerticesSvg, setDraftVerticesSvg] = useState<[number, number][]>([]);
+  const [draftVertices, setDraftVertices] = useState<LngLat[]>([]);
   const [draftBoundary, setDraftBoundary] = useState<GeoJsonPolygon | null>(null);
 
   // Modals
@@ -511,9 +274,6 @@ export function CoverageZoneMap() {
   const [deleteTarget, setDeleteTarget] = useState<CoverageZone | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
 
-  // Canvas viewport
-  const SVG_W = 800;
-  const SVG_H = 500;
   const zonesQuery = useQuery({
     queryKey: ['coverage-zones', selectedSaId],
     queryFn: () => (selectedSaId ? fetchZones(selectedSaId) : Promise.resolve([])),
@@ -528,12 +288,7 @@ export function CoverageZoneMap() {
 
   // The view frames the selected area and its zones. With no area selected
   // it frames every area, so a new one is drawn next to the existing ones.
-  const [viewport, setViewport] = useState<ViewPort>(DEFAULT_VIEWPORT);
-  useEffect(() => {
-    const shapes = selectedSaId ? [{ boundary: areaBoundary }, ...zones] : serviceAreas;
-    if (shapes.some(shape => shape.boundary)) setViewport(fitViewport(shapes));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zonesQuery.data, selectedSaId, serviceAreasQuery.data]);
+  const frame = boundsOf(selectedSaId ? [{ boundary: areaBoundary }, ...zones] : serviceAreas);
 
   const saveAreaMutation = useMutation({
     mutationFn: async (form: AreaFormData) => {
@@ -624,34 +379,29 @@ export function CoverageZoneMap() {
 
   // ---- Drawing ----
 
-  const handleCanvasClick = useCallback((x: number, y: number) => {
-    if (!drawingMode) return;
-    setDraftVerticesSvg(prev => [...prev, [x, y]]);
-  }, [drawingMode]);
+  const handleMapClick = useCallback((point: LngLat) => {
+    setDraftVertices(prev => [...prev, point]);
+  }, []);
 
   function undoLastVertex() {
-    setDraftVerticesSvg(prev => prev.slice(0, -1));
+    setDraftVertices(prev => prev.slice(0, -1));
   }
 
   function completePolygon() {
-    if (draftVerticesSvg.length < 3) return;
-    // Convert SVG coords → lng/lat
-    const lngLats = draftVerticesSvg.map(([x, y]) =>
-      svgToLngLat(x, y, viewport, SVG_W, SVG_H),
-    );
+    if (draftVertices.length < 3) return;
     // Close the ring
-    lngLats.push(lngLats[0]);
+    const lngLats = [...draftVertices, draftVertices[0]];
     const polygon: GeoJsonPolygon = {
       type: 'Polygon',
       coordinates: [lngLats],
     };
     setDraftBoundary(polygon);
     setDrawingMode(false);
-    setDraftVerticesSvg([]);
+    setDraftVertices([]);
   }
 
   function clearDrawing() {
-    setDraftVerticesSvg([]);
+    setDraftVertices([]);
     setDraftBoundary(null);
     setDrawingMode(false);
   }
@@ -815,7 +565,7 @@ export function CoverageZoneMap() {
           {!drawingMode ? (
             <button
               style={btnPrimary}
-              onClick={() => { setDrawingMode(true); setDraftVerticesSvg([]); }}
+              onClick={() => { setDrawingMode(true); setDraftVertices([]); }}
               disabled={!selectedSaId && !canCreateArea}
             >
               {t('ui.coverageZoneMap.drawPolygon')}
@@ -825,11 +575,11 @@ export function CoverageZoneMap() {
               <button
                 style={btnPrimary}
                 onClick={completePolygon}
-                disabled={draftVerticesSvg.length < 3}
+                disabled={draftVertices.length < 3}
               >
-                {t('ui.coverageZoneMap.completePolygon')}{draftVerticesSvg.length} {t('ui.coverageZoneMap.pts')}
+                {t('ui.coverageZoneMap.completePolygon')}{draftVertices.length} {t('ui.coverageZoneMap.pts')}
               </button>
-              <button style={btnSecondary} onClick={undoLastVertex} disabled={draftVerticesSvg.length === 0}>
+              <button style={btnSecondary} onClick={undoLastVertex} disabled={draftVertices.length === 0}>
                 {t('ui.coverageZoneMap.undo')}
               </button>
               <button style={btnDanger} onClick={clearDrawing}>
@@ -856,17 +606,16 @@ export function CoverageZoneMap() {
               {t('ui.coverageZoneMap.selectAServiceAreaTo2')}
             </div>
           ) : (
-            <MapCanvas
+            <ZoneMapCanvas
               zones={zones}
               areaBoundary={areaBoundary}
               areaColor={selectedSa?.color ?? '#64748b'}
               selectedZoneId={selectedZoneId}
               drawingMode={drawingMode}
-              draftVertices={draftVerticesSvg}
-              viewport={viewport}
-              svgW={SVG_W}
-              svgH={SVG_H}
-              onCanvasClick={handleCanvasClick}
+              draftVertices={draftVertices}
+              draftBoundary={draftBoundary}
+              frame={frame}
+              onMapClick={handleMapClick}
               onZoneClick={id => setSelectedZoneId(prev => prev === id ? null : id)}
             />
           )}
@@ -875,8 +624,6 @@ export function CoverageZoneMap() {
         {/* Coordinate info bar */}
         {selectedSaId && (
           <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-            {t('ui.coverageZoneMap.viewport')}{viewport.minLat.toFixed(4)}°–{viewport.maxLat.toFixed(4)}°N,{' '}
-            {viewport.minLng.toFixed(4)}°–{viewport.maxLng.toFixed(4)}{t('ui.coverageZoneMap.w')}
             {zones.length} {t('ui.coverageZoneMap.zone')}{zones.length !== 1 ? 's' : ''} {t('ui.coverageZoneMap.loaded')}
           </div>
         )}

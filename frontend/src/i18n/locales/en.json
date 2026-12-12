@@ -9290,8 +9290,6 @@
       "polygonReadyOpenAZone": "✅ Polygon ready. Save it with New Zone, New area or Edit area.",
       "clickOnTheMapTo": "Click on the map to add vertices. First vertex (green) closes the polygon.",
       "selectAServiceAreaTo2": "Select a service area to display its coverage zones",
-      "viewport": "Viewport: ",
-      "w": "°W  | ",
       "zone": " zone",
       "loaded": " loaded",
       "deleteZone": "🗑️ Delete Zone",

@@ -1,7 +1,7 @@
 // Service areas are created and edited on the Coverage Zones page. Before,
 // an area could only be made through the API, and the page needs one to exist.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '@/i18n';
 
@@ -10,6 +10,19 @@ vi.mock('@/api/apiFetch', () => ({ apiFetch: (...args: unknown[]) => mockApiFetc
 vi.mock('@/api/client', () => ({ authedFetch: vi.fn() }));
 let role = 'admin';
 vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role, permissions: role === 'admin' ? [] : ['service_areas.view', 'coverage_zones.view'] } }) }));
+
+vi.mock('@/components/MapTiles', () => ({ MapTiles: () => <div data-testid="tiles" /> }));
+let mapClick: ((e: { latlng: { lat: number; lng: number } }) => void) | null = null;
+const fitBounds = vi.fn();
+vi.mock('react-leaflet', () => ({
+  MapContainer: ({ children }: { children: React.ReactNode }) => <div data-testid="map">{children}</div>,
+  useMap: () => ({ fitBounds }),
+  useMapEvents: (h: { click?: (e: { latlng: { lat: number; lng: number } }) => void }) => { mapClick = h.click ?? null; return null; },
+  Polygon: ({ children, ...rest }: { children?: React.ReactNode; 'data-testid'?: string }) => <div data-testid={rest['data-testid'] ?? 'shape'}>{children}</div>,
+  Polyline: () => null,
+  CircleMarker: () => <div data-testid="corner" />,
+  Tooltip: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
+}));
 
 import { CoverageZoneMap } from '../../CoverageZoneMap';
 
@@ -27,9 +40,8 @@ function renderPage() {
 
 function drawTriangle() {
   fireEvent.click(screen.getByRole('button', { name: /Draw Polygon/ }));
-  const svg = document.querySelector('svg')!;
-  svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 500, right: 800, bottom: 500, x: 0, y: 0, toJSON: () => ({}) });
-  for (const [x, y] of [[100, 100], [300, 100], [200, 300]]) fireEvent.click(svg, { clientX: x, clientY: y });
+  for (const [lng, lat] of [[-99.2, 19.3], [-99.1, 19.3], [-99.15, 19.4]]) act(() => mapClick!({ latlng: { lat, lng } }));
+  expect(screen.getAllByTestId('corner')).toHaveLength(3);
   fireEvent.click(screen.getByRole('button', { name: /Complete Polygon/ }));
 }
 
@@ -68,6 +80,8 @@ describe('service areas on the Coverage Zones page', () => {
     expect(init.method).toBe('POST');
     const body = JSON.parse(init.body);
     expect(body).toMatchObject({ name: 'North', status: 'active', color: '#3B82F6' });
+    // The corners are the places clicked on the map, as longitude then latitude.
+    expect(body.boundary.coordinates[0].slice(0, 3)).toEqual([[-99.2, 19.3], [-99.1, 19.3], [-99.15, 19.4]]);
     expect(body.boundary.type).toBe('Polygon');
     // Three corners and the closing point.
     expect(body.boundary.coordinates[0]).toHaveLength(4);
@@ -83,6 +97,9 @@ describe('service areas on the Coverage Zones page', () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '7' } });
     // The area's own outline is drawn.
     await waitFor(() => expect(screen.getByTestId('area-outline')).toBeInTheDocument());
+    // Over a real map, framed on the area.
+    expect(screen.getByTestId('tiles')).toBeInTheDocument();
+    expect(fitBounds).toHaveBeenLastCalledWith([[19.3, -99.2], [19.4, -99.1]], expect.anything());
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit area' }));
     expect(screen.getByLabelText('Name')).toHaveValue('North');

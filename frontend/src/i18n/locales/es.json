@@ -9284,8 +9284,6 @@
       "polygonReadyOpenAZone": "✅ Polígono listo. Guárdelo con Nueva zona, Nueva área o Editar área.",
       "clickOnTheMapTo": "Haz clic en el mapa para agregar vértices. El primer vértice (verde) cierra el polígono.",
       "selectAServiceAreaTo2": "Selecciona un área de servicio para ver sus zonas de cobertura",
-      "viewport": "Vista: ",
-      "w": "°O  | ",
       "zone": " zona",
       "loaded": " cargados",
       "deleteZone": "🗑️ Eliminar zona",
