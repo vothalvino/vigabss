@@ -279,10 +279,10 @@
     }
   },
   "networkMap": {
-    "intro": "One map per main NAS. Place everything in its tree; a line joins each piece to the equipment that feeds it.",
+    "intro": "The tree of one main NAS at a time. Place everything in its tree; a line joins each piece to the equipment that feeds it.",
     "mainNas": "Main NAS",
     "choose": "Choose a main NAS…",
-    "noMain": "No NAS is marked as main yet. Mark one in the Tree tab to get its map.",
+    "noMain": "No NAS is marked as main yet. Mark one in the Tree tab to see its tree here.",
     "nothingPlaced": "Nothing under {{name}} is on the map yet. Zoom in to where it is and place it from the list below.",
     "clickToPlace": "Click the map where {{name}} is.",
     "moveHint": "To move something, click it and then click its new place.",

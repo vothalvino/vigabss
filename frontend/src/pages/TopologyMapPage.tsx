@@ -10,12 +10,12 @@
 //            dual-homed device list, dependency edge management.
 // =============================================================================
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { MapContainer, CircleMarker, Polyline, Popup, Tooltip, useMapEvents } from 'react-leaflet';
-import { MapPanel, MapPanelsContext, SharedMap } from './topology/sharedMap';
+import { FitLayers, MapPanel, MapPanelsContext, MapViewContext, SharedMap, type LayerView } from './topology/sharedMap';
 import { useTabParam } from '@/lib/useTabParam';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
@@ -332,7 +332,7 @@ function NetworkTopologyTab() {
 
       {isLoading && <p>{t('topologyMap.loading')}</p>}
 
-      <SharedMap center={center} zoom={DEFAULT_ZOOM} located={Boolean(firstGeo)} height={500}>
+      <SharedMap center={center} zoom={DEFAULT_ZOOM} bounds={[...nodePos.values()]} located={Boolean(firstGeo)} height={500}>
         <PlaceClickCatcher
           enabled={editMode && placing !== null}
           onPick={(lat, lng) => { if (placing) placeMutation.mutate({ id: placing.id, lat, lng }); }}
@@ -457,9 +457,12 @@ function GeographicMapTab() {
         ? [firstInfra.latitude, firstInfra.longitude]
         : DEFAULT_CENTER;
 
+  const places: Array<[number, number]> = [...(customers ?? []), ...infraPins]
+    .filter(p => p.latitude && p.longitude).map(p => [p.latitude, p.longitude]);
+
   return (
     <MapPanel title={t('topologyMap.layerCustomers')}>
-      <SharedMap center={center} zoom={DEFAULT_ZOOM} located={Boolean(firstCustomer || firstInfra)} height={520}>
+      <SharedMap center={center} zoom={DEFAULT_ZOOM} bounds={places} located={Boolean(firstCustomer || firstInfra)} height={520}>
 
         {(customers ?? []).map(c => (
           <CircleMarker
@@ -720,6 +723,12 @@ function MapTab() {
   const { t } = useTranslation();
   const [on, setOn] = useState<Record<Layer, boolean>>({ tree: true, links: false, customers: false });
   const [panels, setPanels] = useState<HTMLElement | null>(null);
+  const [views, setViews] = useState<Record<string, LayerView>>({});
+  const report = useCallback((layer: string, view: LayerView | null) => setViews(cur => {
+    const next = { ...cur };
+    if (view) next[layer] = view; else delete next[layer];
+    return next;
+  }), []);
   const label: Record<Layer, string> = { tree: t('topologyMap.layerTree'), links: t('topologyMap.layerLinks'), customers: t('topologyMap.layerCustomers') };
   return (
     <div>
@@ -735,9 +744,12 @@ function MapTab() {
       <MapPanelsContext.Provider value={panels}>
         <MapContainer center={DEFAULT_CENTER} zoom={DEFAULT_ZOOM} style={{ height: 540, borderRadius: 8 }}>
           <MapTiles />
-          {on.tree && <NetworkMapTab />}
-          {on.links && <NetworkTopologyTab />}
-          {on.customers && <GeographicMapTab />}
+          <FitLayers views={views} />
+          <MapViewContext.Provider value={report}>
+            {on.tree && <NetworkMapTab />}
+            {on.links && <NetworkTopologyTab />}
+            {on.customers && <GeographicMapTab />}
+          </MapViewContext.Provider>
         </MapContainer>
       </MapPanelsContext.Provider>
       <div ref={setPanels} />
