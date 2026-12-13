@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.71 — 2026-12-13
+
 - **Topology Map: the customers layer opens again.** In 0.1.0-alpha.70 switching on Customers and fiber with a site on the map replaced the page with an error, because site coordinates arrive as text and the new check of what is in view could not read them.
 
 ## 0.1.0-alpha.70 — 2026-12-13
