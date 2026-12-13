@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The database no longer creeps up to its memory limit.** MySQL's memory use kept growing for days after start, about 10 to 30 MB a day, until the container reached its 1 GB limit and the database was killed and restarted, failing whatever was in flight. The memory library under MySQL was spreading its allocations over as many as 32 separate areas that are never given back; it is now held to two. In-memory temporary tables are also limited to 64 MB in total, where the default let a single large query use the whole container.
+
 ## 0.1.0-alpha.72 — 2026-12-13
 
 - **Dependency updates.** The Node image moves to 24.24.0, the bundled nginx to 1.30.9 and certbot to 5.11.0. Patch releases of express-rate-limit, helmet, mysql2, nodemailer, ws, TanStack Query and the two fonts. Playwright and its test image move to 1.66.0.

@@ -74,6 +74,12 @@ services:
       MYSQL_DATABASE:      ${DB_NAME:-vigabss}
       MYSQL_USER:          ${DB_USER:-vigabss}
       MYSQL_PASSWORD:      ${DB_PASSWORD:?DB_PASSWORD is required}
+      # glibc gives mysqld up to 8 allocation arenas per CPU core. Memory freed
+      # in one arena is not reused by another and is rarely returned to the
+      # kernel, so with a few dozen connections mysqld's footprint kept growing
+      # long after the buffer pool was full, until the container limit. Two
+      # arenas are plenty for this many connections.
+      MALLOC_ARENA_MAX:    '2'
     volumes:
       - db_primary_data:/var/lib/mysql
       - ./mysql/primary.cnf:/etc/mysql/conf.d/primary.cnf:ro
@@ -115,6 +121,8 @@ services:
       MYSQL_DATABASE:       ${DB_NAME:-vigabss}
       MYSQL_USER:           ${DB_USER:-vigabss}
       MYSQL_PASSWORD:       ${DB_PASSWORD:?DB_PASSWORD is required}
+      # See db-primary.
+      MALLOC_ARENA_MAX:     '2'
       # Replication credentials
       MYSQL_REPL_USER:      ${MYSQL_REPL_USER:-repl_user}
       MYSQL_REPL_PASSWORD:  ${MYSQL_REPL_PASSWORD:?MYSQL_REPL_PASSWORD is required}
