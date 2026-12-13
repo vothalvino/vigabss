@@ -1282,6 +1282,19 @@ echo ""
 echo -e "${BOLD}── Starting VigaBSS ─────────────────────────────────────────────────────${RESET}"
 echo ""
 
+# Size each service's memory and CPU allowance to this machine before anything
+# starts. redeploy does the same on every update, with the same routine.
+info "Sizing the services to this server..."
+if ! (
+  set +u
+  export VIGABSS_LIB_ONLY=1 VIGABSS_DIR="$INSTALL_DIR"
+  # shellcheck source=/dev/null
+  source "$INSTALL_DIR/redeploy.sh"
+  apply_sizing "$ENV_FILE"
+); then
+  warn "Could not size the services to this server; the default allowances apply."
+fi
+
 # In host-nginx mode include the overlay that disables the Docker nginx
 # container and exposes the app on localhost:8080 for the host nginx.
 if [[ "$USE_HOST_NGINX" == "1" ]]; then

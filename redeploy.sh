@@ -690,6 +690,183 @@ update_source() {
   fi
 }
 
+# -----------------------------------------------------------------------------
+# Sizing the services to the machine
+# -----------------------------------------------------------------------------
+# The compose file used to give every service a fixed allowance: right for a
+# 4 GB server, wasted on a larger one and too much for a smaller one. Each
+# deploy now reads the machine's memory and CPUs and works the allowances out,
+# so a server that is resized picks up its new size on the next update.
+#
+# The result is written into .env.prod between two marker lines, because that
+# file is the one every compose invocation already reads (redeploy, the deploy
+# and standby agents, the operator's own commands). Only the lines between the
+# markers are ever rewritten.
+#
+# The operator stays in charge:
+#   * VIGABSS_SIZING=manual in .env.prod leaves the block exactly as it is.
+#   * A sizing key set anywhere outside the block is left out of the block, so
+#     the operator's value is the only one in the file.
+SIZING_BEGIN='# >>> vigabss sizing >>>'
+SIZING_END='# <<< vigabss sizing <<<'
+# Below this a machine cannot hold the smallest allowances (a "2 GB" server
+# reports a little under 2048 MB).
+SIZING_MINIMUM_MB=1900
+
+sizing_max() { if (( $1 > $2 )); then echo "$1"; else echo "$2"; fi; }
+sizing_min() { if (( $1 < $2 )); then echo "$1"; else echo "$2"; fi; }
+
+# The InnoDB buffer pool for a database container of LIMIT megabytes. mysqld
+# needs about 700 MB outside the pool on this schema whatever the pool's size
+# (table and statement caches, connections, the allocator's own overhead), so
+# the pool gets most of what is left and never more than 60% of the container.
+sizing_buffer_pool() {
+  local limit="$1" pool
+  pool=$(( (limit - 700) * 70 / 100 ))
+  pool="$(sizing_min "$pool" $(( limit * 60 / 100 )))"
+  pool="$(sizing_max "$pool" 128)"
+  echo $(( pool / 16 * 16 ))
+}
+
+# KEY=VALUE lines for a machine with MEM_MB megabytes and CPUS cores. A third
+# argument of 0 says the replica does not run here (a standby server is itself
+# the copy), and its share goes to the main database.
+compute_sizing() {
+  local mem="$1" cpus="$2" with_replica="${3:-1}"
+  local reserve usable primary replica app redis spare half quarter pool_size redis_cpus
+
+  (( cpus >= 1 )) || cpus=1
+  # The operating system, Docker, nginx, certbot and the page cache.
+  reserve="$(sizing_max 512 $(( mem * 15 / 100 )))"
+  usable=$(( mem - reserve ))
+  (( usable > 0 )) || usable=0
+
+  primary="$(sizing_max 640 $(( usable * 40 / 100 )))"
+  replica="$(sizing_max 384 $(( usable * 20 / 100 )))"
+  if [[ "$with_replica" == "0" ]]; then
+    primary="$(sizing_max 640 $(( usable * 60 / 100 )))"
+    replica=384
+  fi
+  app="$(sizing_max 320 $(( usable * 20 / 100 )))"
+  redis="$(sizing_max 96 $(( usable * 8 / 100 )))"
+
+  # One Node process and a cache gain nothing past these; what they would have
+  # had goes to the main database, where a larger pool means fewer disk reads.
+  spare=0
+  if (( app > 4096 )); then spare=$(( spare + app - 4096 )); app=4096; fi
+  if (( redis > 2048 )); then spare=$(( spare + redis - 2048 )); redis=2048; fi
+  primary=$(( primary + spare ))
+
+  # Docker refuses a CPU limit above the number of cores the machine has.
+  half="$(sizing_max 1 $(( cpus / 2 )))"
+  quarter="$(sizing_min 4 "$(sizing_max 1 $(( cpus / 4 )))")"
+  redis_cpus='0.5'
+  (( cpus >= 8 )) && redis_cpus='1'
+  pool_size="$(sizing_min 60 "$(sizing_max 10 $(( cpus * 5 )))")"
+
+  cat <<SIZING
+VIGABSS_DB_PRIMARY_MEMORY=${primary}M
+VIGABSS_DB_PRIMARY_CPUS=${half}
+VIGABSS_DB_PRIMARY_BUFFER_POOL=$(sizing_buffer_pool "$primary")M
+VIGABSS_DB_REPLICA_MEMORY=${replica}M
+VIGABSS_DB_REPLICA_CPUS=${half}
+VIGABSS_DB_REPLICA_BUFFER_POOL=$(sizing_buffer_pool "$replica")M
+VIGABSS_APP_MEMORY=${app}M
+VIGABSS_APP_CPUS=${quarter}
+VIGABSS_REDIS_MEMORY=${redis}M
+VIGABSS_REDIS_CPUS=${redis_cpus}
+VIGABSS_REDIS_MAXMEMORY=$(( redis / 2 ))mb
+DB_POOL_SIZE=${pool_size}
+SIZING
+}
+
+# This machine's memory in megabytes and its CPU count. Overridable so the
+# arithmetic can be tested on any host.
+detect_machine_memory_mb() {
+  if [[ -n "${VIGABSS_SIZING_MEMORY_MB:-}" ]]; then echo "$VIGABSS_SIZING_MEMORY_MB"; return 0; fi
+  awk '/^MemTotal:/ { printf "%d\n", $2 / 1024 }' /proc/meminfo 2>/dev/null
+}
+detect_machine_cpus() {
+  if [[ -n "${VIGABSS_SIZING_CPUS:-}" ]]; then echo "$VIGABSS_SIZING_CPUS"; return 0; fi
+  nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null
+}
+
+# Rewrite the sizing block of ENV_FILE for this machine. Never fails a deploy:
+# without the block the compose file's own defaults apply.
+apply_sizing() {
+  local env_file="$1"
+  local mem cpus line key block tmp outside with_replica=1
+
+  [[ -f "$env_file" ]] || { echo "    (no $env_file — skipping sizing)"; return 0; }
+  if grep -qE '^[[:space:]]*(export[[:space:]]+)?VIGABSS_SIZING[[:space:]]*=[[:space:]]*"?manual"?[[:space:]]*$' "$env_file"; then
+    echo "    VIGABSS_SIZING=manual: leaving the service allowances as they are"
+    return 0
+  fi
+
+  mem="$(detect_machine_memory_mb)"; cpus="$(detect_machine_cpus)"
+  if ! [[ "$mem" =~ ^[0-9]+$ && "$cpus" =~ ^[0-9]+$ ]] || (( mem < 256 )); then
+    echo "    (could not read this machine's memory and CPUs — keeping the current allowances)" >&2
+    return 0
+  fi
+  if [[ ! -w "$env_file" ]]; then
+    echo "    (cannot write $env_file — keeping the current allowances)" >&2
+    return 0
+  fi
+
+  if grep -qE '^[[:space:]]*(export[[:space:]]+)?STANDBY_MODE[[:space:]]*=[[:space:]]*"?1"?[[:space:]]*$' "$env_file"; then
+    with_replica=0
+  fi
+
+  # Everything outside the block: the operator's own lines.
+  outside="$(awk -v b="$SIZING_BEGIN" -v e="$SIZING_END" '
+    $0 == b { skip = 1; next }
+    $0 == e { skip = 0; next }
+    !skip { print }' "$env_file")"
+
+  block="${SIZING_BEGIN}
+# Written by redeploy from this server's size (${mem} MB, ${cpus} CPUs) and
+# rewritten on every deploy: do not edit between the markers. To set these by
+# hand, add VIGABSS_SIZING=manual above this block, or set a key above it."
+  # The installer writes REDIS_MAXMEMORY=256mb into every .env.prod, so that
+  # value is not a choice. Any other is: Redis then keeps the cache size the
+  # operator gave it and the container it had.
+  local redis_pinned=0
+  if grep -E '^[[:space:]]*(export[[:space:]]+)?REDIS_MAXMEMORY[[:space:]]*=' <<<"$outside" \
+      | grep -qvE '=[[:space:]]*"?256mb"?[[:space:]]*$'; then
+    redis_pinned=1
+  fi
+  while IFS= read -r line; do
+    key="${line%%=*}"
+    if (( redis_pinned )) && [[ "$key" == VIGABSS_REDIS_MAXMEMORY || "$key" == VIGABSS_REDIS_MEMORY ]]; then
+      continue
+    fi
+    if grep -qE "^[[:space:]]*(export[[:space:]]+)?${key}[[:space:]]*=" <<<"$outside"; then
+      continue
+    fi
+    block+=$'\n'"$line"
+  done < <(compute_sizing "$mem" "$cpus" "$with_replica")
+  block+=$'\n'"${SIZING_END}"
+
+  tmp="$(mktemp "${env_file}.sizing.XXXXXX")" || return 0
+  # Same owner and mode as the secrets file it replaces.
+  cp -p "$env_file" "$tmp"
+  { [[ -z "$outside" ]] || printf '%s\n' "$outside"; printf '%s\n' "$block"; } > "$tmp"
+  if cmp -s "$tmp" "$env_file"; then
+    rm -f "$tmp"
+  else
+    cp -p "$env_file" "${env_file}.bak-$(date +%Y%m%d-%H%M%S)"
+    mv -f "$tmp" "$env_file"
+  fi
+
+  echo "    ${mem} MB and ${cpus} CPUs:"
+  sed -n "/^${SIZING_BEGIN}\$/,/^${SIZING_END}\$/p" "$env_file" | grep -v '^#' | sed 's/^/      /'
+  if (( mem < SIZING_MINIMUM_MB )); then
+    echo "    warning: this server has less than 2 GB of memory. The smallest allowances" >&2
+    echo "             do not fit, so a service may be stopped by the kernel under load." >&2
+  fi
+  return 0
+}
+
 # Sourced by tests to get the functions above without running a deploy.
 if [[ "${VIGABSS_LIB_ONLY:-0}" == "1" ]]; then
   return 0 2>/dev/null || exit 0
@@ -718,6 +895,9 @@ if [[ "$REDEPLOY_REEXEC" != "1" \
 fi
 
 resolve_host_nginx_mode
+
+echo "==> Sizing the services to this server"
+apply_sizing "$ENV_FILE"
 
 # Wrap the fully-qualified, topology-aware Compose invocation so every
 # pull/migrate/start/health operation uses the files selected by install.sh.

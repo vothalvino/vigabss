@@ -1949,6 +1949,20 @@ client looks the same to nginx and to the app.
   sets are emptied and a client reaches the site as before (this is what
   happens with a host nginx or an nginx that has not loaded the new config).
 
+
+### Service allowances follow the machine
+
+`docker-compose.prod.yml` takes each service's memory and CPU limit, the two
+InnoDB buffer pools and the Redis cache size from `VIGABSS_*` variables whose
+defaults are the old fixed values. `apply_sizing` in `redeploy.sh` (run by
+`install.sh` and by every redeploy) reads the host's memory and CPU count,
+computes the values with `compute_sizing`, and rewrites one marked block at the
+end of `.env.prod`, the file every compose invocation already reads. It never
+touches a line outside the markers, omits any key the operator set outside
+them, and does nothing when `VIGABSS_SIZING=manual`. The split and its floors
+are documented in `docs/deployment.md` ("Sizing to the server") and pinned by
+`tests/redeploySizing.test.js`.
+
 ## Recurring failure modes
 
 - **Column/response drift:** direct SQL rows expose unaliased column names; a
