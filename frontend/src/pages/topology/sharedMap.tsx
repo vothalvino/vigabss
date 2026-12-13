@@ -54,7 +54,9 @@ export function FitLayers({ views }: { views: Record<string, LayerView> }) {
   const counts = Object.keys(views).sort().map(id => views[id].points.length).join('|');
   const fitted = useRef<string | null>(null);
   useEffect(() => {
-    const points = Object.values(views).flatMap(view => view.points);
+    // The API sends some coordinates as text, which Leaflet's bounds check
+    // takes for a nested list and never returns from.
+    const points = Object.values(views).flatMap(view => view.points).map((point): LatLng => [Number(point[0]), Number(point[1])]);
     if (points.length === 0) return;
     const sameLayers = fitted.current === shown;
     fitted.current = shown;
