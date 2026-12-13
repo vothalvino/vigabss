@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.73 — 2026-12-13
+
 - **The database no longer creeps up to its memory limit.** MySQL's memory use kept growing for days after start, about 10 to 30 MB a day, until the container reached its 1 GB limit and the database was killed and restarted, failing whatever was in flight. The memory library under MySQL was spreading its allocations over as many as 32 separate areas that are never given back; it is now held to two. In-memory temporary tables are also limited to 64 MB in total, where the default let a single large query use the whole container.
 
 ## 0.1.0-alpha.72 — 2026-12-13
