@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Topology Map: the map widens for places that arrive late.** A layer loads its customers, sites and fiber in separate requests, and the map fitted whichever answered first, so a far-away site could be left outside the view until the layer was switched off and on. The map now widens whenever a place of a switched-on layer falls outside it, including a site or device added while the page is open. A place moved or added inside the view still leaves the zoom alone.
+
 ## 0.1.0-alpha.69 — 2026-12-13
 
 - **Topology Map: the map shows where the equipment is.** Switching on the links layer or the customers layer sent the map back to a country-wide view, so a network in one town was a single dot. The map now fits everything the switched-on layers show, widens when a layer is added, and leaves the zoom alone while places are being edited. The equipment tree's text no longer speaks of one map per main NAS.

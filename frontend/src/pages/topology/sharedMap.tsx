@@ -8,7 +8,7 @@
 // <MapPanel>. Inside the page's one map, SharedMap draws onto that map and
 // MapPanel shows up under it; on its own, a layer still gets a map of its own.
 // =============================================================================
-import { createContext, useContext, useEffect, useId, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { MapContainer, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -45,16 +45,24 @@ const CLOSE_UP = 15;
 /** Inside the page's one map: fits it to what the layers reported. */
 export function FitLayers({ views }: { views: Record<string, LayerView> }) {
   const map = useMap();
-  // Moves when a layer is switched on or off, shows something else, or gets its
-  // first place: not each time a place changes, which would undo the user's zoom.
-  const signature = Object.keys(views).sort().map(id => `${id}:${views[id].key}:${views[id].points.length > 0}`).join('|');
+  // Which layers are on and what each shows. A change here always refits.
+  const shown = Object.keys(views).sort().map(id => `${id}:${views[id].key}`).join('|');
+  // How many places each has. A layer loads its places in more than one
+  // request, and a site or device can be added while the map is open: the map
+  // then widens only if a place fell outside it, so moving or dropping a place
+  // inside the view leaves the user's zoom alone.
+  const counts = Object.keys(views).sort().map(id => views[id].points.length).join('|');
+  const fitted = useRef<string | null>(null);
   useEffect(() => {
     const points = Object.values(views).flatMap(view => view.points);
     if (points.length === 0) return;
+    const sameLayers = fitted.current === shown;
+    fitted.current = shown;
+    if (sameLayers && points.every(point => map.getBounds().contains(point))) return;
     if (points.length === 1) map.setView(points[0], CLOSE_UP);
     else map.fitBounds(points, { padding: [40, 40], maxZoom: 17 });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, signature]);
+  }, [map, shown, counts]);
   return null;
 }
 
