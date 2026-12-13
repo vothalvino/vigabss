@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.69 — 2026-12-13
+
 - **Topology Map: the map shows where the equipment is.** Switching on the links layer or the customers layer sent the map back to a country-wide view, so a network in one town was a single dot. The map now fits everything the switched-on layers show, widens when a layer is added, and leaves the zoom alone while places are being edited. The equipment tree's text no longer speaks of one map per main NAS.
 
 - **Churn risk by client: the total for a risk band counts the clients in it now.** Filtering the list by band showed the right clients under a total that also counted every client who had been in that band on an earlier computation.
