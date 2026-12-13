@@ -48,7 +48,9 @@ max-prepared-stmt-count = 65536
 # buffer and the performance schema on (about 250M with this many tables),
 # mysqld reached 1 GB within half a day and was killed about twice a day.
 # The buffer pool fills slowly, so a pool that is too large shows up days
-# later. On a server with more memory, raise the container limit and the
+# later. What mysqld allocates outside the pool grows too: see
+# MALLOC_ARENA_MAX on the service in docker-compose.prod.yml.
+# On a server with more memory, raise the container limit and the
 # buffer pool together (the pool is where a larger database gains speed),
 # keeping the pool at about a quarter of the limit.
 innodb-buffer-pool-size = 256M
@@ -58,6 +60,10 @@ innodb-buffer-pool-size = 256M
 table-open-cache        = 600
 table-definition-cache  = 600
 innodb-log-buffer-size  = 16M
+# In-memory temporary tables may use this much across all connections before
+# they move to disk. The default is 1 GB, the whole container limit, so one
+# large report could get mysqld killed on its own.
+temptable-max-ram       = 64M
 # Instrumentation the application does not read. Turn it on only to diagnose,
 # together with a higher container limit.
 performance-schema      = OFF
