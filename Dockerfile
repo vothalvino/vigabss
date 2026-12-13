@@ -1,5 +1,5 @@
 # ── Stage 1: build the React frontend ─────────────────────────────────────────
-FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS frontend-build
+FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS frontend-build
 
 WORKDIR /app
 
@@ -30,7 +30,7 @@ RUN NODE_OPTIONS="--max-old-space-size=${FRONTEND_BUILD_HEAP_MB}" \
 # ── Test stage (docker-compose.test.yml only) ─────────────────────────────────
 # Development dependencies plus a MySQL client for the SQL suites. Only the
 # test compose builds this target; the default build is the last stage below.
-FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS test
+FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS test
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends default-mysql-client \
@@ -46,7 +46,7 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 
 # ── Stage 2: production API server ────────────────────────────────────────────
-FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 
 # The backup and restore tools are Oracle's own mysqldump and mysql, copied
 # below from the same MySQL image the database runs (keep the two pins equal).
