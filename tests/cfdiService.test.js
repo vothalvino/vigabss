@@ -8,11 +8,13 @@ jest.mock('../src/config/database', () => ({
 
 const db = require('../src/config/database');
 const cfdiService = require('../src/services/cfdiService');
+const { fakePacNetwork } = require('./helpers/fakePacNetwork');
 
 describe('cfdiService', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     cfdiService._resetProviderBreakers();
+    fakePacNetwork(); // no test here reaches a real PAC
   });
 
   // =========================================================================
@@ -479,7 +481,7 @@ describe('cfdiService', () => {
         .mockResolvedValueOnce([[pac]])   // SELECT pac_providers
         .mockResolvedValue([{ affectedRows: 1 }]); // in-flight marker, failed-attempt record
 
-      // callPacStamp → httpRequest fails (no network); exercises the retry path.
+      // callPacStamp → the stubbed PAC is unreachable; exercises the retry path.
       await expect(cfdiService.stamp(1)).rejects.toThrow(/PAC stamping failed/);
 
       // The failure goes to the stamp_error column (migration 477, CFD-02);
