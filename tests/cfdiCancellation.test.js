@@ -8,11 +8,15 @@ jest.mock('../src/config/database', () => ({
 
 const db = require('../src/config/database');
 const cfdiService = require('../src/services/cfdiService');
+const cfdiSealService = require('../src/services/cfdiSealService');
+const { fakePacNetwork } = require('./helpers/fakePacNetwork');
 
 describe('CFDI Cancellation Flow', () => {
+  let pacNet;
   beforeEach(() => {
     jest.resetAllMocks();
     cfdiService._resetProviderBreakers();
+    pacNet = fakePacNetwork();
   });
 
   // ===========================================================================
@@ -321,25 +325,97 @@ describe('CFDI Cancellation Flow', () => {
       process.env.NODE_ENV = origEnv;
     });
 
-    test('passes replacement UUID for finkok provider (network will fail)', async () => {
-      const pac = {
-        provider_name: 'finkok', environment: 'sandbox',
-        username: 'user', password_encrypted: 'pass',
-      };
+    // The emisor profile and the active CSD are read before the PAC is called.
+    function emisorAndCsd() {
+      db.query.mockImplementation(async (sql) => {
+        if (/FROM organization_mx_profiles/i.test(sql)) return [[{ rfc: 'XAXX010101000', razon_social: 'X', regimen_fiscal: '601', codigo_postal_fiscal: '01000' }]];
+        if (/FROM csd_certificates/i.test(sql)) return [[{ cer_pem: 'CER', key_pem_encrypted: 'KEY', passphrase_encrypted: 'x', is_active: 1, status: 'active', valid_to: new Date(Date.now() + 200 * 86400000) }]];
+        return [[]];
+      });
+      jest.spyOn(cfdiSealService, 'loadCredential').mockReturnValue({});
+      jest.spyOn(cfdiSealService, 'csdCancelMaterial').mockReturnValue({ cerPemB64: 'Q0VS', keyPemB64: 'S0VZ' });
+      jest.spyOn(cfdiSealService, 'swCancelMaterial').mockReturnValue({ b64Cer: 'Q0VS', b64Key: 'S0VZ', password: 'secret' });
+    }
 
-      // httpRequest will fail since there's no network - just verify it throws
-      await expect(cfdiService.callPacCancel(pac, 'UUID-123', '01', 'REPLACE-UUID', doc))
-        .rejects.toThrow();
+    const finkokPac = {
+      provider_name: 'finkok', environment: 'sandbox',
+      username: 'user', password_encrypted: 'pass',
+    };
+    const swPac = {
+      provider_name: 'sw_sapien', environment: 'sandbox',
+      username: 'user', password_encrypted: 'pass',
+    };
+    const orgDoc = { ...doc, organization_id: 42 };
+
+    test('finkok: sends the UUID, reason and replacement UUID, and reads the answer', async () => {
+      emisorAndCsd();
+      pacNet.reply('<s:Envelope><s:Body><cancelResult><Folios><Folio>'
+        + '<UUID>UUID-123</UUID><EstatusUUID>201</EstatusUUID><EstatusCancelacion>Cancelado</EstatusCancelacion>'
+        + '</Folio></Folios><Acuse>&lt;Acuse/&gt;</Acuse><Fecha>2026-01-02T03:04:05</Fecha></cancelResult></s:Body></s:Envelope>');
+
+      const result = await cfdiService.callPacCancel(finkokPac, 'UUID-123', '01', 'REPLACE-UUID', orgDoc);
+
+      expect(pacNet.calls).toHaveLength(1);
+      expect(pacNet.calls[0].path).toMatch(/\/cancel$/);
+      expect(pacNet.calls[0].body).toContain('<apps:UUID UUID="UUID-123" Motivo="01" FolioSustitucion="REPLACE-UUID"/>');
+      expect(pacNet.calls[0].body).toContain('<fin:taxpayer_id>XAXX010101000</fin:taxpayer_id>');
+      expect(result.status).toBe('accepted');
+      expect(result.acuseXml).toBe('<Acuse/>');
+      expect(result.acuseFecha).toBe('2026-01-02T03:04:05');
     });
 
-    test('attempts SW Sapien auth for sw_sapien provider (network will fail)', async () => {
-      const pac = {
-        provider_name: 'sw_sapien', environment: 'sandbox',
-        username: 'user', password_encrypted: 'pass',
-      };
+    test('finkok: a SOAP fault is an error, not a pending cancellation', async () => {
+      emisorAndCsd();
+      pacNet.reply('<s:Envelope><s:Body><s:Fault><faultstring>Invalid username or password</faultstring></s:Fault></s:Body></s:Envelope>', 500);
 
-      await expect(cfdiService.callPacCancel(pac, 'UUID-123', '02', null, doc))
-        .rejects.toThrow();
+      await expect(cfdiService.callPacCancel(finkokPac, 'UUID-123', '02', null, orgDoc))
+        .rejects.toThrow('Invalid username or password');
+    });
+
+    test('finkok: an unreachable PAC rejects', async () => {
+      emisorAndCsd();
+      await expect(cfdiService.callPacCancel(finkokPac, 'UUID-123', '02', null, orgDoc))
+        .rejects.toThrow(/ECONNREFUSED/);
+    });
+
+    test('sw_sapien: authenticates, then sends the cancellation and reads the answer', async () => {
+      emisorAndCsd();
+      pacNet.reply({ status: 'success', data: { token: 'TEMP-TOKEN' } });
+      pacNet.reply({ status: 'success', data: { acuse: '<Acuse/>', uuid: { 'UUID-123': '201' } } });
+
+      const result = await cfdiService.callPacCancel(swPac, 'UUID-123', '01', 'REPLACE-UUID', orgDoc);
+
+      expect(pacNet.calls.map(c => c.path)).toEqual(['/security/authenticate', '/cfdi33/cancel/csd']);
+      expect(JSON.parse(pacNet.calls[0].body)).toEqual({ user: 'user', password: 'pass' });
+      expect(pacNet.calls[1].headers.Authorization).toBe('Bearer TEMP-TOKEN');
+      expect(JSON.parse(pacNet.calls[1].body)).toEqual({
+        uuid: 'UUID-123', rfc: 'XAXX010101000', motivo: '01', password: 'secret',
+        b64Cer: 'Q0VS', b64Key: 'S0VZ', folioSustitucion: 'REPLACE-UUID',
+      });
+      expect(result.status).toBe('pending');
+      expect(result.acuseXml).toBe('<Acuse/>');
+    });
+
+    test('sw_sapien: a refused login stops before the cancellation is sent', async () => {
+      pacNet.reply({ status: 'error', message: 'bad credentials' });
+
+      await expect(cfdiService.callPacCancel(swPac, 'UUID-123', '02', null, orgDoc))
+        .rejects.toThrow('SW Sapien authentication failed');
+      expect(pacNet.calls).toHaveLength(1);
+    });
+
+    test('sw_sapien: the PAC\'s error answer is thrown with its detail', async () => {
+      emisorAndCsd();
+      pacNet.reply({ status: 'success', data: { token: 'TEMP-TOKEN' } });
+      pacNet.reply({ status: 'error', message: 'CACFDI33', messageDetail: 'UUID no encontrado' });
+
+      await expect(cfdiService.callPacCancel(swPac, 'UUID-123', '02', null, orgDoc))
+        .rejects.toThrow('CACFDI33 — UUID no encontrado');
+    });
+
+    test('sw_sapien: an unreachable PAC rejects', async () => {
+      await expect(cfdiService.callPacCancel(swPac, 'UUID-123', '02', null, orgDoc))
+        .rejects.toThrow(/ECONNREFUSED/);
     });
   });
 
@@ -451,7 +527,7 @@ describe('CFDI Cancellation Flow', () => {
       db.query
         .mockResolvedValueOnce([[cancellation]])
         .mockResolvedValueOnce([[pac]]);
-      // callPacCancelStatus for finkok will fail (no network)
+      // callPacCancelStatus for finkok fails: the stubbed PAC is unreachable
 
       const result = await cfdiService.getCancellationStatus(54);
       expect(result.status).toBe('pending');
@@ -585,7 +661,7 @@ describe('CFDI Cancellation Flow', () => {
         return [{ affectedRows: 1 }];
       });
 
-      // callPacCancel fails (httpRequest has no network in the test env).
+      // callPacCancel fails (the stubbed PAC is unreachable).
       // This is the ONE cancel failure that is genuinely a gateway problem, so
       // it must stay a 502 even though every request-rejection guard is now 4xx
       // — otherwise a real PAC outage stops looking like an outage.
