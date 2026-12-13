@@ -1512,6 +1512,18 @@ jobs:
           echo "::error::$image was not published within 30 minutes"
           exit 1
 
+      - name: Keep ports 80 and 443 free for the install
+        # The install failed now and then with "failed to bind host port
+        # 0.0.0.0:443/tcp: address already in use" on a machine where nothing
+        # listens there. A port is also "in use" while an outgoing connection
+        # happens to have been given it as its local port, so tell the kernel
+        # never to hand these two out. What is printed here, and by the logs
+        # step on a failure, names the holder if it happens again.
+        run: |
+          sysctl net.ipv4.ip_local_port_range net.ipv4.ip_local_reserved_ports net.ipv4.ip_unprivileged_port_start || true
+          sudo ss -Htanp '( sport = :80 or sport = :443 )' || true
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=80,443
+
       - name: install.sh installs and starts VigaBSS
         # Piped into bash, the way the documented one-line install runs it. Run
         # as a file, a command that reads its own input cannot take the rest of
@@ -1569,6 +1581,8 @@ jobs:
       - name: Logs (on failure)
         if: failure()
         run: |
+          # Whatever holds the web ports, listening or not.
+          sudo ss -Htanp '( sport = :80 or sport = :443 )' || true
           cd /opt/vigabss 2>/dev/null || exit 0
           sudo docker compose -f docker-compose.prod.yml --env-file .env.prod ps -a || true
           sudo docker compose -f docker-compose.prod.yml --env-file .env.prod logs --tail=80 || true
