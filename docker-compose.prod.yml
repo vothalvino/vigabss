@@ -83,7 +83,9 @@ services:
     volumes:
       - db_primary_data:/var/lib/mysql
       - ./mysql/primary.cnf:/etc/mysql/conf.d/primary.cnf:ro
-    command: mysqld --host-cache-size=0
+    # The buffer pool is sized to the container (see deploy: below); given here
+    # it overrides mysql/primary.cnf, which holds the value for a 1 GB container.
+    command: mysqld --host-cache-size=0 --innodb-buffer-pool-size=${VIGABSS_DB_PRIMARY_BUFFER_POOL:-256M}
     # NO credentials, on purpose. The old form interpolated ${DB_ROOT_PASSWORD}
     # into this command's argv, and a container process's argv is visible in the
     # HOST's /proc — /proc/<pid>/cmdline is world-readable — so the root DB
@@ -97,11 +99,14 @@ services:
       timeout:  5s
       retries:  10
       start_period: 30s
+    # The allowances below come from redeploy.sh, which sizes them to the machine
+    # on every deploy and writes them to .env.prod. The value after ":-" is what
+    # applies when that has not run.
     deploy:
       resources:
         limits:
-          cpus:   '2'
-          memory: 1G
+          cpus:   '${VIGABSS_DB_PRIMARY_CPUS:-2}'
+          memory: ${VIGABSS_DB_PRIMARY_MEMORY:-1G}
         reservations:
           cpus:   '0.5'
           memory: 256M
@@ -130,7 +135,7 @@ services:
       - db_replica_data:/var/lib/mysql
       - ./mysql/replica.cnf:/etc/mysql/conf.d/replica.cnf:ro
       - ./mysql/init-replica.sh:/docker-entrypoint-initdb.d/init-replica.sh:ro
-    command: mysqld --host-cache-size=0
+    command: mysqld --host-cache-size=0 --innodb-buffer-pool-size=${VIGABSS_DB_REPLICA_BUFFER_POOL:-256M}
     # NO credentials, on purpose. The old form interpolated ${DB_ROOT_PASSWORD}
     # into this command's argv, and a container process's argv is visible in the
     # HOST's /proc — /proc/<pid>/cmdline is world-readable — so the root DB
@@ -147,8 +152,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus:   '2'
-          memory: 1G
+          cpus:   '${VIGABSS_DB_REPLICA_CPUS:-2}'
+          memory: ${VIGABSS_DB_REPLICA_MEMORY:-1G}
         reservations:
           cpus:   '0.25'
           memory: 256M
@@ -218,7 +223,7 @@ services:
         exec docker-entrypoint.sh redis-server /tmp/redis.conf \
           --appendonly yes \
           --appendfsync everysec \
-          --maxmemory ${REDIS_MAXMEMORY:-256mb} \
+          --maxmemory ${VIGABSS_REDIS_MAXMEMORY:-${REDIS_MAXMEMORY:-256mb}} \
           --maxmemory-policy allkeys-lru \
           --save 900 1 --save 300 10 --save 60 10000
     volumes:
@@ -234,8 +239,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus:   '0.5'
-          memory: 512M
+          cpus:   '${VIGABSS_REDIS_CPUS:-0.5}'
+          memory: ${VIGABSS_REDIS_MEMORY:-512M}
         reservations:
           cpus:   '0.1'
           memory: 64M
@@ -359,8 +364,8 @@ services:
       replicas: 1          # increase with --scale app=N as traffic grows
       resources:
         limits:
-          cpus:   '1'
-          memory: 512M
+          cpus:   '${VIGABSS_APP_CPUS:-1}'
+          memory: ${VIGABSS_APP_MEMORY:-512M}
         reservations:
           cpus:   '0.25'
           memory: 128M

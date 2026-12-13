@@ -59,7 +59,7 @@ const consumers = [
   ...walk(path.join(ROOT, 'charts'), ['.yaml', '.yml', '.tpl']),
   ...walk(path.join(ROOT, 'k8s'), ['.yaml', '.yml']).filter(f => !f.endsWith('sealed-secret.yaml')),
   ...walk(path.join(ROOT, 'nginx'), ['.conf', '.sh', '.template']),
-  ...fs.readdirSync(ROOT).filter(f => /^docker-compose.*\.ya?ml$|^Dockerfile|^install\.sh$|^update\.sh$/.test(f)).map(f => path.join(ROOT, f)),
+  ...fs.readdirSync(ROOT).filter(f => /^docker-compose.*\.ya?ml$|^Dockerfile|^install\.sh$|^redeploy\.sh$|^update\.sh$/.test(f)).map(f => path.join(ROOT, f)),
 ].map(f => fs.readFileSync(f, 'utf8')).join('\n');
 
 const matches = (name, patterns) => patterns.some(re => re.test(name));

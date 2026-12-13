@@ -30,7 +30,9 @@ function limitOf(service) {
   const start = compose.indexOf(`\n  ${service}:\n`);
   expect(start).toBeGreaterThan(-1);
   const body = compose.slice(start + 1, compose.indexOf('\n  # ──', start + 10));
-  const m = /limits:\s*\n\s*cpus:[^\n]*\n\s*memory:\s*(\S+)/.exec(body);
+  // The limit is sized to the machine by redeploy.sh; the value after ":-" is
+  // the one that applies with the shipped mysql/*.cnf.
+  const m = /limits:\s*\n\s*cpus:[^\n]*\n\s*memory:\s*\$\{VIGABSS_[A-Z_]+:-([^}]+)\}/.exec(body);
   expect(m).not.toBeNull();
   return megabytes(m[1]);
 }
