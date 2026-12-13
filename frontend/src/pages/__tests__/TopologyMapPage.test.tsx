@@ -17,7 +17,7 @@ vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'a
 let lastMapClick: ((e: { latlng: { lat: number; lng: number } }) => void) | null = null;
 
 // The one map's view, so a test can see where the layers moved it.
-const mapView = vi.hoisted(() => ({ setView: vi.fn(), fitBounds: vi.fn() }));
+const mapView = vi.hoisted(() => ({ setView: vi.fn(), fitBounds: vi.fn(), getBounds: () => ({ contains: () => true }) }));
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="map-container">{children}</div>
