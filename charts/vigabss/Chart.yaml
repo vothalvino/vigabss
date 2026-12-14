@@ -1,9 +1,9 @@
 apiVersion: v2
 name: vigabss
-description: VigaBSS 0.1.0-alpha.74 — ISP management platform (billing, RADIUS, SNMP, CFDI)
+description: VigaBSS 0.1.0-alpha.75 — ISP management platform (billing, RADIUS, SNMP, CFDI)
 type: application
-version: 0.1.0-alpha.74
-appVersion: "0.1.0-alpha.74"
+version: 0.1.0-alpha.75
+appVersion: "0.1.0-alpha.75"
 keywords:
   - isp
   - billing
