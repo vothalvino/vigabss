@@ -85,19 +85,18 @@ function routeContext(req) {
 }
 
 /**
- * Restricted SNII coordinates require a live target-organization membership.
- * API keys and install-operator cross-tenant authority are deliberately never
- * accepted here.  Permission middleware still runs after this check, so a
- * membership alone does not grant access.
+ * Restricted SNII coordinates require a live target-organization membership,
+ * except for the install operator, who has access in every organization.
+ * API keys are never accepted here.  Permission middleware still runs after
+ * this check, so neither a membership nor the operator flag alone grants
+ * access.
  */
 async function requireSniiTenantMember(req, _res, next) {
   try {
     if (req.user?.apiTokenId) {
       throw new ForbiddenError('SNII reporting requires an interactive user session');
     }
-    if (req.user?.isInstallOperator) {
-      throw new ForbiddenError('Install-operator access is not permitted for SNII reporting');
-    }
+    if (req.user?.isInstallOperator) return next();
     const [memberships] = await runInPrimaryContext(() => db.query(
       `SELECT ou.id
          FROM organization_users ou
