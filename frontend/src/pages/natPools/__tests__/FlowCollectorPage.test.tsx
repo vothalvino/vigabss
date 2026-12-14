@@ -1,18 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
+const fetchMock = vi.hoisted(() => vi.fn());
 vi.mock('@/api/client', () => ({ authedFetch: vi.fn() }));
 vi.mock('@/api/apiFetch', () => {
   class ApiRequestError extends Error {
     constructor(message: string, readonly status: number) { super(message); }
   }
-  return { apiFetch: vi.fn(), apiUrl: (p: string) => `/api/v1${p}`, ApiRequestError };
+  // The list of routers that can be connected with one button is its own
+  // request; these tests are about the rest of the page.
+  const apiFetch = (path: string, ...rest: unknown[]) => (path === '/flow-collector/routers' ? Promise.resolve({ data: [] }) : fetchMock(path, ...rest));
+  return { apiFetch, apiUrl: (p: string) => `/api/v1${p}`, ApiRequestError };
 });
 
-import { apiFetch, ApiRequestError } from '@/api/apiFetch';
+import { ApiRequestError } from '@/api/apiFetch';
 import { FlowCollectorPage } from '../FlowCollectorPage';
 
-const fetchMock = apiFetch as unknown as ReturnType<typeof vi.fn>;
 const settings = { url: 'http://10.254.0.1:8480', has_api_key: true, router_endpoint: 'flow.example.net', tunnel_address: '10.254.0.1', ipfix_port: 4739, configured: true };
 const KEY = `${'A'.repeat(43)}=`;
 const up = {

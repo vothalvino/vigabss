@@ -5,6 +5,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- Record collector: **Connect a router** sets a router up for you when the system manages it through its API. It creates the tunnel to the collector and the export of NAT events on the router, reads the router's public key and adds it to the collector's list with the next free address. Routers without API access still use the downloaded commands.
 - Standby servers page: each standby has an "Open its page" link to the standby's own status page, and the page says that making a standby the main server is done there. The standby reports its own address to the main server (migration 069); a standby shows the link once it runs this version.
 - A new standby follows the main server. Its database started with the same server id as the main one, which MySQL refuses, so the standby stayed "Connected, not following". It now gets an id of its own; running the installer again on such a standby repairs it.
 - Standby installer: it no longer asks for an organization name and country, which a standby does not have. With the answers passed up front and no terminal, that question stopped the install.

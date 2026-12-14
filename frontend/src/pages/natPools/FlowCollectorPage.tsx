@@ -25,6 +25,7 @@ interface Status {
   wireguard?: { enabled: boolean };
 }
 interface Overview { settings: Settings; status: Status | null }
+interface ManagedRouter { id: number; name: string; ip_address: string | null }
 
 const mono: React.CSSProperties = { fontFamily: 'monospace' };
 const hint: React.CSSProperties = { fontSize: '0.78rem', color: 'var(--text-secondary)' };
@@ -39,6 +40,9 @@ export function FlowCollectorPage() {
   const [error, setError] = useState('');
   const [form, setForm] = useState({ url: '', api_key: '', router_endpoint: '', tunnel_address: '', ipfix_port: '' });
   const [router, setRouter] = useState(EMPTY_ROUTER);
+  const [managed, setManaged] = useState<ManagedRouter[]>([]);
+  const [managedId, setManagedId] = useState('');
+  const [connected, setConnected] = useState<{ name: string; address: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   // The setup code is shown once, here, and kept nowhere else.
@@ -60,6 +64,10 @@ export function FlowCollectorPage() {
         if (err instanceof ApiRequestError && err.status === 403) setForbidden(true);
         else setError(messageOf(err));
       });
+    // Routers this system can set up itself. Without them the page still works by hand.
+    apiFetch<{ data: ManagedRouter[] }>('/flow-collector/routers')
+      .then((res) => { if (!cancelled) setManaged(res.data); })
+      .catch(() => { /* the manual way stays */ });
     return () => { cancelled = true; };
   }, [show]);
 
@@ -115,6 +123,23 @@ export function FlowCollectorPage() {
     e.preventDefault();
     const entry = { name: router.name.trim(), address: router.address.trim(), ...(router.public_key.trim() ? { public_key: router.public_key.trim() } : {}) };
     if (await sendSources([...toList(sources.filter(s => s.name !== entry.name)), entry])) setRouter(EMPTY_ROUTER);
+  }
+
+  async function connectManaged(e: React.FormEvent) {
+    e.preventDefault();
+    if (!managedId) return;
+    setBusy(true); setError(''); setSaved(false); setConnected(null);
+    try {
+      const res = await apiFetch<{ data: Overview & { added: { name: string; address: string } } }>(
+        '/flow-collector/routers/connect', { method: 'POST', body: JSON.stringify({ nas_id: Number(managedId) }) });
+      show(res.data);
+      setConnected(res.data.added);
+      setManagedId('');
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   function removeRouter(name: string) {
@@ -240,8 +265,26 @@ export function FlowCollectorPage() {
                     <p style={{ ...hint, margin: 0 }}>{t('flowCollector.unknown', { addresses: status.unknown!.map(u => u.address).join(', ') })}</p>
                   )}
 
+                  {managed.length > 0 && (
+                    <form onSubmit={connectManaged} style={{ display: 'grid', gap: 8 }}>
+                      <strong>{t('flowCollector.connectTitle')}</strong>
+                      <span style={hint}>{t('flowCollector.connectHint')}</span>
+                      <div style={row}>
+                        <label style={{ ...modalStyles.label, flex: '1 1 220px' }}>
+                          {t('flowCollector.connectRouter')}
+                          <select style={modalStyles.input} value={managedId} onChange={e => setManagedId(e.target.value)}>
+                            <option value="">{t('flowCollector.connectChoose')}</option>
+                            {managed.map(m => <option key={m.id} value={m.id}>{m.ip_address ? `${m.name} (${m.ip_address})` : m.name}</option>)}
+                          </select>
+                        </label>
+                        <button type="submit" style={styles.btnPrimary} disabled={busy || !managedId}>{t('flowCollector.connect')}</button>
+                      </div>
+                      {connected && <span role="status" style={hint}>{t('flowCollector.connectDone', connected)}</span>}
+                    </form>
+                  )}
+
                   <form onSubmit={addRouter} style={{ display: 'grid', gap: 8 }}>
-                    <strong>{t('flowCollector.addTitle')}</strong>
+                    <strong>{t(managed.length > 0 ? 'flowCollector.addTitleManual' : 'flowCollector.addTitle')}</strong>
                     <span style={hint}>{t('flowCollector.addHint')}</span>
                     <div style={row}>
                       <label style={{ ...modalStyles.label, flex: '1 1 140px' }}>
