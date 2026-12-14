@@ -32,12 +32,12 @@ export interface DevicePickerProps {
 }
 
 async function searchDevices(term: string): Promise<DeviceOption[]> {
-  // Nothing typed yet: the first devices by name, so the list is not empty.
-  const path = term
-    ? `/devices?search=${encodeURIComponent(term)}&limit=20`
-    : '/devices?limit=20&order_by=name&order=ASC';
   try {
-    return (await apiFetch<{ data: DeviceOption[] }>(path))?.data ?? [];
+    // Nothing typed yet: the first devices by name, so the list is not empty.
+    const found = term
+      ? await apiFetch<{ data: DeviceOption[] }>(`/devices?search=${encodeURIComponent(term)}&limit=20`)
+      : await apiFetch<{ data: DeviceOption[] }>('/devices?limit=20&order_by=name&order=ASC');
+    return found?.data ?? [];
   } catch {
     return [];
   }

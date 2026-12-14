@@ -70,9 +70,10 @@ export function AssetsTab() {
   function open(next: Action) { setError(''); setAction(next); }
   function close() { setAction(null); setError(''); }
 
+  // Each caller writes its own apiFetch call, so the path it uses is checked
+  // against the routes the server has (tests/frontendRouteResolution.test.js).
   const run = useMutation({
-    mutationFn: ({ path, method = 'POST', body }: { path: string; method?: string; body?: unknown }) =>
-      apiFetch(path, { method, body: body === undefined ? undefined : JSON.stringify(body) }),
+    mutationFn: (request: () => Promise<unknown>) => request(),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['inventory'] }); close(); },
     onError: (err: Error) => setError(err.message),
   });
@@ -158,9 +159,10 @@ export function AssetsTab() {
           asset={action.asset} error={error} saving={run.isPending} onClose={close}
           onSave={form => {
             if (!form.name.trim()) { setError(tk('assets.nameRequired')); return; }
-            run.mutate(action.asset
-              ? { path: `/assets/${action.asset.id}`, method: 'PUT', body: assetPayload(form, true) }
-              : { path: '/assets', body: assetPayload(form, false) });
+            const editing = action.asset;
+            run.mutate(editing
+              ? () => apiFetch(`/assets/${editing.id}`, { method: 'PUT', body: JSON.stringify(assetPayload(form, true)) })
+              : () => apiFetch('/assets', { method: 'POST', body: JSON.stringify(assetPayload(form, false)) }));
           }}
         />
       )}
@@ -179,31 +181,33 @@ export function AssetsTab() {
           asset={asset} swap={action.kind === 'swap'} error={error} saving={run.isPending} onClose={close}
           onSave={body => {
             if (!body.client_id && !body.device_id) { setError(tk('assets.holderRequired')); return; }
-            run.mutate({ path: `/assets/${asset.id}/${action.kind}`, body });
+            run.mutate(action.kind === 'swap'
+              ? () => apiFetch(`/assets/${asset.id}/swap`, { method: 'POST', body: JSON.stringify(body) })
+              : () => apiFetch(`/assets/${asset.id}/assign`, { method: 'POST', body: JSON.stringify(body) }));
           }}
         />
       )}
 
       {asset && action?.kind === 'dispose' && (
         <DisposeModal asset={asset} error={error} saving={run.isPending} onClose={close}
-          onSave={body => run.mutate({ path: `/assets/${asset.id}/dispose`, body })} />
+          onSave={body => run.mutate(() => apiFetch(`/assets/${asset.id}/dispose`, { method: 'POST', body: JSON.stringify(body) }))} />
       )}
 
       {asset && action?.kind === 'return' && (
         <ReturnModal asset={asset} error={error} saving={run.isPending} onClose={close}
           onSave={body => {
             if (!body.rma_number) { setError(tk('rma.numberRequired')); return; }
-            run.mutate({ path: '/rma-requests', body: { ...body, asset_id: asset.id } });
+            run.mutate(() => apiFetch('/rma-requests', { method: 'POST', body: JSON.stringify({ ...body, asset_id: asset.id }) }));
           }} />
       )}
 
       {asset && action?.kind === 'unassign' && (
         <Confirm message={tk('assets.unassignConfirm', { name: asset.name })} action={tk('assets.unassign')} error={error} busy={run.isPending}
-          onCancel={close} onConfirm={() => run.mutate({ path: `/assets/${asset.id}/unassign` })} />
+          onCancel={close} onConfirm={() => run.mutate(() => apiFetch(`/assets/${asset.id}/unassign`, { method: 'POST' }))} />
       )}
       {asset && action?.kind === 'delete' && (
         <Confirm message={tk('assets.deleteConfirm', { name: asset.name })} action={t('common.delete')} danger error={error} busy={run.isPending}
-          onCancel={close} onConfirm={() => run.mutate({ path: `/assets/${asset.id}`, method: 'DELETE' })} />
+          onCancel={close} onConfirm={() => run.mutate(() => apiFetch(`/assets/${asset.id}`, { method: 'DELETE' }))} />
       )}
     </div>
   );
