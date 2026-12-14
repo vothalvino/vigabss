@@ -121,6 +121,13 @@ describe('report and list', () => {
     expect(db.query.mock.calls[1][1].slice(12, 15)).toEqual([null, null, null]);
   });
 
+  test('the list reads the standby\'s own address, which the page links to', async () => {
+    db.query.mockResolvedValue([[{ id: 1, name: 'B', status: 'paired', own_url: 'https://standby.example.com' }]]);
+    const [row] = await standbyService.list();
+    expect(db.query.mock.calls[0][0]).toMatch(/SELECT[^]*\bown_url\b[^]*FROM standby_servers/);
+    expect(row.own_url).toBe('https://standby.example.com');
+  });
+
   test('the standby\'s own address is kept only as a plain https address', async () => {
     db.query.mockResolvedValue([{ affectedRows: 1 }]);
     const stored = async (own_url) => { db.query.mockClear(); await standbyService.report(7, { own_url }); return db.query.mock.calls[0][1][15]; };

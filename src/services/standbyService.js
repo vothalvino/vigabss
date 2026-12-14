@@ -95,7 +95,7 @@ function present(row, now = Date.now()) {
   };
 }
 
-const COLUMNS = `id, name, status, pairing_expires_at, paired_at, last_seen_at, last_address,
+const COLUMNS = `id, name, status, pairing_expires_at, paired_at, last_seen_at, last_address, own_url,
   io_running, sql_running, seconds_behind, last_error, standby_version,
   last_backup_at, last_backup_bytes, last_backup_error,
   last_files_at, last_files_count, last_files_error,
