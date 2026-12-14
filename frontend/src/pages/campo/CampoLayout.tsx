@@ -73,6 +73,9 @@ export function CampoLayout() {
   const tabs = TABS.filter(tab => can(user, tab.permission));
   const { install, installed } = useInstallOffer();
   useFieldManifest();
+  // Who is signed in: the name, else the email. Only an account with neither
+  // falls back to the title, and then the line below does not repeat it.
+  const who = user?.name?.trim() || user?.email || t('campo.layout.title');
 
   async function signOut() {
     await logout();
@@ -83,13 +86,13 @@ export function CampoLayout() {
     <div className="punto-shell">
       <header className="punto-header">
         <div className="punto-header-row">
-          <span className="punto-header-name">{user?.name || t('campo.layout.title')}</span>
+          <span className="punto-header-name">{who}</span>
           <button type="button" className="punto-btn-secondary punto-header-signout" onClick={() => { void signOut(); }}>
             {t('campo.layout.signOut')}
           </button>
         </div>
         <div className="punto-header-row">
-          <span className="punto-header-sub">{t('campo.layout.subtitle')}</span>
+          <span className="punto-header-sub">{who === t('campo.layout.subtitle') ? '' : t('campo.layout.subtitle')}</span>
           <Link to="/" className="punto-header-link" onClick={chooseFullSite}>{t('campo.layout.fullSite')}</Link>
           <LanguageSwitcher style={{ maxWidth: 120, fontSize: '0.78rem', padding: '2px 4px' }} />
         </div>
