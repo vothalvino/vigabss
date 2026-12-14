@@ -27,6 +27,12 @@ const ICONS = {
       <path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3" />
     </>
   ),
+  equipment: (
+    <>
+      <path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3" />
+      <path d="M8 9v6M11 9v6M14 9v6M16.5 9v6" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 function TabIcon({ name }: { name: keyof typeof ICONS }) {
@@ -39,6 +45,7 @@ function TabIcon({ name }: { name: keyof typeof ICONS }) {
 
 const TABS = [
   { to: '/campo', end: true, icon: 'jobs', labelKey: 'campo.nav.jobs', permission: 'work_orders.view' },
+  { to: '/campo/equipo', end: false, icon: 'equipment', labelKey: 'campo.nav.equipment', permission: 'assets.scan' },
 ] as const;
 
 function NoAccess() {

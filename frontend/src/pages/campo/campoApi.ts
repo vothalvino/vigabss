@@ -7,6 +7,9 @@
 // =============================================================================
 
 import { ApiRequestError, apiFetch } from '@/api/apiFetch';
+import { isOut } from '../assets/shared';
+
+export { isOut };
 
 export type JobStatus = 'pending' | 'assigned' | 'in_progress' | 'completed' | 'cancelled';
 
@@ -110,4 +113,80 @@ export function jobGroup(job: FieldJob, now: Date = new Date()): JobGroup {
   const startOfTomorrow = startOfToday + 24 * 60 * 60 * 1000;
   if (when.getTime() < startOfToday) return 'late';
   return when.getTime() < startOfTomorrow ? 'today' : 'upcoming';
+}
+
+// ---------------------------------------------------------------------------
+// Equipment and photos
+// ---------------------------------------------------------------------------
+
+export interface FieldAsset {
+  id: number;
+  name: string;
+  asset_tag: string | null;
+  serial_number: string | null;
+  category: string | null;
+  lifecycle_status: string;
+  held_by_client_id?: number | null;
+  held_by_client_name?: string | null;
+  held_by_device_name?: string | null;
+  held_since?: string | null;
+}
+
+export interface JobAttachment {
+  id: number;
+  original_filename: string;
+  mime_type: string | null;
+  file_size: number;
+  created_at: string;
+}
+
+export const equipmentKeys = {
+  client: (clientId: number) => ['campo', 'client-assets', clientId] as const,
+  attachments: (jobId: number) => ['campo', 'attachments', jobId] as const,
+};
+
+/** The asset a scanned or typed code belongs to, or null when no asset has it. */
+export async function findAssetByCode(code: string): Promise<FieldAsset | null> {
+  try {
+    const res = await apiFetch<{ data: FieldAsset }>('/assets/scan', { method: 'POST', body: JSON.stringify({ barcode: code }) });
+    return res.data;
+  } catch (err) {
+    if (err instanceof ApiRequestError && err.status === 404) return null;
+    throw err;
+  }
+}
+
+/** What a client holds now. */
+export async function fetchClientAssets(clientId: number): Promise<FieldAsset[]> {
+  const res = await apiFetch<{ data: FieldAsset[] }>(`/assets?held_by_client_id=${clientId}&limit=100`);
+  return res.data;
+}
+
+/** Hand an asset to a client; one already out moves in a single step. */
+export async function giveAsset(asset: FieldAsset, clientId: number, notes: string): Promise<void> {
+  const body = JSON.stringify({ client_id: clientId, ...(notes ? { notes } : {}) });
+  if (isOut(asset)) await apiFetch(`/assets/${asset.id}/swap`, { method: 'POST', body });
+  else await apiFetch(`/assets/${asset.id}/assign`, { method: 'POST', body });
+}
+
+/** Take an asset back into stock. */
+export async function takeBackAsset(assetId: number): Promise<void> {
+  await apiFetch(`/assets/${assetId}/unassign`, { method: 'POST', body: JSON.stringify({}) });
+}
+
+/** An asset that is gone for good or away at a supplier cannot be handed out. */
+export function canHandOut(asset: FieldAsset): boolean {
+  return !['disposed', 'rma'].includes(asset.lifecycle_status);
+}
+
+export async function fetchAttachments(jobId: number): Promise<JobAttachment[]> {
+  const res = await apiFetch<{ data: JobAttachment[] }>(`/work-orders/${jobId}/attachments`);
+  return res.data;
+}
+
+export async function uploadAttachment(jobId: number, file: File): Promise<JobAttachment> {
+  const form = new FormData();
+  form.append('file', file);
+  const res = await apiFetch<{ data: JobAttachment }>(`/work-orders/${jobId}/attachments`, { method: 'POST', body: form });
+  return res.data;
 }

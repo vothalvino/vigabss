@@ -28,7 +28,9 @@ const appSrc = fs.readFileSync(path.resolve(__dirname, '../App.tsx'), 'utf8');
 // skipped where the routes are parsed.
 // 'my-menu' is a person's own sidebar arrangement: reached from the sidebar's
 // "Edit my menu" link, open to every signed-in user, and not a page of any section.
-const IGNORED = new Set(['login', 'forgot-password', 'reset-password', 'verify-email', '404', '*', 'my-menu']);
+// 'campo/equipo' is a screen inside field mode, reached from its own tab bar;
+// field mode's one nav home is '/campo'.
+const IGNORED = new Set(['login', 'forgot-password', 'reset-password', 'verify-email', '404', '*', 'my-menu', 'campo/equipo']);
 
 /** Parse App.tsx into (path → guard) using the PrivateRoute wrapper structure. */
 function routedPaths(): Map<string, Guard> {
