@@ -970,7 +970,10 @@ nothing; a note created already issued/applied and the refund path
 inserts the note) post at creation. A posted note cannot return to draft,
 `cancelled` is terminal, and cancelling or deleting a note with a live CFDI de
 Egreso is refused until the CFDI is cancelled. `billing_adjustments` is an
-audit record and feeds no balance.
+audit record and feeds no balance. Recording one checks that the client is in
+the organization and that the invoice, payment or credit note it names is that
+client's; an adjustment on the account balance stores the client's id as its
+`entity_id`.
 
 The install mode (see "Install mode" below) picks the PAC rows that stamp:
 `production` rows on a live install, `sandbox` rows on a test install

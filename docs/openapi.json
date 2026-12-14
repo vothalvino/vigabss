@@ -93966,7 +93966,6 @@
         "required": [
           "client_id",
           "entity_type",
-          "entity_id",
           "adjustment_type",
           "amount_delta",
           "reason"
