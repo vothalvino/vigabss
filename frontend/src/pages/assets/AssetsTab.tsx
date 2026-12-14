@@ -137,13 +137,13 @@ export function AssetsTab() {
             <table style={styles.table}>
               <thead>
                 <tr>
-                  <th style={styles.th}>{tk('assets.assetTag')}</th>
-                  <th style={styles.th}>{tk('assets.serialNumber')}</th>
+                  <th style={styles.th}>{tk('assets.fields.asset_tag')}</th>
+                  <th style={styles.th}>{tk('assets.fields.serial_number')}</th>
                   <th style={styles.th}>{tk('name')}</th>
                   <th style={styles.th}>{tk('assets.category')}</th>
                   <th style={styles.th}>{tk('assets.lifecycleStatus')}</th>
                   <th style={styles.th}>{tk('assets.heldBy')}</th>
-                  <th style={styles.th}>{tk('assets.warrantyExpires')}</th>
+                  <th style={styles.th}>{tk('assets.fields.warranty_expires_at')}</th>
                   <th style={styles.th}>{t('common.actions')}</th>
                 </tr>
               </thead>
@@ -427,13 +427,13 @@ function AssetDetail({ asset, onClose, onEdit, onReturn, onDelete, onLabel }: {
   const facts: [string, string][] = [
     [tk('assets.lifecycleStatus'), tk(`assetStatus.${asset.lifecycle_status}`, { defaultValue: asset.lifecycle_status })],
     [tk('assets.category'), asset.category ? tk(`categories.${asset.category}`) : '—'],
-    [tk('assets.assetTag'), asset.asset_tag ?? '—'],
-    [tk('assets.serialNumber'), asset.serial_number ?? '—'],
+    [tk('assets.fields.asset_tag'), asset.asset_tag ?? '—'],
+    [tk('assets.fields.serial_number'), asset.serial_number ?? '—'],
     [tk('assets.fields.barcode'), asset.barcode ?? '—'],
     [tk('assets.fields.manufacturer'), asset.manufacturer ?? '—'],
     [tk('assets.fields.model'), asset.model ?? '—'],
     [tk('assets.fields.purchase_date'), formatDate(asset.purchase_date)],
-    [tk('assets.warrantyExpires'), formatDate(asset.warranty_expires_at)],
+    [tk('assets.fields.warranty_expires_at'), formatDate(asset.warranty_expires_at)],
   ];
   if (asset.disposal_reason) facts.push([tk('assets.disposalReason'), tk(`disposalReasons.${asset.disposal_reason}`, { defaultValue: asset.disposal_reason })]);
   if (asset.notes) facts.push([tk('assets.fields.notes'), asset.notes]);
