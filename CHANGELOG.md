@@ -7,6 +7,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 - Field mode: a phone view of the console for technicians at `/campo`, with the same login. "My jobs" lists the open work orders assigned to you, grouped by in progress, late, today, upcoming and no date. A job shows who and where, a button to call the client and one to open the map, and Start and Complete buttons. Completing takes the notes and, for an installation, the acceptance reading. A banner shows while the phone has no connection, and a change that does not reach the server is reported as not saved. It is in the Field Ops menu as "Field mode".
 - Field mode: scan equipment with the phone camera, or type the code on its label, to see what it is and who holds it, then assign it to a client or take it back into stock. Opened from a job, it offers that job's client in one tap. A job also lists the equipment its client holds and its photos, and "Add a photo" opens the camera.
+- Field mode: find a client by name, phone, email or number and open their screen, with call and map buttons, their service contracts, the equipment they hold and their open jobs. A job links to its client.
+- Field mode can be added to the phone's home screen, where it opens straight on "My jobs"; Chrome on Android shows an "Add to home screen" button. On a phone, a technician who signs in lands in field mode, and "Full site" goes back to the console.
 - Assets: a scanned asset reports who holds it.
 - Work orders: the list can be filtered by assignee (`assigned_to`, a user id or `me`) and to open orders (`open=true`), and returns the client's phone, address and map position. Starting or completing an order records when, if the request does not say.
 

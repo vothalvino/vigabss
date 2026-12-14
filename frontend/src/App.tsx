@@ -67,6 +67,8 @@ const PuntoBags = lazy(() => import('@/pages/punto/PuntoBags').then((m) => ({ de
 const CampoLayout = lazy(() => import('@/pages/campo/CampoLayout').then((m) => ({ default: m.CampoLayout })));
 const CampoHome = lazy(() => import('@/pages/campo/CampoHome').then((m) => ({ default: m.CampoHome })));
 const CampoEquipment = lazy(() => import('@/pages/campo/CampoEquipment').then((m) => ({ default: m.CampoEquipment })));
+const CampoClients = lazy(() => import('@/pages/campo/CampoClients').then((m) => ({ default: m.CampoClients })));
+const CampoClient = lazy(() => import('@/pages/campo/CampoClient').then((m) => ({ default: m.CampoClient })));
 const CampoJob = lazy(() => import('@/pages/campo/CampoJob').then((m) => ({ default: m.CampoJob })));
 const RutaLayout = lazy(() => import('@/pages/ruta/RutaLayout').then((m) => ({ default: m.RutaLayout })));
 const RutaHome = lazy(() => import('@/pages/ruta/RutaHome').then((m) => ({ default: m.RutaHome })));
@@ -367,6 +369,8 @@ export function App() {
                 <Route path="campo" element={<CampoHome />} />
                 <Route path="campo/trabajo/:id" element={<CampoJob />} />
                 <Route path="campo/equipo" element={<CampoEquipment />} />
+                <Route path="campo/clientes" element={<CampoClients />} />
+                <Route path="campo/clientes/:id" element={<CampoClient />} />
               </Route>
             </Route>
 

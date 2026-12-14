@@ -190,3 +190,63 @@ export async function uploadAttachment(jobId: number, file: File): Promise<JobAt
   const res = await apiFetch<{ data: JobAttachment }>(`/work-orders/${jobId}/attachments`, { method: 'POST', body: form });
   return res.data;
 }
+
+// ---------------------------------------------------------------------------
+// Clients
+// ---------------------------------------------------------------------------
+
+export interface FieldClient {
+  id: number;
+  name: string;
+  status: string;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  city: string | null;
+  latitude: string | number | null;
+  longitude: string | number | null;
+}
+
+export interface FieldContract {
+  id: number;
+  status: string;
+  ip_address: string | null;
+}
+
+export const clientKeys = {
+  search: (term: string) => ['campo', 'clients', term] as const,
+  client: (id: number) => ['campo', 'client', id] as const,
+  contracts: (id: number) => ['campo', 'client-contracts', id] as const,
+  jobs: (id: number) => ['campo', 'client-jobs', id] as const,
+};
+
+/** Clients whose name, phone, email or number matches. */
+export async function searchClients(term: string): Promise<FieldClient[]> {
+  const res = await apiFetch<{ data: FieldClient[] }>(`/clients?search=${encodeURIComponent(term)}&limit=20`);
+  return res.data;
+}
+
+export async function fetchClient(id: number): Promise<FieldClient> {
+  const res = await apiFetch<{ data: FieldClient }>(`/clients/${id}`);
+  return res.data;
+}
+
+export async function fetchClientContracts(clientId: number): Promise<FieldContract[]> {
+  const res = await apiFetch<{ data: FieldContract[] }>(`/contracts?client_id=${clientId}&limit=50`);
+  return res.data;
+}
+
+/** A client's open work orders, whoever they are assigned to. */
+export async function fetchClientJobs(clientId: number): Promise<FieldJob[]> {
+  const res = await apiFetch<{ data: FieldJob[] }>(`/work-orders?client_id=${clientId}&open=true&order_by=scheduled_at&order=ASC&limit=50`);
+  return res.data;
+}
+
+/** A map link for a client: the pin when there is one, else the address. */
+export function clientMapHref(client: FieldClient): string | null {
+  const lat = toNumber(client.latitude);
+  const lng = toNumber(client.longitude);
+  if (lat !== null && lng !== null) return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+  const address = [client.address, client.city].filter(Boolean).join(', ');
+  return address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : null;
+}

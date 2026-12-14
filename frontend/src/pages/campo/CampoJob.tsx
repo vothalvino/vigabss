@@ -21,7 +21,7 @@ import {
   campoKeys, fetchJob, isConnectionError, jobMapHref, jobPlace, patchJob, type FieldJob, type JobPatch,
 } from './campoApi';
 import { JobStatusChip, formatVisitTime } from './campoUi';
-import { JobEquipment, JobPhotos } from './CampoJobExtras';
+import { ClientEquipmentCard, JobPhotos } from './CampoJobExtras';
 
 const numberOrNull = (value: string): number | null => {
   if (value.trim() === '') return null;
@@ -152,7 +152,13 @@ export function CampoJob() {
       </div>
 
       <section className="punto-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }} aria-label={t('campo.job.where')}>
-        {who && <p style={{ margin: 0, fontWeight: 700, overflowWrap: 'anywhere' }}>{who}</p>}
+        {who && (
+          <p style={{ margin: 0, fontWeight: 700, overflowWrap: 'anywhere' }}>
+            {data.client_id && data.client_name && can(user, 'clients.view')
+              ? <Link to={`/campo/clientes/${data.client_id}`}>{who}</Link>
+              : who}
+          </p>
+        )}
         {place.address && <p style={{ margin: 0, overflowWrap: 'anywhere' }}>{place.address}</p>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <Chip>{t(`campo.workType.${data.work_type}`, { defaultValue: data.work_type })}</Chip>
@@ -180,7 +186,7 @@ export function CampoJob() {
         </section>
       )}
 
-      {data.client_id && can(user, 'assets.view') && <JobEquipment job={data} />}
+      {data.client_id && can(user, 'assets.view') && <ClientEquipmentCard clientId={data.client_id} jobId={data.id} />}
       {can(user, 'work_order_attachments.view') && <JobPhotos job={data} />}
 
       {saved && <p role="status" className="punto-card" style={{ margin: 0, color: 'var(--success)' }}>{saved}</p>}
