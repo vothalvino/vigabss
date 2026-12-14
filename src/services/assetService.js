@@ -134,25 +134,28 @@ async function findByBarcode(orgId, barcode) {
  * may be left out.
  */
 async function search(orgId, { term, category, status, heldByClientId, page, limit }) {
-  const conditions = ['a.organization_id <=> ?', 'a.deleted_at IS NULL'];
+  const conditions = [];
   const params = [orgId];
   if (term) {
     const like = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
-    conditions.push('(a.name LIKE ? OR a.asset_tag LIKE ? OR a.serial_number LIKE ? OR a.barcode LIKE ? OR a.model LIKE ?)');
+    conditions.push('AND (a.name LIKE ? OR a.asset_tag LIKE ? OR a.serial_number LIKE ? OR a.barcode LIKE ? OR a.model LIKE ?)');
     params.push(like, like, like, like, like);
   }
-  if (category) { conditions.push('a.category = ?'); params.push(category); }
-  if (status) { conditions.push('a.lifecycle_status = ?'); params.push(status); }
+  if (category) { conditions.push('AND a.category = ?'); params.push(category); }
+  if (status) { conditions.push('AND a.lifecycle_status = ?'); params.push(status); }
   if (heldByClientId) {
-    conditions.push(`EXISTS (SELECT 1 FROM asset_assignments aa
+    conditions.push(`AND EXISTS (SELECT 1 FROM asset_assignments aa
       WHERE aa.asset_id = a.id AND aa.organization_id <=> a.organization_id AND aa.returned_at IS NULL AND aa.client_id = ?)`);
     params.push(heldByClientId);
   }
-  const where = `WHERE ${conditions.join(' AND ')}`;
+  const match = conditions.join(' ');
   const [rows] = await db.query(
-    `SELECT a.* FROM assets a ${where} ORDER BY a.id DESC LIMIT ${limit} OFFSET ${(page - 1) * limit}`, params,
+    `SELECT a.* FROM assets a WHERE a.organization_id <=> ? AND a.deleted_at IS NULL ${match}
+     ORDER BY a.id DESC LIMIT ${limit} OFFSET ${(page - 1) * limit}`, params,
   );
-  const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM assets a ${where}`, params);
+  const [[{ total }]] = await db.query(
+    `SELECT COUNT(*) AS total FROM assets a WHERE a.organization_id <=> ? AND a.deleted_at IS NULL ${match}`, params,
+  );
   return { rows, total };
 }
 
@@ -165,7 +168,8 @@ async function addHolders(assets, orgId) {
   if (!Array.isArray(assets) || assets.length === 0) return assets;
   const ids = assets.map((asset) => asset.id);
   const [rows] = await db.query(
-    `SELECT aa.asset_id, aa.client_id, aa.device_id, aa.assigned_at, c.name AS client_name, d.name AS device_name
+    `/* includes deleted rows: an asset still out with an archived client or device must show who has it */
+     SELECT aa.asset_id, aa.client_id, aa.device_id, aa.assigned_at, c.name AS client_name, d.name AS device_name
      FROM asset_assignments aa
      LEFT JOIN clients c ON c.id = aa.client_id AND c.organization_id <=> aa.organization_id
      LEFT JOIN devices d ON d.id = aa.device_id AND d.organization_id <=> aa.organization_id
