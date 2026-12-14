@@ -30,6 +30,7 @@ class ServiceOrder extends BaseModel {
     return [
       'organization_id', 'client_id', 'lead_id', 'plan_id',
       'contract_id', 'order_type', 'assigned_to', 'address', 'notes',
+      'installation_fee',
     ];
   }
 

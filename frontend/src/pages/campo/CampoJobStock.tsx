@@ -9,11 +9,12 @@
 // Each uses the request the full site already uses; the server checks them.
 // =============================================================================
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
+import { useCameraCode } from '@/components/useCameraCode';
 import { errorText, mutedText, sectionTitle } from '../punto/puntoUi';
 import {
   addMaterial, campoKeys, fetchContractUnits, fetchMaterials, fetchPickupUnits, findStockUnit, installUnit,
@@ -64,9 +65,11 @@ export function ServiceEquipmentCard({ job }: { job: FieldJob }) {
   const [ownership, setOwnership] = useState<'rented' | 'sold'>('rented');
   const { busy, error, setError, save } = useSaver();
 
-  async function look(e: FormEvent) {
-    e.preventDefault();
-    const code = serial.trim();
+  const [camera, setCamera] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  async function look(raw: string) {
+    const code = raw.trim();
     if (code === '') return;
     setFound(null);
     await save(async () => {
@@ -75,6 +78,13 @@ export function ServiceEquipmentCard({ job }: { job: FieldJob }) {
       setFound(unit);
     });
   }
+
+  const { supported } = useCameraCode({
+    videoRef,
+    active: camera,
+    onCode: (raw) => { setCamera(false); setSerial(raw.trim()); void look(raw); },
+    onError: () => { setError(t('serialScan.cameraError')); setCamera(false); },
+  });
 
   async function install() {
     if (!found) return;
@@ -93,11 +103,17 @@ export function ServiceEquipmentCard({ job }: { job: FieldJob }) {
         <ul className="punto-list">{units.data.map(unit => <li key={unit.id}><UnitLine unit={unit} /></li>)}</ul>
       )}
       {canInstall && (
-        <form onSubmit={e => { void look(e); }} style={card}>
+        <form onSubmit={(e: FormEvent) => { e.preventDefault(); void look(serial); }} style={card}>
           <label className="punto-field">
             <span>{t('campo.stock.serial')}</span>
             <input value={serial} maxLength={64} autoCapitalize="characters" autoCorrect="off" onChange={e => { setSerial(e.target.value); setFound(null); }} />
           </label>
+          {camera && <video ref={videoRef} muted playsInline aria-label={t('serialScan.cameraLabel')} style={{ width: '100%', borderRadius: 8, background: '#000' }} />}
+          {supported && !found && (
+            <button type="button" className="punto-btn-secondary" onClick={() => { setError(''); setCamera(on => !on); }}>
+              {camera ? t('serialScan.stop') : t('campo.stock.scan')}
+            </button>
+          )}
           {!found && <button type="submit" className="punto-btn-secondary" disabled={busy || serial.trim() === ''}>{t('campo.stock.find')}</button>}
         </form>
       )}

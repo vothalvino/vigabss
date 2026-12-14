@@ -457,6 +457,78 @@ describe('Service order routes (§1.2)', () => {
     expect(lifecycleService.completeOrder).not.toHaveBeenCalled();
   });
 
+  // The charge agreed on the order: whoever activates invoices exactly it.
+  function activatingWithAgreedFee(fee, body, permissions = ['service_orders.update', 'installations.activate']) {
+    db.query.mockImplementation(async (sql) => {
+      if (/`users`/.test(String(sql))) {
+        return [[{ id: 2, email: 'tech@example.com', role: 'technician', status: 'active', organization_id: 42 }]];
+      }
+      if (/FROM work_orders/.test(String(sql))) return [[{ assigned_to: 2 }]];
+      return [[]];
+    });
+    jest.spyOn(User, 'getPermissions').mockResolvedValue(permissions);
+    jest.spyOn(ServiceOrder, 'findByIdOrFail').mockResolvedValue({
+      id: 10, order_type: 'new_install', status: 'in_process', organization_id: 42, installation_fee: fee,
+    });
+    lifecycleService.completeOrder.mockResolvedValue({ order: { id: 10, status: 'done' }, invoice: { id: 7 } });
+    return request(app)
+      .post('/api/v1/service-orders/10/complete')
+      .set('Authorization', `Bearer ${technicianToken()}`)
+      .send(body);
+  }
+
+  test('a technician invoices the charge agreed on the order, for exactly that amount', async () => {
+    const res = await activatingWithAgreedFee('500.00', { billing: 'create_invoice', installation_fee: 500 });
+    expect(res.status).toBe(200);
+    expect(lifecycleService.completeOrder).toHaveBeenCalledWith('10', expect.objectContaining({
+      billing: 'create_invoice', installationFee: 500, canCreateInvoice: true, canActivateContract: true,
+    }));
+  });
+
+  test.each([499.99, 500.01, 1])('a technician cannot invoice %s when 500 was agreed', async (amount) => {
+    const res = await activatingWithAgreedFee('500.00', { billing: 'create_invoice', installation_fee: amount });
+    expect(res.status).toBe(403);
+    expect(lifecycleService.completeOrder).not.toHaveBeenCalled();
+  });
+
+  test('a technician cannot skip an agreed charge', async () => {
+    const res = await activatingWithAgreedFee('500.00', { billing: 'already_paid' });
+    expect(res.status).toBe(403);
+    expect(res.body.error.message).toMatch(/agreed installation charge/);
+    expect(lifecycleService.completeOrder).not.toHaveBeenCalled();
+  });
+
+  test.each([null, '0.00'])('with no agreed charge (%s) a technician activates without one and cannot invoice', async (fee) => {
+    expect((await activatingWithAgreedFee(fee, { billing: 'already_paid' })).status).toBe(200);
+    lifecycleService.completeOrder.mockClear();
+    expect((await activatingWithAgreedFee(fee, { billing: 'create_invoice', installation_fee: 500 })).status).toBe(403);
+    expect(lifecycleService.completeOrder).not.toHaveBeenCalled();
+  });
+
+  test('someone who may create invoices can change or skip the agreed charge', async () => {
+    const permissions = ['service_orders.update', 'contracts.update', 'invoices.create'];
+    expect((await activatingWithAgreedFee('500.00', { billing: 'create_invoice', installation_fee: 750 }, permissions)).status).toBe(200);
+    expect((await activatingWithAgreedFee('500.00', { billing: 'already_paid' }, permissions)).status).toBe(200);
+  });
+
+  test('setting the installation charge of an order needs invoices.create', async () => {
+    const patch = (permissions) => {
+      db.query.mockImplementation(async (sql) => (/`users`/.test(String(sql))
+        ? [[{ id: 2, email: 'tech@example.com', role: 'technician', status: 'active', organization_id: 42 }]]
+        : [[]]));
+      jest.spyOn(User, 'getPermissions').mockResolvedValue(permissions);
+      return request(app)
+        .patch('/api/v1/service-orders/10')
+        .set('Authorization', `Bearer ${technicianToken()}`)
+        .send({ installation_fee: 5 });
+    };
+    const refused = await patch(['service_orders.update']);
+    expect(refused.status).toBe(403);
+    expect(refused.body.error.message).toMatch(/invoices\.create/);
+    // Positive control: with the permission the same request gets past the check.
+    expect((await patch(['service_orders.update', 'invoices.create'])).status).not.toBe(403);
+  });
+
   test('installations.activate does not let a technician raise the installation invoice', async () => {
     technicianActivating(['service_orders.update', 'installations.activate'], 2);
     const res = await request(app)

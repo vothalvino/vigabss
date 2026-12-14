@@ -275,7 +275,8 @@ export interface InstallSpeedTest {
 export interface InstallStatus {
   applies: boolean;
   work_order?: { id: number; status: JobStatus; acceptance_recorded: boolean };
-  service_order?: { id: number; status: string };
+  /** installation_fee: the charge the office agreed, before tax; null when none. */
+  service_order?: { id: number; status: string; installation_fee?: number | null };
   contract?: {
     id: number;
     status: string;

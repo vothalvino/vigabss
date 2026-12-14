@@ -56,6 +56,8 @@ interface ServiceOrder {
   order_type: string;
   status: string;
   address: string | null;
+  /** The installation charge agreed for activation, before tax; null or 0 = none. */
+  installation_fee?: string | number | null;
   created_at: string;
   // Populated by the dedicated GET /service-orders LEFT JOIN handler — resolves
   // a display name without a separate, page-capped client/lead lookup.
@@ -75,6 +77,7 @@ interface OrderFormBody {
   order_type: string;
   address?: string;
   notes?: string;
+  installation_fee?: number;
 }
 
 interface WorkOrderForSO {
@@ -197,6 +200,9 @@ function OrderFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: ()
   const [clientId, setClientId] = useState<number | ''>('');
   const [leadId, setLeadId] = useState<number | ''>('');
   const [addressDirty, setAddressDirty] = useState(false);
+  const [agreedFee, setAgreedFee] = useState('');
+  const { user: formUser } = useAuth();
+  const canSetFee = can(formUser, 'invoices.create');
   const [error, setError] = useState('');
 
   const { data: plans = [], isLoading: plansLoading, isError: plansError } = useQuery({ queryKey: ['plans-lookup'], queryFn: fetchPlansForSO, staleTime: 60_000 });
@@ -256,6 +262,7 @@ function OrderFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: ()
     if (form.plan_id) body.plan_id = Number(form.plan_id);
     if (form.address && form.address.trim()) body.address = form.address.trim();
     if (form.notes && form.notes.trim()) body.notes = form.notes.trim();
+    if (canSetFee && agreedFee.trim() !== '' && Number(agreedFee) > 0) body.installation_fee = Number(agreedFee);
     setError('');
     mutation.mutate(body);
   }
@@ -314,6 +321,15 @@ function OrderFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: ()
           <textarea style={{ ...inputStyle, minHeight: 70, resize: 'vertical' }} value={form.notes ?? ''}
             onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} />
 
+          {canSetFee && form.order_type === 'new_install' && (
+            <>
+              <label style={labelStyle} htmlFor="so-agreed-fee">{t('serviceOrders.agreedFeeField')}</label>
+              <input id="so-agreed-fee" style={inputStyle} type="number" min="0" step="0.01" value={agreedFee}
+                onChange={e => setAgreedFee(e.target.value)} aria-describedby="so-agreed-fee-hint" />
+              <p id="so-agreed-fee-hint" style={{ margin: '4px 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t('serviceOrders.agreedFeeHint')}</p>
+            </>
+          )}
+
           <div style={{ display: 'flex', gap: 8, marginTop: '1.25rem', justifyContent: 'flex-end' }}>
             <button type="button" onClick={onClose} style={cancelBtn}>{t('common.cancel', 'Cancel')}</button>
             <button type="submit" style={submitBtn} disabled={!canSubmit || mutation.isPending}>
@@ -340,8 +356,9 @@ function CompleteOrderModal({
 }) {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const [billing, setBilling] = useState<'already_paid' | 'create_invoice'>('already_paid');
-  const [fee, setFee] = useState('');
+  const agreed = Number(order.installation_fee) > 0 ? Number(order.installation_fee) : null;
+  const [billing, setBilling] = useState<'already_paid' | 'create_invoice'>(agreed !== null && canCreateInvoice ? 'create_invoice' : 'already_paid');
+  const [fee, setFee] = useState(agreed !== null ? String(agreed) : '');
   const [description, setDescription] = useState('');
   const [error, setError] = useState('');
 
@@ -915,6 +932,46 @@ function CreateContractModal({ order, onClose, onLinked }: { order: ServiceOrder
 // Main page component
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// The installation charge agreed for an order. Whoever activates the service
+// invoices exactly this amount, so only invoices.create may set it.
+// ---------------------------------------------------------------------------
+function AgreedFeeModal({ order, onClose, onSaved }: { order: ServiceOrder; onClose: () => void; onSaved: () => void }) {
+  const { t } = useTranslation();
+  const [fee, setFee] = useState(Number(order.installation_fee) > 0 ? String(Number(order.installation_fee)) : '');
+  const [error, setError] = useState('');
+  const save = useMutation({
+    mutationFn: async () => {
+      const amount = fee.trim() === '' ? 0 : Number(fee);
+      if (!Number.isFinite(amount) || amount < 0) throw new Error(t('serviceOrders.agreedFeeInvalid'));
+      const res = await authedFetch(`${API_BASE}/service-orders/${order.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ installation_fee: amount }),
+      });
+      if (!res.ok) throw new Error(parseApiError(await res.json().catch(() => ({})), t('serviceOrders.agreedFeeFailed')));
+    },
+    onSuccess: () => { onSaved(); onClose(); },
+    onError: (err: unknown) => setError(err instanceof Error ? err.message : t('serviceOrders.agreedFeeFailed')),
+  });
+  const title = t('serviceOrders.agreedFeeTitle', { order: order.order_number });
+  return (
+    <div style={overlay} role="dialog" aria-modal="true" aria-label={title}>
+      <form style={{ ...modalBox, width: 420 }} onSubmit={e => { e.preventDefault(); setError(''); save.mutate(); }}>
+        <h3 style={{ margin: '0 0 1rem' }}>{title}</h3>
+        {error && <div style={errorBox} role="alert">{error}</div>}
+        <label style={labelStyle} htmlFor="so-fee-edit">{t('serviceOrders.agreedFeeField')}</label>
+        <input id="so-fee-edit" style={inputStyle} type="number" min="0" step="0.01" value={fee} onChange={e => setFee(e.target.value)} aria-describedby="so-fee-edit-hint" />
+        <p id="so-fee-edit-hint" style={{ margin: '4px 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t('serviceOrders.agreedFeeHint')}</p>
+        <div style={{ display: 'flex', gap: 8, marginTop: '1.25rem', justifyContent: 'flex-end' }}>
+          <button type="button" onClick={onClose} style={cancelBtn}>{t('common.cancel', 'Cancel')}</button>
+          <button type="submit" style={submitBtn} disabled={save.isPending}>{t('serviceOrders.agreedFeeSave')}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 export function ServiceOrderList() {
   const { user } = useAuth();
   const { t } = useTranslation();
@@ -929,6 +986,7 @@ export function ServiceOrderList() {
   const [contractFor, setContractFor] = useState<ServiceOrder | null>(null);
   const [equipmentFor, setEquipmentFor] = useState<ServiceOrder | null>(null);
   const [completeFor, setCompleteFor] = useState<ServiceOrder | null>(null);
+  const [feeFor, setFeeFor] = useState<ServiceOrder | null>(null);
   const [provisioningResult, setProvisioningResult] = useState<PppoeCredentials | null>(null);
   const [invoiceResult, setInvoiceResult] = useState<InvoiceSummary | null>(null);
 
@@ -1060,6 +1118,14 @@ export function ServiceOrderList() {
                       </button>
                     )}
 
+                    {canCreateInvoices && o.order_type === 'new_install' && (o.status === 'new' || o.status === 'in_process') && (
+                      <button type="button"
+                        style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-secondary)', padding: '3px 8px', borderRadius: 4, cursor: 'pointer', marginRight: 6, fontSize: '0.8rem' }}
+                        onClick={() => setFeeFor(o)}>
+                        {t('serviceOrders.agreedFeeAction')}{Number(o.installation_fee) > 0 ? `: ${Number(o.installation_fee).toFixed(2)}` : ''}
+                      </button>
+                    )}
+
                     {/* Lifecycle transitions */}
                     {canUpdate && o.status === 'new' && (
                       <button type="button" style={{ ...submitBtn, padding: '4px 10px', marginRight: 6 }}
@@ -1105,6 +1171,8 @@ export function ServiceOrderList() {
         />
         </>
       )}
+
+      {feeFor && <AgreedFeeModal order={feeFor} onClose={() => setFeeFor(null)} onSaved={refresh} />}
 
       {/* Modals */}
       {showCreate && (

@@ -6791,6 +6791,13 @@
     }
   },
   "serviceOrders": {
+    "agreedFeeField": "Cargo de instalación a facturar al activar, antes de impuestos (opcional)",
+    "agreedFeeHint": "Quien active el servicio, incluido el técnico desde el teléfono, factura exactamente este importe.",
+    "agreedFeeAction": "Cargo de instalación",
+    "agreedFeeTitle": "Cargo de instalación de {{order}}",
+    "agreedFeeSave": "Guardar el cargo",
+    "agreedFeeFailed": "No se pudo guardar el cargo de instalación",
+    "agreedFeeInvalid": "Escribe un importe de cero o más. Déjalo vacío si no hay cargo.",
     "title": "Ordenes de servicio",
     "new": "Nueva orden",
     "description": "Rastrea las solicitudes de instalacion y cambio a traves del flujo de aprovisionamiento.",
@@ -12601,6 +12608,7 @@
         "notYet": "Termina primero los documentos y la prueba de velocidad de arriba."
       },
       "activate": {
+        "agreed": "Se le facturará al cliente el cargo de instalación de {{amount}} antes de impuestos.",
         "title": "Activar el servicio",
         "confirm": "Activar el servicio",
         "done": "El servicio está activo.",
@@ -12609,10 +12617,11 @@
         "charge": "Facturar un cargo de instalación",
         "fee": "Cargo de instalación, antes de impuestos",
         "needFee": "Escribe el cargo de instalación.",
-        "noInvoice": "Desde aquí no se factura ningún cargo de instalación."
+        "noInvoice": "No se acordó cargo de instalación para esta orden, así que no se factura ninguno."
       }
     },
     "stock": {
+      "scan": "Escanear la etiqueta con la cámara",
       "serviceTitle": "Equipo en este servicio",
       "noneInstalled": "Todavía no hay nada instalado en este servicio.",
       "loadError": "No se pudo cargar el equipo de este servicio.",

@@ -1529,10 +1529,17 @@ trees for staff and subscriber users:
   admin, manager, technician): it completes a `new_install` order only for the
   technician assigned to its newest installation visit, where
   `contracts.update` completes any. Raising the installation invoice still
-  needs `invoices.create`. Stock on a visit (`CampoJobStock.tsx`): a visit
+  needs `invoices.create`, with one exception: `service_orders.installation_fee`
+  (migration 068) is the charge the office agreed for the order, and whoever
+  activates invoices exactly that amount. Any other amount, and skipping an
+  agreed charge, needs `invoices.create`, and so does setting the column
+  (`requireFeeAuthority` on the service-order create and update routes). The
+  rule lives in `POST /service-orders/:id/complete`; the contract page's
+  activation needs `contracts.update` and is unchanged. Stock on a visit (`CampoJobStock.tsx`): a visit
   with a contract lists the serial-tracked units on it
   (`GET /cpe-management/devices?contract_id=`) and installs one more found by
-  the exact serial on its label (`?lifecycle_state=in_stock&serial_number=`,
+  the exact serial on its label, typed or read with the camera
+  (`useCameraCode`; `?lifecycle_state=in_stock&serial_number=`,
   then `POST /cpe-management/devices/install`, rented or sold); every visit
   records materials used (`/work-orders/:id/materials`); a `pickup` visit
   lists the rented units to collect and records each as returned or faulty

@@ -9,7 +9,9 @@ import { ServiceOrderList } from '../ServiceOrderList';
 
 const mockApiGet = vi.fn();
 const mockApiPost = vi.fn();
+const mockAuthedFetch = vi.fn();
 vi.mock('@/api/client', () => ({
+  authedFetch: (...args: unknown[]) => mockAuthedFetch(...args),
   api: {
     GET: (...args: unknown[]) => mockApiGet(...args),
     POST: (...args: unknown[]) => mockApiPost(...args),
@@ -378,5 +380,59 @@ describe('ServiceOrderList page', () => {
         }),
       ));
     });
+  });
+});
+
+describe('the installation charge agreed on an order', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRole = 'admin';
+    mockPermissions = undefined;
+    mockResponses([{ ...inProcessOrder, installation_fee: '500.00' }, newOrder]);
+    mockAuthedFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve({ data: {} }) });
+  });
+
+  it('shows the amount on the row and saves a new one', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Installation charge: 500.00' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Installation charge of SO-000011' }));
+    const field = dialog.getByLabelText(/Installation charge to invoice at activation/);
+    expect(field).toHaveValue(500);
+    fireEvent.change(field, { target: { value: '650.5' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Save the charge' }));
+    await waitFor(() => expect(mockAuthedFetch).toHaveBeenCalledTimes(1));
+    const [url, init] = mockAuthedFetch.mock.calls[0];
+    expect(url).toBe('/api/v1/service-orders/11');
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(init.body)).toEqual({ installation_fee: 650.5 });
+  });
+
+  it('an empty amount clears the charge', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Installation charge: 500.00' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Installation charge of SO-000011' }));
+    fireEvent.change(dialog.getByLabelText(/Installation charge to invoice at activation/), { target: { value: '' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Save the charge' }));
+    await waitFor(() => expect(mockAuthedFetch).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(mockAuthedFetch.mock.calls[0][1].body)).toEqual({ installation_fee: 0 });
+  });
+
+  it('an order with none offers to set one; without invoices.create it is not offered', async () => {
+    const first = renderPage();
+    expect(await screen.findByRole('button', { name: 'Installation charge' })).toBeInTheDocument();
+    first.unmount();
+
+    mockRole = 'staff';
+    mockPermissions = ['service_orders.view', 'service_orders.update'];
+    renderPage();
+    await screen.findByText('Beta LLC');
+    expect(screen.queryByRole('button', { name: /Installation charge/ })).toBeNull();
+  });
+
+  it('the create form sends the charge for a new installation', async () => {
+    renderPage();
+    await screen.findByText('Beta LLC');
+    fireEvent.click(screen.getByRole('button', { name: /New Order/ }));
+    expect(await screen.findByLabelText(/Installation charge to invoice at activation/)).toBeInTheDocument();
   });
 });

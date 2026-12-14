@@ -159,9 +159,22 @@ router.get('/', requirePermission('service_orders.view'), async (req, res, next)
 });
 router.get('/:id', requirePermission('service_orders.view'), ctrl.get);
 
+// The installation charge on an order is an invoice agreed in advance: whoever
+// activates the service may invoice exactly that amount. So setting or
+// changing it needs invoices.create, whatever else the caller may edit.
+async function requireFeeAuthority(req, _res, next) {
+  try {
+    if (req.body && req.body.installation_fee !== undefined
+        && !(await userHasPermission(req, 'invoices.create'))) {
+      throw new ForbiddenError('Setting the installation charge of an order requires invoices.create');
+    }
+    next();
+  } catch (err) { next(err); }
+}
+
 // Create a service order: generate an order number and seed the onboarding
 // checklist inside a single transaction.
-router.post('/', requirePermission('service_orders.create'), validate(createServiceOrder, { strip: false }), async (req, res, next) => {
+router.post('/', requirePermission('service_orders.create'), validate(createServiceOrder, { strip: false }), requireFeeAuthority, async (req, res, next) => {
   const conn = await db.getConnection();
   try {
     await conn.beginTransaction();
@@ -217,8 +230,8 @@ router.post('/', requirePermission('service_orders.create'), validate(createServ
   }
 });
 
-router.put('/:id', requirePermission('service_orders.update'), validate(updateServiceOrder, { strip: false }), ctrl.update);
-router.patch('/:id', requirePermission('service_orders.update'), validate(patchServiceOrder, { strip: false }), ctrl.partialUpdate);
+router.put('/:id', requirePermission('service_orders.update'), validate(updateServiceOrder, { strip: false }), requireFeeAuthority, ctrl.update);
+router.patch('/:id', requirePermission('service_orders.update'), validate(patchServiceOrder, { strip: false }), requireFeeAuthority, ctrl.partialUpdate);
 router.delete('/:id', requirePermission('service_orders.delete'), ctrl.destroy);
 router.post('/:id/restore', requirePermission('service_orders.update'), ctrl.restore);
 
@@ -295,12 +308,22 @@ router.post('/:id/complete', requirePermission('service_orders.update'), validat
       }
     }
 
-    let canCreateInvoice = true;
-    if (billing === 'create_invoice') {
-      canCreateInvoice = await userHasPermission(req, 'invoices.create');
-      if (!canCreateInvoice) {
-        throw new ForbiddenError('Creating an installation invoice requires invoices.create');
-      }
+    // The charge agreed on the order can be invoiced by whoever activates it,
+    // for exactly that amount. Any other amount, and skipping an agreed
+    // charge, needs invoices.create.
+    const agreedFee = Number(candidate.installation_fee) > 0 ? Number(candidate.installation_fee) : null;
+    const mayInvoice = await userHasPermission(req, 'invoices.create');
+    const canCreateInvoice = true;
+    if (!mayInvoice && billing === 'create_invoice'
+        && (agreedFee === null || Math.round(Number(installationFee) * 100) !== Math.round(agreedFee * 100))) {
+      throw new ForbiddenError(
+        'Creating an installation invoice requires invoices.create, unless it is for the charge agreed on the order',
+      );
+    }
+    if (!mayInvoice && billing === 'already_paid' && agreedFee !== null) {
+      throw new ForbiddenError(
+        'This order has an agreed installation charge; activating without invoicing it requires invoices.create',
+      );
     }
 
     const { order, invoice, activation } = await lifecycleService.completeOrder(req.params.id, {
