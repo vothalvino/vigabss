@@ -16,12 +16,15 @@
 // attempt is counted in memory, not on the account.
 // =============================================================================
 
+const crypto = require('crypto');
 const fs = require('fs');
 const bcrypt = require('bcryptjs');
 
 const FLAG_FILE = '/tmp/vigabss-standby-promote';
 const ERROR_FILE = '/tmp/vigabss-standby-promote-error';
 const MAX_FAILURES = 5;
+/** How long a sign-in on the standby's page lasts. Kept in memory only. */
+const SESSION_MS = 15 * 60 * 1000;
 const FAILURE_WINDOW_MS = 15 * 60 * 1000;
 const PLAINTEXT_SECRET_RE = /^[0-9a-f]{40}$/;
 // A valid hash of a random value, so an unknown email costs the same work as a
@@ -77,6 +80,41 @@ async function verifyOperator({ query, database, email, password, code, env = pr
 
 function createPromotion({ query, database, env = process.env, files = { flag: FLAG_FILE, error: ERROR_FILE }, now = Date.now, verify = verifyOperator }) {
   let failures = [];
+  // token → expiry. The page shows the state of the copy only to a signed-in
+  // install operator; a restart of this program signs everyone out.
+  const sessions = new Map();
+
+  function signedIn(token) {
+    if (typeof token !== 'string' || token.length < 20) return false;
+    const expires = sessions.get(token);
+    if (!expires) return false;
+    if (expires <= now()) { sessions.delete(token); return false; }
+    return true;
+  }
+
+  /** Failed sign-ins here and failed switch-over requests share one limit. */
+  async function checkOperator(body) {
+    failures = failures.filter((at) => now() - at < FAILURE_WINDOW_MS);
+    if (failures.length >= MAX_FAILURES) return 'locked';
+    const ok = await verify({ query, database, env, email: body?.email, password: body?.password, code: body?.code });
+    if (!ok) { failures.push(now()); return 'wrong'; }
+    return 'ok';
+  }
+
+  /**
+   * Sign the install operator in to the standby's page.
+   * @returns {Promise<{status: number, body: object}>}
+   */
+  async function signIn(body) {
+    const refuse = (statusCode, code, message) => ({ status: statusCode, body: { error: { code, message } } });
+    const outcome = await checkOperator(body);
+    if (outcome === 'locked') return refuse(429, 'TOO_MANY_ATTEMPTS', 'Too many failed attempts. Try again in 15 minutes');
+    if (outcome === 'wrong') return refuse(401, 'INVALID_LOGIN', 'The email, password or authenticator code is wrong, or this account is not the install operator');
+    for (const [token, expires] of sessions) if (expires <= now()) sessions.delete(token);
+    const token = crypto.randomBytes(32).toString('base64url');
+    sessions.set(token, now() + SESSION_MS);
+    return { status: 200, body: { data: { token, expires_in: SESSION_MS / 1000 } } };
+  }
 
   function status() {
     let requestedAt = null;
@@ -97,20 +135,22 @@ function createPromotion({ query, database, env = process.env, files = { flag: F
     if (!state?.configured) return refuse(409, 'NOT_A_COPY', 'This server holds no copy of a main server yet, so there is nothing to switch over to');
     if (body?.main_is_off !== true) return refuse(400, 'CONFIRM_MAIN_IS_OFF', 'Confirm that the main server is switched off or cannot be reached');
 
-    failures = failures.filter((at) => now() - at < FAILURE_WINDOW_MS);
-    if (failures.length >= MAX_FAILURES) return refuse(429, 'TOO_MANY_ATTEMPTS', 'Too many failed attempts. Try again in 15 minutes');
-
-    const ok = await verify({ query, database, env, email: body.email, password: body.password, code: body.code });
-    if (!ok) {
-      failures.push(now());
-      return refuse(401, 'INVALID_LOGIN', 'The email, password or authenticator code is wrong, or this account is not the install operator');
+    // Signed in on the page already, or the sign-in sent with the request.
+    if (!signedIn(body.session)) {
+      const outcome = await checkOperator(body);
+      if (outcome === 'locked') return refuse(429, 'TOO_MANY_ATTEMPTS', 'Too many failed attempts. Try again in 15 minutes');
+      if (outcome === 'wrong') {
+        return refuse(401, 'INVALID_LOGIN', body.session
+          ? 'Your sign-in on this page has ended. Sign in again'
+          : 'The email, password or authenticator code is wrong, or this account is not the install operator');
+      }
     }
     try { fs.unlinkSync(files.error); } catch (_err) { /* none */ }
     fs.writeFileSync(files.flag, `${new Date(now()).toISOString()}\n`, { mode: 0o600 });
     return { status: 202, body: { data: status() } };
   }
 
-  return { request, status };
+  return { request, status, signIn, signedIn };
 }
 
-module.exports = { createPromotion, verifyOperator, totpMatches, FLAG_FILE, ERROR_FILE, MAX_FAILURES };
+module.exports = { createPromotion, verifyOperator, totpMatches, FLAG_FILE, ERROR_FILE, MAX_FAILURES, SESSION_MS };

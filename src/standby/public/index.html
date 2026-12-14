@@ -11,6 +11,19 @@
   <main>
     <h1 data-t="title">Standby server</h1>
     <p id="intro" data-t="intro">This server keeps a live copy of the main server's database. It does not serve the application.</p>
+    <p id="current" class="current" role="status"><span class="dot" aria-hidden="true"></span><span id="currentText">…</span></p>
+    <section id="signIn">
+      <h2 data-t="signInTitle">Sign in</h2>
+      <p data-t="signInWhat">The details of the copy, and making this the main server, are for the install operator.</p>
+      <form id="signInForm" autocomplete="off">
+        <label><span data-t="email">Install operator email</span><input id="email" type="email" required maxlength="255"></label>
+        <label><span data-t="password">Password</span><input id="password" type="password" required maxlength="200"></label>
+        <label><span data-t="code">Authenticator code (if the account uses one)</span><input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label>
+        <button type="submit" class="plain" data-t="signInButton">Sign in</button>
+      </form>
+      <p id="signInMessage" class="bad" role="alert" hidden></p>
+    </section>
+    <div id="details" hidden>
     <dl>
       <dt data-t="main">Main server</dt><dd id="main">…</dd>
       <dt data-t="state">Copy</dt><dd id="state">…</dd>
@@ -28,14 +41,12 @@
       <p id="switchBehind" class="bad" hidden></p>
       <p id="switchRunning" class="bad" data-t="switchRunning" hidden>The main server is still answering. Switch it off first: two main servers would each take changes the other never sees.</p>
       <form id="switchForm" autocomplete="off">
-        <label><span data-t="email">Install operator email</span><input id="email" type="email" required maxlength="255"></label>
-        <label><span data-t="password">Password</span><input id="password" type="password" required maxlength="200"></label>
-        <label><span data-t="code">Authenticator code (if the account uses one)</span><input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label>
         <label class="check"><input id="mainOff" type="checkbox" required><span data-t="mainOff">The main server is switched off or cannot be reached</span></label>
         <button type="submit" data-t="switchButton">Make this the main server</button>
       </form>
-      <p id="switchMessage" role="status" hidden></p>
     </section>
+    </div>
+    <p id="switchMessage" role="status" hidden></p>
   </main>
   <script src="/standby.js"></script>
 </body>

@@ -1841,6 +1841,11 @@ Each report carries the standby's own https address (`standby_servers.own_url`,
 kept only when it is a plain origin), so the main server's Standby servers page
 can link to the standby's page.
 
+The standby's page is public, so what it serves without a sign-in is one fact:
+whether the copy is up to date (`publicState` in `src/standby/server.js`). The
+install operator signs in there (`POST /api/v1/standby/session`, a token kept
+in memory for fifteen minutes) to get the full state and the switch-over.
+
 A standby becomes the main server only when the install operator asks on the
 standby's own page (`src/standby/promotion.js` checks the sign-in against the
 copied user table, in memory, with no database write). The standby program
