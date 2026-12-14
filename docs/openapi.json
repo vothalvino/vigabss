@@ -64016,7 +64016,7 @@
         "tags": [
           "Inventory & Asset Management"
         ],
-        "summary": "List assets (optional text search, category and status)",
+        "summary": "List assets (optional text search, category, status, holder); each row carries held_by_client_id/name, held_by_device_id/name and held_since",
         "operationId": "listAssets",
         "security": [
           {
@@ -64048,6 +64048,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "held_by_client_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Only assets this client holds now"
           },
           {
             "name": "page",

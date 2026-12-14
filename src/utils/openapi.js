@@ -3151,10 +3151,11 @@ function generateSpec() {
         // Hand-added to the generic list: text search and the two filters.
         const paths = crudPaths('assets', 'Inventory & Asset Management', 'Asset');
         const list = paths['/assets'].get;
-        return { ...paths, '/assets': { ...paths['/assets'], get: { ...list, summary: 'List assets (optional text search, category and status)', parameters: [
+        return { ...paths, '/assets': { ...paths['/assets'], get: { ...list, summary: 'List assets (optional text search, category, status, holder); each row carries held_by_client_id/name, held_by_device_id/name and held_since', parameters: [
           { ...searchParam(), description: 'Part of a name, asset tag, serial number, barcode or model' },
           { name: 'category', in: 'query', required: false, schema: { type: 'string' } },
           { name: 'lifecycle_status', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'held_by_client_id', in: 'query', required: false, schema: { type: 'integer' }, description: 'Only assets this client holds now' },
           ...list.parameters,
         ] } } };
       })(),

@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { gql } from '@/api/graphql';
 import { api, authedFetch } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
+import { ClientEquipment } from './assets/ClientEquipment';
 import { can } from '@/auth/permissions';
 import {
   ClientFormModal,
@@ -1235,7 +1236,12 @@ export function ClientDetail() {
             />
           </>
         )}
-        {activeTab === 'devices'   && <DevicesTab   devices={client.devices} clientId={Number(client.id)} />}
+        {activeTab === 'devices'   && (
+          <>
+            <DevicesTab devices={client.devices} clientId={Number(client.id)} />
+            <ClientEquipment clientId={Number(client.id)} />
+          </>
+        )}
         {activeTab === 'tickets'   && (
           <>
             {canCreateTicket && <NewBtnRow label={t('ui.clientDetail.newTicket')} onClick={() => setShowNewTicket(true)} />}

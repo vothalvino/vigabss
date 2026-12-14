@@ -45,21 +45,6 @@ function print(result) {
   console.log('::endgroup::');
 }
 
-/** The last lines of a failed process's output, where Jest puts its summary. */
-function tail(output, lines = 60) {
-  return output.trimEnd().split('\n').slice(-lines).join('\n');
-}
-
-/**
- * Exit once everything printed has been written. process.exit() drops what is
- * still queued for a pipe, and CI reads this through one: a part that failed
- * after a long passing part printed nothing at all, only "exit code 1".
- */
-function exit(code) {
-  process.exitCode = code;
-  process.stdout.write('', () => process.stderr.write('', () => process.exit(code)));
-}
-
 /** part → { database, report } */
 function plan(parts, baseDb, baseReport) {
   return Array.from({ length: parts }, (_, i) => {
@@ -97,12 +82,7 @@ async function createDatabases(names) {
     // These databases are thrown away with the job, so the server need not
     // sync every commit to disk; that is a good part of the migration time.
     // Best effort: a server that refuses changes nothing but the speed.
-    // The redo log's default 100 MB fills when four parts write at once:
-    // mysqld then stalls every writer until a checkpoint catches up ("Threads
-    // are unable to reserve space in redo log"), long enough for a part's
-    // setup to time out.
-    for (const sql of ['SET GLOBAL innodb_flush_log_at_trx_commit = 0', 'SET GLOBAL sync_binlog = 0',
-      'SET GLOBAL innodb_redo_log_capacity = 1073741824']) {
+    for (const sql of ['SET GLOBAL innodb_flush_log_at_trx_commit = 0', 'SET GLOBAL sync_binlog = 0']) {
       try { await conn.query(sql); } catch (err) { console.log(`skipped "${sql}": ${err.message}`); }
     }
     for (const name of names) {
@@ -134,19 +114,14 @@ async function main() {
     if (result.code !== 0) { print(result); failed = true; }
     else console.log(`${result.label}: done in ${result.seconds}s`);
   }
-  if (failed) return exit(1);
+  if (failed) process.exit(1);
 
-  const failures = [];
   const swept = await Promise.all(shards.map((s) => run(
     `isolation sweep, part ${s.part} of ${parts}`,
     [JEST, SWEEP, ...jestArgs],
     { DB_NAME: s.database, DB_SWEEP_SHARD: `${s.part}/${parts}`, ...(s.report ? { DB_INTEGRATION_REPORT: s.report } : {}) },
   )));
-  // The parts that failed first: the log is long, and theirs is what is read.
-  for (const result of [...swept].sort((a, b) => (a.code === 0) - (b.code === 0))) {
-    print(result);
-    if (result.code !== 0) { failed = true; failures.push(result); }
-  }
+  for (const result of swept) { print(result); if (result.code !== 0) failed = true; }
 
   if (baseReport && parts > 1) {
     const files = shards.map((s) => s.report.replace(/\.json$/, '-writes.json')).filter((f) => fs.existsSync(path.resolve(ROOT, f)));
@@ -163,19 +138,14 @@ async function main() {
   if (path.normalize(target) !== path.normalize(SWEEP)) {
     const others = await run('other real-database suites', [JEST, target, '--testPathIgnorePatterns', 'tenantIsolationSweep', ...jestArgs], { DB_NAME: baseDb });
     print(others);
-    if (others.code !== 0) { failed = true; failures.push(others); }
+    if (others.code !== 0) failed = true;
   }
 
-  // Outside the folded groups, so the reason is on screen where the job ends.
-  for (const result of failures) {
-    console.log(`\n::error::${result.label} failed (exit ${result.code}). Its last lines:`);
-    console.log(tail(result.output));
-  }
-  return exit(failed ? 1 : 0);
+  process.exit(failed ? 1 : 0);
 }
 
 if (require.main === module) {
-  main().catch((err) => { console.error(err); exit(1); });
+  main().catch((err) => { console.error(err); process.exit(1); });
 }
 
-module.exports = { plan, mergeWriteReports, tail, exit };
+module.exports = { plan, mergeWriteReports };

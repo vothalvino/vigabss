@@ -28,6 +28,12 @@ export interface Asset {
   warranty_expires_at: string | null;
   disposal_reason: string | null;
   notes: string | null;
+  /** Who holds it now; all null when nobody does. */
+  held_by_client_id?: number | null;
+  held_by_client_name?: string | null;
+  held_by_device_id?: number | null;
+  held_by_device_name?: string | null;
+  held_since?: string | null;
 }
 
 export interface Assignment {
@@ -100,4 +106,9 @@ export function Confirm({ message, action, danger, error, busy, onConfirm, onCan
       </div>
     </div>
   );
+}
+
+/** "Ana · Core switch", or a dash when nobody holds the asset. */
+export function holderText(asset: Asset): string {
+  return [asset.held_by_client_name, asset.held_by_device_name].filter(Boolean).join(' · ') || '—';
 }

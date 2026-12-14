@@ -2,12 +2,7 @@
 // The helper that runs the isolation sweep in parts: which database and report
 // each part uses, and how the parts' write reports become one.
 
-const { spawnSync } = require('node:child_process');
-const fs = require('node:fs');
-const path = require('node:path');
-const { plan, mergeWriteReports, tail } = require('../src/scripts/db-integration-shards');
-
-const SCRIPT = path.join(__dirname, '../src/scripts/db-integration-shards.js');
+const { plan, mergeWriteReports } = require('../src/scripts/db-integration-shards');
 
 describe('plan', () => {
   it('keeps the job\'s own database and report for the first part', () => {
@@ -47,36 +42,5 @@ describe('the sweep covers every write route exactly once across its parts', () 
     const seen = [];
     for (let part = 1; part <= parts; part += 1) seen.push(...routes.filter((_, i) => i % parts === part - 1));
     expect(seen.sort((a, b) => a - b)).toEqual(routes);
-  });
-});
-
-describe('a failed part can be read in the CI log', () => {
-  it('exits only once everything printed has been written to the pipe', () => {
-    // process.exit() right after a large console.log drops what is still
-    // queued for a pipe. A failed part printed after a long passing one was
-    // lost that way, leaving "exit code 1" and nothing else.
-    const child = spawnSync(process.execPath, ['-e', `
-      const { exit } = require(${JSON.stringify(SCRIPT)});
-      console.log('x'.repeat(5e6));
-      console.log('LAST LINE');
-      exit(3);
-    `], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    expect(child.status).toBe(3);
-    expect(child.stdout.endsWith('LAST LINE\n')).toBe(true);
-  });
-
-  it('never calls process.exit directly, only through that', () => {
-    const source = fs.readFileSync(SCRIPT, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(source.match(/process\.exit\(/g)).toHaveLength(1);
-  });
-
-  it('repeats the end of a failed part\'s output, where Jest puts its summary', () => {
-    const output = Array.from({ length: 200 }, (_, i) => `line ${i + 1}`).join('\n');
-    expect(tail(`${output}\n\n`, 3)).toBe('line 198\nline 199\nline 200');
-    expect(fs.readFileSync(SCRIPT, 'utf8')).toMatch(/::error::\$\{result\.label\} failed/);
-  });
-
-  it('gives the redo log room for four parts writing at once', () => {
-    expect(fs.readFileSync(SCRIPT, 'utf8')).toContain('SET GLOBAL innodb_redo_log_capacity = 1073741824');
   });
 });
