@@ -160,17 +160,36 @@ describe('SNII route principal and regional boundary', () => {
       expect(serviceCallCount()).toBe(0);
     });
 
-  test.each(ENDPOINTS)('%s %s rejects install-operator sessions before tenant data access',
-    async (method, path) => {
-      const response = await request(app)[method](url(path))
-        .set('x-test-install-operator', '1')
-        .send({});
+  test('admits the install operator in any organization without a membership lookup', async () => {
+    service.getCatalog.mockResolvedValueOnce({ data: [] });
+    const response = await request(app)
+      .get(url('/catalog'))
+      .set('x-test-install-operator', '1');
 
-      expect(response.status).toBe(403);
-      expect(response.body.error.message).toMatch(/install-operator/i);
-      expect(db.query).not.toHaveBeenCalled();
-      expect(serviceCallCount()).toBe(0);
-    });
+    expect(response.status).toBe(200);
+    expect(db.query).not.toHaveBeenCalled();
+    expect(service.getCatalog).toHaveBeenCalledTimes(1);
+  });
+
+  test('an install-operator flag does not let an API key in', async () => {
+    const response = await request(app)
+      .get(url('/catalog'))
+      .set('x-test-install-operator', '1')
+      .set('x-test-api-token', '1');
+
+    expect(response.status).toBe(403);
+    expect(service.getCatalog).not.toHaveBeenCalled();
+  });
+
+  test('the install operator still needs the permission', async () => {
+    const response = await request(app)
+      .get(url('/catalog'))
+      .set('x-test-install-operator', '1')
+      .set('x-test-permissions', 'clients.view');
+
+    expect(response.status).toBe(403);
+    expect(service.getCatalog).not.toHaveBeenCalled();
+  });
 
   test('a non-MX organization receives a feature-hidden 404 before membership lookup', async () => {
     const response = await request(app)

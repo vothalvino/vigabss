@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- SNII reporting: the install operator account can open it in every organization. It was refused outright, which locked the owner out on an install with a single organization. API keys are still refused, and the SNII permissions still apply.
+
 ## 0.1.0-alpha.75 — 2026-12-14
 
 - **An asset sent for return or disposed of no longer keeps its holder.** Shipping a return, or disposing of an asset, while it was assigned left the assignment open: the asset showed In stock or Disposed and still named the client in Held by and on the client's page. Both steps now end the assignment.
