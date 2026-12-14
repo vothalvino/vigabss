@@ -404,6 +404,70 @@ describe('Service order routes (§1.2)', () => {
     expect(lifecycleService.completeOrder).not.toHaveBeenCalled();
   });
 
+  // installations.activate: the technician activates the installation they did.
+  function technicianActivating(permissions, visitAssignedTo) {
+    db.query.mockImplementation(async (sql) => {
+      if (/`users`/.test(String(sql))) {
+        return [[{
+          id: 2, email: 'tech@example.com', role: 'technician', status: 'active',
+          organization_id: 42,
+        }]];
+      }
+      if (/FROM work_orders/.test(String(sql))) {
+        return [visitAssignedTo === undefined ? [] : [{ assigned_to: visitAssignedTo }]];
+      }
+      return [[]];
+    });
+    jest.spyOn(User, 'getPermissions').mockResolvedValue(permissions);
+    jest.spyOn(ServiceOrder, 'findByIdOrFail').mockResolvedValue({
+      id: 10, order_type: 'new_install', status: 'in_process', organization_id: 42,
+    });
+    return request(app)
+      .post('/api/v1/service-orders/10/complete')
+      .set('Authorization', `Bearer ${technicianToken()}`)
+      .send({ billing: 'already_paid' });
+  }
+
+  test('installations.activate lets the assigned technician activate their own installation', async () => {
+    lifecycleService.completeOrder.mockResolvedValue({ order: { id: 10, status: 'done' }, invoice: null });
+    const res = await technicianActivating(['service_orders.update', 'installations.activate'], 2);
+
+    expect(res.status).toBe(200);
+    const visitLookup = db.query.mock.calls.find(([sql]) => /FROM work_orders/.test(String(sql)));
+    expect(visitLookup[0]).toMatch(/service_order_id = \? AND organization_id = \?/);
+    expect(visitLookup[0]).toMatch(/work_type = 'installation' AND deleted_at IS NULL/);
+    expect(visitLookup[1]).toEqual([10, 42]);
+    expect(lifecycleService.completeOrder).toHaveBeenCalledWith('10', expect.objectContaining({
+      orgId: 42, userId: 2, billing: 'already_paid', canActivateContract: true,
+    }));
+  });
+
+  test('installations.activate does not reach an installation assigned to someone else', async () => {
+    const res = await technicianActivating(['service_orders.update', 'installations.activate'], 7);
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.message).toMatch(/assigned to this installation/i);
+    expect(lifecycleService.completeOrder).not.toHaveBeenCalled();
+  });
+
+  test('installations.activate needs an installation visit on the order', async () => {
+    const res = await technicianActivating(['service_orders.update', 'installations.activate'], undefined);
+
+    expect(res.status).toBe(403);
+    expect(lifecycleService.completeOrder).not.toHaveBeenCalled();
+  });
+
+  test('installations.activate does not let a technician raise the installation invoice', async () => {
+    technicianActivating(['service_orders.update', 'installations.activate'], 2);
+    const res = await request(app)
+      .post('/api/v1/service-orders/10/complete')
+      .set('Authorization', `Bearer ${technicianToken()}`)
+      .send({ billing: 'create_invoice', installation_fee: 500 });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.message).toMatch(/invoices\.create/);
+  });
+
   test('service_orders.update still completes an ordinary non-install order', async () => {
     const tech = technicianToken();
     db.query.mockImplementation(async (sql) => {

@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- Field mode: a new installation can be finished from the phone. The job shows its steps in order with what is done and what is left: start, the client signs the documents on the screen, turn on test internet and record the speed test, complete the job, and activate the service. "Complete job" stays off until the speed test is recorded and the documents are signed, so the technician no longer gets a refusal at the end.
+- New permission `installations.activate` (migration 067), given to administrators, managers and technicians: the technician assigned to an installation can activate its service once every step is done. It does not allow editing contracts. An installation charge can only be invoiced at activation by someone who may create invoices.
 - Field mode: the header shows who is signed in (the name, else the email); it no longer says "Field mode" twice.
 
 ## 0.1.0-alpha.77 — 2026-12-14

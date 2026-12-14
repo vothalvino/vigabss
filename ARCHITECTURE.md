@@ -1514,7 +1514,22 @@ trees for staff and subscriber users:
   a finish that states no time.
   A visit also lists what its client holds (`GET /assets?held_by_client_id=`,
   take back with a second tap) and its photos (`/work-orders/:id/attachments`,
-  added from the phone camera). Escanear equipo (`/campo/equipo`,
+  added from the phone camera). A new installation (an `installation` visit
+  whose contract is the one of its `new_install` service order) also shows its
+  steps (`CampoInstall.tsx`): start, client signatures (the shared
+  `components/SignDocumentModal.tsx`), the test line and the technician's
+  speed test (`test-window/start|complete|end`, or `commissioning-test` for a
+  static or dual service), complete, and activate
+  (`POST /service-orders/:id/complete`). The card reads
+  `GET /work-orders/:id/installation` (`fieldInstallService.status`), which
+  reports each step and what the caller may do and enforces nothing: every
+  step is still checked where it is saved. Complete stays off until the speed
+  test is recorded, the test line is off and no document blocks completion.
+  Activation from the phone uses `installations.activate` (migration 067;
+  admin, manager, technician): it completes a `new_install` order only for the
+  technician assigned to its newest installation visit, where
+  `contracts.update` completes any. Raising the installation invoice still
+  needs `invoices.create`. Escanear equipo (`/campo/equipo`,
   `assets.scan`; `?trabajo=<id>` from a visit) reads a label with the camera
   (`components/useCameraCode.ts`, shared with the console's Scan to find) or a
   typed code, shows the asset and its holder (`POST /assets/scan` returns

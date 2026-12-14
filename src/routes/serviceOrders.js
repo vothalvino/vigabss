@@ -266,7 +266,9 @@ router.post('/:id/complete', requirePermission('service_orders.update'), validat
     const { billing, installation_fee: installationFee, description } = req.body;
     // Ordinary operational orders remain completable with
     // service_orders.update. A new_install is different: completing it is the
-    // permanent contract-activation action, so require contracts.update too.
+    // permanent contract-activation action, so it also needs contracts.update
+    // or installations.activate (the narrow grant a technician holds: it
+    // activates the service they installed and edits no contract).
     // Pass the resolved capability through to completeOrder, which re-checks
     // it against the transaction-locked order and closes an order_type race.
     const candidate = await ServiceOrder.findByIdOrFail(req.params.id, req.orgId);
@@ -274,7 +276,22 @@ router.post('/:id/complete', requirePermission('service_orders.update'), validat
     if (candidate.order_type === 'new_install') {
       canActivateContract = await userHasPermission(req, 'contracts.update');
       if (!canActivateContract) {
-        throw new ForbiddenError('Completing a new installation requires contracts.update');
+        if (!(await userHasPermission(req, 'installations.activate'))) {
+          throw new ForbiddenError('Completing a new installation requires installations.activate or contracts.update');
+        }
+        // installations.activate covers the caller's own installation only:
+        // the newest installation visit of this order must be assigned to them.
+        const [visits] = await db.query(
+          `SELECT assigned_to FROM work_orders
+            WHERE service_order_id = ? AND organization_id = ?
+              AND work_type = 'installation' AND deleted_at IS NULL
+            ORDER BY id DESC LIMIT 1`,
+          [candidate.id, req.orgId],
+        );
+        if (!visits[0] || Number(visits[0].assigned_to) !== Number(req.user?.id)) {
+          throw new ForbiddenError('Only the technician assigned to this installation, or a contract administrator, may activate it');
+        }
+        canActivateContract = true;
       }
     }
 

@@ -774,7 +774,7 @@ async function completeOrder(orderId, {
       // edit racing the route's pre-read cannot turn ordinary completion into
       // an unauthorized permanent subscriber activation.
       if (!canActivateContract) {
-        throw new ForbiddenError('Completing a new installation requires contracts.update');
+        throw new ForbiddenError('Completing a new installation requires installations.activate or contracts.update');
       }
       // Permanent subscriber activation has one canonical gate.  The order
       // row above is already locked; lock its contract too, then evaluate all

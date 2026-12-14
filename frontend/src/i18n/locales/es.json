@@ -12557,6 +12557,60 @@
         "needOne": "Escriba al menos una lectura, o marque que no se pudo tomar ninguna.",
         "needReason": "Indique por qué no se pudo tomar una lectura."
       }
+    },
+    "steps": {
+      "title": "Pasos de la instalación",
+      "hint": "El servicio se puede activar cuando todos los pasos estén hechos.",
+      "state": {
+        "done": "Hecho",
+        "todo": "Pendiente",
+        "waiting": "En espera"
+      },
+      "start": {
+        "title": "Iniciar el trabajo",
+        "blocked": "El cliente debe firmar el documento de llegada de abajo antes de iniciar el trabajo."
+      },
+      "documents": {
+        "title": "El cliente firma los documentos",
+        "sign": "Abrir y firmar",
+        "signedBy": "Firmado por {{name}}",
+        "cannotSign": "En espera de la firma. No tienes permiso para tomar firmas.",
+        "hidden": "No tienes permiso para ver los documentos de este trabajo."
+      },
+      "test": {
+        "title": "Probar la línea y registrar la velocidad",
+        "lineOff": "El servicio está apagado hasta que se active. Enciende el internet de prueba para medirlo.",
+        "turnOn": "Encender internet de prueba",
+        "lineOn": "El internet de prueba está encendido hasta las {{time}}.",
+        "turnOff": "Apagar sin guardar",
+        "closing": "El internet de prueba se está apagando.",
+        "retryOff": "Apagarlo de nuevo",
+        "manualLine": "Este servicio no se enciende desde aquí. Mide la velocidad y registra el resultado.",
+        "download": "Bajada (Mbps)",
+        "upload": "Subida (Mbps)",
+        "latency": "Latencia (ms), opcional",
+        "needBoth": "Escribe la velocidad de bajada y la de subida.",
+        "save": "Guardar el resultado",
+        "saveAndOff": "Guardar el resultado y apagar el internet de prueba",
+        "result": "Medido: {{down}} Mbps de bajada, {{up}} Mbps de subida.",
+        "notYours": "Solo el técnico asignado a este trabajo puede hacer la prueba."
+      },
+      "complete": {
+        "title": "Terminar el trabajo",
+        "hint": "Usa \"Terminar trabajo\" abajo, con una lectura.",
+        "notYet": "Termina primero los documentos y la prueba de velocidad de arriba."
+      },
+      "activate": {
+        "title": "Activar el servicio",
+        "confirm": "Activar el servicio",
+        "done": "El servicio está activo.",
+        "office": "La oficina activa el servicio.",
+        "afterComplete": "Termina primero el trabajo.",
+        "charge": "Facturar un cargo de instalación",
+        "fee": "Cargo de instalación, antes de impuestos",
+        "needFee": "Escribe el cargo de instalación.",
+        "noInvoice": "Desde aquí no se factura ningún cargo de instalación."
+      }
     }
   },
   "ruta": {

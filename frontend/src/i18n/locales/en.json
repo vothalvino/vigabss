@@ -12563,6 +12563,60 @@
         "needOne": "Enter at least one reading, or tick that none could be taken.",
         "needReason": "Say why no reading could be taken."
       }
+    },
+    "steps": {
+      "title": "Installation steps",
+      "hint": "The service can be activated once every step is done.",
+      "state": {
+        "done": "Done",
+        "todo": "To do",
+        "waiting": "Waiting"
+      },
+      "start": {
+        "title": "Start the job",
+        "blocked": "The client has to sign the arrival document below before the job can start."
+      },
+      "documents": {
+        "title": "Client signs the documents",
+        "sign": "Open and sign",
+        "signedBy": "Signed by {{name}}",
+        "cannotSign": "Waiting for the signature. You are not allowed to take signatures.",
+        "hidden": "You are not allowed to see this job's documents."
+      },
+      "test": {
+        "title": "Test the line and record the speed",
+        "lineOff": "The service is off until it is activated. Turn on test internet to measure it.",
+        "turnOn": "Turn on test internet",
+        "lineOn": "Test internet is on until {{time}}.",
+        "turnOff": "Turn off without saving",
+        "closing": "Test internet is being turned off.",
+        "retryOff": "Turn it off again",
+        "manualLine": "This service is not switched on from here. Measure the speed and record the result.",
+        "download": "Download (Mbps)",
+        "upload": "Upload (Mbps)",
+        "latency": "Latency (ms), optional",
+        "needBoth": "Enter the download and the upload speed.",
+        "save": "Save the result",
+        "saveAndOff": "Save the result and turn off test internet",
+        "result": "Measured: {{down}} Mbps down, {{up}} Mbps up.",
+        "notYours": "Only the technician assigned to this job can run the test."
+      },
+      "complete": {
+        "title": "Complete the job",
+        "hint": "Use \"Complete job\" below, with a reading.",
+        "notYet": "Finish the documents and the speed test above first."
+      },
+      "activate": {
+        "title": "Activate the service",
+        "confirm": "Activate the service",
+        "done": "The service is active.",
+        "office": "The office activates the service.",
+        "afterComplete": "Complete the job first.",
+        "charge": "Invoice an installation charge",
+        "fee": "Installation charge, before tax",
+        "needFee": "Enter the installation charge.",
+        "noInvoice": "No installation charge is invoiced from here."
+      }
     }
   },
   "ruta": {
