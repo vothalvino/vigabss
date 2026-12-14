@@ -14,12 +14,11 @@ import {
 } from './campoApi';
 import { formatVisitTime } from './campoUi';
 
-/** What the visit's client holds, with a way to take a piece back and to scan another in. */
-export function JobEquipment({ job }: { job: FieldJob }) {
+/** What a client holds, with a way to take a piece back and, from a visit, to scan another in. */
+export function ClientEquipmentCard({ clientId, jobId }: { clientId: number; jobId?: number }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const qc = useQueryClient();
-  const clientId = job.client_id ?? 0;
   const canAssign = can(user, 'assets.assign');
   const canScan = can(user, 'assets.scan');
   const assets = useQuery({ queryKey: equipmentKeys.client(clientId), queryFn: () => fetchClientAssets(clientId), enabled: clientId > 0 });
@@ -67,7 +66,7 @@ export function JobEquipment({ job }: { job: FieldJob }) {
         </ul>
       )}
       {error && <p role="alert" style={{ ...errorText, margin: 0 }}>{error}</p>}
-      {canScan && <Link to={`/campo/equipo?trabajo=${job.id}`} className="punto-btn-secondary">{t('campo.jobEquipment.scan')}</Link>}
+      {canScan && jobId && <Link to={`/campo/equipo?trabajo=${jobId}`} className="punto-btn-secondary">{t('campo.jobEquipment.scan')}</Link>}
     </section>
   );
 }

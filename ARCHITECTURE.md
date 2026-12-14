@@ -1492,6 +1492,15 @@ trees for staff and subscriber users:
   typed code, shows the asset and its holder (`POST /assets/scan` returns
   `held_by_*`), and assigns it to a client (`/assign`, or `/swap` when it is
   already out) or takes it back (`assets.assign`).
+  Buscar cliente (`/campo/clientes`, `clients.view`) searches
+  `GET /clients?search=` and opens a client (`/campo/clientes/:id`): contact,
+  service contracts, equipment held and open work orders, each shown only
+  with its own view permission. While field mode is open the page's manifest
+  link points at `frontend/public/campo.webmanifest` (start at `/campo`) and
+  the layout offers the browser's install prompt when there is one
+  (`campo/fieldMode.ts`). On a screen up to 768px wide `Dashboard` sends a
+  technician with `work_orders.view` to `/campo`; "Full site" there keeps the
+  console for the rest of the browser session.
 - `App.tsx` is the route source of truth.
 - TanStack Query owns server-state fetching/caching where adopted.
 - `frontend/src/api/client.ts` owns authenticated transport behavior.

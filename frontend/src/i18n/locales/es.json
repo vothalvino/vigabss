@@ -12383,6 +12383,29 @@
     "tooLong": "El número puede tener hasta {{max}} caracteres."
   },
   "campo": {
+    "clients": {
+      "title": "Buscar un cliente",
+      "search": "Nombre, teléfono, correo o número de cliente",
+      "hint": "Escriba al menos 2 caracteres.",
+      "loadError": "No se pudo buscar clientes.",
+      "none": "Ningún cliente coincide con «{{term}}»."
+    },
+    "client": {
+      "back": "Buscar un cliente",
+      "loadError": "No se pudo cargar este cliente.",
+      "number": "Cliente número {{id}}",
+      "service": "Servicio",
+      "serviceError": "No se pudo cargar el servicio.",
+      "noService": "Sin contratos de servicio.",
+      "contract": "Contrato {{id}}",
+      "jobs": "Trabajos abiertos",
+      "jobsError": "No se pudieron cargar los trabajos.",
+      "noJobs": "Sin trabajos abiertos."
+    },
+    "install": {
+      "hint": "Tenga el modo campo en su pantalla de inicio.",
+      "button": "Agregar a la pantalla de inicio"
+    },
     "equipment": {
       "title": "Escanear equipo",
       "code": "Código de la etiqueta",
@@ -12421,6 +12444,7 @@
       "sending": "Enviando…"
     },
     "nav": {
+      "clients": "Clientes",
       "equipment": "Equipo",
       "jobs": "Mis trabajos"
     },

@@ -18,6 +18,8 @@ import { useAuth } from '@/auth/AuthContext';
 import { isCarrier } from '@/auth/carrier';
 import { ROUTES, canSee, type NavUser } from '@/nav/routes';
 import { TechnicianDashboard } from '@/pages/TechnicianDashboard';
+import { can } from '@/auth/permissions';
+import { opensInFieldMode } from '@/pages/campo/fieldMode';
 import { OperationsConsole } from '@/pages/OperationsConsole';
 
 // The permissions behind the console's requests (GET /dashboard/*, the live
@@ -37,7 +39,11 @@ export function Dashboard() {
   // A reseller-bound account has its own app (PrivateRoute redirects too).
   if (user?.reseller_binding) return <Navigate to="/punto" replace />;
   if (isCarrier(user)) return <Navigate to="/ruta" replace />;
-  if (user?.role === 'technician') return <TechnicianDashboard />;
+  if (user?.role === 'technician') {
+    // On a phone a technician opens on their jobs; "Full site" there comes back here.
+    if (can(user, 'work_orders.view') && opensInFieldMode()) return <Navigate to="/campo" replace />;
+    return <TechnicianDashboard />;
+  }
   const landing = user ? landingWithoutOperations(user) : null;
   if (landing) return <Navigate to={landing} replace />;
   return <OperationsConsole />;

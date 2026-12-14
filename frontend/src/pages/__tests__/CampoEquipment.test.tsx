@@ -6,7 +6,7 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CampoEquipment } from '../campo/CampoEquipment';
-import { JobEquipment, JobPhotos } from '../campo/CampoJobExtras';
+import { ClientEquipmentCard, JobPhotos } from '../campo/CampoJobExtras';
 import type { FieldAsset, FieldJob } from '../campo/campoApi';
 
 const mockApiFetch = vi.fn();
@@ -166,7 +166,7 @@ describe('Scan equipment', () => {
 describe('A visit\'s equipment', () => {
   it('lists what the client holds and links to the scanner for this visit', async () => {
     mockApiFetch.mockResolvedValue({ data: [asset({ lifecycle_status: 'assigned' })] });
-    renderWith(<JobEquipment job={visit} />);
+    renderWith(<ClientEquipmentCard clientId={9} jobId={5} />);
     expect(await screen.findByText('ONU Huawei')).toBeInTheDocument();
     expect(mockApiFetch).toHaveBeenCalledWith('/assets?held_by_client_id=9&limit=100');
     expect(screen.getByRole('link', { name: 'Scan equipment for this job' })).toHaveAttribute('href', '/campo/equipo?trabajo=5');
@@ -174,7 +174,7 @@ describe('A visit\'s equipment', () => {
 
   it('takes a piece back after a second tap and reloads the list', async () => {
     mockApiFetch.mockResolvedValue({ data: [asset({ lifecycle_status: 'assigned' })] });
-    renderWith(<JobEquipment job={visit} />);
+    renderWith(<ClientEquipmentCard clientId={9} jobId={5} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Take back ONU Huawei' }));
     fireEvent.click(screen.getByRole('button', { name: 'Yes, take it back' }));
     await waitFor(() => expect(mockApiFetch).toHaveBeenCalledWith('/assets/7/unassign', { method: 'POST', body: '{}' }));

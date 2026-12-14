@@ -12389,6 +12389,29 @@
     "tooLong": "The number can have at most {{max}} characters."
   },
   "campo": {
+    "clients": {
+      "title": "Find a client",
+      "search": "Name, phone, email or client number",
+      "hint": "Type at least 2 characters.",
+      "loadError": "Could not search clients.",
+      "none": "No client matches \"{{term}}\"."
+    },
+    "client": {
+      "back": "Find a client",
+      "loadError": "Could not load this client.",
+      "number": "Client number {{id}}",
+      "service": "Service",
+      "serviceError": "Could not load the service.",
+      "noService": "No service contracts.",
+      "contract": "Contract {{id}}",
+      "jobs": "Open jobs",
+      "jobsError": "Could not load the jobs.",
+      "noJobs": "No open jobs."
+    },
+    "install": {
+      "hint": "Keep field mode on your home screen.",
+      "button": "Add to home screen"
+    },
     "equipment": {
       "title": "Scan equipment",
       "code": "Code on the label",
@@ -12427,6 +12450,7 @@
       "sending": "Sending…"
     },
     "nav": {
+      "clients": "Clients",
       "equipment": "Equipment",
       "jobs": "My jobs"
     },

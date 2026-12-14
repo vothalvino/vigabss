@@ -17,6 +17,7 @@ import { can } from '@/auth/permissions';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { LoadingState } from '@/components/FetchStates';
 import { ConnectionBanner } from './campoUi';
+import { chooseFullSite, useFieldManifest, useInstallOffer } from './fieldMode';
 import '../punto/punto.css';
 import './campo.css';
 
@@ -33,6 +34,12 @@ const ICONS = {
       <path d="M8 9v6M11 9v6M14 9v6M16.5 9v6" />
     </>
   ),
+  clients: (
+    <>
+      <circle cx="10" cy="8" r="3.5" />
+      <path d="M3.5 20a6.5 6.5 0 0 1 13 0M16.5 11.5l4 4M17 15.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 function TabIcon({ name }: { name: keyof typeof ICONS }) {
@@ -46,6 +53,7 @@ function TabIcon({ name }: { name: keyof typeof ICONS }) {
 const TABS = [
   { to: '/campo', end: true, icon: 'jobs', labelKey: 'campo.nav.jobs', permission: 'work_orders.view' },
   { to: '/campo/equipo', end: false, icon: 'equipment', labelKey: 'campo.nav.equipment', permission: 'assets.scan' },
+  { to: '/campo/clientes', end: false, icon: 'clients', labelKey: 'campo.nav.clients', permission: 'clients.view' },
 ] as const;
 
 function NoAccess() {
@@ -63,6 +71,8 @@ export function CampoLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const tabs = TABS.filter(tab => can(user, tab.permission));
+  const { install, installed } = useInstallOffer();
+  useFieldManifest();
 
   async function signOut() {
     await logout();
@@ -80,7 +90,7 @@ export function CampoLayout() {
         </div>
         <div className="punto-header-row">
           <span className="punto-header-sub">{t('campo.layout.subtitle')}</span>
-          <Link to="/" className="punto-header-link">{t('campo.layout.fullSite')}</Link>
+          <Link to="/" className="punto-header-link" onClick={chooseFullSite}>{t('campo.layout.fullSite')}</Link>
           <LanguageSwitcher style={{ maxWidth: 120, fontSize: '0.78rem', padding: '2px 4px' }} />
         </div>
       </header>
@@ -98,6 +108,12 @@ export function CampoLayout() {
       )}
 
       <main className="punto-main">
+        {install && !installed && (
+          <div className="punto-card punto-no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '0.9rem' }}>{t('campo.install.hint')}</span>
+            <button type="button" className="punto-btn-secondary" onClick={install}>{t('campo.install.button')}</button>
+          </div>
+        )}
         {tabs.length > 0 ? (
           <Suspense fallback={<LoadingState />}>
             <Outlet />
