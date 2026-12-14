@@ -186,3 +186,36 @@ describe('the name a standby is installed under', () => {
     expect(junk).toBe('[]');
   });
 });
+
+describe('keep-following.sh', () => {
+  const script = read('mysql/keep-following.sh');
+  const agent = read('standby-agent.sh');
+
+  test('MySQL never starts following by itself on a standby; the agent starts it every run', () => {
+    expect(read('mysql/init-standby.sh')).toContain('SET PERSIST_ONLY skip_replica_start = ON');
+    expect(script).toContain('SET PERSIST_ONLY skip_replica_start = ON');
+    expect(agent).toContain('db-primary bash -s < "$app_dir/mysql/keep-following.sh" || true');
+    // Before the version check, which leaves the run when there is no update.
+    expect(agent.indexOf('mysql/keep-following.sh')).toBeLessThan(agent.indexOf('test -f /tmp/vigabss-standby-update '));
+    // A promoted server follows nobody and keeps no such setting.
+    expect(read('mysql/promote-standby.sh')).toContain('RESET PERSIST IF EXISTS skip_replica_start');
+  });
+
+  test('puts the limit to the application database back before starting', () => {
+    const limit = script.indexOf('CHANGE REPLICATION FILTER REPLICATE_DO_DB');
+    expect(limit).toBeGreaterThan(-1);
+    expect(script.indexOf('STOP REPLICA SQL_THREAD')).toBeLessThan(limit);
+    expect(limit).toBeLessThan(script.indexOf("'START REPLICA'"));
+  });
+
+  test('clears the received changes only when MySQL cannot read them, and leaves a real error alone', () => {
+    expect(script).toMatch(/grep -q 'ERROR 1872'[^\n]*\n\s+root -e 'RESET REPLICA; START REPLICA'/);
+    expect(script).not.toContain('RESET REPLICA ALL');
+    expect(script.indexOf('Last_SQL_Error')).toBeLessThan(script.indexOf("'START REPLICA'"));
+    expect(script).toContain('[[ -e "${MARKER}" ]] && exit 0');
+  });
+
+  test('the received-changes files are not named after the container', () => {
+    expect(read('mysql/primary.cnf')).toMatch(/^relay-log\s+= relay-bin$/m);
+  });
+});

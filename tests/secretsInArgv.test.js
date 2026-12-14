@@ -34,6 +34,7 @@ const FILES = [
   'mysql/init-replica.sh',
   'mysql/init-standby.sh',
   'mysql/promote-standby.sh',
+  'mysql/keep-following.sh',
   'standby-agent.sh',
   'nginx/init-letsencrypt.sh',
   'docker-compose.prod.yml',

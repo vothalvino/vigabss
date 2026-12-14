@@ -48,6 +48,7 @@ SET GLOBAL super_read_only = OFF;
 SET GLOBAL read_only = OFF;
 RESET PERSIST IF EXISTS super_read_only;
 RESET PERSIST IF EXISTS read_only;
+RESET PERSIST IF EXISTS skip_replica_start;
 SQL
 
 root -N -B -e "SELECT event_name FROM information_schema.events WHERE event_schema = '${DATABASE}' AND status LIKE '%SIDE_DISABLED'" \

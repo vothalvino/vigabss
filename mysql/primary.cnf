@@ -25,6 +25,12 @@ enforce-gtid-consistency = ON
 # log-slave-updates was removed in MySQL 8.4; use log-replica-updates
 log-replica-updates = ON
 
+# --- Following another server (a standby only) ---
+# Named here, not after the container: a container made anew by an update must
+# still find the changes it had received. Unused on a main server.
+relay-log          = relay-bin
+relay-log-index    = relay-bin.index
+
 # --- Character set ---
 character-set-server   = utf8mb4
 collation-server       = utf8mb4_unicode_ci
