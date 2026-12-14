@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.76 — 2026-12-14
+
 - The page declares the language it is shown in (`<html lang>`), so screen readers read Spanish and Portuguese with the right voice. It always said English.
 - Assets: the Details view and the tables label the asset tag, serial number and warranty date the same way the forms do.
 - SNII reporting: the install operator account can open it in every organization. It was refused outright, which locked the owner out on an install with a single organization. API keys are still refused, and the SNII permissions still apply.
