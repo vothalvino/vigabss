@@ -1529,7 +1529,14 @@ trees for staff and subscriber users:
   admin, manager, technician): it completes a `new_install` order only for the
   technician assigned to its newest installation visit, where
   `contracts.update` completes any. Raising the installation invoice still
-  needs `invoices.create`. Escanear equipo (`/campo/equipo`,
+  needs `invoices.create`. Stock on a visit (`CampoJobStock.tsx`): a visit
+  with a contract lists the serial-tracked units on it
+  (`GET /cpe-management/devices?contract_id=`) and installs one more found by
+  the exact serial on its label (`?lifecycle_state=in_stock&serial_number=`,
+  then `POST /cpe-management/devices/install`, rented or sold); every visit
+  records materials used (`/work-orders/:id/materials`); a `pickup` visit
+  lists the rented units to collect and records each as returned or faulty
+  (`/work-orders/:id/pickup-items`). Escanear equipo (`/campo/equipo`,
   `assets.scan`; `?trabajo=<id>` from a visit) reads a label with the camera
   (`components/useCameraCode.ts`, shared with the console's Scan to find) or a
   typed code, shows the asset and its holder (`POST /assets/scan` returns

@@ -12611,6 +12611,44 @@
         "needFee": "Informe a taxa de instalação.",
         "noInvoice": "Nenhuma taxa de instalação é faturada por aqui."
       }
+    },
+    "stock": {
+      "serviceTitle": "Equipamento nesta conexão",
+      "noneInstalled": "Ainda não há nada instalado nesta conexão.",
+      "loadError": "Não foi possível carregar o equipamento desta conexão.",
+      "unnamed": "Equipamento",
+      "ownership": {
+        "rented": "Alugado",
+        "sold": "Vendido"
+      },
+      "serial": "Número de série da etiqueta",
+      "find": "Procurar no estoque",
+      "notInStock": "Não há nada no estoque com a série {{serial}}. Confira a etiqueta ou peça ao escritório para cadastrar.",
+      "how": "Como o cliente recebe?",
+      "rented": "Alugado: continua sendo nosso",
+      "sold": "Vendido: é faturado ao cliente",
+      "install": "Instalar nesta conexão"
+    },
+    "materials": {
+      "title": "Materiais usados",
+      "none": "Nenhum material registrado.",
+      "loadError": "Não foi possível carregar os materiais.",
+      "add": "Adicionar um material",
+      "name": "Material",
+      "quantity": "Quantidade",
+      "unit": "Unidade (m, pçs), opcional",
+      "save": "Salvar o material",
+      "needNameAndQuantity": "Informe o material e uma quantidade maior que zero."
+    },
+    "pickup": {
+      "title": "Equipamento a recolher",
+      "none": "Não há mais equipamento alugado a recolher.",
+      "loadError": "Não foi possível carregar o equipamento a recolher.",
+      "hint": "Marque cada um ao recolher. O serviço é concluído sozinho depois do último.",
+      "returned": "De volta ao estoque",
+      "faulty": "Com defeito",
+      "returnedNamed": "{{serial}}: de volta ao estoque",
+      "faultyNamed": "{{serial}}: com defeito"
     }
   },
   "ruta": {

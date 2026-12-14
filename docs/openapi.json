@@ -52035,6 +52035,14 @@
             }
           },
           {
+            "name": "serial_number",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "inventory_item_id",
             "in": "query",
             "required": false,
