@@ -1512,18 +1512,6 @@ jobs:
           echo "::error::$image was not published within 30 minutes"
           exit 1
 
-      - name: Keep ports 80 and 443 free for the install
-        # The install failed now and then with "failed to bind host port
-        # 0.0.0.0:443/tcp: address already in use" on a machine where nothing
-        # listens there. A port is also "in use" while an outgoing connection
-        # happens to have been given it as its local port, so tell the kernel
-        # never to hand these two out. What is printed here, and by the logs
-        # step on a failure, names the holder if it happens again.
-        run: |
-          sysctl net.ipv4.ip_local_port_range net.ipv4.ip_local_reserved_ports net.ipv4.ip_unprivileged_port_start || true
-          sudo ss -Htanp '( sport = :80 or sport = :443 )' || true
-          sudo sysctl -w net.ipv4.ip_local_reserved_ports=80,443
-
       - name: install.sh installs and starts VigaBSS
         # Piped into bash, the way the documented one-line install runs it. Run
         # as a file, a command that reads its own input cannot take the rest of
@@ -1535,7 +1523,26 @@ jobs:
             DOMAIN=install.example.com EMAIL=admin@example.com \
             ORG_NAME="Example ISP" ORG_COUNTRY=MX \
             INSTALL_DIR=/opt/vigabss \
-            bash > install-output.txt 2>&1 || { sed -E 's/(Admin password:).*/\1 <hidden>/' install-output.txt; exit 1; }
+            bash > install-output.txt 2>&1 || {
+              sed -E 's/(Admin password:).*/\1 <hidden>/' install-output.txt
+              # Now and then Docker cannot publish nginx's port on a fresh
+              # runner ("failed to bind host port 0.0.0.0:443/tcp: address
+              # already in use"), though nothing in the stack but nginx uses
+              # it and it is outside the range the kernel gives to outgoing
+              # connections. Say what holds the web ports, then run the
+              # installer once more, as an operator would. Any other failure
+              # fails the job as before.
+              grep -q 'address already in use' install-output.txt || exit 1
+              echo "::warning::The install could not bind a web port; holders are listed in this step. Running the installer again."
+              sudo ss -Htanp '( sport = :80 or sport = :443 )' || true
+              sudo docker ps -a --format '{{.Names}} {{.Status}} {{.Ports}}' || true
+              sleep 15
+              cat install.sh | sudo env STY=ci SKIP_TLS=1 \
+                DOMAIN=install.example.com EMAIL=admin@example.com \
+                ORG_NAME="Example ISP" ORG_COUNTRY=MX \
+                INSTALL_DIR=/opt/vigabss \
+                bash > install-output.txt 2>&1 || { sed -E 's/(Admin password:).*/\1 <hidden>/' install-output.txt; exit 1; }
+            }
           sed -E 's/(Admin password:).*/\1 <hidden>/' install-output.txt
           grep -q 'Organization and administrator created' install-output.txt
           grep -q 'YOUR FIRST SIGN-IN' install-output.txt
