@@ -5310,7 +5310,7 @@
     "createdAt": "Creado",
     "tabs": {
       "assets": "Activos",
-      "rma": "RMA",
+      "rma": "Devoluciones",
       "movements": "Movimientos"
     },
     "stock": {
@@ -5322,12 +5322,72 @@
       "serialNumber": "Número de Serie",
       "category": "Categoría",
       "lifecycleStatus": "Estado",
-      "warrantyExpires": "Garantía Expira"
+      "warrantyExpires": "Garantía Expira",
+      "intro": "Equipo que controla pieza por pieza: routers, antenas, ONU, herramientas.",
+      "add": "Agregar activo",
+      "none": "Aún no hay activos. Agregue el primero para empezar a controlarlo.",
+      "details": "Detalles",
+      "assign": "Asignar",
+      "unassign": "Retirar",
+      "swap": "Cambiar",
+      "dispose": "Dar de baja",
+      "nameRequired": "Escriba un nombre para el activo.",
+      "holderRequired": "Elija un cliente, un dispositivo o ambos.",
+      "editTitle": "Editar activo",
+      "assignTitle": "Asignar {{name}}",
+      "swapTitle": "Mover {{name}} a otro responsable",
+      "assignHint": "Registre quién tiene este activo: un cliente, uno de sus dispositivos de red o ambos.",
+      "swapHint": "Termina la asignación actual e inicia una nueva en un solo paso.",
+      "device": "Dispositivo de red",
+      "port": "Puerto (opcional)",
+      "unassignConfirm": "¿Regresar {{name}} al almacén?",
+      "deleteConfirm": "¿Eliminar {{name}}? Su historial se conserva, pero sale de esta lista.",
+      "disposeTitle": "Dar de baja {{name}}",
+      "disposeHint": "Un activo dado de baja ya no se puede asignar. Esto no se puede deshacer aquí.",
+      "disposalReason": "Motivo",
+      "history": "Historial de asignaciones",
+      "noHistory": "Nunca se ha asignado.",
+      "heldBy": "En manos de",
+      "from": "Desde",
+      "until": "Hasta",
+      "current": "Ahora",
+      "fields": {
+        "name": "Nombre",
+        "asset_tag": "Etiqueta de activo",
+        "serial_number": "Número de serie",
+        "barcode": "Código de barras",
+        "manufacturer": "Fabricante",
+        "model": "Modelo",
+        "purchase_date": "Fecha de compra",
+        "purchase_cost": "Costo de compra",
+        "warranty_expires_at": "Vence la garantía",
+        "notes": "Notas"
+      }
     },
     "rma": {
       "rmaNumber": "Número RMA",
       "reason": "Razón",
-      "status": "Estado"
+      "status": "Estado",
+      "intro": "Devoluciones a un proveedor. Abra una desde un activo: Activos → Detalles → Abrir una devolución.",
+      "none": "Aún no hay devoluciones. Abra una desde los detalles de un activo.",
+      "noneForAsset": "Este activo no tiene devoluciones.",
+      "asset": "Activo",
+      "description": "Qué falla",
+      "open": "Abrir una devolución",
+      "openTitle": "Devolver {{name}} al proveedor",
+      "openHint": "Use el número que le dio el proveedor o conserve el sugerido.",
+      "numberRequired": "Escriba un número de devolución.",
+      "ship": "Marcar enviada",
+      "receive": "Marcar recibida",
+      "close": "Cerrar",
+      "shipConfirm": "¿Marcar la devolución {{number}} como enviada al proveedor? El activo aparecerá como fuera por devolución.",
+      "receiveConfirm": "¿Marcar la devolución {{number}} como recibida por el proveedor?",
+      "closeTitle": "Cerrar la devolución {{number}}",
+      "outcome": "Resultado",
+      "outcomeClosed": "Resuelta",
+      "outcomeDenied": "Rechazada por el proveedor",
+      "closedHint": "El activo regresa al almacén.",
+      "deniedHint": "El activo conserva su estado actual."
     },
     "movements": {
       "filterItem": "Artículo",
@@ -5347,6 +5407,50 @@
       "label": "Rastreo por Serie",
       "hint": "Rastrear este producto por número de serie individual",
       "badge": "Serializado"
+    },
+    "categories": {
+      "router": "Router",
+      "switch": "Switch",
+      "onu": "ONU",
+      "olt": "OLT",
+      "sfp": "SFP",
+      "cable": "Cable",
+      "antenna": "Antena",
+      "cpe": "CPE",
+      "server": "Servidor",
+      "tool": "Herramienta",
+      "other": "Otro"
+    },
+    "assetStatus": {
+      "in_stock": "En almacén",
+      "assigned": "Asignado",
+      "deployed": "Instalado",
+      "maintenance": "Mantenimiento",
+      "rma": "Fuera por devolución",
+      "disposed": "Dado de baja"
+    },
+    "rmaStatus": {
+      "open": "Abierta",
+      "shipped": "Enviada",
+      "received": "Recibida",
+      "replacement_sent": "Reemplazo enviado",
+      "closed": "Resuelta",
+      "denied": "Rechazada"
+    },
+    "disposalReasons": {
+      "end_of_life": "Fin de vida útil",
+      "damaged": "Dañado",
+      "lost": "Perdido",
+      "stolen": "Robado",
+      "sold": "Vendido",
+      "other": "Otro"
+    },
+    "rmaReasons": {
+      "defective": "Defectuoso",
+      "wrong_item": "Artículo equivocado",
+      "damaged_in_transit": "Dañado en el envío",
+      "warranty_claim": "Reclamo de garantía",
+      "other": "Otro"
     }
   },
   "productPicker": {
