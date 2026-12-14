@@ -12578,6 +12578,7 @@
         "blocked": "O cliente precisa assinar o documento de chegada abaixo antes de iniciar o serviço."
       },
       "documents": {
+        "afterStart": "Inicie o serviço primeiro; o cliente assina este depois.",
         "title": "O cliente assina os documentos",
         "sign": "Abrir e assinar",
         "signedBy": "Assinado por {{name}}",

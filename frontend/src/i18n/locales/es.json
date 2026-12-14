@@ -12578,6 +12578,7 @@
         "blocked": "El cliente debe firmar el documento de llegada de abajo antes de iniciar el trabajo."
       },
       "documents": {
+        "afterStart": "Inicia primero el trabajo; el cliente firma este después.",
         "title": "El cliente firma los documentos",
         "sign": "Abrir y firmar",
         "signedBy": "Firmado por {{name}}",

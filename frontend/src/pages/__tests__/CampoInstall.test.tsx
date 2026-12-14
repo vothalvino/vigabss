@@ -225,6 +225,17 @@ describe('documents', () => {
     await waitFor(() => expect(mockApiFetch.mock.calls.filter(([path]) => String(path).endsWith('/installation')).length).toBeGreaterThan(before));
   });
 
+  it('before the job starts only the arrival document can be signed', async () => {
+    const arrival = { ...pending, id: 4, template_type: 'installation_authorization', title: 'Arrival authorization' };
+    serve(visit({ status: 'assigned' }), install({ documents: [arrival, pending], work_order: { status: 'assigned' } }));
+    mount();
+    const card = await steps();
+    expect(card.getAllByRole('button', { name: 'Open and sign' })).toHaveLength(1);
+    expect(card.getByText('Start the job first; the client signs this one after.')).toBeInTheDocument();
+    fireEvent.click(card.getByRole('button', { name: 'Open and sign' }));
+    expect(screen.getByRole('dialog', { name: 'sign' })).toHaveTextContent('document 4');
+  });
+
   it('a signed document names who signed and offers nothing', async () => {
     serve(visit(), install({ documents: [{ ...pending, status: 'signed', signer_name: 'Ana Ruiz' }] }));
     mount();
