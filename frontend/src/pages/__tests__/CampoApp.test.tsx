@@ -44,6 +44,15 @@ function renderAt(path: string) {
   );
 }
 
+/** Answer by path: the visit itself, and empty lists for its equipment and photos. */
+function serve(visit: FieldJob, onPatch?: () => unknown) {
+  mockApiFetch.mockImplementation((path: string, init?: RequestInit) => {
+    if (init?.method === 'PATCH') return onPatch ? Promise.resolve().then(onPatch) : Promise.reject(new Error('unexpected PATCH'));
+    if (path.startsWith('/assets') || path.endsWith('/attachments')) return Promise.resolve({ data: [] });
+    return Promise.resolve({ data: visit });
+  });
+}
+
 beforeEach(() => { mockApiFetch.mockReset(); permissions = null; });
 
 describe('field mode helpers', () => {
@@ -91,7 +100,7 @@ describe('My jobs', () => {
 
 describe('One visit', () => {
   it('shows who and where, with a call link and a map link', async () => {
-    mockApiFetch.mockResolvedValue({ data: job() });
+    serve(job());
     renderAt('/campo/trabajo/5');
     expect(await screen.findByText('Ana Ruiz')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Call +52 55 1234 5678' })).toHaveAttribute('href', 'tel:+525512345678');
@@ -100,9 +109,7 @@ describe('One visit', () => {
   });
 
   it('starts the job', async () => {
-    mockApiFetch.mockImplementation((_path: string, init?: RequestInit) => Promise.resolve(
-      init?.method === 'PATCH' ? { data: { ...job(), status: 'in_progress' } } : { data: job() },
-    ));
+    serve(job(), () => ({ data: { ...job(), status: 'in_progress' } }));
     renderAt('/campo/trabajo/5');
     fireEvent.click(await screen.findByRole('button', { name: 'Start job' }));
     expect(await screen.findByText('Job started.')).toBeInTheDocument();
@@ -111,9 +118,7 @@ describe('One visit', () => {
   });
 
   it('completes the job with the notes', async () => {
-    mockApiFetch.mockImplementation((_path: string, init?: RequestInit) => Promise.resolve(
-      init?.method === 'PATCH' ? { data: { ...job(), status: 'completed', notes: 'Replaced the connector' } } : { data: job({ status: 'in_progress' }) },
-    ));
+    serve(job({ status: 'in_progress' }), () => ({ data: { ...job(), status: 'completed', notes: 'Replaced the connector' } }));
     renderAt('/campo/trabajo/5');
     fireEvent.click(await screen.findByRole('button', { name: 'Complete job' }));
     fireEvent.change(screen.getByLabelText('Notes'), { target: { value: 'Replaced the connector' } });
@@ -126,9 +131,7 @@ describe('One visit', () => {
   });
 
   it('asks an installation for a reading or a waive with its reason before sending', async () => {
-    mockApiFetch.mockImplementation((_path: string, init?: RequestInit) => Promise.resolve(
-      init?.method === 'PATCH' ? { data: { ...job(), status: 'completed' } } : { data: job({ status: 'in_progress', work_type: 'installation', contract_id: 3 }) },
-    ));
+    serve(job({ status: 'in_progress', work_type: 'installation', contract_id: 3 }), () => ({ data: { ...job(), status: 'completed' } }));
     renderAt('/campo/trabajo/5');
     fireEvent.click(await screen.findByRole('button', { name: 'Complete job' }));
     fireEvent.click(screen.getByRole('button', { name: 'Mark as completed' }));
@@ -136,7 +139,7 @@ describe('One visit', () => {
     fireEvent.click(screen.getByLabelText('No reading could be taken'));
     fireEvent.click(screen.getByRole('button', { name: 'Mark as completed' }));
     expect(await screen.findByText('Say why no reading could be taken.')).toBeInTheDocument();
-    expect(mockApiFetch).toHaveBeenCalledTimes(1);
+    expect(mockApiFetch.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH')).toBe(false);
 
     fireEvent.change(screen.getByLabelText('Signal (dBm)'), { target: { value: '-58' } });
     fireEvent.click(screen.getByRole('button', { name: 'Mark as completed' }));
@@ -146,9 +149,7 @@ describe('One visit', () => {
   });
 
   it('says the change was not saved when the request gets no answer', async () => {
-    mockApiFetch.mockImplementation((_path: string, init?: RequestInit) => (
-      init?.method === 'PATCH' ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve({ data: job() })
-    ));
+    serve(job(), () => { throw new TypeError('Failed to fetch'); });
     renderAt('/campo/trabajo/5');
     fireEvent.click(await screen.findByRole('button', { name: 'Start job' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Not saved: there is no connection.');
@@ -157,9 +158,7 @@ describe('One visit', () => {
 
   it('shows the reason the server gives when it refuses', async () => {
     const { ApiRequestError } = await import('@/api/apiFetch');
-    mockApiFetch.mockImplementation((_path: string, init?: RequestInit) => (
-      init?.method === 'PATCH' ? Promise.reject(new ApiRequestError('The arrival document is not signed', 422)) : Promise.resolve({ data: job() })
-    ));
+    serve(job(), () => { throw new ApiRequestError('The arrival document is not signed', 422); });
     renderAt('/campo/trabajo/5');
     fireEvent.click(await screen.findByRole('button', { name: 'Start job' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('The arrival document is not signed');
@@ -167,7 +166,7 @@ describe('One visit', () => {
 
   it('offers no step to someone who may only look', async () => {
     permissions = ['work_orders.view'];
-    mockApiFetch.mockResolvedValue({ data: job() });
+    serve(job());
     renderAt('/campo/trabajo/5');
     expect(await screen.findByText('Ana Ruiz')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start job' })).not.toBeInTheDocument();

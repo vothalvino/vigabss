@@ -1484,6 +1484,14 @@ trees for staff and subscriber users:
   for an installation tied to a contract, the acceptance reading).
   `PATCH /work-orders/:id` stamps `started_at` / `completed_at` on a start or
   a finish that states no time.
+  A visit also lists what its client holds (`GET /assets?held_by_client_id=`,
+  take back with a second tap) and its photos (`/work-orders/:id/attachments`,
+  added from the phone camera). Escanear equipo (`/campo/equipo`,
+  `assets.scan`; `?trabajo=<id>` from a visit) reads a label with the camera
+  (`components/useCameraCode.ts`, shared with the console's Scan to find) or a
+  typed code, shows the asset and its holder (`POST /assets/scan` returns
+  `held_by_*`), and assigns it to a client (`/assign`, or `/swap` when it is
+  already out) or takes it back (`assets.assign`).
 - `App.tsx` is the route source of truth.
 - TanStack Query owns server-state fetching/caching where adopted.
 - `frontend/src/api/client.ts` owns authenticated transport behavior.

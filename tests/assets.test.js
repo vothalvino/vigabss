@@ -361,6 +361,19 @@ describe('finding assets: search, filters and scanned codes', () => {
     expect(params.slice(0, 5)).toEqual([10, 'ast-00000012', 'ast-00000012', 'ast-00000012', 12]);
   });
 
+  it('a scanned asset says who holds it, within the organization', async () => {
+    const res = await request(app)
+      .post('/api/v1/assets/scan')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .set('X-Org-Id', '10')
+      .send({ barcode: 'SN12345' });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveProperty('held_by_client_id');
+    const holders = db.query.mock.calls.find(([sql]) => typeof sql === 'string' && sql.includes('FROM asset_assignments aa'));
+    expect(holders[0]).toMatch(/aa\.organization_id <=> \? AND aa\.returned_at IS NULL/);
+    expect(holders[1][0]).toBe(10);
+  });
+
   it('a code that is not a label code matches no asset by id', async () => {
     await request(app)
       .post('/api/v1/assets/scan')

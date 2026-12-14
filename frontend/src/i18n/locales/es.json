@@ -12383,7 +12383,45 @@
     "tooLong": "El número puede tener hasta {{max}} caracteres."
   },
   "campo": {
+    "equipment": {
+      "title": "Escanear equipo",
+      "code": "Código de la etiqueta",
+      "scan": "Escanear con la cámara",
+      "find": "Buscar",
+      "noCamera": "Este navegador no puede escanear con la cámara. Escriba el código de la etiqueta.",
+      "codeRequired": "Escanee o escriba un código.",
+      "notFound": "Ningún equipo tiene el código {{code}}.",
+      "noConnection": "Sin conexión. Intente de nuevo cuando regrese la señal.",
+      "forClient": "Para {{client}}",
+      "backToJob": "Volver al trabajo",
+      "nobody": "Nadie: está en almacén",
+      "client": "Cliente que lo recibe",
+      "give": "Elija un cliente",
+      "giveTo": "Asignar a {{client}}",
+      "given": "{{asset}} ahora está con {{client}}.",
+      "alreadyThere": "{{client}} ya lo tiene.",
+      "takeBack": "Retirar",
+      "confirmTakeBack": "Sí, retirarlo",
+      "takenBack": "{{asset}} regresó al almacén.",
+      "unavailable": "Este equipo está dado de baja o fuera por devolución, así que no se puede entregar.",
+      "jobNote": "Orden de trabajo {{id}}"
+    },
+    "jobEquipment": {
+      "title": "Equipo con el cliente",
+      "none": "El cliente no tiene equipo.",
+      "loadError": "No se pudo cargar el equipo.",
+      "scan": "Escanear equipo para este trabajo",
+      "takeBackNamed": "Retirar {{name}}"
+    },
+    "photos": {
+      "title": "Fotos",
+      "none": "Aún no hay fotos.",
+      "loadError": "No se pudieron cargar las fotos.",
+      "add": "Agregar una foto",
+      "sending": "Enviando…"
+    },
     "nav": {
+      "equipment": "Equipo",
       "jobs": "Mis trabajos"
     },
     "layout": {

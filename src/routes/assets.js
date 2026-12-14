@@ -60,6 +60,8 @@ router.post('/scan', requirePermission('assets.scan'), validate(scanAsset, { str
   try {
     const asset = await svc.findByBarcode(req.orgId, req.body.barcode);
     if (!asset) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No asset found with that barcode' } });
+    // Who holds it now: what someone scanning a label in the field asks first.
+    await svc.addHolders([asset], req.orgId);
     res.json({ data: asset });
   } catch (err) { next(err); }
 });

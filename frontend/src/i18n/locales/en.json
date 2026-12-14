@@ -12389,7 +12389,45 @@
     "tooLong": "The number can have at most {{max}} characters."
   },
   "campo": {
+    "equipment": {
+      "title": "Scan equipment",
+      "code": "Code on the label",
+      "scan": "Scan with the camera",
+      "find": "Find",
+      "noCamera": "This browser cannot scan with the camera. Type the code on the label.",
+      "codeRequired": "Scan or type a code.",
+      "notFound": "No equipment has the code {{code}}.",
+      "noConnection": "No connection. Try again when the signal is back.",
+      "forClient": "For {{client}}",
+      "backToJob": "Back to the job",
+      "nobody": "Nobody: it is in stock",
+      "client": "Client who gets it",
+      "give": "Choose a client",
+      "giveTo": "Assign to {{client}}",
+      "given": "{{asset}} is now with {{client}}.",
+      "alreadyThere": "{{client}} already has it.",
+      "takeBack": "Take back",
+      "confirmTakeBack": "Yes, take it back",
+      "takenBack": "{{asset}} is back in stock.",
+      "unavailable": "This equipment is disposed of or away for return, so it cannot be handed out.",
+      "jobNote": "Work order {{id}}"
+    },
+    "jobEquipment": {
+      "title": "Equipment with the client",
+      "none": "The client holds no equipment.",
+      "loadError": "Could not load the equipment.",
+      "scan": "Scan equipment for this job",
+      "takeBackNamed": "Take back {{name}}"
+    },
+    "photos": {
+      "title": "Photos",
+      "none": "No photos yet.",
+      "loadError": "Could not load the photos.",
+      "add": "Add a photo",
+      "sending": "Sending…"
+    },
     "nav": {
+      "equipment": "Equipment",
       "jobs": "My jobs"
     },
     "layout": {

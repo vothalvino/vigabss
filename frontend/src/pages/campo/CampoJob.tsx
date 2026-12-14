@@ -21,6 +21,7 @@ import {
   campoKeys, fetchJob, isConnectionError, jobMapHref, jobPlace, patchJob, type FieldJob, type JobPatch,
 } from './campoApi';
 import { JobStatusChip, formatVisitTime } from './campoUi';
+import { JobEquipment, JobPhotos } from './CampoJobExtras';
 
 const numberOrNull = (value: string): number | null => {
   if (value.trim() === '') return null;
@@ -178,6 +179,9 @@ export function CampoJob() {
           <p style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{data.notes}</p>
         </section>
       )}
+
+      {data.client_id && can(user, 'assets.view') && <JobEquipment job={data} />}
+      {can(user, 'work_order_attachments.view') && <JobPhotos job={data} />}
 
       {saved && <p role="status" className="punto-card" style={{ margin: 0, color: 'var(--success)' }}>{saved}</p>}
       {error && <p role="alert" style={{ ...errorText, margin: 0 }}>{error}</p>}
