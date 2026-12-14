@@ -240,7 +240,9 @@ describe('GET /api/v1/assets/:id/barcode', () => {
       .set('X-Org-Id', '10');
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveProperty('barcode_payload');
-    expect(res.body.data).toHaveProperty('format', 'code128');
+    expect(res.body.data).toHaveProperty('format', 'qr');
+    // A QR image of the code, ready to print on a label.
+    expect(res.body.data.svg).toMatch(/^<svg[\s\S]*<\/svg>\s*$/);
   });
 });
 
@@ -309,5 +311,58 @@ describe('GET /api/v1/assets/:id/assignments', () => {
       .set('X-Org-Id', '10');
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('data');
+  });
+});
+
+describe('finding assets: search, filters and scanned codes', () => {
+  beforeEach(() => { mockDbDefault(); });
+  afterEach(() => { jest.clearAllMocks(); });
+  const assetSql = (needle) => db.query.mock.calls.filter(([sql]) => typeof sql === 'string' && sql.includes('FROM assets') && sql.includes(needle));
+
+  it('searches name, tag, serial, barcode and model inside the organization, with the filters', async () => {
+    const res = await request(app)
+      .get('/api/v1/assets?search=hap_%25&category=router&lifecycle_status=in_stock&limit=500')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .set('X-Org-Id', '10');
+    expect(res.status).toBe(200);
+    expect(res.body.meta).toMatchObject({ page: 1, limit: 100 });
+    const [sql, params] = assetSql('LIKE').find(([s]) => !s.includes('COUNT(*)'));
+    expect(sql).toMatch(/organization_id <=> \?/);
+    expect(sql).toMatch(/deleted_at IS NULL/);
+    for (const column of ['name', 'asset_tag', 'serial_number', 'barcode', 'model']) expect(sql).toContain(`${column} LIKE ?`);
+    expect(sql).toContain('category = ?');
+    expect(sql).toContain('lifecycle_status = ?');
+    // % and _ typed by the person are those characters, not wildcards.
+    expect(params).toEqual([10, ...Array(5).fill('%hap\\_\\%%'), 'router', 'in_stock']);
+  });
+
+  it('leaves the plain list alone when nothing is searched', async () => {
+    const res = await request(app)
+      .get('/api/v1/assets?search=&lifecycle_status=in_stock')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .set('X-Org-Id', '10');
+    expect(res.status).toBe(200);
+    expect(assetSql('LIKE')).toHaveLength(0);
+  });
+
+  it('a scanned code is matched as a barcode, an asset tag, a serial number or a printed label', async () => {
+    await request(app)
+      .post('/api/v1/assets/scan')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .set('X-Org-Id', '10')
+      .send({ barcode: ' ast-00000012 ' });
+    const [sql, params] = assetSql('asset_tag = ?')[0];
+    expect(sql).toMatch(/organization_id <=> \?/);
+    expect(sql).toContain('barcode = ? OR asset_tag = ? OR serial_number = ? OR (barcode IS NULL AND id = ?)');
+    expect(params.slice(0, 5)).toEqual([10, 'ast-00000012', 'ast-00000012', 'ast-00000012', 12]);
+  });
+
+  it('a code that is not a label code matches no asset by id', async () => {
+    await request(app)
+      .post('/api/v1/assets/scan')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .set('X-Org-Id', '10')
+      .send({ barcode: 'SN12345' });
+    expect(assetSql('asset_tag = ?')[0][1][4]).toBe(0);
   });
 });

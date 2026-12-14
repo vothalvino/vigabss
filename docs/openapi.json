@@ -63980,7 +63980,7 @@
         "tags": [
           "Inventory & Asset Management"
         ],
-        "summary": "Lookup an asset by barcode or asset tag",
+        "summary": "Find an asset by its barcode, asset tag, serial number or printed label code",
         "operationId": "scanAsset",
         "security": [
           {
@@ -64016,7 +64016,7 @@
         "tags": [
           "Inventory & Asset Management"
         ],
-        "summary": "List assets",
+        "summary": "List assets (optional text search, category and status)",
         "operationId": "listAssets",
         "security": [
           {
@@ -64024,6 +64024,31 @@
           }
         ],
         "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of a name, asset tag, serial number, barcode or model"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lifecycle_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "page",
             "in": "query",
@@ -64201,7 +64226,7 @@
         "tags": [
           "Inventory & Asset Management"
         ],
-        "summary": "Get barcode payload and metadata for an asset",
+        "summary": "The code on an asset's label and a QR image of it (SVG)",
         "operationId": "getAssetBarcode",
         "security": [
           {

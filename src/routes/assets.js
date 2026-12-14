@@ -68,7 +68,26 @@ router.post('/scan', requirePermission('assets.scan'), validate(scanAsset, { str
 // CRUD
 // ---------------------------------------------------------------------------
 
-router.get('/', requirePermission('assets.view'), ctrl.list);
+// With `search`: assets whose name, tag, serial, barcode or model contains the
+// text, newest first, narrowed by category and lifecycle_status when given.
+// Without it, the generic list (which filters on those two as well).
+router.get('/', requirePermission('assets.view'), async (req, res, next) => {
+  const term = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+  if (!term) {
+    // The generic list would drop `search` anyway; an empty one is no filter.
+    delete req.query.search;
+    return ctrl.list(req, res, next);
+  }
+  try {
+    const limit = Math.min(Math.max(1, parseInt(req.query.limit, 10) || 50), 100);
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const one = (value) => (typeof value === 'string' && value ? value : null);
+    const { rows, total } = await svc.search(req.orgId, {
+      term, category: one(req.query.category), status: one(req.query.lifecycle_status), page, limit,
+    });
+    res.json({ data: rows, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } });
+  } catch (err) { next(err); }
+});
 router.get('/:id', requirePermission('assets.view'), ctrl.get);
 router.post('/', requirePermission('assets.create'), validate(createAsset, { strip: false }), ctrl.create);
 router.put('/:id', requirePermission('assets.update'), validate(updateAsset, { strip: false }), ctrl.update);
@@ -84,7 +103,7 @@ router.get('/:id/barcode', requirePermission('assets.view'), async (req, res, ne
   try {
     const asset = await Asset.findById(parseInt(req.params.id, 10), req.orgId);
     if (!asset) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Asset not found' } });
-    const barcode = svc.generateBarcode(asset);
+    const barcode = await svc.generateBarcode(asset);
     res.json({ data: barcode });
   } catch (err) { next(err); }
 });

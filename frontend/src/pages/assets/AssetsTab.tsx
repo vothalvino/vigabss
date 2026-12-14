@@ -2,7 +2,7 @@
 // Assets tab: register equipment, hand it to a client or device, take it back,
 // retire it, and open a return to the vendor
 // =============================================================================
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -14,8 +14,10 @@ import { ClientPicker } from '@/components/ClientPicker';
 import { DevicePicker } from '@/components/DevicePicker';
 import { styles } from '../crudStyles';
 import { sty, Modal } from '../settings/shared';
+import { AssetScan } from './AssetScan';
+import { AssetLabel } from './AssetPrintLabel';
 import {
-  CATEGORIES, DISPOSAL_REASONS, RMA_REASONS, PAGE_SIZE, Confirm, formatDate, statusStyle, isOut,
+  ASSET_STATUSES, CATEGORIES, DISPOSAL_REASONS, RMA_REASONS, PAGE_SIZE, Confirm, formatDate, statusStyle, isOut,
   type Asset, type Assignment, type ListResponse, type RmaRequest,
 } from './shared';
 
@@ -27,7 +29,8 @@ type AssetForm = typeof EMPTY_ASSET;
 
 type Action =
   | { kind: 'form'; asset: Asset | null }
-  | { kind: 'assign' | 'swap' | 'dispose' | 'return' | 'unassign' | 'delete' | 'detail'; asset: Asset };
+  | { kind: 'scan' }
+  | { kind: 'assign' | 'swap' | 'dispose' | 'return' | 'unassign' | 'delete' | 'detail' | 'label'; asset: Asset };
 
 /** '' → null, so clearing a field on edit clears it on the server; unset on create. */
 function assetPayload(form: AssetForm, editing: boolean) {
@@ -56,14 +59,32 @@ export function AssetsTab() {
   const canAssign = can(user, 'assets.assign');
   const canDispose = can(user, 'assets.dispose');
   const canReturn = can(user, 'rma.create');
+  const canScan = can(user, 'assets.scan');
 
   const [page, setPage] = useState(1);
   const [action, setAction] = useState<Action | null>(null);
   const [error, setError] = useState('');
 
+  const [typed, setTyped] = useState('');
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [status, setStatus] = useState('');
+  // The list follows the typing after a short pause, back on its first page.
+  useEffect(() => {
+    const handle = setTimeout(() => { setSearch(typed.trim()); setPage(1); }, 300);
+    return () => clearTimeout(handle);
+  }, [typed]);
+  const filters = [
+    search && `&search=${encodeURIComponent(search)}`,
+    category && `&category=${encodeURIComponent(category)}`,
+    status && `&lifecycle_status=${encodeURIComponent(status)}`,
+  ].filter(Boolean).join('');
+  const filtered = filters !== '';
+
   const listQ = useQuery({
-    queryKey: ['inventory', 'assets', page],
-    queryFn: () => apiFetch<ListResponse<Asset>>(`/assets?page=${page}&limit=${PAGE_SIZE}`),
+    queryKey: ['inventory', 'assets', page, filters],
+    queryFn: () => apiFetch<ListResponse<Asset>>(`/assets?page=${page}&limit=${PAGE_SIZE}&order_by=id&order=DESC${filters}`),
+    placeholderData: previous => previous,
   });
   const totalPages = listQ.data?.meta.totalPages ?? (Math.ceil((listQ.data?.meta.total ?? 0) / PAGE_SIZE) || 1);
 
@@ -78,15 +99,33 @@ export function AssetsTab() {
     onError: (err: Error) => setError(err.message),
   });
 
-  const asset = action && action.kind !== 'form' ? action.asset : null;
+  const asset = action && action.kind !== 'form' && action.kind !== 'scan' ? action.asset : null;
 
   return (
     <div role="tabpanel" id="tabpanel-assets" aria-labelledby="tab-assets">
       <div style={sty.tabBar}>
         <span style={sty.hint}>{tk('assets.intro')}</span>
-        {canCreate && (
-          <button style={styles.btnPrimary} onClick={() => open({ kind: 'form', asset: null })}>{tk('assets.add')}</button>
-        )}
+        <div style={sty.rowActions}>
+          {canScan && <button style={styles.btnSecondary} onClick={() => open({ kind: 'scan' })}>{tk('scan.button')}</button>}
+          {canCreate && (
+            <button style={styles.btnPrimary} onClick={() => open({ kind: 'form', asset: null })}>{tk('assets.add')}</button>
+          )}
+        </div>
+      </div>
+
+      <div style={styles.filterRow}>
+        <input
+          type="search" style={{ ...sty.input, maxWidth: 320 }} value={typed} aria-label={tk('assets.search')}
+          placeholder={tk('assets.search')} onChange={e => setTyped(e.target.value)}
+        />
+        <select style={styles.filterSelect} value={category} aria-label={tk('assets.category')} onChange={e => { setCategory(e.target.value); setPage(1); }}>
+          <option value="">{tk('assets.allCategories')}</option>
+          {CATEGORIES.map(c => <option key={c} value={c}>{tk(`categories.${c}`)}</option>)}
+        </select>
+        <select style={styles.filterSelect} value={status} aria-label={tk('assets.lifecycleStatus')} onChange={e => { setStatus(e.target.value); setPage(1); }}>
+          <option value="">{tk('assets.allStatuses')}</option>
+          {ASSET_STATUSES.map(st => <option key={st} value={st}>{tk(`assetStatus.${st}`)}</option>)}
+        </select>
       </div>
 
       {listQ.isLoading && <p style={styles.msg}>{tk('loading')}</p>}
@@ -108,7 +147,7 @@ export function AssetsTab() {
               </thead>
               <tbody>
                 {listQ.data.data.length === 0 && (
-                  <tr><td colSpan={7} style={styles.msg}>{tk('assets.none')}</td></tr>
+                  <tr><td colSpan={7} style={styles.msg}>{tk(filtered ? 'assets.noMatches' : 'assets.none')}</td></tr>
                 )}
                 {listQ.data.data.map(item => (
                   <tr key={item.id} style={styles.tr}>
@@ -173,8 +212,12 @@ export function AssetsTab() {
           onEdit={canUpdate ? () => open({ kind: 'form', asset }) : undefined}
           onReturn={canReturn && !['disposed', 'rma'].includes(asset.lifecycle_status) ? () => open({ kind: 'return', asset }) : undefined}
           onDelete={canDelete ? () => open({ kind: 'delete', asset }) : undefined}
+          onLabel={() => open({ kind: 'label', asset })}
         />
       )}
+
+      {action?.kind === 'scan' && <AssetScan onClose={close} onFound={found => open({ kind: 'detail', asset: found })} />}
+      {asset && action?.kind === 'label' && <AssetLabel asset={asset} onClose={close} />}
 
       {asset && (action?.kind === 'assign' || action?.kind === 'swap') && (
         <AssignModal
@@ -361,8 +404,8 @@ function ReturnModal({ asset, error, saving, onClose, onSave }: FormProps<{ rma_
 // Detail: the record, who has held it, and its returns
 // ---------------------------------------------------------------------------
 
-function AssetDetail({ asset, onClose, onEdit, onReturn, onDelete }: {
-  asset: Asset; onClose: () => void; onEdit?: () => void; onReturn?: () => void; onDelete?: () => void;
+function AssetDetail({ asset, onClose, onEdit, onReturn, onDelete, onLabel }: {
+  asset: Asset; onClose: () => void; onEdit?: () => void; onReturn?: () => void; onDelete?: () => void; onLabel: () => void;
 }) {
   const { t } = useTranslation();
   const tk = (key: string, opts?: Record<string, unknown>) => t(`inventoryManagement.${key}`, opts);
@@ -398,6 +441,7 @@ function AssetDetail({ asset, onClose, onEdit, onReturn, onDelete }: {
       </dl>
       <div style={{ ...sty.rowActions, margin: '1rem 0' }}>
         {onEdit && <button style={styles.btnSecondary} onClick={onEdit}>{t('common.edit')}</button>}
+        <button style={styles.btnSecondary} onClick={onLabel}>{tk('label.button')}</button>
         {onReturn && <button style={styles.btnSecondary} onClick={onReturn}>{tk('rma.open')}</button>}
         {onDelete && <button style={styles.btnDanger} onClick={onDelete}>{t('common.delete')}</button>}
       </div>

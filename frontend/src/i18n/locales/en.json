@@ -5324,7 +5324,26 @@
       "lowStock": "Low Stock Alerts",
       "currentStock": "Current Stock"
     },
+    "scan": {
+      "button": "Scan to find",
+      "title": "Find an asset by its code",
+      "hint": "Scan the label or type the barcode, asset tag or serial number. A handheld scanner can scan straight into the box.",
+      "code": "Code",
+      "find": "Find",
+      "required": "Scan or type a code.",
+      "notFound": "No asset has the code {{code}}."
+    },
+    "label": {
+      "button": "Print label",
+      "title": "Asset label",
+      "hint": "A QR code that phone cameras and 2D scanners read. Stick it on the equipment and use Scan to find.",
+      "print": "Print"
+    },
     "assets": {
+      "search": "Search by name, tag, serial, barcode or model",
+      "allCategories": "All categories",
+      "allStatuses": "All statuses",
+      "noMatches": "No assets match.",
       "assetTag": "Asset Tag",
       "serialNumber": "Serial Number",
       "category": "Category",

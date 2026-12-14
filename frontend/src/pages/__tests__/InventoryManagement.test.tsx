@@ -14,6 +14,7 @@ import { render, screen, waitFor, fireEvent, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { InventoryManagement } from '../InventoryManagement';
 import { InventoryMovements } from '../inventory/InventoryMovements';
+import { ApiRequestError } from '@/api/apiFetch';
 
 const mockApiGet = vi.fn();
 vi.mock('@/api/client', () => ({
@@ -22,7 +23,12 @@ vi.mock('@/api/client', () => ({
 }));
 
 const mockApiFetch = vi.fn();
-vi.mock('@/api/apiFetch', () => ({ apiFetch: (...a: unknown[]) => mockApiFetch(...a) }));
+vi.mock('@/api/apiFetch', () => {
+  class ApiRequestError extends Error {
+    constructor(message: string, readonly status: number) { super(message); }
+  }
+  return { apiFetch: (...a: unknown[]) => mockApiFetch(...a), ApiRequestError };
+});
 // null: an administrator, who may do everything.
 let permissions: string[] | null = null;
 vi.mock('@/auth/AuthContext', () => ({
@@ -69,6 +75,12 @@ beforeEach(() => {
   permissions = null;
   rmaRows = [openRma];
   mockApiFetch.mockImplementation((path: string, init?: RequestInit) => {
+    if (path === '/assets/scan') {
+      return JSON.parse(init!.body as string).barcode === 'AST-001'
+        ? Promise.resolve({ data: realAsset })
+        : Promise.reject(new ApiRequestError('No asset found with that barcode', 404));
+    }
+    if (path === '/assets/1/barcode') return Promise.resolve({ data: { barcode_payload: 'AST-00000001', format: 'qr', svg: '<svg xmlns="http://www.w3.org/2000/svg"/>' } });
     if (init?.method && init.method !== 'GET') return Promise.resolve({ data: {} });
     if (path.startsWith('/assets?')) return Promise.resolve({ data: [realAsset, outAsset], meta: { total: 2, page: 1, limit: 25, totalPages: 1 } });
     if (path.startsWith('/rma-requests?')) return Promise.resolve({ data: rmaRows, meta: { total: rmaRows.length, page: 1, limit: 25 } });
@@ -174,7 +186,7 @@ describe('Assets tab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Give the asset a name.');
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: ' hEX ' } });
-    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'router' } });
+    fireEvent.change(within(screen.getByLabelText('Name').closest('form')!).getByLabelText('Category'), { target: { value: 'router' } });
     fireEvent.change(screen.getByLabelText('Purchase cost'), { target: { value: '1200.50' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(sent('/assets')).toEqual({ name: 'hEX', category: 'router', purchase_cost: 1200.5 }));
@@ -262,6 +274,74 @@ describe('Assets tab', () => {
     fireEvent.click(row('MikroTik hAP').getByRole('button', { name: /Details/ }));
     await screen.findByText('Ana');
     for (const name of ['Edit', 'Delete', 'Open a return']) expect(screen.queryByRole('button', { name })).toBeNull();
+  });
+});
+
+describe('Assets tab: finding an asset', () => {
+  async function loaded() {
+    renderPage();
+    await waitFor(() => expect(screen.getByText('MikroTik hAP')).toBeInTheDocument());
+  }
+  const listCalls = () => mockApiFetch.mock.calls.map(([p]) => p as string).filter(p => p.startsWith('/assets?'));
+
+  it('searches on the server after a pause, with the category and status chosen', async () => {
+    await loaded();
+    expect(listCalls()[0]).toBe('/assets?page=1&limit=25&order_by=id&order=DESC');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: ' hap & co ' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Category' }), { target: { value: 'router' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'in_stock' } });
+    await waitFor(() => expect(listCalls()).toContain(
+      '/assets?page=1&limit=25&order_by=id&order=DESC&search=hap%20%26%20co&category=router&lifecycle_status=in_stock',
+    ));
+  });
+
+  it('says that nothing matches, not that there are no assets', async () => {
+    mockApiFetch.mockImplementation((path: string) => Promise.resolve(
+      path.includes('search=') ? { data: [], meta: { total: 0, page: 1, limit: 25 } } : { data: [realAsset], meta: { total: 1, page: 1, limit: 25 } },
+    ));
+    await loaded();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } });
+    expect(await screen.findByText('No assets match.')).toBeInTheDocument();
+  });
+
+  it('opens the asset a scanned code belongs to', async () => {
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Scan to find' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Find' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Scan or type a code.');
+    // A handheld scanner types the code and presses Enter: the form is submitted.
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: ' AST-001 ' } });
+    fireEvent.submit(screen.getByLabelText('Code').closest('form')!);
+    expect(await screen.findByText('Assignment history')).toBeInTheDocument();
+    expect(mockApiFetch).toHaveBeenCalledWith('/assets/scan', expect.objectContaining({ method: 'POST', body: JSON.stringify({ barcode: 'AST-001' }) }));
+  });
+
+  it('says so when no asset has the code', async () => {
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Scan to find' }));
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'NOPE' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Find' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No asset has the code NOPE.');
+    expect(screen.getByLabelText('Code')).toBeInTheDocument();
+  });
+
+  it('shows a label with the code and prints it', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {});
+    await loaded();
+    fireEvent.click(within(screen.getByText('MikroTik hAP').closest('tr') as HTMLElement).getByRole('button', { name: /Details/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Print label' }));
+    const qr = await screen.findByRole('img', { name: 'AST-00000001' });
+    expect(qr.getAttribute('src')).toMatch(/^data:image\/svg\+xml;charset=utf-8,%3Csvg/);
+    expect(screen.getByText('AST-00000001')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Print' }));
+    expect(print).toHaveBeenCalledTimes(1);
+    print.mockRestore();
+  });
+
+  it('hides Scan to find without the permission', async () => {
+    permissions = ['assets.view'];
+    await loaded();
+    expect(screen.queryByRole('button', { name: 'Scan to find' })).toBeNull();
   });
 });
 

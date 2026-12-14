@@ -9,6 +9,7 @@ import { sty } from '../settings/shared';
 export const PAGE_SIZE = 25;
 
 export const CATEGORIES = ['router', 'switch', 'onu', 'olt', 'sfp', 'cable', 'antenna', 'cpe', 'server', 'tool', 'other'] as const;
+export const ASSET_STATUSES = ['in_stock', 'assigned', 'deployed', 'maintenance', 'rma', 'disposed'] as const;
 export const DISPOSAL_REASONS = ['end_of_life', 'damaged', 'lost', 'stolen', 'sold', 'other'] as const;
 export const RMA_REASONS = ['defective', 'wrong_item', 'damaged_in_transit', 'warranty_claim', 'other'] as const;
 

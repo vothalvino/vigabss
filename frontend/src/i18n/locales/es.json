@@ -5324,7 +5324,26 @@
       "lowStock": "Alertas de Stock Bajo",
       "currentStock": "Stock Actual"
     },
+    "scan": {
+      "button": "Escanear para buscar",
+      "title": "Buscar un activo por su código",
+      "hint": "Escanee la etiqueta o escriba el código de barras, la etiqueta de activo o el número de serie. Un lector de mano puede escanear directo en el cuadro.",
+      "code": "Código",
+      "find": "Buscar",
+      "required": "Escanee o escriba un código.",
+      "notFound": "Ningún activo tiene el código {{code}}."
+    },
+    "label": {
+      "button": "Imprimir etiqueta",
+      "title": "Etiqueta del activo",
+      "hint": "Un código QR que leen las cámaras de teléfono y los lectores 2D. Péguelo en el equipo y use Escanear para buscar.",
+      "print": "Imprimir"
+    },
     "assets": {
+      "search": "Buscar por nombre, etiqueta, serie, código de barras o modelo",
+      "allCategories": "Todas las categorías",
+      "allStatuses": "Todos los estados",
+      "noMatches": "Ningún activo coincide.",
       "assetTag": "Etiqueta de Activo",
       "serialNumber": "Número de Serie",
       "category": "Categoría",
