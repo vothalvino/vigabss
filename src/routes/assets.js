@@ -232,6 +232,12 @@ router.post('/:id/dispose', requirePermission('assets.dispose'), validate(dispos
       return res.status(400).json({ error: { code: 'ALREADY_DISPOSED', message: 'Asset is already disposed' } });
     }
     const { disposal_reason, disposal_notes } = req.body;
+    // Nobody holds a disposed asset: close the assignment it may still have.
+    await db.query(
+      `UPDATE asset_assignments SET returned_at = NOW(), returned_by = ?
+       WHERE asset_id = ? AND organization_id <=> ? AND returned_at IS NULL`,
+      [req.user?.id || null, asset.id, req.orgId],
+    );
     await db.query(
       'UPDATE assets SET lifecycle_status = ?, disposed_at = NOW(), disposal_reason = ?, disposal_notes = ? WHERE id = ? AND organization_id <=> ?',
       ['disposed', disposal_reason, disposal_notes || null, asset.id, req.orgId],

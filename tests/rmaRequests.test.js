@@ -148,6 +148,18 @@ describe('POST /api/v1/rma-requests/:id/ship', () => {
       .send({});
     expect(res.status).toBe(200);
   });
+
+  it('ends the assignment of the asset it sends away, inside the organization', async () => {
+    await request(app)
+      .post('/api/v1/rma-requests/1/ship')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .set('X-Org-Id', '10')
+      .send({});
+    const call = db.query.mock.calls.find(([sql]) => typeof sql === 'string' && sql.includes('UPDATE asset_assignments'));
+    expect(call).toBeTruthy();
+    expect(call[0]).toMatch(/SET returned_at = NOW\(\), returned_by = \?\s+WHERE asset_id = \? AND organization_id <=> \? AND returned_at IS NULL/);
+    expect(call[1].slice(1)).toEqual([sampleRma.asset_id, 10]);
+  });
 });
 
 describe('POST /api/v1/rma-requests/:id/receive', () => {

@@ -5,6 +5,9 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **An asset sent for return or disposed of no longer keeps its holder.** Shipping a return, or disposing of an asset, while it was assigned left the assignment open: the asset showed In stock or Disposed and still named the client in Held by and on the client's page. Both steps now end the assignment.
+- **The database cache is sized in the step MySQL uses.** The sizing wrote a buffer pool such as 416 MB, and MySQL rounds any value between its 128 MB steps up, to 512 MB here, taking memory the sizing had left for the rest of the database. The value is now rounded down to a multiple of 128 MB.
+
 ## 0.1.0-alpha.74 — 2026-12-14
 
 - **Who has each asset, and a client's equipment on their page.** The asset list has a Held by column naming the client or device that has each asset now, with a link to the client. The client page (Service → Devices) lists the equipment on loan to that client with the date it was assigned, and Unassign takes a piece back into stock from there, which is what is needed when a customer cancels.

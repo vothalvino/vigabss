@@ -725,7 +725,9 @@ sizing_buffer_pool() {
   pool=$(( (limit - 700) * 70 / 100 ))
   pool="$(sizing_min "$pool" $(( limit * 60 / 100 )))"
   pool="$(sizing_max "$pool" 128)"
-  echo $(( pool / 16 * 16 ))
+  # mysqld sizes the pool in 128 MB chunks and rounds a value in between UP,
+  # which would take memory this sum has given to the rest of mysqld.
+  echo $(( pool / 128 * 128 ))
 }
 
 # KEY=VALUE lines for a machine with MEM_MB megabytes and CPUS cores. A third

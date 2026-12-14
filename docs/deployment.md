@@ -365,14 +365,15 @@ system, Docker and nginx. Of the rest, 40% goes to the main database, 20% to the
 replica, 20% to the app and 8% to Redis, each with a minimum (640, 384, 320 and
 96 MB). The app is capped at 4 GB and Redis at 2 GB, and what they would have
 had goes to the main database. A database's buffer pool is 70% of its container
-beyond the first 700 MB, never more than 60% of the container.
+beyond the first 700 MB, never more than 60% of the container, rounded down to
+a multiple of 128 MB (the step MySQL sizes it in).
 
 | Server | Main database (buffer pool) | Replica | App | Redis |
 |---|---|---|---|---|
 | 2 GB, 1 CPU | 640 MB (128 MB) | 384 MB | 320 MB | 115 MB |
-| 4 GB, 4 CPUs | 1.3 GB (416 MB) | 650 MB | 650 MB | 260 MB |
-| 8 GB, 4 CPUs | 2.7 GB (1.4 GB) | 1.3 GB | 1.3 GB | 537 MB |
-| 16 GB, 8 CPUs | 5.4 GB (3.3 GB) | 2.7 GB | 2.7 GB | 1.1 GB |
+| 4 GB, 4 CPUs | 1.3 GB (384 MB) | 650 MB | 650 MB | 260 MB |
+| 8 GB, 4 CPUs | 2.7 GB (1.3 GB) | 1.3 GB | 1.3 GB | 537 MB |
+| 16 GB, 8 CPUs | 5.4 GB (3.1 GB) | 2.7 GB | 2.7 GB | 1.1 GB |
 
 The values are written at the end of `.env.prod`, between two marker lines that
 are rewritten on every deploy. To set them yourself, add `VIGABSS_SIZING=manual`

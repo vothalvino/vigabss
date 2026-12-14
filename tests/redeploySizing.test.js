@@ -58,6 +58,8 @@ describe.each(MACHINES)('a server with %i MB and %i CPUs', (mem, cpus) => {
       const limit = s[`VIGABSS_DB_${db}_MEMORY`];
       const pool = s[`VIGABSS_DB_${db}_BUFFER_POOL`];
       expect(pool).toBeGreaterThanOrEqual(128);
+      // mysqld rounds anything else up to its next 128 MB chunk: 416 became 512.
+      expect(pool % 128).toBe(0);
       expect(pool).toBeLessThanOrEqual(limit * 0.6);
       // Above the smallest container, the pool never eats into the 700 MB.
       if (limit >= 1024) expect(limit - pool).toBeGreaterThanOrEqual(700);
