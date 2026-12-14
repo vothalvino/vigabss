@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- Field mode: the header shows who is signed in (the name, else the email); it no longer says "Field mode" twice.
+
 ## 0.1.0-alpha.77 — 2026-12-14
 
 - Field mode: a phone view of the console for technicians at `/campo`, with the same login. "My jobs" lists the open work orders assigned to you, grouped by in progress, late, today, upcoming and no date. A job shows who and where, a button to call the client and one to open the map, and Start and Complete buttons. Completing takes the notes and, for an installation, the acceptance reading. A banner shows while the phone has no connection, and a change that does not reach the server is reported as not saved. It is in the Field Ops menu as "Field mode".
