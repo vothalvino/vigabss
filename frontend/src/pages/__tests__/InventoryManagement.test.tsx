@@ -197,8 +197,12 @@ describe('Assets tab', () => {
     fireEvent.click(dialogAssign());
     expect(await screen.findByRole('alert')).toHaveTextContent('Choose a client, a device, or both.');
     fireEvent.click(screen.getByRole('button', { name: 'pick client' }));
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Core switch' })).toBeInTheDocument());
-    fireEvent.change(screen.getByLabelText('Network device'), { target: { value: '7' } });
+    // The device is found by typing, on the server, not picked from a first page.
+    const search = screen.getByLabelText('Network device');
+    fireEvent.focus(search);
+    fireEvent.change(search, { target: { value: 'core' } });
+    fireEvent.click(await screen.findByRole('option', { name: /Core switch/ }));
+    expect(mockApiFetch).toHaveBeenCalledWith('/devices?search=core&limit=20');
     fireEvent.click(dialogAssign());
     await waitFor(() => expect(sent('/assets/1/assign')).toEqual({ client_id: 42, device_id: 7 }));
   });

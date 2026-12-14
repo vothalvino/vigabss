@@ -675,6 +675,13 @@
     "noMatches": "No matching clients.",
     "change": "Change"
   },
+  "devicePicker": {
+    "label": "Network device",
+    "placeholder": "Search devices by name, IP address, MAC, serial or model…",
+    "searching": "Searching…",
+    "noMatches": "No matching devices.",
+    "change": "Change"
+  },
   "leadPicker": {
     "label": "Lead",
     "placeholder": "Search leads by name, email, phone, or company…",
@@ -5338,7 +5345,6 @@
       "swapTitle": "Move {{name}} to another holder",
       "assignHint": "Record who has this asset: a client, one of your network devices, or both.",
       "swapHint": "Ends the current assignment and starts a new one in one step.",
-      "device": "Network device",
       "port": "Port (optional)",
       "unassignConfirm": "Take {{name}} back into stock?",
       "deleteConfirm": "Delete {{name}}? Its history is kept but it leaves this list.",

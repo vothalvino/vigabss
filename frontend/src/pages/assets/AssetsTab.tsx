@@ -11,6 +11,7 @@ import { apiFetch } from '@/api/apiFetch';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { ClientPicker } from '@/components/ClientPicker';
+import { DevicePicker } from '@/components/DevicePicker';
 import { styles } from '../crudStyles';
 import { sty, Modal } from '../settings/shared';
 import {
@@ -272,30 +273,21 @@ function AssignModal({ asset, swap, error, saving, onClose, onSave }: FormProps<
   const { t } = useTranslation();
   const tk = (key: string, opts?: Record<string, unknown>) => t(`inventoryManagement.${key}`, opts);
   const [clientId, setClientId] = useState<number | ''>('');
-  const [deviceId, setDeviceId] = useState('');
+  const [deviceId, setDeviceId] = useState<number | ''>('');
   const [port, setPort] = useState('');
   const [notes, setNotes] = useState('');
-  const devicesQ = useQuery({
-    queryKey: ['inventory', 'device-options'],
-    queryFn: () => apiFetch<ListResponse<{ id: number; name: string }>>('/devices?limit=100&order_by=name&order=ASC'),
-  });
   return (
     <Modal title={tk(swap ? 'assets.swapTitle' : 'assets.assignTitle', { name: asset.name })} onClose={onClose}>
       <form style={sty.form} onSubmit={(e: FormEvent) => {
         e.preventDefault();
         onSave({
-          client_id: clientId || undefined, device_id: deviceId ? Number(deviceId) : undefined,
+          client_id: clientId || undefined, device_id: deviceId || undefined,
           port_name: port.trim() || undefined, notes: notes.trim() || undefined,
         });
       }}>
         <p style={{ ...sty.hint, margin: 0 }}>{tk(swap ? 'assets.swapHint' : 'assets.assignHint')}</p>
         <ClientPicker value={clientId} required={false} onChange={id => setClientId(id || '')} />
-        <label style={sty.label}>{tk('assets.device')}
-          <select style={sty.select} value={deviceId} onChange={e => setDeviceId(e.target.value)}>
-            <option value="">—</option>
-            {(devicesQ.data?.data ?? []).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
-        </label>
+        <DevicePicker value={deviceId} onChange={id => setDeviceId(id || '')} />
         <label style={sty.label}>{tk('assets.port')}
           <input style={sty.input} value={port} onChange={e => setPort(e.target.value)} />
         </label>

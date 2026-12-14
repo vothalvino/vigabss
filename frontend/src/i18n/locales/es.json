@@ -675,6 +675,13 @@
     "noMatches": "No se encontraron clientes.",
     "change": "Cambiar"
   },
+  "devicePicker": {
+    "label": "Dispositivo de red",
+    "placeholder": "Busque dispositivos por nombre, dirección IP, MAC, serie o modelo…",
+    "searching": "Buscando…",
+    "noMatches": "Ningún dispositivo coincide.",
+    "change": "Cambiar"
+  },
   "leadPicker": {
     "label": "Prospecto",
     "placeholder": "Buscar prospectos por nombre, correo, teléfono o empresa…",
@@ -5338,7 +5345,6 @@
       "swapTitle": "Mover {{name}} a otro responsable",
       "assignHint": "Registre quién tiene este activo: un cliente, uno de sus dispositivos de red o ambos.",
       "swapHint": "Termina la asignación actual e inicia una nueva en un solo paso.",
-      "device": "Dispositivo de red",
       "port": "Puerto (opcional)",
       "unassignConfirm": "¿Regresar {{name}} al almacén?",
       "deleteConfirm": "¿Eliminar {{name}}? Su historial se conserva, pero sale de esta lista.",

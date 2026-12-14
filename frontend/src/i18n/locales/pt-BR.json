@@ -675,6 +675,13 @@
     "noMatches": "Nenhum cliente encontrado.",
     "change": "Alterar"
   },
+  "devicePicker": {
+    "label": "Dispositivo de rede",
+    "placeholder": "Busque dispositivos por nome, endereço IP, MAC, série ou modelo…",
+    "searching": "Buscando…",
+    "noMatches": "Nenhum dispositivo encontrado.",
+    "change": "Alterar"
+  },
   "leadPicker": {
     "label": "Lead",
     "placeholder": "Buscar leads por nome, e-mail, telefone ou empresa…",
@@ -5338,7 +5345,6 @@
       "swapTitle": "Mover {{name}} para outro responsável",
       "assignHint": "Registre quem está com este ativo: um cliente, um dos seus dispositivos de rede ou ambos.",
       "swapHint": "Encerra a atribuição atual e inicia uma nova em um só passo.",
-      "device": "Dispositivo de rede",
       "port": "Porta (opcional)",
       "unassignConfirm": "Devolver {{name}} ao estoque?",
       "deleteConfirm": "Excluir {{name}}? O histórico é mantido, mas ele sai desta lista.",

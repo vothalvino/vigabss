@@ -808,7 +808,11 @@ function generateSpec() {
       ...crudPaths('suspension-rules', 'Suspension Rules', 'SuspensionRule'),
 
       // ---- Devices ----
-      '/devices': crudPaths('devices', 'Devices', 'Device')['/devices'],
+      // Hand-added to the generic list: the optional `search` (routes/devices.js).
+      '/devices': (() => {
+        const paths = crudPaths('devices', 'Devices', 'Device')['/devices'];
+        return { ...paths, get: { ...paths.get, summary: 'List devices (optional free-text search)', parameters: [{ ...searchParam(), description: 'Part of a name, IP address, MAC address, serial number or model' }, ...paths.get.parameters] } };
+      })(),
       '/devices/{id}': {
         ...crudPaths('devices', 'Devices', 'Device')['/devices/{id}'],
         // Hand-added: crudPaths() has no `patch` case (it would falsely document

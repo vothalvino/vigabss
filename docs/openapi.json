@@ -14733,7 +14733,7 @@
         "tags": [
           "Devices"
         ],
-        "summary": "List devices",
+        "summary": "List devices (optional free-text search)",
         "operationId": "listDevices",
         "security": [
           {
@@ -14741,6 +14741,15 @@
           }
         ],
         "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of a name, IP address, MAC address, serial number or model"
+          },
           {
             "name": "page",
             "in": "query",
