@@ -3923,6 +3923,7 @@ function generateSpec() {
             paired_at: { type: 'string', format: 'date-time', nullable: true },
             last_seen_at: { type: 'string', format: 'date-time', nullable: true },
             last_address: { type: 'string', nullable: true },
+            own_url: { type: 'string', nullable: true, description: "The standby's own https address, as it reports it. Its status page, where it is made the main server, is there." },
             connected: { type: 'boolean', description: 'The standby reported within the last three minutes' },
             following: { type: 'boolean', description: 'Connected, and both receiving and applying changes' },
             seconds_behind: { type: 'integer', nullable: true },

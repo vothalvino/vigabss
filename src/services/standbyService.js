@@ -65,6 +65,8 @@ function present(row, now = Date.now()) {
     paired_at: row.paired_at,
     last_seen_at: row.last_seen_at,
     last_address: row.last_address,
+    // Where the standby's own page is: the switch-over is done there.
+    own_url: row.own_url ?? null,
     connected,
     // What the standby said about its copy. Only meaningful while connected:
     // an old report says nothing about now.
@@ -180,6 +182,14 @@ async function authenticateLink(token) {
   return rows[0] || null;
 }
 
+/**
+ * A standby's own address, as it reports it. It becomes a link on the Standby
+ * servers page, so only a plain https origin is kept: no path, no sign-in
+ * part, nothing a browser would run.
+ */
+const OWN_URL = /^https:\/\/[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?(:\d{1,5})?$/;
+const ownUrl = (value) => (typeof value === 'string' && value.length <= 255 && OWN_URL.test(value) ? value : null);
+
 const flag = (value) => (value === true || value === 1 ? 1 : value === false || value === 0 ? 0 : null);
 
 /** Record what a standby says about its copy of the database. */
@@ -203,13 +213,15 @@ async function report(standbyId, payload = {}, { address } = {}) {
             seconds_behind = ?, last_error = ?, standby_version = ?,
             last_backup_at = ?, last_backup_bytes = ?, last_backup_error = ?,
             last_files_at = ?, last_files_count = ?, last_files_error = ?,
-            wireguard_keys_at = ?, wireguard_keys = ?, wireguard_keys_error = ?
+            wireguard_keys_at = ?, wireguard_keys = ?, wireguard_keys_error = ?,
+            own_url = ?
       WHERE id = ? AND status = 'paired'`,
     [address || null, flag(payload.io_running), flag(payload.sql_running), behind,
       text(payload.last_error, 500), text(payload.version, 40),
       backupAt, backupBytes, text(payload.last_backup_error, 300),
       time(payload.last_files_at), filesCount, text(payload.last_files_error, 300),
-      time(payload.wireguard_keys_at), keys, text(payload.wireguard_keys_error, 300), standbyId],
+      time(payload.wireguard_keys_at), keys, text(payload.wireguard_keys_error, 300),
+      ownUrl(payload.own_url), standbyId],
   );
 }
 

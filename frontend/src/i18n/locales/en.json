@@ -13390,6 +13390,8 @@
     "standbyNote": "These providers only accept registered IP addresses. Register each standby server's address with them before a switch-over:"
   },
   "standby": {
+    "openPage": "Open its page",
+    "switchWhere": "To make a standby the main server, open the standby's own page and use \"Make this the main server\" there. It is done on the standby because this server may be gone when you need it. Keep the standby's address somewhere outside this system.",
     "title": "Standby servers",
     "what": "A standby is a second server that keeps a live copy of this installation's database, so it can become the main server if this one is lost. Add one here, then give its pairing code to the installer on the new server. A standby holds all the data and the keys that protect it: pair only a server you control.",
     "nameLabel": "Name of the new standby",
