@@ -18486,6 +18486,7 @@ CREATE TABLE IF NOT EXISTS standby_servers (
     paired_at          DATETIME        NULL,
     last_seen_at       DATETIME        NULL     COMMENT 'UTC time of the last report from the standby',
     last_address       VARCHAR(45)     NULL     COMMENT 'Address the last report came from',
+    own_url            VARCHAR(255)    NULL     COMMENT 'The standby''s own https address, as it reports it; its status page is there (migration 069)',
     io_running         TINYINT(1)      NULL     COMMENT 'The standby is receiving changes',
     sql_running        TINYINT(1)      NULL     COMMENT 'The standby is applying changes',
     seconds_behind     INT UNSIGNED    NULL     COMMENT 'How far the standby is behind, in seconds',

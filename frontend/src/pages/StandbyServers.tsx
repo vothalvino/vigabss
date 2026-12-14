@@ -180,6 +180,7 @@ export function StandbyServers() {
       <p style={{ margin: '0 0 1rem', fontSize: '0.85rem', color: 'var(--text-secondary)', maxWidth: 760 }}>
         {t('standby.what')}
       </p>
+      <p style={{ margin: '0 0 1rem', fontSize: '0.9rem' }}>{t('standby.switchWhere')}</p>
       {metaQ.data?.channel === 'main' && (
         <div role="alert" style={{ margin: '0 0 1rem', padding: '0.6rem 0.75rem', borderRadius: 6, border: '1px solid var(--danger)', background: 'var(--danger-soft)', maxWidth: 760 }}>
           <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 600 }}>{t('standby.unreleasedTitle')}</p>
@@ -305,7 +306,14 @@ export function StandbyServers() {
                       )}
                     </td>
                     <td style={styles.td}>{s.last_seen_at ? fmtDate(s.last_seen_at) : '—'}</td>
-                    <td style={styles.td}>{s.last_address ?? '—'}</td>
+                    <td style={styles.td}>
+                      {s.status === 'paired' && s.own_url?.startsWith('https://') ? (
+                        <>
+                          <a href={s.own_url} target="_blank" rel="noopener noreferrer">{t('standby.openPage')}</a>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: 4 }}>{s.last_address ?? ''}</div>
+                        </>
+                      ) : (s.last_address ?? '—')}
+                    </td>
                     <td style={styles.td}>
                       {s.standby_version ?? '—'}
                       {s.status === 'paired' && s.version_differs && (

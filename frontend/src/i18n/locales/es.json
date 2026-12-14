@@ -13384,6 +13384,8 @@
     "standbyNote": "Estos proveedores solo aceptan direcciones IP registradas. Registra con ellos la dirección de cada servidor de respaldo antes de un cambio de servidor:"
   },
   "standby": {
+    "openPage": "Abrir su página",
+    "switchWhere": "Para convertir un servidor de respaldo en vivo en el principal, abre la página propia de ese servidor y usa ahí \"Convertir en servidor principal\". Se hace en el servidor de respaldo porque este servidor puede ya no existir cuando lo necesites. Guarda la dirección del servidor de respaldo en algún lugar fuera de este sistema.",
     "title": "Servidores de respaldo en vivo",
     "what": "Un servidor de respaldo en vivo es un segundo servidor que mantiene una copia al momento de la base de datos de esta instalación, para convertirse en el servidor principal si este se pierde. Agrégalo aquí y da su código de emparejamiento al instalador del servidor nuevo. Ese servidor guarda todos los datos y las claves que los protegen: empareja solo un servidor que tú controles.",
     "nameLabel": "Nombre del nuevo servidor de respaldo",

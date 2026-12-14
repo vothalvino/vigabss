@@ -266,7 +266,11 @@ switches over by itself.
 
 1. **Switch the main server off**, or make sure it cannot come back by itself.
    Two main servers would each take changes the other never sees.
-2. Open the standby's status page and fill in **Make this the main server**:
+2. Open the standby's status page, at the standby's own address, and fill in
+   **Make this the main server**. The main server's Standby servers page
+   links to it (**Open its page**) while it is still there; keep the
+   standby's address somewhere outside the system too, for the day the main
+   server is gone. On that page, enter
    the install operator's email and password (and authenticator code, if the
    account uses one), the same as on the main server. Backup codes are not
    accepted here.

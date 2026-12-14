@@ -105,10 +105,17 @@ describe('readSettings', () => {
     expect(() => readSettings({ ...env, STANDBY_MAIN_URL: 'isp.example.com' })).toThrow(/STANDBY_MAIN_URL/);
     expect(() => readSettings({ ...env, STANDBY_LINK_TOKEN: '' })).toThrow(/STANDBY_LINK_TOKEN/);
   });
+
+  test('knows its own address, to tell the main server where its page is', () => {
+    expect(readSettings({ ...env, APP_URL: 'https://standby.example.com/' }).ownUrl).toBe('https://standby.example.com');
+    expect(readSettings({ ...env, DOMAIN: 'standby.example.com' }).ownUrl).toBe('https://standby.example.com');
+    expect(readSettings({ ...env, APP_URL: 'http://standby.example.com' }).ownUrl).toBeNull();
+    expect(readSettings(env).ownUrl).toBeNull();
+  });
 });
 
 describe('reportOnce', () => {
-  const settings = { mainUrl: 'https://isp.example.com', token: TOKEN };
+  const settings = { mainUrl: 'https://isp.example.com', token: TOKEN, ownUrl: 'https://standby.example.com' };
   const following = async () => [[{ Replica_IO_Running: 'Yes', Replica_SQL_Running: 'Yes', Seconds_Behind_Source: 0 }]];
 
   test('sends the state with the token in the header and records that the main server took it', async () => {
@@ -119,7 +126,7 @@ describe('reportOnce', () => {
     expect(url).toBe('https://isp.example.com/api/v1/standby-link/report');
     expect(url).not.toContain(TOKEN);
     expect(options.headers.Authorization).toBe(`Bearer ${TOKEN}`);
-    expect(JSON.parse(options.body)).toMatchObject({ io_running: true, sql_running: true, seconds_behind: 0, ...backup });
+    expect(JSON.parse(options.body)).toMatchObject({ io_running: true, sql_running: true, seconds_behind: 0, ...backup, own_url: 'https://standby.example.com' });
     expect(state).toMatchObject({ following: true, main_accepted_report: true, main_answer: 200, main_version: '9.9.9' });
     expect(JSON.stringify(state)).not.toContain(TOKEN);
   });

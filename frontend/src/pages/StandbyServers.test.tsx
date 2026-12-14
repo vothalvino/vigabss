@@ -52,6 +52,21 @@ describe('StandbyServers', () => {
     expect(screen.getByText('0 seconds')).toBeInTheDocument();
   });
 
+  it('links to the standby\'s own page, where it is made the main server', async () => {
+    GET.mockResolvedValue({ data: { data: [
+      standby({ own_url: 'https://standby.example.com' }),
+      standby({ id: 8, name: 'Older version', own_url: null }),
+      standby({ id: 9, name: 'Odd one', own_url: 'javascript:alert(1)' }),
+    ] } });
+    renderPage();
+    expect(await screen.findByText('Second site')).toBeInTheDocument();
+    const links = screen.getAllByRole('link', { name: 'Open its page' });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute('href', 'https://standby.example.com');
+    expect(links[0]).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByText(/open the standby's own page/)).toBeInTheDocument();
+  });
+
   it('says whether each standby holds the WireGuard keys', async () => {
     GET.mockResolvedValue({ data: { data: [
       standby({ wireguard_keys: 'copied', wireguard_keys_at: '2026-01-01T00:00:00Z' }),

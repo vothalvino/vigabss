@@ -50,9 +50,12 @@ function readSettings(env = process.env) {
   const token = env.STANDBY_LINK_TOKEN || '';
   if (!/^https?:\/\/[^/]+$/.test(mainUrl)) throw new Error('STANDBY_MAIN_URL must be the main server address, such as https://isp.example.com');
   if (token.length < 20) throw new Error('STANDBY_LINK_TOKEN is missing; pair this server with the main one again');
+  // This server's own address, where its status page is. The main server links to it.
+  const ownUrl = String(env.APP_URL || (env.DOMAIN ? `https://${env.DOMAIN}` : '')).replace(/\/+$/, '');
   return {
     mainUrl,
     token,
+    ownUrl: /^https:\/\/[^/]+$/.test(ownUrl) ? ownUrl : null,
     port: parseInt(env.PORT || '3000', 10),
     linkPort: parseInt(env.STANDBY_LINK_PORT || '3307', 10),
     database: {
@@ -106,6 +109,7 @@ async function reportOnce({ settings, query, backup = {}, files = {}, keys = {},
         last_backup_at: state.last_backup_at, last_backup_bytes: state.last_backup_bytes, last_backup_error: state.last_backup_error,
         last_files_at: state.last_files_at, last_files_count: state.last_files_count, last_files_error: state.last_files_error,
         wireguard_keys_at: state.wireguard_keys_at, wireguard_keys: state.wireguard_keys, wireguard_keys_error: state.wireguard_keys_error,
+        own_url: settings.ownUrl ?? null,
       }),
       signal: globalThis.AbortSignal.timeout(15000),
     });

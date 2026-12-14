@@ -1827,6 +1827,10 @@ copies the application database only (`REPLICATE_DO_DB`), is read-only, and
 standby holds the main server's database password and encryption keys, so it
 is trusted exactly as much as the main server.
 
+Each report carries the standby's own https address (`standby_servers.own_url`,
+kept only when it is a plain origin), so the main server's Standby servers page
+can link to the standby's page.
+
 A standby becomes the main server only when the install operator asks on the
 standby's own page (`src/standby/promotion.js` checks the sign-in against the
 copied user table, in memory, with no database write). The standby program

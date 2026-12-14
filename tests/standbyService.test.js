@@ -102,7 +102,7 @@ describe('report and list', () => {
     }, { address: '203.0.113.5' });
     const params = db.query.mock.calls[0][1];
     expect(params).toEqual(['203.0.113.5', 1, 0, null, 'e'.repeat(500), null,
-      '2026-01-02 03:04:05', 2048, 'b'.repeat(300), null, null, null, null, null, null, 7]);
+      '2026-01-02 03:04:05', 2048, 'b'.repeat(300), null, null, null, null, null, null, null, 7]);
   });
 
   test('a report of the copied files is stored, and nonsense is not', async () => {
@@ -119,6 +119,16 @@ describe('report and list', () => {
     expect(db.query.mock.calls[0][1].slice(12, 15)).toEqual(['2026-01-02 03:04:05', 'copied', 'k'.repeat(300)]);
     await standbyService.report(7, { wireguard_keys_at: 'soon', wireguard_keys: 'stolen', wireguard_keys_error: 5 });
     expect(db.query.mock.calls[1][1].slice(12, 15)).toEqual([null, null, null]);
+  });
+
+  test('the standby\'s own address is kept only as a plain https address', async () => {
+    db.query.mockResolvedValue([{ affectedRows: 1 }]);
+    const stored = async (own_url) => { db.query.mockClear(); await standbyService.report(7, { own_url }); return db.query.mock.calls[0][1][15]; };
+    expect(await stored('https://standby.example.com')).toBe('https://standby.example.com');
+    expect(await stored('https://standby.example.com:8443')).toBe('https://standby.example.com:8443');
+    for (const bad of ['http://standby.example.com', 'javascript:alert(1)', 'https://standby.example.com/path', 'https://user@standby.example.com', 'https://a.example.com"><script>', 7, undefined]) {
+      expect(await stored(bad)).toBeNull();
+    }
   });
 
   test('a report with no usable backup facts stores none', async () => {
