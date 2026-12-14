@@ -6,6 +6,9 @@
 // PUT /flow-collector            — partial update (omit = keep, "" = remove)
 // PUT /flow-collector/sources    — replace the list of routers it accepts
 // GET /flow-collector/routeros   — RouterOS 7 commands for one router (text)
+// GET /flow-collector/routers    — routers managed through their API
+// POST /flow-collector/routers/connect — set one of them up through its API
+//                                  and add it to the list
 // POST /flow-collector/setup-code — set up a new collector: its place on the
 //                                  WireGuard hub and the code its installer
 //                                  asks for (shown once)
@@ -19,6 +22,8 @@ const { authenticate } = require('../middleware/auth');
 const flowCollector = require('../services/flowCollectorService');
 const auditLog = require('../services/auditLog');
 const { isInstallOperator, OPERATOR_ONLY_MESSAGE } = require('../services/installOperator');
+const Nas = require('../models/Nas');
+const logger = require('../utils/logger');
 
 const router = Router();
 router.use(authenticate);
@@ -93,6 +98,35 @@ router.get('/routeros', async (req, res, next) => {
     res.set('Content-Type', 'text/plain; charset=utf-8');
     res.set('Content-Disposition', 'attachment; filename="vigaflow-router.rsc"');
     return res.send(script);
+  } catch (err) { return sendKnown(res, next, err); }
+});
+
+router.get('/routers', async (_req, res, next) => {
+  try { res.json({ data: await flowCollector.manageableRouters() }); } catch (err) { next(err); }
+});
+
+router.post('/routers/connect', async (req, res, next) => {
+  try {
+    const id = Number(req.body?.nas_id);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return res.status(422).json({ error: { code: 'VALIDATION_ERROR', message: 'Choose a router' } });
+    }
+    // The collector is install-wide and so is its operator: any organization's router.
+    const nas = await Nas.findByIdOrFail(id, Nas.UNSCOPED);
+    let added;
+    try {
+      added = await flowCollector.connectRouter(nas, { name: req.body?.name, address: req.body?.address });
+    } catch (err) {
+      if (err.statusCode) throw err;
+      if (err.routerAuthFailed) {
+        return res.status(422).json({ error: { code: 'ROUTER_AUTH_FAILED', message: err.message } });
+      }
+      // The raw socket error says what listens where; it stays in the log.
+      logger.warn({ err: err.message, nasId: id }, 'Record collector: router could not be set up through its API');
+      return res.status(502).json({ error: { code: 'ROUTER_UNREACHABLE', message: 'The router could not be reached on its management address.' } });
+    }
+    await audit(req, `Record collector: router ${added.name} connected through its API (${added.address})`);
+    return res.json({ data: { added, ...(await overview()) } });
   } catch (err) { return sendKnown(res, next, err); }
 });
 

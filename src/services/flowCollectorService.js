@@ -300,4 +300,85 @@ function routerOsScript({ address }, { view, wireguard }) {
   ].join('\n')}\n`;
 }
 
-module.exports = { getView, save, status, setSources, lookup, routerOsScript, call, createSetupCode, rehydrateLink, FIELDS, DEFAULT_IPFIX_PORT };
+/** The first free address for a router in the /16 around the collector's. */
+function nextRouterAddress(collectorAddress, taken) {
+  const prefix = slash16(collectorAddress);
+  const used = new Set([collectorAddress, ...taken]);
+  for (let third = 0; third <= 255; third += 1) {
+    for (let fourth = 1; fourth <= 254; fourth += 1) {
+      const candidate = `${prefix}.${third}.${fourth}`;
+      if (!used.has(candidate)) return candidate;
+    }
+  }
+  throw invalid('There is no free address left inside the routers\' tunnel');
+}
+
+/** A router's name here, from the name it has under Network: letters, digits, - and _. */
+const sourceNameFrom = text => String(text ?? '').trim().replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64);
+
+/** Routers this system manages through their API: the ones it can connect itself. */
+async function manageableRouters() {
+  const [rows] = await db.query(
+    `SELECT id, name, ip_address FROM nas
+      WHERE deleted_at IS NULL AND status = 'active'
+        AND api_username IS NOT NULL AND api_username <> ''
+      ORDER BY name LIMIT 500`,
+  );
+  return rows.map(row => ({ id: Number(row.id), name: String(row.name), ip_address: row.ip_address }));
+}
+
+/**
+ * Connect a router to the collector without anything being typed on it: set
+ * the tunnel and the export up through the router's API, read its public key
+ * back and put it on the collector's list. For a router this system manages
+ * through its API; the others use the downloaded commands.
+ *
+ * Running it again for the same router keeps its name and address.
+ *
+ * @param {object} nas the NAS row, with its API settings
+ * @param {{ name?: string, address?: string }} wanted
+ */
+async function connectRouter(nas, wanted = {}, { push, opts } = {}) {
+  if (!nas?.api_username) {
+    throw invalid('This router is not managed through its API. Download the commands and run them on it instead', 'ROUTER_NOT_MANAGED');
+  }
+  const view = await getView();
+  const state = await status(opts);
+  if (!state.ok) throw Object.assign(new Error(state.error), { statusCode: 502, code: state.code });
+  if (!view.router_endpoint || !view.tunnel_address) throw invalid('Set the address routers connect to and the collector\'s tunnel address first');
+  if (!state.wireguard?.enabled || !WG_KEY.test(state.wireguard.public_key) || !state.wireguard.listen_port) {
+    throw invalid('The collector is not running the routers\' tunnel');
+  }
+  const current = state.sources.map(s => ({ name: String(s.name), address: String(s.address), ...(s.public_key ? { public_key: String(s.public_key) } : {}) }));
+  const name = String(wanted.name ?? '').trim() || sourceNameFrom(nas.name);
+  if (!SOURCE_NAME.test(name)) throw invalid('A router name has letters, digits, - and _ only');
+  const others = current.filter(s => s.name !== name);
+  const address = String(wanted.address ?? '').trim()
+    || current.find(s => s.name === name)?.address
+    || nextRouterAddress(view.tunnel_address, others.map(s => s.address));
+  if (!net.isIPv4(address)) throw invalid(`"${address.slice(0, 60)}" is not an IPv4 address`);
+  if (address === view.tunnel_address) throw invalid('The router needs its own address, not the collector\'s');
+  if (slash16(address) !== slash16(view.tunnel_address)) throw invalid('The router\'s address must be in the same range as the collector\'s address inside the tunnel');
+  if (others.some(s => s.address === address)) throw invalid(`Another router already has the address ${address}`);
+
+  const run = push || (settings => {
+    const routeros = require('./routerosService');
+    return routeros.flowExportUpsert(require('./routerProvisioningService').nasToConn(nas), settings);
+  });
+  const { publicKey } = await run({
+    tag: ROUTER_TAG,
+    collectorPublicKey: state.wireguard.public_key,
+    endpointAddress: view.router_endpoint,
+    endpointPort: Number(state.wireguard.listen_port),
+    collectorAddress: view.tunnel_address,
+    routerAddress: address,
+    ipfixPort: Number(view.ipfix_port) || DEFAULT_IPFIX_PORT,
+  });
+  if (!WG_KEY.test(String(publicKey || ''))) {
+    throw Object.assign(new Error('The router was set up but did not give its public key. Use RouterOS 7 or later'), { statusCode: 502, code: 'ROUTER_NO_PUBLIC_KEY' });
+  }
+  await setSources([...others, { name, address, public_key: publicKey }], opts);
+  return { name, address };
+}
+
+module.exports = { getView, save, status, setSources, lookup, routerOsScript, connectRouter, manageableRouters, nextRouterAddress, call, createSetupCode, rehydrateLink, FIELDS, DEFAULT_IPFIX_PORT };
