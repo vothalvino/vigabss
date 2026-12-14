@@ -1472,6 +1472,18 @@ trees for staff and subscriber users:
   (for the carrier) in the reseller form; an edit sends a cleared address,
   city or coordinate pair as null and `PUT /resellers/:id` clears it (an
   absent field is kept).
+- Field mode (`/campo`, `frontend/src/pages/campo/`) is the staff console on a
+  phone, for technicians. It is not a fenced app: it uses the staff login,
+  `PrivateRoute` and the ordinary staff endpoints with their permissions, in
+  its own shell (`CampoLayout`, the `/punto` phone styles) and is listed in
+  the Field Ops menu. There is no offline mode and no native app:
+  `ConnectionBanner` shows while the browser reports no connection, and a
+  save that gets no answer is reported as not saved. Screens: Mis trabajos
+  (`/campo`: `GET /work-orders?assigned_to=me&open=true`) and one visit
+  (`/campo/trabajo/:id`: call and map links, Start, Complete with notes and,
+  for an installation tied to a contract, the acceptance reading).
+  `PATCH /work-orders/:id` stamps `started_at` / `completed_at` on a start or
+  a finish that states no time.
 - `App.tsx` is the route source of truth.
 - TanStack Query owns server-state fetching/caching where adopted.
 - `frontend/src/api/client.ts` owns authenticated transport behavior.

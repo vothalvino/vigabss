@@ -2988,6 +2988,8 @@ function generateSpec() {
             { name: 'site_id',           in: 'query', schema: { type: 'integer' }, description: 'Filter by site' },
             { name: 'device_id',         in: 'query', schema: { type: 'integer' }, description: 'Filter by device' },
             { name: 'status',            in: 'query', schema: { type: 'string' }, description: 'Filter by status' },
+            { name: 'assigned_to',       in: 'query', schema: { type: 'string' }, description: 'Filter by assignee: a user id, or "me" for the caller' },
+            { name: 'open',              in: 'query', schema: { type: 'string', enum: ['true'] }, description: 'Only pending, assigned and in-progress orders' },
             { name: 'page',              in: 'query', schema: { type: 'integer', default: 1 } },
             { name: 'limit',             in: 'query', schema: { type: 'integer', default: 50 } },
           ],

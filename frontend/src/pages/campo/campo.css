@@ -1,0 +1,40 @@
+/* Field mode (/campo): additions to the phone styles it shares with /punto. */
+.campo-offline {
+  background: var(--danger-soft);
+  color: var(--danger);
+  padding: 10px 14px;
+  font-size: 0.9rem;
+  border-bottom: 1px solid var(--danger);
+}
+
+.campo-links {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.campo-links > a {
+  flex: 1 1 120px;
+  text-align: center;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.campo-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.campo-facts dt { color: var(--text-secondary); }
+.campo-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+.punto-field > span {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}

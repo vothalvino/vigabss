@@ -96,6 +96,7 @@ describe('technician', () => {
   it('gets the full field kit', () => {
     expect(nav.fieldops.items).toEqual([
       '/work-orders',
+      '/campo', // the same visits on a phone
       '/maintenance-windows',
       '/coverage-zones',
       '/technician-map', // dispatch: where the technicians are

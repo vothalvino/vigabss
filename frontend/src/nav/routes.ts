@@ -275,6 +275,8 @@ export const ROUTES: RouteDef[] = [
 
   // --- Field Ops -----------------------------------------------------------------
   { path: '/work-orders', keywords: ['visita', 'instalacion'], labelKey: 'nav.workOrders', section: 'fieldops', guard: 'technician', rail: true, roles: ['technician'], viewPermissions: ['work_orders.view'] },
+  // Field mode leaves the console shell: a technician's visits on a phone.
+  { path: '/campo', keywords: ['field', 'campo', 'phone', 'celular', 'movil', 'tecnico'], labelKey: 'nav.fieldMode', section: 'fieldops', guard: 'technician', rail: true, roles: ['technician'], viewPermissions: ['work_orders.view'] },
   { path: '/maintenance-windows', labelKey: 'nav.maintenanceWindows', section: 'fieldops', guard: 'technician', rail: true, roles: ['technician'], viewPermissions: ['maintenance_windows.view'] },
   // A site (tower, POP, node) is where network equipment lives, so it is listed
   // with the equipment, first: devices, pools and VLANs are attached to one.

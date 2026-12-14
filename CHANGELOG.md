@@ -5,6 +5,9 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- Field mode: a phone view of the console for technicians at `/campo`, with the same login. "My jobs" lists the open work orders assigned to you, grouped by in progress, late, today, upcoming and no date. A job shows who and where, a button to call the client and one to open the map, and Start and Complete buttons. Completing takes the notes and, for an installation, the acceptance reading. A banner shows while the phone has no connection, and a change that does not reach the server is reported as not saved. It is in the Field Ops menu as "Field mode".
+- Work orders: the list can be filtered by assignee (`assigned_to`, a user id or `me`) and to open orders (`open=true`), and returns the client's phone, address and map position. Starting or completing an order records when, if the request does not say.
+
 ## 0.1.0-alpha.76 — 2026-12-14
 
 - The page declares the language it is shown in (`<html lang>`), so screen readers read Spanish and Portuguese with the right voice. It always said English.

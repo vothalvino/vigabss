@@ -60788,6 +60788,25 @@
             "description": "Filter by status"
           },
           {
+            "name": "assigned_to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filter by assignee: a user id, or \"me\" for the caller"
+          },
+          {
+            "name": "open",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            },
+            "description": "Only pending, assigned and in-progress orders"
+          },
+          {
             "name": "page",
             "in": "query",
             "schema": {

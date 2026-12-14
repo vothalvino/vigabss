@@ -64,6 +64,9 @@ const PuntoCollect = lazy(() => import('@/pages/punto/PuntoCollect').then((m) =>
 const PuntoReceipt = lazy(() => import('@/pages/punto/PuntoReceipt').then((m) => ({ default: m.PuntoReceipt })));
 const PuntoCash = lazy(() => import('@/pages/punto/PuntoCash').then((m) => ({ default: m.PuntoCash })));
 const PuntoBags = lazy(() => import('@/pages/punto/PuntoBags').then((m) => ({ default: m.PuntoBags })));
+const CampoLayout = lazy(() => import('@/pages/campo/CampoLayout').then((m) => ({ default: m.CampoLayout })));
+const CampoHome = lazy(() => import('@/pages/campo/CampoHome').then((m) => ({ default: m.CampoHome })));
+const CampoJob = lazy(() => import('@/pages/campo/CampoJob').then((m) => ({ default: m.CampoJob })));
 const RutaLayout = lazy(() => import('@/pages/ruta/RutaLayout').then((m) => ({ default: m.RutaLayout })));
 const RutaHome = lazy(() => import('@/pages/ruta/RutaHome').then((m) => ({ default: m.RutaHome })));
 const RutaPickup = lazy(() => import('@/pages/ruta/RutaPickup').then((m) => ({ default: m.RutaPickup })));
@@ -352,6 +355,16 @@ export function App() {
                 {/* Exact infrastructure geolocation and every action are
                     permission-gated inside the MX-only SNII workflow. */}
                 <Route path="snii-infrastructure" element={<SniiInfrastructureReportingPage />} />
+              </Route>
+            </Route>
+
+            {/* ---- Field mode: the staff console on a phone ----
+                The same login and permissions as the console, in its own
+                shell with a few big-button screens. */}
+            <Route element={<PrivateRoute requiredRole="technician" />}>
+              <Route element={<CampoLayout />}>
+                <Route path="campo" element={<CampoHome />} />
+                <Route path="campo/trabajo/:id" element={<CampoJob />} />
               </Route>
             </Route>
 
