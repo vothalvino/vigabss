@@ -2,7 +2,7 @@
 // VigaBSS 5.0 — "recorded, not applied" notice (TNA-40)
 // =============================================================================
 // Some settings pages store records that nothing acts on yet (backup
-// schedules, masking rules, billing adjustments). The page says so, so an
+// schedules, masking rules). The page says so, so an
 // operator does not rely on a setting that has no effect.
 // =============================================================================
 

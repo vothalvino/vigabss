@@ -10644,19 +10644,27 @@ CREATE TABLE IF NOT EXISTS billing_adjustments (
     client_id       BIGINT UNSIGNED  NOT NULL,
     entity_type     ENUM('invoice','payment','credit_note','balance') NOT NULL,
     entity_id       BIGINT UNSIGNED  NOT NULL,
-    adjustment_type ENUM('late_fee_waiver','discount','correction','write_off','other') NOT NULL,
+    adjustment_type ENUM('late_fee_waiver','discount','correction','write_off','other','outage_credit') NOT NULL,
     amount_delta    DECIMAL(12,2)    NOT NULL COMMENT 'Positive = credit to client, negative = debit',
     reason          TEXT             NOT NULL,
     approved_by     BIGINT UNSIGNED  NULL,
     created_by      BIGINT UNSIGNED  NULL,
+    credit_note_id  BIGINT UNSIGNED  NULL COMMENT 'The credit note a credit adjustment issued (migration 066)',
+    invoice_id      BIGINT UNSIGNED  NULL COMMENT 'The invoice a charge adjustment issued (migration 066)',
     created_at      TIMESTAMP        NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at      TIMESTAMP        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_billing_adjustments_organization_id (organization_id),
     KEY idx_billing_adjustments_client_id (client_id),
     KEY idx_billing_adjustments_entity (entity_type, entity_id),
+    KEY idx_billing_adjustments_credit_note (credit_note_id),
+    KEY idx_billing_adjustments_invoice (invoice_id),
     CONSTRAINT fk_billing_adjustments_organization FOREIGN KEY (organization_id)
-        REFERENCES organizations (id) ON DELETE SET NULL ON UPDATE CASCADE
+        REFERENCES organizations (id) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_billing_adjustments_credit_note FOREIGN KEY (credit_note_id)
+        REFERENCES credit_notes (id) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_billing_adjustments_invoice FOREIGN KEY (invoice_id)
+        REFERENCES invoices (id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------

@@ -1855,7 +1855,10 @@ function generateSpec() {
       // ---- Billing Adjustments — §2.5.4 ----
       '/billing-adjustments': {
         get: { tags: ['Billing Adjustments'], summary: 'List billing adjustments with filters', operationId: 'listBillingAdjustments', security: [{ bearerAuth: [] }], parameters: [{ name: 'client_id', in: 'query', schema: { type: 'integer' } }, { name: 'entity_type', in: 'query', schema: { type: 'string', enum: ['invoice', 'payment', 'credit_note', 'balance'] } }, { name: 'date_from', in: 'query', schema: { type: 'string', format: 'date' } }, { name: 'date_to', in: 'query', schema: { type: 'string', format: 'date' } }], responses: r200('BillingAdjustment[]') },
-        post: { tags: ['Billing Adjustments'], summary: 'Record a billing adjustment (also mirrors to audit_logs)', operationId: 'createBillingAdjustment', security: [{ bearerAuth: [] }], requestBody: jsonBody('billingAdjustments_createBillingAdjustmentSchema'), responses: r201('BillingAdjustment') },
+        post: { tags: ['Billing Adjustments'], summary: 'Make a billing adjustment: a credit issues a credit note (and its CFDI de egreso when the invoice is stamped), a charge issues an invoice', operationId: 'createBillingAdjustment', security: [{ bearerAuth: [] }], requestBody: jsonBody('billingAdjustments_createBillingAdjustmentSchema'), responses: r201('BillingAdjustment') },
+      },
+      '/billing-adjustments/preview': {
+        get: { tags: ['Billing Adjustments'], summary: "What the adjustment form shows before saving: the client's balance, the chosen invoice's open and creditable amounts, and the outage credit percentage", operationId: 'previewBillingAdjustment', security: [{ bearerAuth: [] }], parameters: [{ name: 'client_id', in: 'query', required: true, schema: { type: 'integer' } }, { name: 'invoice_id', in: 'query', schema: { type: 'integer' } }], responses: r200('BillingAdjustmentPreview') },
       },
       '/billing-adjustments/{id}': {
         get: { tags: ['Billing Adjustments'], summary: 'Get a billing adjustment', operationId: 'getBillingAdjustment', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: r200('BillingAdjustment') },

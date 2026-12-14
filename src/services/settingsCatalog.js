@@ -137,6 +137,35 @@ const ORG_SETTING_DEFS = {
         : 'must be an amount of 0 or more with at most 2 decimals';
     },
   },
+  adjustment_stamp_egreso: {
+    default: 'true',
+    description: 'Billing adjustments. When true, a credit on an invoice that is already stamped also stamps its CFDI de egreso, related to that invoice. When false the credit note is issued and the egreso is stamped by hand from the credit note.',
+    validate(value) {
+      return ['true', 'false'].includes(value) ? null : "must be 'true' or 'false'";
+    },
+  },
+  adjustment_stamp_write_off: {
+    default: 'false',
+    description: 'Billing adjustments. Whether a write-off of a stamped invoice also stamps a CFDI de egreso. The default, false, suits an issuer taxed on what it collects (RESICO persona física): an invoice never collected was never income, so the write-off is kept as an internal credit. Set to true if your accountant wants write-offs stamped.',
+    validate(value) {
+      return ['true', 'false'].includes(value) ? null : "must be 'true' or 'false'";
+    },
+  },
+  adjustment_egreso_forma_pago: {
+    default: 'auto',
+    description: "Billing adjustments. The forma de pago on the CFDI de egreso of a credit. 'auto' uses the credited invoice's own forma de pago when it has a specific one, else 15 (condonación). Or a two-digit SAT code to use on every one.",
+    validate(value) {
+      return value === 'auto' || /^\d{2}$/.test(value) ? null : "must be 'auto' or a two-digit SAT forma de pago code";
+    },
+  },
+  outage_credit_bonus_percent: {
+    default: '20',
+    description: 'Billing adjustments. The extra percentage added to a credit for time without service, on top of the part of the invoice for the days without service. 0 credits the days only.',
+    validate(value) {
+      const n = Number(value);
+      return /^\d{1,3}(\.\d{1,2})?$/.test(String(value)) && n >= 0 && n <= 100 ? null : 'must be a percentage between 0 and 100';
+    },
+  },
 };
 
 module.exports = { INSTALL_SETTING_DEFS, INSTALL_SETTING_KEYS, ORG_SETTING_DEFS };

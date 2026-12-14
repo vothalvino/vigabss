@@ -572,8 +572,7 @@
   "notApplied": {
     "badge": "Ainda não aplicado",
     "backupSchedules": "Os agendamentos são registrados, mas ainda não são aplicados: o backup noturno de configuração é executado para todos os equipamentos elegíveis, seja qual for a configuração aqui.",
-    "dataMasking": "As regras de mascaramento são registradas, mas ainda não são aplicadas: telas, respostas da API e exportações mostram estes campos sem máscara.",
-    "billingAdjustments": "Os ajustes são anotações: registrar um não altera uma fatura, um pagamento nem o saldo do cliente. Use uma nota de crédito ou um pagamento para alterar o valor devido."
+    "dataMasking": "As regras de mascaramento são registradas, mas ainda não são aplicadas: telas, respostas da API e exportações mostram estes campos sem máscara."
   },
   "alertRulesTab": {
     "escalationChain": "Cadeia de escalonamento",
@@ -617,6 +616,10 @@
     "keyLabels": {
       "referralsEnabled": "Indicações: link pessoal no portal do cliente",
       "referralRewardAmount": "Indicações: crédito por cada indicado que paga",
+      "adjustmentStampEgreso": "Ajustes: carimbar automaticamente o CFDI de egreso de um crédito",
+      "adjustmentStampWriteOff": "Ajustes: carimbar também um CFDI de egreso nas baixas de dívida",
+      "adjustmentEgresoFormaPago": "Ajustes: forma de pagamento no CFDI de egreso",
+      "outageCreditBonusPercent": "Ajustes: percentual extra no crédito por tempo sem serviço",
       "resellerDefaultCreditLimit": "Limite de dinheiro padrão para revendedores",
       "cashierMatchTolerance": "Caixa: diferença que ainda conta como conferida",
       "cashierMaxOpenHours": "Caixa: horas que pode ficar aberto",
@@ -3199,7 +3202,8 @@
       "amount": "Valor",
       "reason": "Motivo",
       "approvedBy": "Aprovado por",
-      "createdAt": "Data"
+      "createdAt": "Data",
+      "document": "Emitido"
     },
     "entityType": {
       "invoice": "Fatura",
@@ -3212,7 +3216,8 @@
       "discount": "Desconto",
       "correction": "Correção",
       "write_off": "Baixa de Dívida",
-      "other": "Outro"
+      "other": "Outro",
+      "outage_credit": "Crédito por tempo sem serviço"
     },
     "form": {
       "about": "Sobre o que é este ajuste?",
@@ -3227,8 +3232,34 @@
       "amount": "Valor",
       "reason": "Motivo",
       "required": "Escolha um cliente e sobre o que é o ajuste, e informe um valor maior que zero e um motivo.",
-      "failed": "Não foi possível salvar o ajuste."
-    }
+      "failed": "Não foi possível salvar o ajuste.",
+      "overCredit": "Nesta fatura só é possível creditar mais {{amount}}."
+    },
+    "outage": {
+      "daysOut": "Dias sem serviço",
+      "daysInPeriod": "Dias do período de faturamento",
+      "suggested": "Crédito sugerido: {{amount}} (os dias sem serviço mais {{percent}}%).",
+      "use": "Usar este valor",
+      "hint": "Escolha a fatura e informe os dias sem serviço para obter um valor sugerido."
+    },
+    "preview": {
+      "invoice": "Esta fatura ainda deve {{open}}. É possível creditar até {{creditable}} nela.",
+      "now": "O cliente deve {{amount}} agora.",
+      "after": "Depois deste ajuste: {{amount}}.",
+      "mixedCurrency": "Este cliente tem saldos em mais de uma moeda, por isso não há um total único.",
+      "charge": "Uma nova fatura será emitida com este valor. As faturas existentes não mudam.",
+      "accountCredit": "Uma nota de crédito será emitida na conta e usada na próxima fatura.",
+      "creditNote": "Uma nota de crédito será emitida contra esta fatura.",
+      "egreso": "Uma nota de crédito será emitida e seu CFDI de egreso será carimbado, vinculado a esta fatura.",
+      "noEgreso": "Uma nota de crédito será emitida sem CFDI de egreso. Você pode carimbá-lo a partir da nota de crédito."
+    },
+    "document": {
+      "none": "Nenhum",
+      "cancelled": "Cancelada",
+      "stamped": "CFDI carimbado",
+      "notStamped": "Sem CFDI"
+    },
+    "cfdiPendingNotice": "O crédito {{number}} foi aplicado, mas não foi possível carimbar seu CFDI de egreso: {{error}} Carimbe-o novamente a partir da nota de crédito."
   },
   "radius_sessions": {
     "mac_filter_placeholder": "Endereço MAC…",

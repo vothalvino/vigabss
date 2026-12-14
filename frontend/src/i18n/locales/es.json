@@ -572,8 +572,7 @@
   "notApplied": {
     "badge": "Aún no se aplica",
     "backupSchedules": "Los horarios se guardan pero aún no se aplican: el respaldo nocturno de configuración se ejecuta para todos los equipos elegibles, sin importar lo que se configure aquí.",
-    "dataMasking": "Las reglas de enmascaramiento se guardan pero aún no se aplican: las pantallas, las respuestas de la API y las exportaciones muestran estos campos sin enmascarar.",
-    "billingAdjustments": "Los ajustes son notas: registrar uno no cambia una factura, un pago ni el saldo del cliente. Usa una nota de crédito o un pago para cambiar lo que se debe."
+    "dataMasking": "Las reglas de enmascaramiento se guardan pero aún no se aplican: las pantallas, las respuestas de la API y las exportaciones muestran estos campos sin enmascarar."
   },
   "alertRulesTab": {
     "escalationChain": "Cadena de escalamiento",
@@ -617,6 +616,10 @@
     "keyLabels": {
       "referralsEnabled": "Referidos: enlace personal en el portal del cliente",
       "referralRewardAmount": "Referidos: saldo a favor por cada referido que paga",
+      "adjustmentStampEgreso": "Ajustes: timbrar automáticamente el CFDI de egreso de un abono",
+      "adjustmentStampWriteOff": "Ajustes: timbrar también un CFDI de egreso en las cancelaciones de deuda",
+      "adjustmentEgresoFormaPago": "Ajustes: forma de pago en el CFDI de egreso",
+      "outageCreditBonusPercent": "Ajustes: porcentaje adicional en la bonificación por tiempo sin servicio",
       "resellerDefaultCreditLimit": "Límite de efectivo predeterminado para revendedores",
       "cashierMatchTolerance": "Caja: diferencia que aún cuenta como cuadrada",
       "cashierMaxOpenHours": "Caja: horas que puede seguir abierta",
@@ -3199,7 +3202,8 @@
       "amount": "Monto",
       "reason": "Motivo",
       "approvedBy": "Aprobado por",
-      "createdAt": "Fecha"
+      "createdAt": "Fecha",
+      "document": "Emitido"
     },
     "entityType": {
       "invoice": "Factura",
@@ -3212,7 +3216,8 @@
       "discount": "Descuento",
       "correction": "Corrección",
       "write_off": "Cancelación de Deuda",
-      "other": "Otro"
+      "other": "Otro",
+      "outage_credit": "Bonificación por tiempo sin servicio"
     },
     "form": {
       "about": "¿Sobre qué es este ajuste?",
@@ -3227,8 +3232,34 @@
       "amount": "Monto",
       "reason": "Motivo",
       "required": "Elige un cliente y sobre qué es el ajuste, y escribe un monto mayor que cero y un motivo.",
-      "failed": "No se pudo guardar el ajuste."
-    }
+      "failed": "No se pudo guardar el ajuste.",
+      "overCredit": "En esta factura solo se pueden abonar {{amount}} más."
+    },
+    "outage": {
+      "daysOut": "Días sin servicio",
+      "daysInPeriod": "Días del periodo de facturación",
+      "suggested": "Bonificación sugerida: {{amount}} (los días sin servicio más {{percent}}%).",
+      "use": "Usar este monto",
+      "hint": "Elige la factura y escribe los días sin servicio para obtener un monto sugerido."
+    },
+    "preview": {
+      "invoice": "Esta factura aún debe {{open}}. Se le pueden abonar hasta {{creditable}}.",
+      "now": "El cliente debe {{amount}} ahora.",
+      "after": "Después de este ajuste: {{amount}}.",
+      "mixedCurrency": "Este cliente tiene saldos en más de una moneda, por eso no se muestra un solo total.",
+      "charge": "Se emitirá una factura nueva por este monto. Las facturas existentes no cambian.",
+      "accountCredit": "Se emitirá una nota de crédito en la cuenta, que se usará en la siguiente factura.",
+      "creditNote": "Se emitirá una nota de crédito contra esta factura.",
+      "egreso": "Se emitirá una nota de crédito y se timbrará su CFDI de egreso, relacionado con esta factura.",
+      "noEgreso": "Se emitirá una nota de crédito sin CFDI de egreso. Puedes timbrarlo desde la nota de crédito."
+    },
+    "document": {
+      "none": "Ninguno",
+      "cancelled": "Cancelada",
+      "stamped": "CFDI timbrado",
+      "notStamped": "Sin CFDI"
+    },
+    "cfdiPendingNotice": "El abono {{number}} se aplicó, pero no se pudo timbrar su CFDI de egreso: {{error}} Tímbralo de nuevo desde la nota de crédito."
   },
   "radius_sessions": {
     "mac_filter_placeholder": "Dirección MAC…",

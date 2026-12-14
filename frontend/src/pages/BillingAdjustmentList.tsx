@@ -2,8 +2,11 @@
 // VigaBSS 5.0 — Billing Adjustments (§2.5 Billing+)
 // =============================================================================
 // Read-mostly billing reports page for manual adjustments:
-//   • Table: ID, client, what it is about, type, amount, reason, approver, date
-//   • The form picks the client by search and the record from that client's own
+//   • Table: ID, client, what it is about, type, amount, the document it
+//     issued, reason, approver, date
+//   • A credit issues a credit note and a charge issues an invoice. The form
+//     picks the client by search and the invoice from that client's own, and
+//     shows what the client owes before and after.
 //   • "Manual Adjustment" button (requires billing_adjustments.create)
 // =============================================================================
 
@@ -11,7 +14,7 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
-import { NotAppliedNotice } from '@/components/NotAppliedNotice';
+import { Badge } from '@/components/ui';
 import { Link } from 'react-router-dom';
 import { api } from '@/api/client';
 import { apiFetch } from '@/api/apiFetch';
@@ -47,6 +50,13 @@ interface BillingAdjustment {
   reason: string;
   approved_by: number | null;
   approved_by_name?: string | null;
+  credit_note_id?: number | null;
+  credit_note_number?: string | null;
+  credit_note_status?: string | null;
+  cfdi_status?: string | null;
+  invoice_stamped?: boolean;
+  invoice_id?: number | null;
+  invoice_number?: string | null;
   created_by: number | null;
   created_at: string;
 }
@@ -57,8 +67,7 @@ interface AdjustmentsResponse {
 }
 
 const PAGE_SIZE = 25;
-const ENTITY_TYPES = ['invoice', 'payment', 'credit_note', 'balance'] as const;
-const ADJUSTMENT_TYPES = ['late_fee_waiver', 'discount', 'correction', 'write_off', 'other'] as const;
+const ADJUSTMENT_TYPES = ['correction', 'discount', 'outage_credit', 'late_fee_waiver', 'write_off', 'other'] as const;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -87,82 +96,128 @@ function fmtDelta(delta: string | null | undefined): string {
 // Create Adjustment Modal
 // ---------------------------------------------------------------------------
 
-type Subject = typeof ENTITY_TYPES[number];
+type Subject = typeof FORM_SUBJECTS[number];
+type AdjustmentType = typeof ADJUSTMENT_TYPES[number];
+
+interface InvoiceRow {
+  id: number;
+  invoice_number?: string | null;
+  issue_date?: string | null;
+  total?: string | null;
+  currency?: string | null;
+  status?: string | null;
+}
 
 interface RecordOption { id: number; label: string }
 
-interface SubjectRow {
-  id: number;
-  invoice_number?: string | null;
-  credit_note_number?: string | null;
-  reference_number?: string | null;
-  issue_date?: string | null;
-  payment_date?: string | null;
-  total?: string | null;
-  amount?: string | null;
-  currency?: string | null;
+interface Preview {
+  balance: number | null;
+  currency: string | null;
+  mixed_currency: boolean;
+  outage_bonus_percent: number;
+  invoice: null | {
+    id: number; total: number; open_amount: number; creditable: number; currency: string;
+    stamped: boolean; will_stamp: boolean; will_stamp_write_off: boolean;
+  };
 }
 
-const RECORD_PATHS: Record<Exclude<Subject, 'balance'>, string> = {
-  invoice: 'invoices',
-  payment: 'payments',
-  credit_note: 'credit-notes',
-};
+/** What saving returns about the document the adjustment issued. */
+export interface AdjustmentResult {
+  cfdi?: { state: string; error: string | null };
+  credit_note?: { credit_note_number: string } | null;
+}
 
-/** The client's own invoices, payments or credit notes, newest first. */
-async function fetchRecords(subject: Exclude<Subject, 'balance'>, clientId: number): Promise<RecordOption[]> {
-  const res = await apiFetch<{ data: SubjectRow[] }>(`/${RECORD_PATHS[subject]}?client_id=${clientId}&limit=100&order_by=id&order=DESC`);
-  return (res.data ?? []).map(row => {
-    const name = row.invoice_number || row.credit_note_number || row.reference_number || `#${row.id}`;
-    const date = (row.issue_date || row.payment_date || '').slice(0, 10);
-    const money = formatMoney(row.total ?? row.amount, row.currency);
-    return { id: row.id, label: [name, date, money].filter(Boolean).join(' · ') };
+// An adjustment is about an invoice or the account; these can only be credits.
+const FORM_SUBJECTS = ['invoice', 'balance'] as const;
+const CREDIT_ONLY: readonly AdjustmentType[] = ['late_fee_waiver', 'discount', 'write_off', 'outage_credit'];
+const CREDITABLE = ['issued', 'sent', 'overdue', 'paid'];
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** The client's invoices that can carry an adjustment, newest first. */
+async function fetchInvoices(clientId: number): Promise<RecordOption[]> {
+  const res = await apiFetch<{ data: InvoiceRow[] }>(`/invoices?client_id=${clientId}&limit=100&order_by=id&order=DESC`);
+  return (res.data ?? []).filter(row => !row.status || CREDITABLE.includes(row.status)).map(row => {
+    const date = (row.issue_date || '').slice(0, 10);
+    return { id: row.id, label: [row.invoice_number || `#${row.id}`, date, formatMoney(row.total, row.currency)].filter(Boolean).join(' · ') };
   });
 }
 
-function CreateAdjustmentModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+async function fetchPreview(clientId: number, invoiceId: string): Promise<Preview> {
+  const res = await apiFetch<{ data: Preview }>(`/billing-adjustments/preview?client_id=${clientId}${invoiceId ? `&invoice_id=${invoiceId}` : ''}`);
+  return res.data;
+}
+
+/** The credit for days without service: their share of the invoice, plus the bonus. */
+export function outageCredit(total: number, daysOut: number, daysInPeriod: number, bonusPercent: number): number {
+  if (!(total > 0) || !(daysOut > 0) || !(daysInPeriod > 0)) return 0;
+  const share = total * Math.min(daysOut, daysInPeriod) / daysInPeriod;
+  return round2(share * (1 + bonusPercent / 100));
+}
+
+function CreateAdjustmentModal({ onClose, onCreated }: { onClose: () => void; onCreated: (result: AdjustmentResult) => void }) {
   const { t } = useTranslation();
   const [clientId, setClientId] = useState<number | ''>('');
   const [subject, setSubject] = useState<Subject>('invoice');
   const [recordId, setRecordId] = useState('');
-  const [adjustmentType, setAdjustmentType] = useState<typeof ADJUSTMENT_TYPES[number]>('correction');
-  const [direction, setDirection] = useState<'credit' | 'charge'>('credit');
+  const [adjustmentType, setAdjustmentType] = useState<AdjustmentType>('correction');
+  const [chosenDirection, setDirection] = useState<'credit' | 'charge'>('credit');
   const [amount, setAmount] = useState('');
+  const [daysOut, setDaysOut] = useState('');
+  const [daysInPeriod, setDaysInPeriod] = useState('30');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
 
-  const needsRecord = subject !== 'balance';
+  const needsRecord = subject === 'invoice';
+  const creditOnly = CREDIT_ONLY.includes(adjustmentType);
+  const direction = creditOnly ? 'credit' : chosenDirection;
   const records = useQuery({
-    queryKey: ['billing-adjustments', 'records', subject, clientId],
-    queryFn: () => fetchRecords(subject as Exclude<Subject, 'balance'>, clientId as number),
+    queryKey: ['billing-adjustments', 'invoices', clientId],
+    queryFn: () => fetchInvoices(clientId as number),
     enabled: needsRecord && clientId !== '',
   });
+  const subjectReady = clientId !== '' && (!needsRecord || recordId !== '');
+  const preview = useQuery({
+    queryKey: ['billing-adjustments', 'preview', clientId, needsRecord ? recordId : ''],
+    queryFn: () => fetchPreview(clientId as number, needsRecord ? recordId : ''),
+    enabled: subjectReady,
+  });
+  const info = subjectReady ? preview.data : undefined;
+  const value = parseFloat(amount);
+  const money = (n: number) => formatMoney(n, info?.invoice?.currency ?? info?.currency);
+  const overCredit = direction === 'credit' && !!info?.invoice && value > info.invoice.creditable + 0.005;
+  const suggested = adjustmentType === 'outage_credit' && info?.invoice
+    ? Math.min(info.invoice.creditable, outageCredit(info.invoice.total, parseFloat(daysOut), parseFloat(daysInPeriod), info.outage_bonus_percent))
+    : 0;
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const value = Math.abs(parseFloat(amount));
       const body: Record<string, unknown> = {
         client_id: clientId,
         entity_type: subject,
         adjustment_type: adjustmentType,
         // Positive is a credit to the client, negative a charge.
-        amount_delta: direction === 'credit' ? value : -value,
+        amount_delta: direction === 'credit' ? Math.abs(value) : -Math.abs(value),
         reason: reason.trim(),
       };
       if (needsRecord) body.entity_id = parseInt(recordId, 10);
-      const { error: e } = await api.POST('/billing-adjustments', { body: body });
+      const { data, error: e } = await api.POST('/billing-adjustments', { body: body });
       if (e) throw new Error(extractApiError(e, t('billingAdjustments.form.failed')));
+      return (data as { data?: AdjustmentResult } | undefined)?.data ?? {};
     },
-    onSuccess: () => { onCreated(); onClose(); },
+    onSuccess: (result: AdjustmentResult) => { onCreated(result); onClose(); },
     onError: (err: unknown) => setError(err instanceof Error ? err.message : t('billingAdjustments.form.failed')),
   });
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    const value = parseFloat(amount);
     if (clientId === '' || (needsRecord && !recordId) || !(value > 0) || !reason.trim()) {
       setError(t('billingAdjustments.form.required'));
+      return;
+    }
+    if (overCredit) {
+      setError(t('billingAdjustments.form.overCredit', { amount: money(info!.invoice!.creditable) }));
       return;
     }
     mutation.mutate();
@@ -170,7 +225,7 @@ function CreateAdjustmentModal({ onClose, onCreated }: { onClose: () => void; on
 
   return (
     <div style={overlay} role="dialog" aria-modal="true" aria-label={t('billingAdjustments.newAdjustment')}>
-      <div style={{ ...modalBox, width: 500 }}>
+      <div style={{ ...modalBox, width: 520, maxHeight: '90vh', overflowY: 'auto' }}>
         <h3 style={{ margin: '0 0 1rem' }}>{t('billingAdjustments.newAdjustment')}</h3>
         {error && <div style={errorBox}>{error}</div>}
         <form onSubmit={handleSubmit}>
@@ -182,14 +237,14 @@ function CreateAdjustmentModal({ onClose, onCreated }: { onClose: () => void; on
           <label style={labelStyle} htmlFor="adj-subject">{t('billingAdjustments.form.about')} *</label>
           <select id="adj-subject" style={inputStyle} value={subject}
             onChange={e => { setSubject(e.target.value as Subject); setRecordId(''); }}>
-            {ENTITY_TYPES.map(et => (
+            {FORM_SUBJECTS.map(et => (
               <option key={et} value={et}>{t(`billingAdjustments.entityType.${et}`)}</option>
             ))}
           </select>
 
           {needsRecord && (
             <>
-              <label style={labelStyle} htmlFor="adj-record">{t(`billingAdjustments.entityType.${subject}`)} *</label>
+              <label style={labelStyle} htmlFor="adj-record">{t('billingAdjustments.entityType.invoice')} *</label>
               {clientId === '' ? (
                 <p style={hintStyle}>{t('billingAdjustments.form.pickClientFirst')}</p>
               ) : records.isLoading ? (
@@ -208,17 +263,44 @@ function CreateAdjustmentModal({ onClose, onCreated }: { onClose: () => void; on
           )}
 
           <label style={labelStyle} htmlFor="adj-type">{t('billingAdjustments.form.adjustmentType')} *</label>
-          <select id="adj-type" style={inputStyle} value={adjustmentType} onChange={e => setAdjustmentType(e.target.value as typeof ADJUSTMENT_TYPES[number])}>
+          <select id="adj-type" style={inputStyle} value={adjustmentType} onChange={e => setAdjustmentType(e.target.value as AdjustmentType)}>
             {ADJUSTMENT_TYPES.map(at => (
               <option key={at} value={at}>{t(`billingAdjustments.adjustmentType.${at}`)}</option>
             ))}
           </select>
 
-          <label style={labelStyle} htmlFor="adj-direction">{t('billingAdjustments.form.direction')} *</label>
-          <select id="adj-direction" style={inputStyle} value={direction} onChange={e => setDirection(e.target.value as 'credit' | 'charge')}>
-            <option value="credit">{t('billingAdjustments.form.credit')}</option>
-            <option value="charge">{t('billingAdjustments.form.charge')}</option>
-          </select>
+          {!creditOnly && (
+            <>
+              <label style={labelStyle} htmlFor="adj-direction">{t('billingAdjustments.form.direction')} *</label>
+              <select id="adj-direction" style={inputStyle} value={direction} onChange={e => setDirection(e.target.value as 'credit' | 'charge')}>
+                <option value="credit">{t('billingAdjustments.form.credit')}</option>
+                <option value="charge">{t('billingAdjustments.form.charge')}</option>
+              </select>
+            </>
+          )}
+
+          {adjustmentType === 'outage_credit' && needsRecord && (
+            <div style={helperBox}>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <div style={{ flex: 1 }}>
+                  <label style={labelStyle} htmlFor="adj-days-out">{t('billingAdjustments.outage.daysOut')}</label>
+                  <input id="adj-days-out" style={inputStyle} type="number" min={0} step={0.5} value={daysOut} onChange={e => setDaysOut(e.target.value)} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={labelStyle} htmlFor="adj-days-period">{t('billingAdjustments.outage.daysInPeriod')}</label>
+                  <input id="adj-days-period" style={inputStyle} type="number" min={1} value={daysInPeriod} onChange={e => setDaysInPeriod(e.target.value)} />
+                </div>
+              </div>
+              {info?.invoice && suggested > 0 ? (
+                <p style={{ ...hintStyle, marginBottom: 0 }}>
+                  {t('billingAdjustments.outage.suggested', { amount: money(suggested), percent: info.outage_bonus_percent })}{' '}
+                  <button type="button" style={linkBtn} onClick={() => setAmount(suggested.toFixed(2))}>{t('billingAdjustments.outage.use')}</button>
+                </p>
+              ) : (
+                <p style={{ ...hintStyle, marginBottom: 0 }}>{t('billingAdjustments.outage.hint')}</p>
+              )}
+            </div>
+          )}
 
           <label style={labelStyle} htmlFor="adj-amount">{t('billingAdjustments.form.amount')} *</label>
           <input id="adj-amount" style={inputStyle} type="number" step={0.01} min={0.01} value={amount} required
@@ -227,6 +309,42 @@ function CreateAdjustmentModal({ onClose, onCreated }: { onClose: () => void; on
           <label style={labelStyle} htmlFor="adj-reason">{t('billingAdjustments.form.reason')} *</label>
           <textarea id="adj-reason" style={{ ...inputStyle, height: 80, resize: 'vertical' as const }} value={reason} required
             onChange={e => setReason(e.target.value)} />
+
+          {info && (
+            <div style={helperBox} role="status">
+              {info.invoice && (
+                <p style={previewLine}>
+                  {t('billingAdjustments.preview.invoice', { open: money(info.invoice.open_amount), creditable: money(info.invoice.creditable) })}
+                </p>
+              )}
+              {info.mixed_currency || info.balance === null ? (
+                <p style={previewLine}>{t('billingAdjustments.preview.mixedCurrency')}</p>
+              ) : (
+                <p style={previewLine}>
+                  {t('billingAdjustments.preview.now', { amount: formatMoney(info.balance, info.currency) })}
+                  {value > 0 && ` ${t('billingAdjustments.preview.after', {
+                    amount: formatMoney(round2(info.balance + (direction === 'credit' ? -value : value)), info.currency),
+                  })}`}
+                </p>
+              )}
+              <p style={previewLine}>
+                {direction === 'charge'
+                  ? t('billingAdjustments.preview.charge')
+                  : !info.invoice
+                    ? t('billingAdjustments.preview.accountCredit')
+                    : !info.invoice.stamped
+                      ? t('billingAdjustments.preview.creditNote')
+                      : (adjustmentType === 'write_off' ? info.invoice.will_stamp_write_off : info.invoice.will_stamp)
+                        ? t('billingAdjustments.preview.egreso')
+                        : t('billingAdjustments.preview.noEgreso')}
+              </p>
+              {overCredit && (
+                <p style={{ ...previewLine, color: 'var(--danger)' }}>
+                  {t('billingAdjustments.form.overCredit', { amount: money(info.invoice!.creditable) })}
+                </p>
+              )}
+            </div>
+          )}
 
           <div style={{ display: 'flex', gap: 8, marginTop: '1.25rem', justifyContent: 'flex-end' }}>
             <button type="button" onClick={onClose} style={cancelBtn}>{t('common.cancel')}</button>
@@ -241,6 +359,34 @@ function CreateAdjustmentModal({ onClose, onCreated }: { onClose: () => void; on
 }
 
 const hintStyle: React.CSSProperties = { margin: '0 0 0.75rem', fontSize: '0.875rem', color: 'var(--text-secondary)' };
+const helperBox: React.CSSProperties = {
+  margin: '0.75rem 0', padding: '10px 12px', border: '1px solid var(--border, #e5e7eb)', borderRadius: 6,
+};
+const previewLine: React.CSSProperties = { margin: '0 0 0.25rem', fontSize: '0.875rem' };
+const linkBtn: React.CSSProperties = {
+  background: 'none', border: 'none', padding: 0, color: 'var(--primary, #2563eb)', cursor: 'pointer', textDecoration: 'underline', font: 'inherit',
+};
+
+// ---------------------------------------------------------------------------
+// The document an adjustment issued
+// ---------------------------------------------------------------------------
+
+function IssuedDocument({ adj }: { adj: BillingAdjustment }) {
+  const { t } = useTranslation();
+  if (adj.invoice_number) return <Link to="/invoices">{adj.invoice_number}</Link>;
+  if (!adj.credit_note_number) return <span style={{ color: 'var(--text-muted)' }}>{t('billingAdjustments.document.none')}</span>;
+  const cancelled = adj.credit_note_status === 'cancelled';
+  return (
+    <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+      <Link to="/credit-notes">{adj.credit_note_number}</Link>
+      {cancelled && <Badge tone="neutral">{t('billingAdjustments.document.cancelled')}</Badge>}
+      {!cancelled && adj.cfdi_status === 'vigente' && <Badge tone="success">{t('billingAdjustments.document.stamped')}</Badge>}
+      {!cancelled && adj.invoice_stamped && adj.cfdi_status !== 'vigente' && (
+        <Badge tone="warning">{t('billingAdjustments.document.notStamped')}</Badge>
+      )}
+    </span>
+  );
+}
 
 // ---------------------------------------------------------------------------
 // BillingAdjustmentList
@@ -253,6 +399,7 @@ export function BillingAdjustmentList() {
 
   const [page, setPage] = useState(1);
   const [showCreate, setShowCreate] = useState(false);
+  const [notice, setNotice] = useState('');
 
   const canCreate = can(user, 'billing_adjustments.create');
 
@@ -271,7 +418,13 @@ export function BillingAdjustmentList() {
   const meta = data?.meta;
   const totalPages = meta?.totalPages ?? (meta ? Math.max(1, Math.ceil(meta.total / meta.limit)) : 1);
 
-  const refresh = () => qc.invalidateQueries({ queryKey: ['billing-adjustments'] });
+  const created = (result: AdjustmentResult) => {
+    qc.invalidateQueries({ queryKey: ['billing-adjustments'] });
+    // The credit stands either way; say so when its CFDI did not go through.
+    setNotice(result.cfdi?.state === 'pending'
+      ? t('billingAdjustments.cfdiPendingNotice', { number: result.credit_note?.credit_note_number ?? '', error: result.cfdi.error ?? '' })
+      : '');
+  };
 
   const COLS = [
     t('billingAdjustments.columns.id'),
@@ -279,6 +432,7 @@ export function BillingAdjustmentList() {
     t('billingAdjustments.columns.about'),
     t('billingAdjustments.columns.adjustmentType'),
     t('billingAdjustments.columns.amount'),
+    t('billingAdjustments.columns.document'),
     t('billingAdjustments.columns.reason'),
     t('billingAdjustments.columns.approvedBy'),
     t('billingAdjustments.columns.createdAt'),
@@ -296,7 +450,12 @@ export function BillingAdjustmentList() {
           </button>
         )}
       </div>
-      <NotAppliedNotice detail={t('notApplied.billingAdjustments')} />
+      {notice && (
+        <div role="alert" style={{ ...errorBox, display: 'flex', gap: 12, alignItems: 'center' }}>
+          <span style={{ flex: 1 }}>{notice}</span>
+          <button type="button" style={cancelBtn} onClick={() => setNotice('')}>{t('common.close')}</button>
+        </div>
+      )}
 
       <div style={styles.tableCard}>
         {isLoading ? (
@@ -330,6 +489,7 @@ export function BillingAdjustmentList() {
                         <td style={{ ...styles.td, fontVariantNumeric: 'tabular-nums', fontWeight: 600, color: deltaColor }}>
                           {fmtDelta(adj.amount_delta)}
                         </td>
+                        <td style={styles.td}><IssuedDocument adj={adj} /></td>
                         <td style={{ ...styles.td, maxWidth: 200, color: 'var(--text-secondary)' }} title={adj.reason}>
                           {adj.reason.length > 50 ? adj.reason.slice(0, 50) + '…' : adj.reason}
                         </td>
@@ -358,7 +518,7 @@ export function BillingAdjustmentList() {
       </div>
 
       {showCreate && (
-        <CreateAdjustmentModal onClose={() => setShowCreate(false)} onCreated={refresh} />
+        <CreateAdjustmentModal onClose={() => setShowCreate(false)} onCreated={created} />
       )}
     </div>
   );

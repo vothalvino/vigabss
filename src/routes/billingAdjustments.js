@@ -7,12 +7,12 @@ const BillingAdjustment = require('../models/BillingAdjustment');
 const { crudController } = require('../controllers/crudController');
 const { authenticate } = require('../middleware/auth');
 const { orgScope } = require('../middleware/orgScope');
-const { requirePermission } = require('../middleware/rbac');
+const { requirePermission, userHasPermission } = require('../middleware/rbac');
 const { validate } = require('../middleware/validate');
 const { createBillingAdjustmentSchema } = require('../middleware/schemas/billingAdjustments');
 const billingAdjustmentService = require('../services/billingAdjustmentService');
 const db = require('../config/database');
-const { ValidationError } = require('../utils/errors');
+const { ValidationError, ForbiddenError } = require('../utils/errors');
 const { inPlaceholders } = require('../utils/sqlBuild');
 
 const router = Router();
@@ -80,8 +80,36 @@ async function addNames(rows, orgId) {
         WHERE (u.organization_id <=> ? OR EXISTS (SELECT 1 FROM organization_users ou WHERE ou.user_id = u.id AND ou.organization_id <=> ? AND ou.deleted_at IS NULL))
           AND u.id IN (:ids)`, [orgId, orgId]),
   ]);
+  // The document each adjustment issued, and where its egreso stands.
+  const issuedNoteIds = idsOf((row) => row.credit_note_id);
+  const issuedNotes = new Map();
+  if (issuedNoteIds.length > 0) {
+    const [found] = await db.query(
+      `/* includes deleted rows: an adjustment keeps showing the credit note it issued */
+       SELECT cn.id, cn.credit_note_number, cn.status, cn.deleted_at,
+              (SELECT d.sat_status FROM cfdi_documents d
+                WHERE d.credit_note_id = cn.id AND d.organization_id <=> cn.organization_id
+                  AND d.sat_status IN ('draft', 'vigente', 'cancel_pending')
+                ORDER BY d.id DESC LIMIT 1) AS cfdi_status,
+              EXISTS (SELECT 1 FROM cfdi_documents i
+                       WHERE i.invoice_id = cn.invoice_id AND i.organization_id <=> cn.organization_id
+                         AND i.sat_status = 'vigente' AND i.tipo_comprobante = 'I') AS invoice_stamped
+         FROM credit_notes cn WHERE cn.organization_id <=> ? AND cn.id IN (${inPlaceholders(issuedNoteIds)})`,
+      [orgId, ...issuedNoteIds],
+    );
+    for (const note of found) issuedNotes.set(Number(note.id), note);
+  }
+  const issuedInvoices = await lookup(idsOf((row) => row.invoice_id),
+    '/* includes deleted rows: an adjustment keeps showing the invoice it issued */ SELECT i.id, i.invoice_number AS label FROM invoices i WHERE i.organization_id <=> ? AND i.id IN (:ids)');
   const byType = { invoice: invoices, payment: payments, credit_note: creditNotes };
   for (const row of rows) {
+    const note = issuedNotes.get(Number(row.credit_note_id));
+    row.credit_note_number = note ? note.credit_note_number : null;
+    // 'cancelled' also covers a deleted note: either way the credit no longer stands.
+    row.credit_note_status = note ? (note.deleted_at ? 'cancelled' : note.status) : null;
+    row.cfdi_status = note ? (note.cfdi_status || null) : null;
+    row.invoice_stamped = note ? Boolean(note.invoice_stamped) : false;
+    row.invoice_number = issuedInvoices.get(Number(row.invoice_id)) ?? null;
     row.client_name = clients.get(Number(row.client_id)) ?? null;
     row.entity_label = byType[row.entity_type]?.get(Number(row.entity_id)) ?? null;
     row.approved_by_name = users.get(Number(row.approved_by)) || null;
@@ -100,26 +128,51 @@ router.get('/', requirePermission('billing_adjustments.view'), (req, res, next) 
   return ctrl.list(req, res, next);
 });
 
+// What the form shows before saving: the balance, the invoice's figures and
+// the percentage added to a credit for time without service.
+router.get('/preview', requirePermission('billing_adjustments.create'), async (req, res, next) => {
+  try {
+    const clientId = Number(req.query.client_id);
+    const invoiceId = req.query.invoice_id === undefined || req.query.invoice_id === '' ? null : Number(req.query.invoice_id);
+    if (!Number.isInteger(clientId) || clientId < 1 || (invoiceId !== null && (!Number.isInteger(invoiceId) || invoiceId < 1))) {
+      throw new ValidationError('client_id, and invoice_id when given, must be ids');
+    }
+    await resolveSubject(req.orgId, clientId, 'balance');
+    res.json({ data: await billingAdjustmentService.preview({ orgId: req.orgId, clientId, invoiceId }) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Get one adjustment
 router.get('/:id', requirePermission('billing_adjustments.view'), ctrl.get);
 
-// Manual create — delegates to service so audit log is always written
+// Make an adjustment. A credit issues a credit note and a charge issues an
+// invoice, so each also needs the permission to create that document.
 router.post('/', requirePermission('billing_adjustments.create'), validate(createBillingAdjustmentSchema, { strip: false }), async (req, res, next) => {
   try {
-    const entityId = await resolveSubject(req.orgId, req.body.client_id, req.body.entity_type, req.body.entity_id);
-    const adjustment = await billingAdjustmentService.record({
-      organizationId: req.orgId,
-      clientId: req.body.client_id,
-      entityType: req.body.entity_type,
-      entityId,
+    const { client_id: clientId, entity_type: entityType, amount_delta: amountDelta } = req.body;
+    if (entityType !== 'invoice' && entityType !== 'balance') {
+      throw new ValidationError('An adjustment is about an invoice or the account balance. Correct a payment with a refund, and a credit note by cancelling it.');
+    }
+    const needed = amountDelta > 0 ? 'credit_notes.create' : 'invoices.create';
+    if (!(await userHasPermission(req, needed))) {
+      throw new ForbiddenError(`This adjustment needs the ${needed} permission`);
+    }
+    const entityId = await resolveSubject(req.orgId, clientId, entityType, req.body.entity_id);
+    const result = await billingAdjustmentService.apply({
+      orgId: req.orgId,
+      clientId,
+      invoiceId: entityType === 'invoice' ? entityId : null,
       adjustmentType: req.body.adjustment_type,
-      amountDelta: req.body.amount_delta,
+      amountDelta,
       reason: req.body.reason,
       // The approver is whoever records it; it used to be any user id from the body (TNA-29).
-      approvedBy: req.user.id,
-      createdBy: req.user.id,
+      userId: req.user.id,
     });
-    res.status(201).json({ data: adjustment });
+    res.status(201).json({
+      data: { ...result.adjustment, credit_note: result.credit_note, invoice: result.invoice, cfdi: result.cfdi },
+    });
   } catch (err) {
     next(err);
   }

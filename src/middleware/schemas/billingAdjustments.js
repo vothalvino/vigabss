@@ -3,7 +3,7 @@
 // =============================================================================
 
 const ENTITY_TYPES = ['invoice', 'payment', 'credit_note', 'balance'];
-const ADJUSTMENT_TYPES = ['late_fee_waiver', 'discount', 'correction', 'write_off', 'other'];
+const ADJUSTMENT_TYPES = ['late_fee_waiver', 'discount', 'correction', 'write_off', 'other', 'outage_credit'];
 
 const createBillingAdjustmentSchema = {
   client_id:       { type: 'number', required: true },

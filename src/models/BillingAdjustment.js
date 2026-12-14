@@ -11,6 +11,7 @@ class BillingAdjustment extends BaseModel {
     return [
       'organization_id', 'client_id', 'entity_type', 'entity_id',
       'adjustment_type', 'amount_delta', 'reason', 'approved_by', 'created_by',
+      'credit_note_id', 'invoice_id',
     ];
   }
 

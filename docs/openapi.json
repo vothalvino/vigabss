@@ -41128,7 +41128,7 @@
         "tags": [
           "Billing Adjustments"
         ],
-        "summary": "Record a billing adjustment (also mirrors to audit_logs)",
+        "summary": "Make a billing adjustment: a credit issues a credit note (and its CFDI de egreso when the invoice is stamped), a charge issues an invoice",
         "operationId": "createBillingAdjustment",
         "security": [
           {
@@ -41148,6 +41148,49 @@
         "responses": {
           "201": {
             "description": "BillingAdjustment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/billing-adjustments/preview": {
+      "get": {
+        "tags": [
+          "Billing Adjustments"
+        ],
+        "summary": "What the adjustment form shows before saving: the client's balance, the chosen invoice's open and creditable amounts, and the outage credit percentage",
+        "operationId": "previewBillingAdjustment",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "invoice_id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "BillingAdjustmentPreview",
             "content": {
               "application/json": {
                 "schema": {
@@ -93952,7 +93995,8 @@
               "discount",
               "correction",
               "write_off",
-              "other"
+              "other",
+              "outage_credit"
             ]
           },
           "amount_delta": {
