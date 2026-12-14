@@ -12557,6 +12557,60 @@
         "needOne": "Informe ao menos uma leitura, ou marque que nenhuma pôde ser feita.",
         "needReason": "Diga por que nenhuma leitura pôde ser feita."
       }
+    },
+    "steps": {
+      "title": "Etapas da instalação",
+      "hint": "O serviço pode ser ativado quando todas as etapas estiverem feitas.",
+      "state": {
+        "done": "Feito",
+        "todo": "Pendente",
+        "waiting": "Aguardando"
+      },
+      "start": {
+        "title": "Iniciar o serviço",
+        "blocked": "O cliente precisa assinar o documento de chegada abaixo antes de iniciar o serviço."
+      },
+      "documents": {
+        "title": "O cliente assina os documentos",
+        "sign": "Abrir e assinar",
+        "signedBy": "Assinado por {{name}}",
+        "cannotSign": "Aguardando a assinatura. Você não tem permissão para coletar assinaturas.",
+        "hidden": "Você não tem permissão para ver os documentos deste serviço."
+      },
+      "test": {
+        "title": "Testar a linha e registrar a velocidade",
+        "lineOff": "A conexão fica desligada até ser ativada. Ligue a internet de teste para medir.",
+        "turnOn": "Ligar internet de teste",
+        "lineOn": "A internet de teste está ligada até {{time}}.",
+        "turnOff": "Desligar sem salvar",
+        "closing": "A internet de teste está sendo desligada.",
+        "retryOff": "Desligar de novo",
+        "manualLine": "Esta conexão não é ligada por aqui. Meça a velocidade e registre o resultado.",
+        "download": "Download (Mbps)",
+        "upload": "Upload (Mbps)",
+        "latency": "Latência (ms), opcional",
+        "needBoth": "Informe a velocidade de download e a de upload.",
+        "save": "Salvar o resultado",
+        "saveAndOff": "Salvar o resultado e desligar a internet de teste",
+        "result": "Medido: {{down}} Mbps de download, {{up}} Mbps de upload.",
+        "notYours": "Só o técnico designado para este serviço pode fazer o teste."
+      },
+      "complete": {
+        "title": "Concluir o serviço",
+        "hint": "Use \"Concluir serviço\" abaixo, com uma leitura.",
+        "notYet": "Termine primeiro os documentos e o teste de velocidade acima."
+      },
+      "activate": {
+        "title": "Ativar a conexão",
+        "confirm": "Ativar a conexão",
+        "done": "A conexão está ativa.",
+        "office": "O escritório ativa a conexão.",
+        "afterComplete": "Conclua o serviço primeiro.",
+        "charge": "Faturar uma taxa de instalação",
+        "fee": "Taxa de instalação, antes de impostos",
+        "needFee": "Informe a taxa de instalação.",
+        "noInvoice": "Nenhuma taxa de instalação é faturada por aqui."
+      }
     }
   },
   "ruta": {

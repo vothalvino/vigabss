@@ -61021,6 +61021,38 @@
         }
       }
     },
+    "/work-orders/{id}/installation": {
+      "get": {
+        "tags": [
+          "Work Orders"
+        ],
+        "summary": "Where a new installation stands: signed documents, test line, speed test, the visit, and whether the caller may activate the service. Read-only",
+        "operationId": "getWorkOrderInstallation",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The installation steps and their state; { applies: false } for any other visit"
+          },
+          "404": {
+            "description": "Work order not found"
+          }
+        }
+      }
+    },
     "/work-orders/{id}/test-window/start": {
       "post": {
         "tags": [

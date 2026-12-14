@@ -250,3 +250,85 @@ export function clientMapHref(client: FieldClient): string | null {
   const address = [client.address, client.city].filter(Boolean).join(', ');
   return address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : null;
 }
+
+// ---------------------------------------------------------------------------
+// New installation: the steps before the service can be activated
+// ---------------------------------------------------------------------------
+
+export interface InstallDocument {
+  id: number;
+  template_type: string;
+  title: string;
+  status: string;
+  signer_name: string | null;
+}
+
+export interface InstallSpeedTest {
+  id: number;
+  download_mbps: string | number;
+  upload_mbps: string | number;
+  tested_at: string;
+}
+
+/** Where a new installation stands. `applies` is false for any other visit. */
+export interface InstallStatus {
+  applies: boolean;
+  work_order?: { id: number; status: JobStatus; acceptance_recorded: boolean };
+  service_order?: { id: number; status: string };
+  contract?: {
+    id: number;
+    status: string;
+    /** 'system': the test line is switched on from here; 'manual': it is not. */
+    line: 'system' | 'manual';
+    test_window: 'closed' | 'open' | 'closing';
+    test_window_expires_at: string | null;
+  };
+  speed_test?: InstallSpeedTest | null;
+  /** null when this person may not see documents. */
+  documents?: InstallDocument[] | null;
+  blocked?: { start: string | null; complete: string | null };
+  can?: { work: boolean; test: boolean; sign: boolean; activate: boolean; invoice: boolean };
+}
+
+export interface SpeedMeasurement {
+  download_mbps: number;
+  upload_mbps: number;
+  latency_ms?: number;
+}
+
+export const installKeys = {
+  status: (jobId: number) => ['campo', 'install', jobId] as const,
+};
+
+export async function fetchInstall(jobId: number): Promise<InstallStatus> {
+  const res = await apiFetch<{ data: InstallStatus }>(`/work-orders/${jobId}/installation`);
+  return res.data;
+}
+
+/** Switch the temporary test line on, or off again. */
+export async function switchTestLine(jobId: number, action: 'start' | 'end'): Promise<void> {
+  await apiFetch(`/work-orders/${jobId}/test-window/${action}`, { method: 'POST' });
+}
+
+/**
+ * Save the speed measured on site. With the test line on, the same request
+ * switches it off; a service without one only records the result.
+ */
+export async function saveSpeedTest(jobId: number, withTestLine: boolean, measurement: SpeedMeasurement): Promise<void> {
+  const path = withTestLine ? 'test-window/complete' : 'commissioning-test';
+  await apiFetch(`/work-orders/${jobId}/${path}`, { method: 'POST', body: JSON.stringify(measurement) });
+}
+
+/** Activate the service of a finished installation; a fee raises its invoice. */
+export async function activateService(orderId: number, installationFee: number | null): Promise<void> {
+  const body = installationFee === null
+    ? { billing: 'already_paid' }
+    : { billing: 'create_invoice', installation_fee: installationFee };
+  await apiFetch(`/service-orders/${orderId}/complete`, { method: 'POST', body: JSON.stringify(body) });
+}
+
+/** The steps that must be done before the visit can be completed. */
+export function installReadyToComplete(install: InstallStatus): boolean {
+  if (!install.applies) return true;
+  return Boolean(install.speed_test) && install.contract?.test_window === 'closed' && !install.blocked?.complete;
+}

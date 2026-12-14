@@ -763,6 +763,22 @@ async function resolveInstallWo(req, { strict = true } = {}) {
   return wo;
 }
 
+// GET /work-orders/:id/installation — where a new installation stands: the
+// signed documents, the test line, the speed test, the visit and whether this
+// caller may activate the service. Read-only; every step is enforced where it
+// is saved.
+router.get('/:id/installation', requirePermission('work_orders.view'), async (req, res, next) => {
+  try {
+    const fieldInstallService = require('../services/fieldInstallService');
+    const data = await fieldInstallService.status(req.params.id, {
+      orgId: req.orgId,
+      userId: req.user?.id ?? null,
+      can: (permission) => userHasPermission(req, permission),
+    });
+    res.json({ data });
+  } catch (err) { next(err); }
+});
+
 router.post('/:id/test-window/start', requirePermission('work_orders.update'), async (req, res, next) => {
   try {
     const wo = await resolveInstallWo(req);

@@ -5,7 +5,9 @@
 // one to open the map, the description, and the two steps of the visit.
 // Start marks it in progress; Complete closes it with the notes, and for an
 // installation tied to a contract it asks for an acceptance reading (or an
-// explicit waive with the reason), as the server requires.
+// explicit waive with the reason), as the server requires. A new installation
+// also shows its steps (documents, test and speed, activation); Complete stays
+// off until the ones the server asks for are done.
 // =============================================================================
 
 import { useState, type FormEvent } from 'react';
@@ -18,8 +20,10 @@ import { ErrorState, LoadingState } from '@/components/FetchStates';
 import { telHref } from '../ruta/rutaApi';
 import { Chip, errorText, mutedText, pageTitle, sectionTitle } from '../punto/puntoUi';
 import {
-  campoKeys, fetchJob, isConnectionError, jobMapHref, jobPlace, patchJob, type FieldJob, type JobPatch,
+  campoKeys, fetchInstall, fetchJob, installKeys, installReadyToComplete, isConnectionError, jobMapHref, jobPlace, patchJob,
+  type FieldJob, type JobPatch,
 } from './campoApi';
+import { InstallSteps } from './CampoInstall';
 import { JobStatusChip, formatVisitTime } from './campoUi';
 import { ClientEquipmentCard, JobPhotos } from './CampoJobExtras';
 
@@ -105,6 +109,13 @@ export function CampoJob() {
   const qc = useQueryClient();
   const id = Number(useParams().id);
   const job = useQuery({ queryKey: campoKeys.job(id), queryFn: () => fetchJob(id), enabled: Number.isInteger(id) && id > 0 });
+  const install = useQuery({
+    queryKey: installKeys.status(id),
+    queryFn: () => fetchInstall(id),
+    enabled: job.data?.work_type === 'installation',
+    // While the test line is on or going off, its state changes by itself.
+    refetchInterval: q => (q.state.data?.contract && q.state.data.contract.test_window !== 'closed' ? 30_000 : false),
+  });
   const [completing, setCompleting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -117,6 +128,7 @@ export function CampoJob() {
       const updated = await patchJob(id, body);
       qc.setQueryData(campoKeys.job(id), (old: FieldJob | undefined) => ({ ...old, ...updated }));
       void qc.invalidateQueries({ queryKey: campoKeys.jobs });
+      void qc.invalidateQueries({ queryKey: installKeys.status(id) });
       setCompleting(false);
       setSaved(done);
     } catch (err) {
@@ -142,6 +154,8 @@ export function CampoJob() {
   const who = data.client_name || data.site_name || data.device_name;
   const when = formatVisitTime(data.scheduled_at, i18n.language);
   const open = data.status === 'pending' || data.status === 'assigned';
+  const steps = install.data?.applies ? install.data : null;
+  const readyToComplete = !steps || installReadyToComplete(steps);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -189,6 +203,8 @@ export function CampoJob() {
       {data.client_id && can(user, 'assets.view') && <ClientEquipmentCard clientId={data.client_id} jobId={data.id} />}
       {can(user, 'work_order_attachments.view') && <JobPhotos job={data} />}
 
+      {steps && <InstallSteps jobId={data.id} install={steps} />}
+
       {saved && <p role="status" className="punto-card" style={{ margin: 0, color: 'var(--success)' }}>{saved}</p>}
       {error && <p role="alert" style={{ ...errorText, margin: 0 }}>{error}</p>}
 
@@ -198,9 +214,12 @@ export function CampoJob() {
         </button>
       )}
       {canUpdate && data.status === 'in_progress' && !completing && (
-        <button type="button" className="punto-btn-primary" onClick={() => { setSaved(''); setError(''); setCompleting(true); }}>
-          {t('campo.job.complete')}
-        </button>
+        <>
+          {!readyToComplete && <p style={mutedText}>{t('campo.steps.complete.notYet')}</p>}
+          <button type="button" className="punto-btn-primary" disabled={!readyToComplete} onClick={() => { setSaved(''); setError(''); setCompleting(true); }}>
+            {t('campo.job.complete')}
+          </button>
+        </>
       )}
       {canUpdate && data.status === 'in_progress' && completing && (
         <CompleteForm job={data} busy={busy} onCancel={() => setCompleting(false)} onSubmit={body => { void save(body, t('campo.job.completed')); }} />

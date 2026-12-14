@@ -11,6 +11,7 @@
   "components/MxRegisteredContractSourceField.tsx": 2,
   "components/NewContractModal.tsx": 2,
   "components/RecordPaymentModal.tsx": 1,
+  "components/SignDocumentModal.tsx": 2,
   "pages/AlertChannelList.tsx": 1,
   "pages/AlertEscalationChainList.tsx": 1,
   "pages/AlertSuppressionList.tsx": 1,
@@ -111,6 +112,6 @@
   "pages/WinbackCampaignList.tsx": 1,
   "pages/WirelessManagementPage.tsx": 7,
   "pages/WirelessMetricsPage.tsx": 4,
-  "pages/WorkOrders.tsx": 5,
+  "pages/WorkOrders.tsx": 3,
   "pages/inventory/InventoryMovements.tsx": 2
 }
