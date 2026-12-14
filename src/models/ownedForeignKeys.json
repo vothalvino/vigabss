@@ -32,6 +32,9 @@
   "bandwidth_test_servers": {
     "site_id": "sites"
   },
+  "billing_adjustments": {
+    "invoice_id": "invoices"
+  },
   "billing_periods": {
     "contract_id": "contracts",
     "invoice_id": "invoices"
