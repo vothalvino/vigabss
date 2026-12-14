@@ -52,8 +52,8 @@ export function ClientEquipment({ clientId }: { clientId: number }) {
             <thead>
               <tr>
                 <th style={styles.th}>{tk('name')}</th>
-                <th style={styles.th}>{tk('assets.assetTag')}</th>
-                <th style={styles.th}>{tk('assets.serialNumber')}</th>
+                <th style={styles.th}>{tk('assets.fields.asset_tag')}</th>
+                <th style={styles.th}>{tk('assets.fields.serial_number')}</th>
                 <th style={styles.th}>{tk('assets.category')}</th>
                 <th style={styles.th}>{tk('equipment.since')}</th>
                 {canAssign && <th style={styles.th}>{t('common.actions')}</th>}

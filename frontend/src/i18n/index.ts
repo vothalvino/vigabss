@@ -60,4 +60,12 @@ i18n
     },
   });
 
+// Keep <html lang> on the language shown, so screen readers and browser
+// translation read the page in the right language.
+const setDocumentLanguage = (code: string | undefined) => {
+  if (code && typeof document !== 'undefined') document.documentElement.lang = code;
+};
+i18n.on('languageChanged', setDocumentLanguage);
+setDocumentLanguage(i18n.resolvedLanguage ?? i18n.language);
+
 export default i18n;
