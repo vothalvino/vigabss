@@ -126,6 +126,25 @@ async function reportOnce({ settings, query, backup = {}, files = {}, keys = {},
   return state;
 }
 
+/** A copy more than this far behind is not called up to date. */
+const CURRENT_WITHIN_SECONDS = 60;
+
+/**
+ * What anyone may see on the standby's page: whether the copy is up to date,
+ * and whether a switch-over is under way (the page then waits for the
+ * application). Nothing that says which installation this is, what version
+ * it runs or what went wrong: that is for the signed-in install operator.
+ */
+function publicState(state, promotionStatus) {
+  const behind = state?.seconds_behind;
+  return {
+    signed_in: false,
+    configured: Boolean(state?.configured),
+    current: Boolean(state?.following) && Number.isFinite(behind) && behind <= CURRENT_WITHIN_SECONDS,
+    promotion: promotionStatus ? { requested: promotionStatus.requested, requested_at: promotionStatus.requested_at } : null,
+  };
+}
+
 function readJsonBody(req) {
   return new Promise((resolve) => {
     let size = 0;
@@ -161,15 +180,26 @@ function createHttpServer(getState, promotion = null) {
         .then((out) => json(out.status, out.body))
         .catch(() => json(500, { error: { code: 'INTERNAL', message: 'The request could not be recorded' } }));
     }
+    if (req.method === 'POST' && pathname === '/api/v1/standby/session' && promotion) {
+      return readJsonBody(req)
+        .then((body) => (body ? promotion.signIn(body) : { status: 400, body: { error: { code: 'BAD_REQUEST', message: 'Send the email and password as JSON' } } }))
+        .then((out) => json(out.status, out.body))
+        .catch(() => json(500, { error: { code: 'INTERNAL', message: 'The sign-in could not be checked' } }));
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: { code: 'STANDBY_MODE', message: 'This server is a standby; it accepts no changes' } });
 
     if (pathname === '/health' || pathname === '/health/live' || pathname === '/health/ready' || pathname === '/healthz') {
       // "Ready" means this process is serving. Whether the copy is current is
       // on the status page and in the report to the main server: a deploy must
       // not fail because the main server is briefly unreachable.
-      return json(200, { status: pathname === '/health/ready' ? 'ready' : 'ok', mode: 'standby', version: product.version });
+      return json(200, { status: pathname === '/health/ready' ? 'ready' : 'ok', mode: 'standby' });
     }
-    if (pathname === '/api/v1/standby/status') return json(200, { data: { ...getState(), promotion: promotion ? promotion.status() : null } });
+    if (pathname === '/api/v1/standby/status') {
+      const promotionStatus = promotion ? promotion.status() : null;
+      const token = /^Bearer (.+)$/.exec(String(req.headers.authorization || ''))?.[1];
+      if (promotion?.signedIn?.(token)) return json(200, { data: { ...getState(), signed_in: true, promotion: promotionStatus } });
+      return json(200, { data: publicState(getState(), promotionStatus) });
+    }
     const asset = STATIC[pathname];
     if (asset) return send(200, asset[1], fs.readFileSync(path.join(PUBLIC_DIR, asset[0])));
     if (pathname.startsWith('/api/')) return json(503, { error: { code: 'STANDBY_MODE', message: 'This server is a standby of another server and does not serve the application' } });
@@ -266,4 +296,4 @@ async function start({ env = process.env, logger = require('../utils/logger').ch
   return { stop, settings, getState: () => state };
 }
 
-module.exports = { start, readSettings, reportOnce, createHttpServer, REPORT_MS };
+module.exports = { start, readSettings, reportOnce, createHttpServer, REPORT_MS, publicState, CURRENT_WITHIN_SECONDS };

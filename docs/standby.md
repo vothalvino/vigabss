@@ -105,6 +105,21 @@ WireGuard keys separately (below). Not copied:
 Scheduled database events are copied but turned off on the standby; they run
 on the main server and their results arrive as changes.
 
+## The standby's own page
+
+Anyone who opens the standby's address sees one thing: a green dot and
+**Up to date**, or a red one and **Not up to date** (the copy is not being
+followed, or is more than a minute behind). Nothing else is shown to a visitor
+who has not signed in: not which installation this is a copy of, not the
+version, not what went wrong.
+
+The install operator signs in on that page to see the rest: the main server's
+address, how far behind the copy is, the last report, the backup, the files
+and the WireGuard keys, the version, and the switch-over. The sign-in is
+checked against the standby's own copy of the user table, lasts fifteen
+minutes and is kept in the open page only: closing or reloading the page
+signs out. Five failed sign-ins block further attempts for 15 minutes.
+
 ## Status and revoking
 
 The standby reports to `POST /api/v1/standby-link/report` whether it is
@@ -266,14 +281,15 @@ switches over by itself.
 
 1. **Switch the main server off**, or make sure it cannot come back by itself.
    Two main servers would each take changes the other never sees.
-2. Open the standby's status page, at the standby's own address, and fill in
-   **Make this the main server**. The main server's Standby servers page
-   links to it (**Open its page**) while it is still there; keep the
-   standby's address somewhere outside the system too, for the day the main
-   server is gone. On that page, enter
+2. Open the standby's page, at the standby's own address, and sign in with
    the install operator's email and password (and authenticator code, if the
    account uses one), the same as on the main server. Backup codes are not
-   accepted here.
+   accepted here. The main server's Standby servers page links to the
+   standby's page (**Open its page**) while it is still there; keep the
+   standby's address somewhere outside the system too, for the day the main
+   server is gone. Signed in, the page shows the state of the copy and
+   **Make this the main server**: tick that the main server is off and press
+   it.
 3. Within a minute the standby applies the changes it had already received,
    stops following, opens its database for changes and starts the application.
    This takes a few minutes; the page becomes the sign-in page when it is done.

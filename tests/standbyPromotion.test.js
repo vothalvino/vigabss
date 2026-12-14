@@ -11,7 +11,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const bcrypt = require('bcryptjs');
-const { createPromotion, verifyOperator, MAX_FAILURES } = require('../src/standby/promotion');
+const { createPromotion, verifyOperator, MAX_FAILURES, SESSION_MS } = require('../src/standby/promotion');
 const { createHttpServer } = require('../src/standby/server');
 
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
@@ -116,6 +116,57 @@ describe('the request', () => {
   });
 });
 
+describe('signing in on the standby page', () => {
+  let dir; let files; let verify; let promotion; let clock;
+  const login = { email: 'op@example.com', password: 'pw' };
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'promote-session-'));
+    files = { flag: path.join(dir, 'flag'), error: path.join(dir, 'error') };
+    verify = jest.fn().mockResolvedValue(true);
+    clock = 1_000_000;
+    promotion = createPromotion({ query: jest.fn(), database: 'vb', env: {}, files, verify, now: () => clock });
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  test('a good sign-in gives a token that works for fifteen minutes, in memory only', async () => {
+    const out = await promotion.signIn(login);
+    expect(out.status).toBe(200);
+    const { token } = out.body.data;
+    expect(token.length).toBeGreaterThanOrEqual(40);
+    expect(promotion.signedIn(token)).toBe(true);
+    expect(promotion.signedIn('x'.repeat(43))).toBe(false);
+    expect(promotion.signedIn(undefined)).toBe(false);
+    clock += SESSION_MS + 1;
+    expect(promotion.signedIn(token)).toBe(false);
+    expect(fs.readdirSync(dir)).toEqual([]);
+  });
+
+  test('a wrong sign-in gives nothing, and five of them lock sign-in and switch-over alike', async () => {
+    verify.mockResolvedValue(false);
+    for (let i = 0; i < MAX_FAILURES; i += 1) expect((await promotion.signIn(login)).status).toBe(401);
+    verify.mockResolvedValue(true);
+    expect((await promotion.signIn(login)).status).toBe(429);
+    expect((await promotion.request({ ...login, main_is_off: true }, { configured: true })).status).toBe(429);
+  });
+
+  test('a signed-in operator switches over without typing the password again', async () => {
+    const { token } = (await promotion.signIn(login)).body.data;
+    verify.mockClear();
+    const out = await promotion.request({ session: token, main_is_off: true }, { configured: true });
+    expect(out.status).toBe(202);
+    expect(verify).not.toHaveBeenCalled();
+    expect(fs.existsSync(files.flag)).toBe(true);
+  });
+
+  test('a session that has ended, or one made up, does not switch over', async () => {
+    verify.mockResolvedValue(false);
+    const out = await promotion.request({ session: 'x'.repeat(43), main_is_off: true }, { configured: true });
+    expect(out.status).toBe(401);
+    expect(out.body.error.message).toMatch(/Sign in again/);
+    expect(fs.existsSync(files.flag)).toBe(false);
+  });
+});
+
 describe('the standby web server', () => {
   let server; let base; let promotion;
   beforeEach(async () => {
@@ -132,7 +183,16 @@ describe('the standby web server', () => {
     expect(res.status).toBe(202);
     expect(promotion.request).toHaveBeenCalledWith({ email: 'a', password: 'b', main_is_off: true }, { configured: true });
     const status = await (await fetch(`${base}/api/v1/standby/status`)).json();
-    expect(status.data.promotion).toEqual({ requested: false, requested_at: null, error: null });
+    // Not signed in: whether a switch-over is under way, never why one failed.
+    expect(status.data.promotion).toEqual({ requested: false, requested_at: null });
+  });
+
+  test('signs the operator in through the promotion check and refuses a body that is not JSON', async () => {
+    promotion.signIn = jest.fn().mockResolvedValue({ status: 200, body: { data: { token: 't'.repeat(43), expires_in: 900 } } });
+    const res = await post(JSON.stringify({ email: 'a', password: 'b', code: '123456' }), '/api/v1/standby/session');
+    expect(res.status).toBe(200);
+    expect(promotion.signIn).toHaveBeenCalledWith({ email: 'a', password: 'b', code: '123456' });
+    expect((await post('nope', '/api/v1/standby/session')).status).toBe(400);
   });
 
   test('refuses a body that is not JSON or is too large, and every other change', async () => {
@@ -146,6 +206,15 @@ describe('the standby web server', () => {
     const html = read('src/standby/public/index.html');
     const js = read('src/standby/public/standby.js');
     expect(html).toMatch(/id="switchForm"/);
+    expect(html).toMatch(/id="signInForm"/);
+    // The switch-over form asks for no password: the operator signed in above.
+    const switchForm = html.slice(html.indexOf('id="switchForm"'), html.indexOf('</form>', html.indexOf('id="switchForm"')));
+    expect(switchForm).not.toMatch(/type="password"|type="email"/);
+    expect(js.match(/signInButton:/g)).toHaveLength(3);
+    expect(js.match(/upToDate:/g)).toHaveLength(3);
+    expect(js).toContain("'/api/v1/standby/session'");
+    // The sign-in is kept in the page only.
+    expect(js).not.toMatch(/localStorage|sessionStorage|document\.cookie/);
     expect(html).not.toMatch(/https?:\/\//);
     expect(js.match(/switchButton:/g)).toHaveLength(3);
     expect(js).toContain("'/api/v1/standby/promote'");

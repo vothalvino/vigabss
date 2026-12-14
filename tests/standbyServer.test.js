@@ -160,7 +160,7 @@ describe('the standby web server', () => {
   });
 
   beforeAll(async () => {
-    server = createHttpServer(() => ({ following: true, seconds_behind: 2, main_url: 'https://isp.example.com' }));
+    server = createHttpServer(() => ({ configured: true, following: true, seconds_behind: 2, main_url: 'https://isp.example.com', version: '1.2.3', last_error: null }));
     port = await listen(server);
   });
   afterAll(() => close(server));
@@ -169,10 +169,14 @@ describe('the standby web server', () => {
     const res = await get(p);
     expect(res.status).toBe(200);
     expect(JSON.parse(res.body).mode).toBe('standby');
+    expect(res.body).not.toMatch(/version/);
   });
 
   test('serves the state as JSON and the status page for any other address', async () => {
-    expect(JSON.parse((await get('/api/v1/standby/status')).body).data).toMatchObject({ following: true, seconds_behind: 2 });
+    // Not signed in: one fact, and nothing that names the installation.
+    const anonymous = (await get('/api/v1/standby/status')).body;
+    expect(JSON.parse(anonymous).data).toEqual({ signed_in: false, configured: true, current: true, promotion: null });
+    expect(anonymous).not.toMatch(/isp\.example\.com|seconds_behind|version|last_error/);
     for (const p of ['/', '/login', '/clients/5']) {
       const res = await get(p);
       expect(res.status).toBe(200);
@@ -202,4 +206,34 @@ test('server.js starts the standby program instead of the application when STAND
   expect(guard).toBeGreaterThan(-1);
   // Before the application is loaded.
   expect(guard).toBeLessThan(source.indexOf("require('./app')"));
+});
+
+describe('what the standby page shows', () => {
+  const { publicState } = require('../src/standby/server');
+  const full = { configured: true, following: true, seconds_behind: 3, main_url: 'https://isp.example.com', version: '1.2.3', last_error: 'boom', last_backup_bytes: 5 };
+
+  test('anyone sees only whether the copy is up to date', () => {
+    expect(publicState(full, { requested: false, requested_at: null, error: 'why it failed' }))
+      .toEqual({ signed_in: false, configured: true, current: true, promotion: { requested: false, requested_at: null } });
+    expect(publicState({ ...full, seconds_behind: 61 }, null).current).toBe(false);
+    expect(publicState({ ...full, following: false }, null).current).toBe(false);
+    expect(publicState({ ...full, seconds_behind: null }, null).current).toBe(false);
+    expect(publicState({}, null)).toEqual({ signed_in: false, configured: false, current: false, promotion: null });
+  });
+
+  test('the signed-in install operator gets the whole state; a wrong token does not', async () => {
+    const promotion = { status: () => ({ requested: false, requested_at: null, error: null }), signedIn: (token) => token === 'good-token-good-token-good' };
+    const server = createHttpServer(() => full, promotion);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const url = `http://127.0.0.1:${server.address().port}/api/v1/standby/status`;
+    try {
+      const signedIn = await (await fetch(url, { headers: { Authorization: 'Bearer good-token-good-token-good' } })).json();
+      expect(signedIn.data).toMatchObject({ signed_in: true, main_url: 'https://isp.example.com', seconds_behind: 3, version: '1.2.3' });
+      const wrong = await (await fetch(url, { headers: { Authorization: 'Bearer nope' } })).text();
+      expect(JSON.parse(wrong).data.signed_in).toBe(false);
+      expect(wrong).not.toMatch(/isp\.example\.com|1\.2\.3|boom/);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
 });

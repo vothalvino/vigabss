@@ -8,6 +8,8 @@
       following: 'Following the main server', notFollowing: 'Not following', seconds: ' s', accepted: 'Accepted',
       refused: 'Refused by the main server (this standby may have been revoked)', unreachable: 'The main server could not be reached',
       loadFailed: 'The status could not be read. Retrying.',
+      upToDate: 'Up to date', notUpToDate: 'Not up to date', notACopy: 'Not copying yet',
+      signInTitle: 'Sign in', signInWhat: 'The details of the copy, and making this the main server, are for the install operator.', signInButton: 'Sign in', signInDown: 'This server did not answer. Try again.', signedOut: 'Your sign-in has ended. Sign in again.',
       switchTitle: 'Make this the main server', switchWhat: 'Use this when the main server is lost. This server stops copying, opens its database for changes and starts the application. It cannot be undone from here.',
       switchRunning: 'The main server is still answering. Switch it off first: two main servers would each take changes the other never sees.',
       switchBehind: 'This copy is not up to date. Changes made on the main server that have not arrived here will be lost.',
@@ -22,6 +24,8 @@
       following: 'Al día con el servidor principal', notFollowing: 'Sin copiar', seconds: ' s', accepted: 'Aceptado',
       refused: 'Rechazado por el servidor principal (puede que este servidor haya sido revocado)', unreachable: 'No se pudo contactar al servidor principal',
       loadFailed: 'No se pudo leer el estado. Reintentando.',
+      upToDate: 'Al día', notUpToDate: 'No está al día', notACopy: 'Aún no copia',
+      signInTitle: 'Iniciar sesión', signInWhat: 'Los detalles de la copia, y convertir este en el servidor principal, son para el operador de la instalación.', signInButton: 'Iniciar sesión', signInDown: 'Este servidor no respondió. Intente de nuevo.', signedOut: 'Su sesión terminó. Inicie sesión de nuevo.',
       switchTitle: 'Convertir este servidor en el principal', switchWhat: 'Úselo cuando el servidor principal se haya perdido. Este servidor deja de copiar, abre su base de datos a cambios e inicia la aplicación. No se puede deshacer desde aquí.',
       switchRunning: 'El servidor principal sigue respondiendo. Apáguelo primero: dos servidores principales recibirían cambios que el otro nunca vería.',
       switchBehind: 'Esta copia no está al día. Los cambios hechos en el servidor principal que no hayan llegado aquí se perderán.',
@@ -36,6 +40,8 @@
       following: 'Em dia com o servidor principal', notFollowing: 'Sem copiar', seconds: ' s', accepted: 'Aceito',
       refused: 'Recusado pelo servidor principal (este servidor pode ter sido revogado)', unreachable: 'Não foi possível contatar o servidor principal',
       loadFailed: 'Não foi possível ler o estado. Tentando novamente.',
+      upToDate: 'Em dia', notUpToDate: 'Não está em dia', notACopy: 'Ainda não copia',
+      signInTitle: 'Entrar', signInWhat: 'Os detalhes da cópia, e tornar este o servidor principal, são para o operador da instalação.', signInButton: 'Entrar', signInDown: 'Este servidor não respondeu. Tente novamente.', signedOut: 'Sua sessão terminou. Entre novamente.',
       switchTitle: 'Tornar este o servidor principal', switchWhat: 'Use quando o servidor principal for perdido. Este servidor para de copiar, abre o banco de dados para alterações e inicia a aplicação. Não pode ser desfeito daqui.',
       switchRunning: 'O servidor principal ainda responde. Desligue-o primeiro: dois servidores principais receberiam alterações que o outro nunca veria.',
       switchBehind: 'Esta cópia não está em dia. As alterações feitas no servidor principal que não chegaram aqui serão perdidas.',
@@ -56,7 +62,27 @@
     el.textContent = text;
     el.className = cls || '';
   }
+  let session = null;
+  function showCurrent(state) {
+    const el = document.getElementById('current');
+    const text = !state.configured ? t.notACopy : state.current ? t.upToDate : t.notUpToDate;
+    el.className = 'current ' + (state.configured && state.current ? 'ok' : 'bad');
+    document.getElementById('currentText').textContent = text;
+  }
   function show(state) {
+    const signedIn = state.signed_in === true;
+    // The same one fact for everyone; a signed-in state carries the figures.
+    showCurrent(signedIn
+      ? { configured: state.configured, current: Boolean(state.following) && typeof state.seconds_behind === 'number' && state.seconds_behind <= 60 }
+      : state);
+    const requested = Boolean(state.promotion && state.promotion.requested);
+    document.getElementById('details').hidden = !signedIn;
+    document.getElementById('signIn').hidden = signedIn || requested;
+    if (requested) message(t.switchStarted, false);
+    if (!signedIn) {
+      if (session) { session = null; signInMessage(t.signedOut); }
+      return;
+    }
     const error = document.getElementById('error');
     set('main', state.main_url || '—');
     set('state', state.following ? t.following : t.notFollowing, state.following ? 'ok' : 'bad');
@@ -102,11 +128,33 @@
     fetch('/api/v1/standby/promote', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session: session, main_is_off: document.getElementById('mainOff').checked }),
+    })
+      .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+      .then(function (out) {
+        button.disabled = false;
+        if (out.ok) { load(); return; }
+        message((out.body.error && out.body.error.message) || t.switchRefused, true);
+      })
+      .catch(function () { button.disabled = false; message(t.switchDown, true); });
+  });
+  function signInMessage(text) {
+    const el = document.getElementById('signInMessage');
+    el.hidden = !text;
+    el.textContent = text || '';
+  }
+  document.getElementById('signInForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    const button = event.target.querySelector('button');
+    button.disabled = true;
+    signInMessage('');
+    fetch('/api/v1/standby/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email: document.getElementById('email').value,
         password: document.getElementById('password').value,
         code: document.getElementById('code').value,
-        main_is_off: document.getElementById('mainOff').checked,
       }),
     })
       .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
@@ -114,17 +162,22 @@
         button.disabled = false;
         document.getElementById('password').value = '';
         document.getElementById('code').value = '';
-        if (out.ok) { load(); return; }
-        message((out.body.error && out.body.error.message) || t.switchRefused, true);
+        if (out.ok && out.body.data && out.body.data.token) {
+          // Kept in this page only: closing or reloading it signs out.
+          session = out.body.data.token;
+          load();
+          return;
+        }
+        signInMessage((out.body.error && out.body.error.message) || t.switchRefused);
       })
-      .catch(function () { button.disabled = false; message(t.switchDown, true); });
+      .catch(function () { button.disabled = false; signInMessage(t.signInDown); });
   });
   // Once the switch-over has started, this program is replaced by the
   // application: when the status stops answering as a standby, load whatever
   // serves this address now.
   let switching = false;
   function load() {
-    fetch('/api/v1/standby/status', { cache: 'no-store' })
+    fetch('/api/v1/standby/status', { cache: 'no-store', headers: session ? { Authorization: 'Bearer ' + session } : {} })
       .then(function (res) {
         if (!res.ok && switching && res.status !== 502 && res.status !== 503 && res.status !== 504) { window.location.replace('/'); }
         return res.json();
@@ -135,9 +188,8 @@
       })
       .catch(function () {
         if (switching) return;
-        const error = document.getElementById('error');
-        error.hidden = false;
-        error.textContent = t.loadFailed;
+        document.getElementById('current').className = 'current';
+        document.getElementById('currentText').textContent = t.loadFailed;
       });
   }
   load();
