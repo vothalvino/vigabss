@@ -288,6 +288,10 @@ describe('POST /api/v1/assets/:id/dispose', () => {
       .send({ disposal_reason: 'damaged', disposal_notes: 'Water damage' });
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('data');
+    // Nobody holds a disposed asset.
+    const call = db.query.mock.calls.find(([sql]) => typeof sql === 'string' && sql.includes('UPDATE asset_assignments'));
+    expect(call[0]).toMatch(/WHERE asset_id = \? AND organization_id <=> \? AND returned_at IS NULL/);
+    expect(call[1].slice(1)).toEqual([1, 10]);
   });
 
   it('returns 422 when disposal_reason is missing', async () => {

@@ -53,6 +53,13 @@ router.post('/:id/ship', requirePermission('rma.update'), validate(shipRma, { st
     );
     // Update linked asset lifecycle to rma
     if (rma.asset_id) {
+      // It has left whoever had it: an open assignment would keep naming a
+      // holder for an asset that is at the vendor, and after it comes back.
+      await db.query(
+        `UPDATE asset_assignments SET returned_at = NOW(), returned_by = ?
+         WHERE asset_id = ? AND organization_id <=> ? AND returned_at IS NULL`,
+        [req.user?.id || null, rma.asset_id, req.orgId],
+      );
       // Org-bound: a legacy RMA row may still carry a foreign asset_id.
       await db.query(
         "UPDATE assets SET lifecycle_status = 'rma' WHERE id = ? AND organization_id <=> ?",
