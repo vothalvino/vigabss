@@ -5324,6 +5324,12 @@
       "lowStock": "Low Stock Alerts",
       "currentStock": "Current Stock"
     },
+    "equipment": {
+      "title": "Equipment on loan",
+      "intro": "Assets assigned to this client. Assign more from",
+      "none": "This client holds no equipment.",
+      "since": "Since"
+    },
     "scan": {
       "button": "Scan to find",
       "title": "Find an asset by its code",

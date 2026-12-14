@@ -329,7 +329,7 @@ describe('finding assets: search, filters and scanned codes', () => {
     const [sql, params] = assetSql('LIKE').find(([s]) => !s.includes('COUNT(*)'));
     expect(sql).toMatch(/organization_id <=> \?/);
     expect(sql).toMatch(/deleted_at IS NULL/);
-    for (const column of ['name', 'asset_tag', 'serial_number', 'barcode', 'model']) expect(sql).toContain(`${column} LIKE ?`);
+    for (const column of ['name', 'asset_tag', 'serial_number', 'barcode', 'model']) expect(sql).toContain(`a.${column} LIKE ?`);
     expect(sql).toContain('category = ?');
     expect(sql).toContain('lifecycle_status = ?');
     // % and _ typed by the person are those characters, not wildcards.
@@ -364,5 +364,55 @@ describe('finding assets: search, filters and scanned codes', () => {
       .set('X-Org-Id', '10')
       .send({ barcode: 'SN12345' });
     expect(assetSql('asset_tag = ?')[0][1][4]).toBe(0);
+  });
+});
+
+describe('who holds an asset', () => {
+  afterEach(() => { jest.clearAllMocks(); });
+  const holder = { asset_id: 1, client_id: 5, device_id: null, assigned_at: '2026-05-01T00:00:00Z', client_name: 'Ana', device_name: null };
+  function mockWithHolder(assets) {
+    mockDbDefault();
+    const base = db.query.getMockImplementation();
+    db.query.mockImplementation((sql, params) => {
+      if (typeof sql === 'string' && sql.includes('FROM asset_assignments aa') && sql.includes('aa.asset_id IN (')) return Promise.resolve([[holder]]);
+      if (assets && typeof sql === 'string' && sql.includes('FROM assets a ')) return Promise.resolve(sql.includes('COUNT(*)') ? [[{ total: assets.length }]] : [assets]);
+      return base(sql, params);
+    });
+  }
+  const holderSql = () => db.query.mock.calls.find(([sql]) => typeof sql === 'string' && sql.includes('aa.asset_id IN ('));
+
+  it('the list says who holds each asset, reading names inside the organization', async () => {
+    mockWithHolder();
+    const res = await request(app).get('/api/v1/assets').set('Authorization', `Bearer ${adminToken()}`).set('X-Org-Id', '10');
+    expect(res.status).toBe(200);
+    expect(res.body.data.length).toBeGreaterThan(0);
+    const first = res.body.data.find((row) => row.id === 1);
+    expect(first).toMatchObject({ held_by_client_id: 5, held_by_client_name: 'Ana', held_by_device_id: null, held_since: '2026-05-01T00:00:00Z' });
+    for (const row of res.body.data.filter((r) => r.id !== 1)) expect(row.held_by_client_id).toBeNull();
+    const [sql, params] = holderSql();
+    expect(sql).toMatch(/aa\.organization_id <=> \?/);
+    expect(sql).toMatch(/aa\.returned_at IS NULL/);
+    expect(sql).toMatch(/c\.organization_id <=> aa\.organization_id/);
+    expect(sql).toMatch(/d\.organization_id <=> aa\.organization_id/);
+    // One placeholder per asset: an array bound to a single ? is not expanded.
+    expect(params).toEqual([10, ...res.body.data.map((row) => row.id)]);
+    expect(sql.match(/aa\.asset_id IN \(([^)]*)\)/)[1].split(',')).toHaveLength(res.body.data.length);
+  });
+
+  it('lists what one client holds now', async () => {
+    mockWithHolder([{ id: 1, organization_id: 10, name: 'hAP', lifecycle_status: 'assigned' }]);
+    const res = await request(app).get('/api/v1/assets?held_by_client_id=5').set('Authorization', `Bearer ${adminToken()}`).set('X-Org-Id', '10');
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual([expect.objectContaining({ id: 1, held_by_client_name: 'Ana' })]);
+    const [sql, params] = db.query.mock.calls.find(([s]) => typeof s === 'string' && s.includes('FROM assets a ') && !s.includes('COUNT(*)'));
+    expect(sql).toMatch(/aa\.returned_at IS NULL AND aa\.client_id = \?/);
+    expect(sql).toMatch(/aa\.organization_id <=> a\.organization_id/);
+    expect(params).toEqual([10, 5]);
+  });
+
+  it('refuses a holder that is not an id', async () => {
+    mockWithHolder();
+    const res = await request(app).get('/api/v1/assets?held_by_client_id=abc').set('Authorization', `Bearer ${adminToken()}`).set('X-Org-Id', '10');
+    expect(res.status).toBe(422);
   });
 });

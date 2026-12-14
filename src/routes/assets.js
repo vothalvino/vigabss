@@ -68,23 +68,43 @@ router.post('/scan', requirePermission('assets.scan'), validate(scanAsset, { str
 // CRUD
 // ---------------------------------------------------------------------------
 
-// With `search`: assets whose name, tag, serial, barcode or model contains the
-// text, newest first, narrowed by category and lifecycle_status when given.
-// Without it, the generic list (which filters on those two as well).
+/** Run the generic list and add who holds each asset to the rows it sends. */
+function withHolders(handler) {
+  return (req, res, next) => {
+    const send = res.json.bind(res);
+    res.json = (body) => {
+      res.json = send;
+      if (res.statusCode >= 400 || !body || !Array.isArray(body.data)) return send(body);
+      svc.addHolders(body.data, req.orgId).then(() => send(body), next);
+      return res;
+    };
+    return handler(req, res, next);
+  };
+}
+
+// Each row says who holds the asset now (held_by_*). With `search` (part of a
+// name, tag, serial, barcode or model) or `held_by_client_id` (what a client
+// has), the list is newest first and narrowed by category and
+// lifecycle_status when given. With neither, the generic list.
 router.get('/', requirePermission('assets.view'), async (req, res, next) => {
   const term = typeof req.query.search === 'string' ? req.query.search.trim() : '';
-  if (!term) {
+  const heldBy = req.query.held_by_client_id === undefined ? null : Number(req.query.held_by_client_id);
+  if (heldBy !== null && !(Number.isInteger(heldBy) && heldBy > 0)) {
+    return res.status(422).json({ error: { code: 'VALIDATION_ERROR', message: 'held_by_client_id must be a client id' } });
+  }
+  if (!term && heldBy === null) {
     // The generic list would drop `search` anyway; an empty one is no filter.
     delete req.query.search;
-    return ctrl.list(req, res, next);
+    return withHolders(ctrl.list)(req, res, next);
   }
   try {
     const limit = Math.min(Math.max(1, parseInt(req.query.limit, 10) || 50), 100);
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const one = (value) => (typeof value === 'string' && value ? value : null);
     const { rows, total } = await svc.search(req.orgId, {
-      term, category: one(req.query.category), status: one(req.query.lifecycle_status), page, limit,
+      term, category: one(req.query.category), status: one(req.query.lifecycle_status), heldByClientId: heldBy, page, limit,
     });
+    await svc.addHolders(rows, req.orgId);
     res.json({ data: rows, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } });
   } catch (err) { next(err); }
 });

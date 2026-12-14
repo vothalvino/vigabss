@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { useMutation } from '@/api/useMutation';
 import { apiFetch } from '@/api/apiFetch';
 import { useAuth } from '@/auth/AuthContext';
@@ -17,7 +18,7 @@ import { sty, Modal } from '../settings/shared';
 import { AssetScan } from './AssetScan';
 import { AssetLabel } from './AssetPrintLabel';
 import {
-  ASSET_STATUSES, CATEGORIES, DISPOSAL_REASONS, RMA_REASONS, PAGE_SIZE, Confirm, formatDate, statusStyle, isOut,
+  ASSET_STATUSES, CATEGORIES, DISPOSAL_REASONS, RMA_REASONS, PAGE_SIZE, Confirm, formatDate, holderText, statusStyle, isOut,
   type Asset, type Assignment, type ListResponse, type RmaRequest,
 } from './shared';
 
@@ -141,13 +142,14 @@ export function AssetsTab() {
                   <th style={styles.th}>{tk('name')}</th>
                   <th style={styles.th}>{tk('assets.category')}</th>
                   <th style={styles.th}>{tk('assets.lifecycleStatus')}</th>
+                  <th style={styles.th}>{tk('assets.heldBy')}</th>
                   <th style={styles.th}>{tk('assets.warrantyExpires')}</th>
                   <th style={styles.th}>{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody>
                 {listQ.data.data.length === 0 && (
-                  <tr><td colSpan={7} style={styles.msg}>{tk(filtered ? 'assets.noMatches' : 'assets.none')}</td></tr>
+                  <tr><td colSpan={8} style={styles.msg}>{tk(filtered ? 'assets.noMatches' : 'assets.none')}</td></tr>
                 )}
                 {listQ.data.data.map(item => (
                   <tr key={item.id} style={styles.tr}>
@@ -157,6 +159,11 @@ export function AssetsTab() {
                     <td style={styles.td}>{item.category ? tk(`categories.${item.category}`) : '—'}</td>
                     <td style={styles.td}>
                       <span style={statusStyle(item.lifecycle_status)}>{tk(`assetStatus.${item.lifecycle_status}`, { defaultValue: item.lifecycle_status })}</span>
+                    </td>
+                    <td style={styles.td}>
+                      {item.held_by_client_id
+                        ? <Link to={`/clients/${item.held_by_client_id}`}>{holderText(item)}</Link>
+                        : holderText(item)}
                     </td>
                     <td style={styles.td}>{formatDate(item.warranty_expires_at)}</td>
                     <td style={styles.td}>

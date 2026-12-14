@@ -12,7 +12,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { InventoryManagement } from '../InventoryManagement';
+import { ClientEquipment } from '../assets/ClientEquipment';
 import { InventoryMovements } from '../inventory/InventoryMovements';
 import { ApiRequestError } from '@/api/apiFetch';
 
@@ -52,13 +54,18 @@ const realAsset = {
 function renderPage(page = <InventoryManagement />) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={qc}>
-      {page}
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={qc}>
+        {page}
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 }
 
-const outAsset = { ...realAsset, id: 2, name: 'LiteBeam', asset_tag: 'AST-002', serial_number: 'SN2', lifecycle_status: 'assigned' };
+const outAsset = {
+  ...realAsset, id: 2, name: 'LiteBeam', asset_tag: 'AST-002', serial_number: 'SN2', lifecycle_status: 'assigned',
+  held_by_client_id: 42, held_by_client_name: 'Ana', held_by_device_id: 7, held_by_device_name: 'Core switch', held_since: '2026-05-02T00:00:00Z',
+};
 const openRma = { id: 9, rma_number: 'RMA-1', asset_id: 1, reason: 'defective', status: 'open', created_at: '2026-07-01T00:00:00Z' };
 let rmaRows = [openRma];
 
@@ -82,6 +89,8 @@ beforeEach(() => {
     }
     if (path === '/assets/1/barcode') return Promise.resolve({ data: { barcode_payload: 'AST-00000001', format: 'qr', svg: '<svg xmlns="http://www.w3.org/2000/svg"/>' } });
     if (init?.method && init.method !== 'GET') return Promise.resolve({ data: {} });
+    if (path.startsWith('/assets?held_by_client_id=42')) return Promise.resolve({ data: [outAsset], meta: { total: 1, page: 1, limit: 100 } });
+    if (path.startsWith('/assets?held_by_client_id=')) return Promise.resolve({ data: [], meta: { total: 0, page: 1, limit: 100 } });
     if (path.startsWith('/assets?')) return Promise.resolve({ data: [realAsset, outAsset], meta: { total: 2, page: 1, limit: 25, totalPages: 1 } });
     if (path.startsWith('/rma-requests?')) return Promise.resolve({ data: rmaRows, meta: { total: rmaRows.length, page: 1, limit: 25 } });
     if (path === '/assets/1/assignments') return Promise.resolve({ data: [{ id: 5, client_name: 'Ana', device_name: null, port_name: null, assigned_at: '2026-05-01T00:00:00Z', returned_at: '2026-06-01T00:00:00Z', notes: null }] });
@@ -342,6 +351,44 @@ describe('Assets tab: finding an asset', () => {
     permissions = ['assets.view'];
     await loaded();
     expect(screen.queryByRole('button', { name: 'Scan to find' })).toBeNull();
+  });
+});
+
+describe('who holds an asset', () => {
+  it('the list names the holder and links to the client', async () => {
+    renderPage();
+    const link = await screen.findByRole('link', { name: 'Ana · Core switch' });
+    expect(link).toHaveAttribute('href', '/clients/42');
+    expect(within(screen.getByText('MikroTik hAP').closest('tr') as HTMLElement).queryByRole('link')).toBeNull();
+  });
+
+  it('the client page lists the equipment the client holds and takes it back', async () => {
+    renderPage(<ClientEquipment clientId={42} />);
+    expect(await screen.findByText('LiteBeam')).toBeInTheDocument();
+    expect(screen.getByText('2026-05-02')).toBeInTheDocument();
+    expect(mockApiFetch).toHaveBeenCalledWith('/assets?held_by_client_id=42&limit=100');
+    fireEvent.click(screen.getByRole('button', { name: 'Unassign: LiteBeam' }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Unassign' }));
+    await waitFor(() => expect(mockApiFetch).toHaveBeenCalledWith('/assets/2/unassign', { method: 'POST' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+
+  it('says so when the client holds nothing', async () => {
+    renderPage(<ClientEquipment clientId={9} />);
+    expect(await screen.findByText('This client holds no equipment.')).toBeInTheDocument();
+  });
+
+  it('shows the list without Unassign to someone who may only look, and nothing without access to assets', async () => {
+    permissions = ['assets.view'];
+    const first = renderPage(<ClientEquipment clientId={42} />);
+    expect(await screen.findByText('LiteBeam')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Unassign/ })).toBeNull();
+    first.unmount();
+    permissions = ['clients.view'];
+    mockApiFetch.mockClear();
+    const { container } = renderPage(<ClientEquipment clientId={42} />);
+    expect(container).toBeEmptyDOMElement();
+    expect(mockApiFetch).not.toHaveBeenCalled();
   });
 });
 

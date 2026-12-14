@@ -4,6 +4,7 @@
 
 const QRCode = require('qrcode');
 const db = require('../config/database');
+const { inPlaceholders } = require('../utils/sqlBuild');
 const { monthsBetween } = require('../utils/calendarDate');
 const { sqlBusinessToday } = require('../utils/businessDate');
 const { orgScopeFilter } = require('./organizationFanOut');
@@ -128,22 +129,61 @@ async function findByBarcode(orgId, barcode) {
 }
 
 /**
- * The asset list narrowed by text (name, tag, serial, barcode, model) and,
- * optionally, by category and status.
+ * The asset list narrowed by text (name, tag, serial, barcode, model), by
+ * category and status, and by the client who holds the asset now. Any of them
+ * may be left out.
  */
-async function search(orgId, { term, category, status, page, limit }) {
-  const like = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
-  const conditions = ['organization_id <=> ?', 'deleted_at IS NULL',
-    '(name LIKE ? OR asset_tag LIKE ? OR serial_number LIKE ? OR barcode LIKE ? OR model LIKE ?)'];
-  const params = [orgId, like, like, like, like, like];
-  if (category) { conditions.push('category = ?'); params.push(category); }
-  if (status) { conditions.push('lifecycle_status = ?'); params.push(status); }
+async function search(orgId, { term, category, status, heldByClientId, page, limit }) {
+  const conditions = ['a.organization_id <=> ?', 'a.deleted_at IS NULL'];
+  const params = [orgId];
+  if (term) {
+    const like = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+    conditions.push('(a.name LIKE ? OR a.asset_tag LIKE ? OR a.serial_number LIKE ? OR a.barcode LIKE ? OR a.model LIKE ?)');
+    params.push(like, like, like, like, like);
+  }
+  if (category) { conditions.push('a.category = ?'); params.push(category); }
+  if (status) { conditions.push('a.lifecycle_status = ?'); params.push(status); }
+  if (heldByClientId) {
+    conditions.push(`EXISTS (SELECT 1 FROM asset_assignments aa
+      WHERE aa.asset_id = a.id AND aa.organization_id <=> a.organization_id AND aa.returned_at IS NULL AND aa.client_id = ?)`);
+    params.push(heldByClientId);
+  }
   const where = `WHERE ${conditions.join(' AND ')}`;
   const [rows] = await db.query(
-    `SELECT * FROM assets ${where} ORDER BY id DESC LIMIT ${limit} OFFSET ${(page - 1) * limit}`, params,
+    `SELECT a.* FROM assets a ${where} ORDER BY a.id DESC LIMIT ${limit} OFFSET ${(page - 1) * limit}`, params,
   );
-  const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM assets ${where}`, params);
+  const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM assets a ${where}`, params);
   return { rows, total };
+}
+
+/**
+ * Add to each asset who holds it now: held_by_client_id/name,
+ * held_by_device_id/name and held_since, all null for an asset nobody holds.
+ * The names are read inside the asset's organization only.
+ */
+async function addHolders(assets, orgId) {
+  if (!Array.isArray(assets) || assets.length === 0) return assets;
+  const ids = assets.map((asset) => asset.id);
+  const [rows] = await db.query(
+    `SELECT aa.asset_id, aa.client_id, aa.device_id, aa.assigned_at, c.name AS client_name, d.name AS device_name
+     FROM asset_assignments aa
+     LEFT JOIN clients c ON c.id = aa.client_id AND c.organization_id <=> aa.organization_id
+     LEFT JOIN devices d ON d.id = aa.device_id AND d.organization_id <=> aa.organization_id
+     WHERE aa.organization_id <=> ? AND aa.returned_at IS NULL AND aa.asset_id IN (${inPlaceholders(ids)})
+     ORDER BY aa.assigned_at ASC, aa.id ASC`,
+    [orgId, ...ids],
+  );
+  // Later rows win: the newest open assignment is the holder.
+  const holders = new Map((rows || []).map((row) => [row.asset_id, row]));
+  for (const asset of assets) {
+    const holder = holders.get(asset.id);
+    asset.held_by_client_id = holder?.client_id ?? null;
+    asset.held_by_client_name = holder?.client_name ?? null;
+    asset.held_by_device_id = holder?.device_id ?? null;
+    asset.held_by_device_name = holder?.device_name ?? null;
+    asset.held_since = holder?.assigned_at ?? null;
+  }
+  return assets;
 }
 
 /**
@@ -169,4 +209,4 @@ async function getStats(orgId) {
   return rows[0];
 }
 
-module.exports = { generateBarcode, labelCode, calculateDepreciation, getLowStockItems, findByBarcode, search, getStats };
+module.exports = { generateBarcode, labelCode, calculateDepreciation, getLowStockItems, findByBarcode, search, addHolders, getStats };
