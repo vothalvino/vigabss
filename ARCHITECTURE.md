@@ -969,11 +969,36 @@ nothing; a note created already issued/applied and the refund path
 (`refundRequestService`, `refund_method = credit_note`, in the transaction that
 inserts the note) post at creation. A posted note cannot return to draft,
 `cancelled` is terminal, and cancelling or deleting a note with a live CFDI de
-Egreso is refused until the CFDI is cancelled. `billing_adjustments` is an
-audit record and feeds no balance. Recording one checks that the client is in
-the organization and that the invoice, payment or credit note it names is that
-client's; an adjustment on the account balance stores the client's id as its
-`entity_id`.
+Egreso is refused until the CFDI is cancelled. A billing adjustment
+(`billingAdjustmentService.apply`) moves money only through these documents and
+keeps which one it issued (`billing_adjustments.credit_note_id` /
+`invoice_id`, migration 066):
+
+- A credit issues a credit note born `issued`, at the invoice's own tax rate
+  with the typed amount as the total, and posts its ledger credit and its
+  application in the same transaction as the adjustment row. It is refused
+  above what is still creditable on the invoice (the total minus the posted
+  notes already against it) and on an invoice that is not issued.
+- A credit on the account issues a standing note with no invoice.
+- A charge issues a one-off invoice (`createOneOffInvoice`); no existing
+  invoice is edited.
+- When the credited invoice has a live CFDI de ingreso, the egreso is stamped
+  after the commit through `creditNoteCfdiService.stampCreditNote`. A failure
+  leaves the credit in place and is reported as pending; it is stamped again
+  from the credit note. Organization settings decide this:
+  `adjustment_stamp_egreso` (default true), `adjustment_stamp_write_off`
+  (default false, for an issuer taxed on what it collects),
+  `adjustment_egreso_forma_pago` (default `auto`: the invoice's own, else 15)
+  and `outage_credit_bonus_percent` (default 20, used by the form's suggestion
+  for time without service).
+- Undoing an adjustment is cancelling the document it issued, under that
+  document's own rules. The refund path still writes a plain record
+  (`billingAdjustmentService.record`) beside the note it issues itself.
+
+`POST /billing-adjustments` takes an invoice or the account balance as its
+subject, checks that the client is in the organization and the invoice is that
+client's, and also requires `credit_notes.create` for a credit or
+`invoices.create` for a charge.
 
 The install mode (see "Install mode" below) picks the PAC rows that stamp:
 `production` rows on a live install, `sandbox` rows on a test install

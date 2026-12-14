@@ -49,11 +49,16 @@ test('data_masking_rules has no consumer, and the security page does not show it
   expect(page).not.toMatch(/data-masking|dataMasking/);
 });
 
-test('billing adjustments change no balance, and the page says they are notes', () => {
+// Adjustments used to be notes only. They now issue a credit note or an invoice
+// through the shared services, so the page no longer carries the notice.
+test('billing adjustments issue a document and the page no longer calls them notes', () => {
   const service = read('src/services/billingAdjustmentService.js');
-  expect(service).not.toMatch(/client_balance_ledger|credit_notes|UPDATE invoices|INSERT INTO payments/);
-  expect(read('frontend/src/pages/BillingAdjustmentList.tsx'))
-    .toContain("<NotAppliedNotice detail={t('notApplied.billingAdjustments')} />");
+  expect(service).toMatch(/creditNoteLedgerService\.syncCreditNoteLedger/);
+  expect(service).toMatch(/creditNoteApplicationService\.syncApplication/);
+  expect(service).toMatch(/billingService\.createOneOffInvoice/);
+  // A stamped invoice is never edited, and no payment is invented.
+  expect(service).not.toMatch(/UPDATE invoices|INSERT INTO payments/);
+  expect(read('frontend/src/pages/BillingAdjustmentList.tsx')).not.toMatch(/NotAppliedNotice/);
 });
 
 test('DHCP reservations are records only, and the API says so', () => {

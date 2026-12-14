@@ -25,7 +25,9 @@ jest.mock('../src/middleware/rbac', () => ({
 }));
 jest.mock('../src/services/auditLog', () => ({ log: jest.fn().mockResolvedValue(undefined) }));
 const mockRecord = jest.fn(async (args) => ({ id: 1, ...args }));
-jest.mock('../src/services/billingAdjustmentService', () => ({ record: (...a) => mockRecord(...a) }));
+jest.mock('../src/services/billingAdjustmentService', () => ({
+  apply: async (...a) => ({ adjustment: await mockRecord(...a), credit_note: null, invoice: null, cfdi: { state: 'not_needed', error: null } }),
+}));
 
 const app = require('../src/app');
 const Lead = require('../src/models/Lead');
@@ -72,7 +74,9 @@ test('a billing adjustment is approved by whoever records it', async () => {
   const res = await request(app).post('/api/v1/billing-adjustments')
     .send({ client_id: 1, entity_type: 'invoice', entity_id: 1, adjustment_type: 'discount', amount_delta: -10, reason: 'goodwill', approved_by: 1 });
   expect(res.status).toBe(201);
-  expect(mockRecord.mock.calls[0][0].approvedBy).toBe(9);
+  // The approver is the signed-in user; the body's approved_by is never passed on.
+  expect(mockRecord.mock.calls[0][0].userId).toBe(9);
+  expect(mockRecord.mock.calls[0][0]).not.toHaveProperty('approvedBy');
 });
 
 test('a lead update cannot set its conversion columns', async () => {

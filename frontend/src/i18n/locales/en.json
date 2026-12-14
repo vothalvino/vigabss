@@ -572,8 +572,7 @@
   "notApplied": {
     "badge": "Not applied yet",
     "backupSchedules": "Schedules are recorded but not applied yet: the nightly configuration backup runs for every eligible device, whatever is set here.",
-    "dataMasking": "Masking rules are recorded but not enforced yet: screens, API responses and exports show these fields unmasked.",
-    "billingAdjustments": "Adjustments are notes: recording one does not change an invoice, a payment or the client balance. Use a credit note or a payment to change what is owed."
+    "dataMasking": "Masking rules are recorded but not enforced yet: screens, API responses and exports show these fields unmasked."
   },
   "alertRulesTab": {
     "escalationChain": "Escalation chain",
@@ -617,6 +616,10 @@
     "keyLabels": {
       "referralsEnabled": "Referrals: personal link in the client portal",
       "referralRewardAmount": "Referrals: credit for each referred client who pays",
+      "adjustmentStampEgreso": "Adjustments: stamp the CFDI de egreso of a credit automatically",
+      "adjustmentStampWriteOff": "Adjustments: also stamp a CFDI de egreso for write-offs",
+      "adjustmentEgresoFormaPago": "Adjustments: forma de pago on the CFDI de egreso",
+      "outageCreditBonusPercent": "Adjustments: extra percentage on a credit for time without service",
       "resellerDefaultCreditLimit": "Default cash limit for resellers",
       "cashierMatchTolerance": "Cashier: difference that still counts as a match",
       "cashierMaxOpenHours": "Cashier: hours it may stay open",
@@ -3199,7 +3202,8 @@
       "amount": "Amount",
       "reason": "Reason",
       "approvedBy": "Approved by",
-      "createdAt": "Date"
+      "createdAt": "Date",
+      "document": "Issued"
     },
     "entityType": {
       "invoice": "Invoice",
@@ -3212,7 +3216,8 @@
       "discount": "Discount",
       "correction": "Correction",
       "write_off": "Write-Off",
-      "other": "Other"
+      "other": "Other",
+      "outage_credit": "Credit for time without service"
     },
     "form": {
       "about": "What is this about?",
@@ -3227,8 +3232,34 @@
       "amount": "Amount",
       "reason": "Reason",
       "required": "Choose a client and what this is about, and enter an amount above zero and a reason.",
-      "failed": "The adjustment could not be saved."
-    }
+      "failed": "The adjustment could not be saved.",
+      "overCredit": "Only {{amount}} can still be credited on this invoice."
+    },
+    "outage": {
+      "daysOut": "Days without service",
+      "daysInPeriod": "Days in the billing period",
+      "suggested": "Suggested credit: {{amount}} (the days without service plus {{percent}}%).",
+      "use": "Use this amount",
+      "hint": "Choose the invoice and enter the days without service to get a suggested amount."
+    },
+    "preview": {
+      "invoice": "This invoice still owes {{open}}. Up to {{creditable}} can be credited on it.",
+      "now": "The client owes {{amount}} now.",
+      "after": "After this adjustment: {{amount}}.",
+      "mixedCurrency": "This client has balances in more than one currency, so no single total is shown.",
+      "charge": "A new invoice will be issued for this amount. Existing invoices are not changed.",
+      "accountCredit": "A credit note will be issued on the account and used on the next invoice.",
+      "creditNote": "A credit note will be issued against this invoice.",
+      "egreso": "A credit note will be issued and its CFDI de egreso stamped, linked to this invoice.",
+      "noEgreso": "A credit note will be issued without a CFDI de egreso. You can stamp it from the credit note."
+    },
+    "document": {
+      "none": "None",
+      "cancelled": "Cancelled",
+      "stamped": "CFDI stamped",
+      "notStamped": "No CFDI"
+    },
+    "cfdiPendingNotice": "The credit {{number}} was applied, but its CFDI de egreso could not be stamped: {{error}} Stamp it again from the credit note."
   },
   "radius_sessions": {
     "mac_filter_placeholder": "MAC address…",
