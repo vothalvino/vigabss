@@ -12584,6 +12584,7 @@
         "blocked": "The client has to sign the arrival document below before the job can start."
       },
       "documents": {
+        "afterStart": "Start the job first; the client signs this one after.",
         "title": "Client signs the documents",
         "sign": "Open and sign",
         "signedBy": "Signed by {{name}}",

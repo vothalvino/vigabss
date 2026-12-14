@@ -24,6 +24,9 @@ import {
 
 type StepState = 'done' | 'todo' | 'waiting';
 
+/** Signed on arrival, before the job starts. Every other document is signed once it has. */
+const ARRIVAL_DOCUMENT = 'installation_authorization';
+
 function Step({ number, title, state, children }: { number: number; title: string; state: StepState; children?: ReactNode }) {
   const { t } = useTranslation();
   return (
@@ -190,7 +193,10 @@ export function InstallSteps({ jobId, install }: { jobId: number; install: Insta
                 <li key={doc.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <span style={{ overflowWrap: 'anywhere' }}>{doc.title}</span>
                   {doc.status === 'signed' && <span style={mutedText}>{t('campo.steps.documents.signedBy', { name: doc.signer_name ?? '' })}</span>}
-                  {doc.status === 'pending' && can.sign && (
+                  {doc.status === 'pending' && can.sign && !started && doc.template_type !== ARRIVAL_DOCUMENT && (
+                    <span style={mutedText}>{t('campo.steps.documents.afterStart')}</span>
+                  )}
+                  {doc.status === 'pending' && can.sign && (started || doc.template_type === ARRIVAL_DOCUMENT) && (
                     <button type="button" className="punto-btn-secondary" onClick={() => setSigning(doc.id)}>{t('campo.steps.documents.sign')}</button>
                   )}
                   {doc.status === 'pending' && !can.sign && <span style={mutedText}>{t('campo.steps.documents.cannotSign')}</span>}

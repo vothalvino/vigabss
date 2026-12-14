@@ -5,6 +5,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- Field mode: before a new installation's job is started, only the arrival document offers "Open and sign". The other documents say to start the job first, instead of opening and then being refused.
 ## 0.1.0-alpha.78 — 2026-12-14
 
 - Service orders: the office can set the installation charge to invoice at activation, when creating a new-installation order or later with the "Installation charge" button on its row. Whoever activates the service, including the technician from the phone, invoices exactly that amount without being able to create other invoices. Changing the amount, skipping it or setting it needs the permission to create invoices (migration 068).
