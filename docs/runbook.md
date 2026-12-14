@@ -1,4 +1,4 @@
-# VigaBSS 0.1.0-alpha.78 — Operational Runbook
+# VigaBSS 0.1.0-alpha.79 — Operational Runbook
 
 Common operational scenarios and troubleshooting guides.
 
