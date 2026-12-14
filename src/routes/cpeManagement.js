@@ -107,6 +107,11 @@ router.get('/devices', requirePermission('cpe_devices.view'), async (req, res, n
       conditions.push('d.inventory_item_id = ?');
       params.push(req.query.inventory_item_id);
     }
+    // An exact serial, as read off the label (field mode's install by serial).
+    if (req.query.serial_number) {
+      conditions.push('d.serial_number = ?');
+      params.push(String(req.query.serial_number).trim());
+    }
     if (req.query.subscriber_id) {
       conditions.push('d.subscriber_id = ?');
       params.push(req.query.subscriber_id);

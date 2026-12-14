@@ -2389,7 +2389,7 @@ function generateSpec() {
           parameters: [
             pageParam(),
             { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 200, default: 25 } },
-            ...['status', 'manufacturer', 'model_name', 'lifecycle_state'].map(name => ({ name, in: 'query', required: false, schema: { type: 'string' } })),
+            ...['status', 'manufacturer', 'model_name', 'lifecycle_state', 'serial_number'].map(name => ({ name, in: 'query', required: false, schema: { type: 'string' } })),
             ...['inventory_item_id', 'subscriber_id', 'contract_id'].map(name => ({ name, in: 'query', required: false, schema: { type: 'integer' } })),
           ],
           responses: r200('CpeDevice[]'),

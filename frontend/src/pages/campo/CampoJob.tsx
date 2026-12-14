@@ -24,6 +24,7 @@ import {
   type FieldJob, type JobPatch,
 } from './campoApi';
 import { InstallSteps } from './CampoInstall';
+import { MaterialsCard, PickupCard, ServiceEquipmentCard } from './CampoJobStock';
 import { JobStatusChip, formatVisitTime } from './campoUi';
 import { ClientEquipmentCard, JobPhotos } from './CampoJobExtras';
 
@@ -201,6 +202,9 @@ export function CampoJob() {
       )}
 
       {data.client_id && can(user, 'assets.view') && <ClientEquipmentCard clientId={data.client_id} jobId={data.id} />}
+      {data.contract_id && data.work_type !== 'pickup' && can(user, 'cpe_devices.view') && <ServiceEquipmentCard job={data} />}
+      {data.work_type === 'pickup' && <PickupCard job={data} />}
+      {can(user, 'work_order_materials.view') && <MaterialsCard job={data} />}
       {can(user, 'work_order_attachments.view') && <JobPhotos job={data} />}
 
       {steps && <InstallSteps jobId={data.id} install={steps} />}

@@ -12611,6 +12611,44 @@
         "needFee": "Escribe el cargo de instalación.",
         "noInvoice": "Desde aquí no se factura ningún cargo de instalación."
       }
+    },
+    "stock": {
+      "serviceTitle": "Equipo en este servicio",
+      "noneInstalled": "Todavía no hay nada instalado en este servicio.",
+      "loadError": "No se pudo cargar el equipo de este servicio.",
+      "unnamed": "Equipo",
+      "ownership": {
+        "rented": "En renta",
+        "sold": "Vendido"
+      },
+      "serial": "Número de serie de la etiqueta",
+      "find": "Buscar en almacén",
+      "notInStock": "No hay nada en almacén con la serie {{serial}}. Revisa la etiqueta o pide a la oficina que lo dé de alta.",
+      "how": "¿Cómo lo recibe el cliente?",
+      "rented": "En renta: sigue siendo nuestro",
+      "sold": "Vendido: se le factura al cliente",
+      "install": "Instalar en este servicio"
+    },
+    "materials": {
+      "title": "Materiales usados",
+      "none": "No hay materiales registrados.",
+      "loadError": "No se pudieron cargar los materiales.",
+      "add": "Agregar un material",
+      "name": "Material",
+      "quantity": "Cantidad",
+      "unit": "Unidad (m, pzas), opcional",
+      "save": "Guardar el material",
+      "needNameAndQuantity": "Escribe el material y una cantidad mayor que cero."
+    },
+    "pickup": {
+      "title": "Equipo por recoger",
+      "none": "No queda equipo en renta por recoger.",
+      "loadError": "No se pudo cargar el equipo por recoger.",
+      "hint": "Marca cada uno al recogerlo. El trabajo se termina solo después del último.",
+      "returned": "De vuelta al almacén",
+      "faulty": "Dañado",
+      "returnedNamed": "{{serial}}: de vuelta al almacén",
+      "faultyNamed": "{{serial}}: dañado"
     }
   },
   "ruta": {

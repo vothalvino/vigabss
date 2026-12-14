@@ -12617,6 +12617,44 @@
         "needFee": "Enter the installation charge.",
         "noInvoice": "No installation charge is invoiced from here."
       }
+    },
+    "stock": {
+      "serviceTitle": "Equipment on this service",
+      "noneInstalled": "Nothing is installed on this service yet.",
+      "loadError": "Could not load the equipment of this service.",
+      "unnamed": "Equipment",
+      "ownership": {
+        "rented": "Rented",
+        "sold": "Sold"
+      },
+      "serial": "Serial number on the label",
+      "find": "Find in stock",
+      "notInStock": "Nothing in stock has the serial {{serial}}. Check the label, or ask the office to add it to stock.",
+      "how": "How does the client get it?",
+      "rented": "Rented: it stays ours",
+      "sold": "Sold: the client is invoiced for it",
+      "install": "Install on this service"
+    },
+    "materials": {
+      "title": "Materials used",
+      "none": "No materials recorded.",
+      "loadError": "Could not load the materials.",
+      "add": "Add a material",
+      "name": "Material",
+      "quantity": "Quantity",
+      "unit": "Unit (m, pcs), optional",
+      "save": "Save the material",
+      "needNameAndQuantity": "Enter the material and a quantity above zero."
+    },
+    "pickup": {
+      "title": "Equipment to pick up",
+      "none": "There is no rented equipment left to pick up.",
+      "loadError": "Could not load the equipment to pick up.",
+      "hint": "Mark each one as you collect it. The job completes itself after the last one.",
+      "returned": "Back to stock",
+      "faulty": "Faulty",
+      "returnedNamed": "{{serial}}: back to stock",
+      "faultyNamed": "{{serial}}: faulty"
     }
   },
   "ruta": {

@@ -28,6 +28,7 @@ export interface FieldJob {
   longitude: string | number | null;
   notes: string | null;
   client_id: number | null;
+  service_order_id?: number | null;
   contract_id: number | null;
   client_name: string | null;
   client_phone: string | null;
@@ -331,4 +332,77 @@ export async function activateService(orderId: number, installationFee: number |
 export function installReadyToComplete(install: InstallStatus): boolean {
   if (!install.applies) return true;
   return Boolean(install.speed_test) && install.contract?.test_window === 'closed' && !install.blocked?.complete;
+}
+
+// ---------------------------------------------------------------------------
+// Stock on a visit: equipment installed on the service, materials, pickups
+// ---------------------------------------------------------------------------
+
+/** One serial-tracked unit of stock. */
+export interface StockUnit {
+  id: number;
+  serial_number: string;
+  item_name: string | null;
+  lifecycle_state: string;
+  ownership: 'rented' | 'sold' | null;
+}
+
+export interface JobMaterial {
+  id: number;
+  item_name: string;
+  quantity: string | number;
+  unit: string | null;
+}
+
+export const stockKeys = {
+  contract: (contractId: number) => ['campo', 'contract-units', contractId] as const,
+  materials: (jobId: number) => ['campo', 'materials', jobId] as const,
+  pickup: (jobId: number) => ['campo', 'pickup', jobId] as const,
+};
+
+/** What is installed on a service. */
+export async function fetchContractUnits(contractId: number): Promise<StockUnit[]> {
+  const res = await apiFetch<{ data: StockUnit[] }>(`/cpe-management/devices?contract_id=${contractId}&limit=100`);
+  return res.data;
+}
+
+/** The unit in stock with exactly this serial, or null. */
+export async function findStockUnit(serial: string): Promise<StockUnit | null> {
+  const res = await apiFetch<{ data: StockUnit[] }>(
+    `/cpe-management/devices?lifecycle_state=in_stock&serial_number=${encodeURIComponent(serial)}&limit=1`,
+  );
+  return res.data[0] ?? null;
+}
+
+/** Install a unit from stock on a service: rented stays ours, sold is invoiced. */
+export async function installUnit(job: FieldJob, unitId: number, ownership: 'rented' | 'sold'): Promise<void> {
+  await apiFetch('/cpe-management/devices/install', {
+    method: 'POST',
+    body: JSON.stringify({
+      contract_id: job.contract_id,
+      cpe_device_id: unitId,
+      ownership,
+      ...(job.service_order_id ? { service_order_id: job.service_order_id } : {}),
+    }),
+  });
+}
+
+export async function fetchMaterials(jobId: number): Promise<JobMaterial[]> {
+  const res = await apiFetch<{ data: JobMaterial[] }>(`/work-orders/${jobId}/materials`);
+  return res.data;
+}
+
+export async function addMaterial(jobId: number, material: { item_name: string; quantity: number; unit?: string }): Promise<void> {
+  await apiFetch(`/work-orders/${jobId}/materials`, { method: 'POST', body: JSON.stringify(material) });
+}
+
+/** The rented units still to collect on a pickup visit. */
+export async function fetchPickupUnits(jobId: number): Promise<StockUnit[]> {
+  const res = await apiFetch<{ data: StockUnit[] }>(`/work-orders/${jobId}/pickup-items`);
+  return res.data;
+}
+
+/** Record what happened to one unit: back in stock, or faulty and sent for repair. */
+export async function resolvePickupUnit(jobId: number, unitId: number, disposition: 'returned' | 'rma'): Promise<void> {
+  await apiFetch(`/work-orders/${jobId}/pickup-items`, { method: 'POST', body: JSON.stringify({ cpe_device_id: unitId, disposition }) });
 }
