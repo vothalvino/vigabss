@@ -133,16 +133,18 @@ async function findByBarcode(orgId, barcode) {
  */
 async function search(orgId, { term, category, status, page, limit }) {
   const like = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
-  const conditions = ['organization_id <=> ?', 'deleted_at IS NULL',
-    '(name LIKE ? OR asset_tag LIKE ? OR serial_number LIKE ? OR barcode LIKE ? OR model LIKE ?)'];
+  const conditions = ['(name LIKE ? OR asset_tag LIKE ? OR serial_number LIKE ? OR barcode LIKE ? OR model LIKE ?)'];
   const params = [orgId, like, like, like, like, like];
   if (category) { conditions.push('category = ?'); params.push(category); }
   if (status) { conditions.push('lifecycle_status = ?'); params.push(status); }
-  const where = `WHERE ${conditions.join(' AND ')}`;
+  const match = conditions.join(' AND ');
   const [rows] = await db.query(
-    `SELECT * FROM assets ${where} ORDER BY id DESC LIMIT ${limit} OFFSET ${(page - 1) * limit}`, params,
+    `SELECT * FROM assets WHERE organization_id <=> ? AND deleted_at IS NULL AND ${match}
+     ORDER BY id DESC LIMIT ${limit} OFFSET ${(page - 1) * limit}`, params,
   );
-  const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM assets ${where}`, params);
+  const [[{ total }]] = await db.query(
+    `SELECT COUNT(*) AS total FROM assets WHERE organization_id <=> ? AND deleted_at IS NULL AND ${match}`, params,
+  );
   return { rows, total };
 }
 
