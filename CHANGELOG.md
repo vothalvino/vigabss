@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- Standby servers page: the **Open its page** link added in 0.1.0-alpha.79 never showed, because the list did not read the standby's address. It shows now.
+- Standby: it stopped following the main server after an update of the standby recreated its database container, and after any restart it followed without the limit to the application database. MySQL on a standby no longer starts following by itself; the standby's agent starts it on every run, with the limit in place, and clears the received-changes files when MySQL cannot read them (they are fetched again). An existing standby repairs itself within a minute of updating.
 ## 0.1.0-alpha.79 — 2026-12-14
 
 - Standby's own page: a visitor who is not signed in now sees only a dot saying whether the copy is up to date. The main server's address, the version, replication errors, backup, files and key details, and the switch-over, appear after the install operator signs in on the page. The sign-in lasts fifteen minutes and making the standby the main server no longer asks for the password again. The standby's health address no longer gives its version.

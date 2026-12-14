@@ -102,6 +102,15 @@ WireGuard keys separately (below). Not copied:
   own server and needs its own standby;
 - the main server's backups and its TLS certificate.
 
+MySQL does not keep that limit across a restart, so on a standby it is told
+never to start following by itself. The standby's agent, which runs every
+thirty seconds, starts it with the limit in place (`mysql/keep-following.sh`).
+After a restart or an update of the standby, expect up to a minute or so of
+**Not up to date** before it follows again. If MySQL cannot read the changes
+it had received (a database container made anew), the agent clears them and
+they are fetched again; nothing is lost. Following that stopped on an error is
+left as it is, for you to see on the page.
+
 Scheduled database events are copied but turned off on the standby; they run
 on the main server and their results arrive as changes.
 

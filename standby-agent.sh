@@ -383,6 +383,11 @@ main() {
     # The questions asked of the container are whether two files exist. A
     # stopped stack is not a request.
     if ! dc exec -T app test -f /tmp/vigabss-standby-promote >/dev/null 2>&1; then
+      # ── Keep following ─────────────────────────────────────────────────────
+      # MySQL does not start following by itself on a standby (see the
+      # script); a failure here is tried again on the next run.
+      dc exec -T db-primary bash -s < "$app_dir/mysql/keep-following.sh" || true
+
       # ── Stay on the main server's version ──────────────────────────────────
       dc exec -T app test -f /tmp/vigabss-standby-update >/dev/null 2>&1 || exit 0
       # Removed first: a redeploy that fails is asked for again by the standby

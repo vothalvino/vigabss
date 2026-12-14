@@ -230,6 +230,8 @@ describe('standby-agent.sh', () => {
     const execs = switchOver.match(/dc exec[^\n]*/g);
     expect(execs).toEqual([
       expect.stringContaining('app test -f /tmp/vigabss-standby-promote >/dev/null'),
+      // Fixed SQL run in the database container; nothing is read from the app.
+      expect.stringContaining('db-primary bash -s < "$app_dir/mysql/keep-following.sh" || true'),
       expect.stringContaining('app test -f /tmp/vigabss-standby-update >/dev/null'),
       // Which channel to follow is asked the same way: does a file exist.
       expect.stringContaining('app test -f "/tmp/vigabss-standby-update-channel-${name}" >/dev/null'),

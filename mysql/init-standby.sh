@@ -125,9 +125,13 @@ root -N -B -e "SELECT event_name FROM information_schema.events WHERE event_sche
       root -e "ALTER EVENT \`${DATABASE}\`.\`${event}\` DISABLE ON REPLICA"
     done
 
+# MySQL is told not to start following by itself: the limit to the application
+# database above is not kept across a restart. The standby agent starts it,
+# with the limit in place (mysql/keep-following.sh).
 root <<SQL
 START REPLICA;
 SET PERSIST super_read_only = ON;
+SET PERSIST_ONLY skip_replica_start = ON;
 SQL
 rm -f "${MARKER}"
 
