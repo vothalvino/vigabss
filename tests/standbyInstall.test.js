@@ -20,6 +20,15 @@ const answer = (over = {}) => ({
   }),
 });
 
+describe('install.sh on a standby', () => {
+  test('does not ask for an organization: the database is a copy of the main server\'s', () => {
+    const install = read('install.sh');
+    const at = install.indexOf('prompt ORG_NAME ');
+    const guard = install.lastIndexOf('if [[', at);
+    expect(install.slice(guard, at)).toMatch(/"\$STANDBY_ASKED" != "1"/);
+  });
+});
+
 describe('standby-pair.js', () => {
   test('presents the code to the server it names and returns the settings to store', async () => {
     const fetchImpl = jest.fn().mockResolvedValue(answer());

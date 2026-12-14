@@ -5,6 +5,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- Standby installer: it no longer asks for an organization name and country, which a standby does not have. With the answers passed up front and no terminal, that question stopped the install.
 - Field mode: before a new installation's job is started, only the arrival document offers "Open and sign". The other documents say to start the job first, instead of opening and then being refused.
 ## 0.1.0-alpha.78 — 2026-12-14
 
