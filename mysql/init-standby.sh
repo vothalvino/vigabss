@@ -38,7 +38,28 @@ MARKER="/var/lib/mysql/.standby-seeding"
 root() { MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysql -u root --protocol=SOCKET "$@"; }
 main() { MYSQL_PWD="${MYSQL_PASSWORD}" "$1" -h "${LINK_HOST}" -P "${LINK_PORT}" -u "${APP_USER}" --protocol=TCP "${@:2}"; }
 
+# ── An id of its own ─────────────────────────────────────────────────────────
+# Every server in a replication chain needs a different id, and MySQL refuses
+# to follow a server that has its own. A standby starts from the same
+# configuration file as a main server (id 1; the main server's local replica
+# is 2), so it gets another one here: derived from the identity MySQL made for
+# this data folder, 1000 or above, and kept across restarts.
+OWN_ID_SET=0
+if (( "$(root -N -B -e 'SELECT @@server_id')" < 1000 )); then
+  root <<SQL
+SET @own_id := 1000 + (CRC32(@@server_uuid) % 4000000000);
+SET PERSIST server_id = @own_id;
+SQL
+  OWN_ID_SET=1
+fi
+
 if [[ -n "$(root -N -B -e 'SHOW REPLICA STATUS' 2>/dev/null)" ]]; then
+  if [[ "${OWN_ID_SET}" == "1" ]]; then
+    # Set up before standbys got an id of their own: it could not follow.
+    root -e 'STOP REPLICA; START REPLICA;'
+    echo "[init-standby] This database now has its own server id and follows the main server again."
+    exit 0
+  fi
   echo "[init-standby] This database already follows a main server; nothing to do."
   exit 0
 fi

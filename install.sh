@@ -737,7 +737,9 @@ fi
 # A first install also needs the organization. Ask now, with the other
 # questions: the bootstrap that uses the answers runs minutes later, after the
 # images are pulled and the database is migrated, when nobody may be watching.
-if [[ "$SAVED_BOOTSTRAP_STATE" == "pending" ]]; then
+# A standby has no organization of its own: its database is a copy of the main
+# server's, so there is nothing to ask.
+if [[ "$SAVED_BOOTSTRAP_STATE" == "pending" && "$STANDBY_ASKED" != "1" ]]; then
   prompt ORG_NAME "Your organization (ISP) name" "My ISP"
   choose_country
 fi
