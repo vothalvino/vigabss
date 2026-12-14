@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.78 — 2026-12-14
+
 - Service orders: the office can set the installation charge to invoice at activation, when creating a new-installation order or later with the "Installation charge" button on its row. Whoever activates the service, including the technician from the phone, invoices exactly that amount without being able to create other invoices. Changing the amount, skipping it or setting it needs the permission to create invoices (migration 068).
 - Field mode: the serial of the equipment to install can be read from its label with the phone camera.
 - Field mode: a new installation can be finished from the phone. The job shows its steps in order with what is done and what is left: start, the client signs the documents on the screen, turn on test internet and record the speed test, complete the job, and activate the service. "Complete job" stays off until the speed test is recorded and the documents are signed, so the technician no longer gets a refusal at the end.
