@@ -1,0 +1,102 @@
+// =============================================================================
+// Field mode (/campo) — layout
+// =============================================================================
+// The staff console on a phone: a technician's own visits on a few screens
+// with big buttons, reached with the same login. It reuses the phone styles of
+// the reseller app (punto.css): a bottom tab bar on narrow screens, a tab row
+// under the header from 768px. There is no offline mode: while the phone has
+// no connection a banner says so, and a save that does not reach the server
+// is reported as not saved.
+// =============================================================================
+
+import { Suspense, type ReactNode } from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/auth/AuthContext';
+import { can } from '@/auth/permissions';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { LoadingState } from '@/components/FetchStates';
+import { ConnectionBanner } from './campoUi';
+import '../punto/punto.css';
+import './campo.css';
+
+const ICONS = {
+  jobs: (
+    <>
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3" />
+    </>
+  ),
+} satisfies Record<string, ReactNode>;
+
+function TabIcon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONS[name]}
+    </svg>
+  );
+}
+
+const TABS = [
+  { to: '/campo', end: true, icon: 'jobs', labelKey: 'campo.nav.jobs', permission: 'work_orders.view' },
+] as const;
+
+function NoAccess() {
+  const { t } = useTranslation();
+  return (
+    <section className="punto-card" role="alert" aria-labelledby="campo-no-access">
+      <h1 id="campo-no-access" style={{ margin: '0 0 8px', fontSize: '1.1rem' }}>{t('campo.access.title')}</h1>
+      <p style={{ margin: 0, color: 'var(--text-secondary)' }}>{t('campo.access.body')}</p>
+    </section>
+  );
+}
+
+export function CampoLayout() {
+  const { t } = useTranslation();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const tabs = TABS.filter(tab => can(user, tab.permission));
+
+  async function signOut() {
+    await logout();
+    navigate('/login', { replace: true });
+  }
+
+  return (
+    <div className="punto-shell">
+      <header className="punto-header">
+        <div className="punto-header-row">
+          <span className="punto-header-name">{user?.name || t('campo.layout.title')}</span>
+          <button type="button" className="punto-btn-secondary punto-header-signout" onClick={() => { void signOut(); }}>
+            {t('campo.layout.signOut')}
+          </button>
+        </div>
+        <div className="punto-header-row">
+          <span className="punto-header-sub">{t('campo.layout.subtitle')}</span>
+          <Link to="/" className="punto-header-link">{t('campo.layout.fullSite')}</Link>
+          <LanguageSwitcher style={{ maxWidth: 120, fontSize: '0.78rem', padding: '2px 4px' }} />
+        </div>
+      </header>
+      <ConnectionBanner />
+
+      {tabs.length > 1 && (
+        <nav className="punto-tabs punto-no-print" aria-label={t('campo.layout.navLabel')}>
+          {tabs.map(tab => (
+            <NavLink key={tab.to} to={tab.to} end={tab.end} className={({ isActive }) => `punto-tab${isActive ? ' active' : ''}`}>
+              <TabIcon name={tab.icon} />
+              <span>{t(tab.labelKey)}</span>
+            </NavLink>
+          ))}
+        </nav>
+      )}
+
+      <main className="punto-main">
+        {tabs.length > 0 ? (
+          <Suspense fallback={<LoadingState />}>
+            <Outlet />
+          </Suspense>
+        ) : <NoAccess />}
+      </main>
+    </div>
+  );
+}

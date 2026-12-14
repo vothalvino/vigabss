@@ -761,6 +761,7 @@
     "goToLogin": "Ir a iniciar sesión"
   },
   "nav": {
+    "fieldMode": "Modo campo",
     "tabNames": {
       "cash": "Corte",
       "tieOut": "Cuadre",
@@ -12380,6 +12381,85 @@
     "cameraError": "No pudimos usar la cámara. Escribe el número.",
     "required": "Escribe el número de la bolsa.",
     "tooLong": "El número puede tener hasta {{max}} caracteres."
+  },
+  "campo": {
+    "nav": {
+      "jobs": "Mis trabajos"
+    },
+    "layout": {
+      "title": "Modo campo",
+      "subtitle": "Modo campo",
+      "signOut": "Salir",
+      "fullSite": "Sitio completo",
+      "navLabel": "Secciones del modo campo"
+    },
+    "access": {
+      "title": "Sin acceso al modo campo",
+      "body": "Su cuenta no puede ver órdenes de trabajo. Pida acceso a un administrador."
+    },
+    "offline": {
+      "title": "Sin conexión.",
+      "body": "Nada de lo que haga se guardará hasta que regrese."
+    },
+    "notSaved": "No se guardó: no hay conexión. Intente de nuevo cuando regrese la señal.",
+    "status": {
+      "pending": "Pendiente",
+      "assigned": "Asignada",
+      "in_progress": "En curso",
+      "completed": "Terminada",
+      "cancelled": "Cancelada"
+    },
+    "workType": {
+      "installation": "Instalación",
+      "maintenance": "Mantenimiento",
+      "repair": "Reparación",
+      "survey": "Inspección",
+      "pickup": "Retiro de equipo",
+      "other": "Otro"
+    },
+    "priority": {
+      "high": "Prioridad alta",
+      "critical": "Crítica"
+    },
+    "jobs": {
+      "title": "Mis trabajos",
+      "refresh": "Actualizar",
+      "loadError": "No se pudieron cargar sus trabajos.",
+      "empty": "No tiene trabajos abiertos.",
+      "groups": {
+        "inProgress": "En curso",
+        "late": "Atrasados",
+        "today": "Hoy",
+        "upcoming": "Próximos",
+        "unscheduled": "Sin fecha"
+      }
+    },
+    "job": {
+      "back": "Mis trabajos",
+      "where": "Quién y dónde",
+      "loadError": "No se pudo cargar este trabajo.",
+      "call": "Llamar al {{phone}}",
+      "map": "Abrir mapa",
+      "description": "Qué hay que hacer",
+      "notes": "Notas",
+      "start": "Iniciar trabajo",
+      "started": "Trabajo iniciado.",
+      "complete": "Terminar trabajo",
+      "completeTitle": "Terminar el trabajo",
+      "confirmComplete": "Marcar como terminado",
+      "completed": "Trabajo terminado.",
+      "acceptance": {
+        "title": "Lectura de aceptación",
+        "hint": "Una instalación necesita al menos una lectura, o una exención con el motivo.",
+        "signal": "Señal (dBm)",
+        "link": "Velocidad del enlace (Mbps)",
+        "rx": "Rx óptico (dBm)",
+        "waive": "No se pudo tomar ninguna lectura",
+        "reason": "Motivo o comentario",
+        "needOne": "Escriba al menos una lectura, o marque que no se pudo tomar ninguna.",
+        "needReason": "Indique por qué no se pudo tomar una lectura."
+      }
+    }
   },
   "ruta": {
     "nav": {

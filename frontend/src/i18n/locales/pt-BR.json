@@ -761,6 +761,7 @@
     "goToLogin": "Ir para o login"
   },
   "nav": {
+    "fieldMode": "Modo campo",
     "tabNames": {
       "cash": "Fechamento",
       "tieOut": "Conferência",
@@ -12380,6 +12381,85 @@
     "cameraError": "Não foi possível usar a câmera. Digite o número.",
     "required": "Digite o número do malote.",
     "tooLong": "O número pode ter até {{max}} caracteres."
+  },
+  "campo": {
+    "nav": {
+      "jobs": "Meus serviços"
+    },
+    "layout": {
+      "title": "Modo campo",
+      "subtitle": "Modo campo",
+      "signOut": "Sair",
+      "fullSite": "Site completo",
+      "navLabel": "Seções do modo campo"
+    },
+    "access": {
+      "title": "Sem acesso ao modo campo",
+      "body": "Sua conta não pode ver ordens de serviço. Peça acesso a um administrador."
+    },
+    "offline": {
+      "title": "Sem conexão.",
+      "body": "Nada do que você fizer será salvo até ela voltar."
+    },
+    "notSaved": "Não foi salvo: não há conexão. Tente de novo quando o sinal voltar.",
+    "status": {
+      "pending": "Pendente",
+      "assigned": "Atribuída",
+      "in_progress": "Em andamento",
+      "completed": "Concluída",
+      "cancelled": "Cancelada"
+    },
+    "workType": {
+      "installation": "Instalação",
+      "maintenance": "Manutenção",
+      "repair": "Reparo",
+      "survey": "Vistoria",
+      "pickup": "Retirada de equipamento",
+      "other": "Outro"
+    },
+    "priority": {
+      "high": "Prioridade alta",
+      "critical": "Crítica"
+    },
+    "jobs": {
+      "title": "Meus serviços",
+      "refresh": "Atualizar",
+      "loadError": "Não foi possível carregar seus serviços.",
+      "empty": "Você não tem serviços abertos.",
+      "groups": {
+        "inProgress": "Em andamento",
+        "late": "Atrasados",
+        "today": "Hoje",
+        "upcoming": "Próximos",
+        "unscheduled": "Sem data"
+      }
+    },
+    "job": {
+      "back": "Meus serviços",
+      "where": "Quem e onde",
+      "loadError": "Não foi possível carregar este serviço.",
+      "call": "Ligar para {{phone}}",
+      "map": "Abrir mapa",
+      "description": "O que fazer",
+      "notes": "Observações",
+      "start": "Iniciar serviço",
+      "started": "Serviço iniciado.",
+      "complete": "Concluir serviço",
+      "completeTitle": "Concluir o serviço",
+      "confirmComplete": "Marcar como concluído",
+      "completed": "Serviço concluído.",
+      "acceptance": {
+        "title": "Leitura de aceitação",
+        "hint": "Uma instalação precisa de ao menos uma leitura, ou de uma dispensa com o motivo.",
+        "signal": "Sinal (dBm)",
+        "link": "Velocidade do enlace (Mbps)",
+        "rx": "Rx óptico (dBm)",
+        "waive": "Não foi possível fazer nenhuma leitura",
+        "reason": "Motivo ou comentário",
+        "needOne": "Informe ao menos uma leitura, ou marque que nenhuma pôde ser feita.",
+        "needReason": "Diga por que nenhuma leitura pôde ser feita."
+      }
+    }
   },
   "ruta": {
     "nav": {

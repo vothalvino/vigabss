@@ -463,6 +463,11 @@ router.get('/assignable-users', requireAssignableUsersPermission, async (req, re
   } catch (err) { next(err); }
 });
 
+// Where the visit is and whom to call: what a technician needs on a phone
+// without opening the client record.
+const CLIENT_CONTACT_COLUMNS = `c.phone AS client_phone, c.address AS client_address, c.city AS client_city,
+              c.latitude AS client_latitude, c.longitude AS client_longitude`;
+
 // Allowlist of own-table (work_orders) columns that are safe to sort by.
 const WORK_ORDER_SORTABLE = ['id', 'title', 'status', 'priority', 'work_type', 'scheduled_at', 'created_at', 'updated_at', 'client_id', 'site_id', 'device_id', 'assigned_to'];
 
@@ -484,11 +489,23 @@ router.get('/', requirePermission('work_orders.view'), async (req, res, next) =>
     for (const f of ['client_id', 'site_id', 'device_id', 'status', 'ticket_id', 'service_order_id']) {
       if (req.query[f] !== undefined && req.query[f] !== null && req.query[f] !== '') { where.push(`wo.${f} = ?`); params.push(req.query[f]); }
     }
+    // assigned_to=me is the caller's own visits (field mode); an id is one
+    // technician's. open=true leaves out completed and cancelled orders.
+    const assignee = req.query.assigned_to;
+    if (assignee !== undefined && assignee !== null && assignee !== '') {
+      const assigneeId = assignee === 'me' ? Number(req.user?.id) : Number(assignee);
+      if (!Number.isInteger(assigneeId) || assigneeId < 1) {
+        return res.status(422).json({ error: 'assigned_to must be "me" or a user id' });
+      }
+      where.push('wo.assigned_to = ?'); params.push(assigneeId);
+    }
+    if (req.query.open === 'true') where.push("wo.status IN ('pending', 'assigned', 'in_progress')");
     const whereSql = where.join(' AND ');
 
     const [rows] = await db.query(
       `SELECT wo.*, u.first_name AS assigned_first, u.last_name AS assigned_last,
-              c.name AS client_name, s.name AS site_name, d.name AS device_name
+              c.name AS client_name, s.name AS site_name, d.name AS device_name,
+              ${CLIENT_CONTACT_COLUMNS}
        FROM work_orders wo
        LEFT JOIN users u ON u.id = wo.assigned_to
          AND (u.organization_id = wo.organization_id OR EXISTS (
@@ -514,7 +531,8 @@ router.get('/:id', requirePermission('work_orders.view'), async (req, res, next)
   try {
     const [[row]] = await db.query(
       `SELECT wo.*, u.first_name AS assigned_first, u.last_name AS assigned_last,
-              c.name AS client_name, s.name AS site_name, d.name AS device_name
+              c.name AS client_name, s.name AS site_name, d.name AS device_name,
+              ${CLIENT_CONTACT_COLUMNS}
        FROM work_orders wo
        LEFT JOIN users u ON u.id = wo.assigned_to
          AND (u.organization_id = wo.organization_id OR EXISTS (
@@ -669,13 +687,20 @@ router.patch('/:id', requirePermission('work_orders.update'), validate(patchWork
     const sets = fields.map(f => `${f} = ?`).join(', ');
     const values = fields.map(f => req.body[f] ?? null);
     const acceptanceStamp = touchesAcceptance(req.body) ? ', acceptance_recorded_at = NOW()' : '';
+    // A status change made from a phone carries no clock: stamp when the work
+    // began and ended unless the request states it.
+    let statusStamp = '';
+    if (req.body.status === 'in_progress' && beforePatch.status !== 'in_progress'
+        && !beforePatch.started_at && !('started_at' in req.body)) statusStamp += ', started_at = NOW()';
+    if (req.body.status === 'completed' && beforePatch.status !== 'completed'
+        && !('completed_at' in req.body)) statusStamp += ', completed_at = NOW()';
     const [result] = await writeActivationTransition({
       req,
       before: beforePatch,
       body: req.body,
       activationOwned,
       write: runner => runner.query(
-        `UPDATE work_orders SET ${sets}${acceptanceStamp} WHERE id = ? AND organization_id = ? AND deleted_at IS NULL`,
+        `UPDATE work_orders SET ${sets}${acceptanceStamp}${statusStamp} WHERE id = ? AND organization_id = ? AND deleted_at IS NULL`,
         [...values, req.params.id, req.orgId],
       ),
     });

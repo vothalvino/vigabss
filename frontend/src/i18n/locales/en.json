@@ -761,6 +761,7 @@
     "goToLogin": "Go to login"
   },
   "nav": {
+    "fieldMode": "Field mode",
     "tabNames": {
       "cash": "Cashier",
       "tieOut": "Tie-out",
@@ -12386,6 +12387,85 @@
     "cameraError": "We couldn't use the camera. Type the number instead.",
     "required": "Type the bag number.",
     "tooLong": "The number can have at most {{max}} characters."
+  },
+  "campo": {
+    "nav": {
+      "jobs": "My jobs"
+    },
+    "layout": {
+      "title": "Field mode",
+      "subtitle": "Field mode",
+      "signOut": "Sign out",
+      "fullSite": "Full site",
+      "navLabel": "Field mode sections"
+    },
+    "access": {
+      "title": "No access to field mode",
+      "body": "Your account cannot see work orders. Ask an administrator."
+    },
+    "offline": {
+      "title": "No connection.",
+      "body": "Nothing you do will be saved until it is back."
+    },
+    "notSaved": "Not saved: there is no connection. Try again when the signal is back.",
+    "status": {
+      "pending": "Pending",
+      "assigned": "Assigned",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "workType": {
+      "installation": "Installation",
+      "maintenance": "Maintenance",
+      "repair": "Repair",
+      "survey": "Survey",
+      "pickup": "Equipment pickup",
+      "other": "Other"
+    },
+    "priority": {
+      "high": "High priority",
+      "critical": "Critical"
+    },
+    "jobs": {
+      "title": "My jobs",
+      "refresh": "Refresh",
+      "loadError": "Could not load your jobs.",
+      "empty": "You have no open jobs.",
+      "groups": {
+        "inProgress": "In progress",
+        "late": "Late",
+        "today": "Today",
+        "upcoming": "Upcoming",
+        "unscheduled": "No date"
+      }
+    },
+    "job": {
+      "back": "My jobs",
+      "where": "Who and where",
+      "loadError": "Could not load this job.",
+      "call": "Call {{phone}}",
+      "map": "Open map",
+      "description": "What to do",
+      "notes": "Notes",
+      "start": "Start job",
+      "started": "Job started.",
+      "complete": "Complete job",
+      "completeTitle": "Complete the job",
+      "confirmComplete": "Mark as completed",
+      "completed": "Job completed.",
+      "acceptance": {
+        "title": "Acceptance reading",
+        "hint": "An installation needs at least one reading, or a waive with the reason.",
+        "signal": "Signal (dBm)",
+        "link": "Link speed (Mbps)",
+        "rx": "Optical Rx (dBm)",
+        "waive": "No reading could be taken",
+        "reason": "Reason or comment",
+        "needOne": "Enter at least one reading, or tick that none could be taken.",
+        "needReason": "Say why no reading could be taken."
+      }
+    }
   },
   "ruta": {
     "nav": {
