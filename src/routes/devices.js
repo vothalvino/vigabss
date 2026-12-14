@@ -37,7 +37,29 @@ const ctrl = crudController(Device, {
 router.use(authenticate);
 router.use(orgScope);
 
-router.get('/', requirePermission('devices.view'), httpCache('devices', 120), ctrl.list);
+// With `search`: devices whose name, IP address, MAC address, serial number or
+// model contains the text, by name, for the pickers that must reach every
+// device and not the first page. Without it, the generic list as before.
+router.get('/', requirePermission('devices.view'), httpCache('devices', 120), async (req, res, next) => {
+  const term = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+  if (!term) return ctrl.list(req, res, next);
+  try {
+    const limit = Math.min(Math.max(1, parseInt(req.query.limit, 10) || 20), 100);
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    // LIKE wildcards in the text are matched as written.
+    const like = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+    const match = '(name LIKE ? OR ip_address LIKE ? OR mac_address LIKE ? OR serial_number LIKE ? OR model LIKE ?)';
+    const params = [req.orgId, like, like, like, like, like];
+    const [rows] = await db.query(
+      `SELECT * FROM devices WHERE organization_id <=> ? AND deleted_at IS NULL AND ${match}
+       ORDER BY name ASC, id ASC LIMIT ${limit} OFFSET ${(page - 1) * limit}`, params,
+    );
+    const [[{ total }]] = await db.query(
+      `SELECT COUNT(*) AS total FROM devices WHERE organization_id <=> ? AND deleted_at IS NULL AND ${match}`, params,
+    );
+    res.json({ data: rows.map(redactDevice), meta: { total, page, limit, totalPages: Math.ceil(total / limit) } });
+  } catch (err) { next(err); }
+});
 router.get('/:id', requirePermission('devices.view'), ctrl.get);
 router.post(
   '/',

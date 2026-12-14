@@ -675,6 +675,13 @@
     "noMatches": "No matching clients.",
     "change": "Change"
   },
+  "devicePicker": {
+    "label": "Network device",
+    "placeholder": "Search devices by name, IP address, MAC, serial or model…",
+    "searching": "Searching…",
+    "noMatches": "No matching devices.",
+    "change": "Change"
+  },
   "leadPicker": {
     "label": "Lead",
     "placeholder": "Search leads by name, email, phone, or company…",
@@ -5310,24 +5317,102 @@
     "createdAt": "Created",
     "tabs": {
       "assets": "Assets",
-      "rma": "RMA",
+      "rma": "Returns",
       "movements": "Movements"
     },
     "stock": {
       "lowStock": "Low Stock Alerts",
       "currentStock": "Current Stock"
     },
+    "scan": {
+      "button": "Scan to find",
+      "title": "Find an asset by its code",
+      "hint": "Scan the label or type the barcode, asset tag or serial number. A handheld scanner can scan straight into the box.",
+      "code": "Code",
+      "find": "Find",
+      "required": "Scan or type a code.",
+      "notFound": "No asset has the code {{code}}."
+    },
+    "label": {
+      "button": "Print label",
+      "title": "Asset label",
+      "hint": "A QR code that phone cameras and 2D scanners read. Stick it on the equipment and use Scan to find.",
+      "print": "Print"
+    },
     "assets": {
+      "search": "Search by name, tag, serial, barcode or model",
+      "allCategories": "All categories",
+      "allStatuses": "All statuses",
+      "noMatches": "No assets match.",
       "assetTag": "Asset Tag",
       "serialNumber": "Serial Number",
       "category": "Category",
       "lifecycleStatus": "Status",
-      "warrantyExpires": "Warranty Expires"
+      "warrantyExpires": "Warranty Expires",
+      "intro": "Equipment you track one by one: routers, antennas, ONUs, tools.",
+      "add": "Add asset",
+      "none": "No assets yet. Add the first one to start tracking it.",
+      "details": "Details",
+      "assign": "Assign",
+      "unassign": "Unassign",
+      "swap": "Swap",
+      "dispose": "Dispose",
+      "nameRequired": "Give the asset a name.",
+      "holderRequired": "Choose a client, a device, or both.",
+      "editTitle": "Edit asset",
+      "assignTitle": "Assign {{name}}",
+      "swapTitle": "Move {{name}} to another holder",
+      "assignHint": "Record who has this asset: a client, one of your network devices, or both.",
+      "swapHint": "Ends the current assignment and starts a new one in one step.",
+      "port": "Port (optional)",
+      "unassignConfirm": "Take {{name}} back into stock?",
+      "deleteConfirm": "Delete {{name}}? Its history is kept but it leaves this list.",
+      "disposeTitle": "Dispose of {{name}}",
+      "disposeHint": "A disposed asset can no longer be assigned. This cannot be undone here.",
+      "disposalReason": "Reason",
+      "history": "Assignment history",
+      "noHistory": "Never assigned.",
+      "heldBy": "Held by",
+      "from": "From",
+      "until": "Until",
+      "current": "Now",
+      "fields": {
+        "name": "Name",
+        "asset_tag": "Asset tag",
+        "serial_number": "Serial number",
+        "barcode": "Barcode",
+        "manufacturer": "Manufacturer",
+        "model": "Model",
+        "purchase_date": "Purchase date",
+        "purchase_cost": "Purchase cost",
+        "warranty_expires_at": "Warranty expires",
+        "notes": "Notes"
+      }
     },
     "rma": {
       "rmaNumber": "RMA Number",
       "reason": "Reason",
-      "status": "Status"
+      "status": "Status",
+      "intro": "Returns to a vendor. Open one from an asset: Assets → Details → Open a return.",
+      "none": "No returns yet. Open one from an asset's details.",
+      "noneForAsset": "No returns for this asset.",
+      "asset": "Asset",
+      "description": "What is wrong",
+      "open": "Open a return",
+      "openTitle": "Return {{name}} to the vendor",
+      "openHint": "Use the number the vendor gave you, or keep the suggested one.",
+      "numberRequired": "Enter a return number.",
+      "ship": "Mark shipped",
+      "receive": "Mark received",
+      "close": "Close",
+      "shipConfirm": "Mark return {{number}} as shipped to the vendor? The asset will show as away for return.",
+      "receiveConfirm": "Mark return {{number}} as received by the vendor?",
+      "closeTitle": "Close return {{number}}",
+      "outcome": "Outcome",
+      "outcomeClosed": "Resolved",
+      "outcomeDenied": "Denied by the vendor",
+      "closedHint": "The asset goes back into stock.",
+      "deniedHint": "The asset keeps its current status."
     },
     "movements": {
       "filterItem": "Item",
@@ -5347,6 +5432,50 @@
       "label": "Serial Tracking",
       "hint": "Track this product by individual serial number",
       "badge": "Serialized"
+    },
+    "categories": {
+      "router": "Router",
+      "switch": "Switch",
+      "onu": "ONU",
+      "olt": "OLT",
+      "sfp": "SFP",
+      "cable": "Cable",
+      "antenna": "Antenna",
+      "cpe": "CPE",
+      "server": "Server",
+      "tool": "Tool",
+      "other": "Other"
+    },
+    "assetStatus": {
+      "in_stock": "In stock",
+      "assigned": "Assigned",
+      "deployed": "Deployed",
+      "maintenance": "Maintenance",
+      "rma": "Away for return",
+      "disposed": "Disposed"
+    },
+    "rmaStatus": {
+      "open": "Open",
+      "shipped": "Shipped",
+      "received": "Received",
+      "replacement_sent": "Replacement sent",
+      "closed": "Resolved",
+      "denied": "Denied"
+    },
+    "disposalReasons": {
+      "end_of_life": "End of life",
+      "damaged": "Damaged",
+      "lost": "Lost",
+      "stolen": "Stolen",
+      "sold": "Sold",
+      "other": "Other"
+    },
+    "rmaReasons": {
+      "defective": "Defective",
+      "wrong_item": "Wrong item",
+      "damaged_in_transit": "Damaged in transit",
+      "warranty_claim": "Warranty claim",
+      "other": "Other"
     }
   },
   "productPicker": {

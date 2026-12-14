@@ -2,22 +2,28 @@
 // VigaBSS 5.0 — Asset Service — §14
 // =============================================================================
 
+const QRCode = require('qrcode');
 const db = require('../config/database');
 const { monthsBetween } = require('../utils/calendarDate');
 const { sqlBusinessToday } = require('../utils/businessDate');
 const { orgScopeFilter } = require('./organizationFanOut');
 
+/** The code printed on an asset's label: its own barcode, or one made from its id. */
+function labelCode(asset) {
+  return asset.barcode || `AST-${String(asset.id).padStart(8, '0')}`;
+}
+
 /**
- * Generate a barcode payload for an asset.
- * Returns the payload string and metadata — no external library needed.
+ * The label for an asset: the code and a QR image of it (SVG text), which a
+ * phone camera or a 2D scanner reads back for POST /assets/scan.
  */
-function generateBarcode(asset) {
-  const payload = asset.barcode || `AST-${String(asset.id).padStart(8, '0')}`;
+async function generateBarcode(asset) {
+  const payload = labelCode(asset);
   return {
     asset_id: asset.id,
     barcode_payload: payload,
-    format: 'code128',
-    svg: null,
+    format: 'qr',
+    svg: await QRCode.toString(payload, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }),
   };
 }
 
@@ -102,18 +108,44 @@ async function getLowStockItems(orgId) {
 }
 
 /**
- * Look up an asset by barcode payload.
+ * Find the asset a scanned or typed code belongs to: its barcode, its asset
+ * tag, its serial number, or the code a printed label carries when the asset
+ * has no barcode of its own (AST- and the id). A stored barcode wins.
  */
 async function findByBarcode(orgId, barcode) {
+  const code = String(barcode).trim();
+  const made = /^AST-(\d{1,10})$/i.exec(code);
   const [rows] = await db.query(
     `SELECT * FROM assets
-     WHERE barcode = ?
-       AND (? IS NULL OR organization_id = ?)
+     WHERE organization_id <=> ?
        AND deleted_at IS NULL
+       AND (barcode = ? OR asset_tag = ? OR serial_number = ? OR (barcode IS NULL AND id = ?))
+     ORDER BY (barcode <=> ?) DESC, (asset_tag <=> ?) DESC, id ASC
      LIMIT 1`,
-    [barcode, orgId, orgId],
+    [orgId, code, code, code, made ? Number(made[1]) : 0, code, code],
   );
   return rows[0] || null;
+}
+
+/**
+ * The asset list narrowed by text (name, tag, serial, barcode, model) and,
+ * optionally, by category and status.
+ */
+async function search(orgId, { term, category, status, page, limit }) {
+  const like = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+  const conditions = ['(name LIKE ? OR asset_tag LIKE ? OR serial_number LIKE ? OR barcode LIKE ? OR model LIKE ?)'];
+  const params = [orgId, like, like, like, like, like];
+  if (category) { conditions.push('category = ?'); params.push(category); }
+  if (status) { conditions.push('lifecycle_status = ?'); params.push(status); }
+  const match = conditions.join(' AND ');
+  const [rows] = await db.query(
+    `SELECT * FROM assets WHERE organization_id <=> ? AND deleted_at IS NULL AND ${match}
+     ORDER BY id DESC LIMIT ${limit} OFFSET ${(page - 1) * limit}`, params,
+  );
+  const [[{ total }]] = await db.query(
+    `SELECT COUNT(*) AS total FROM assets WHERE organization_id <=> ? AND deleted_at IS NULL AND ${match}`, params,
+  );
+  return { rows, total };
 }
 
 /**
@@ -139,4 +171,4 @@ async function getStats(orgId) {
   return rows[0];
 }
 
-module.exports = { generateBarcode, calculateDepreciation, getLowStockItems, findByBarcode, getStats };
+module.exports = { generateBarcode, labelCode, calculateDepreciation, getLowStockItems, findByBarcode, search, getStats };

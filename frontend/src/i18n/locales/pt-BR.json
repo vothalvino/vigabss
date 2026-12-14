@@ -675,6 +675,13 @@
     "noMatches": "Nenhum cliente encontrado.",
     "change": "Alterar"
   },
+  "devicePicker": {
+    "label": "Dispositivo de rede",
+    "placeholder": "Busque dispositivos por nome, endereço IP, MAC, série ou modelo…",
+    "searching": "Buscando…",
+    "noMatches": "Nenhum dispositivo encontrado.",
+    "change": "Alterar"
+  },
   "leadPicker": {
     "label": "Lead",
     "placeholder": "Buscar leads por nome, e-mail, telefone ou empresa…",
@@ -5310,24 +5317,102 @@
     "createdAt": "Criado em",
     "tabs": {
       "assets": "Ativos",
-      "rma": "RMA",
+      "rma": "Devoluções",
       "movements": "Movimentações"
     },
     "stock": {
       "lowStock": "Alertas de Estoque Baixo",
       "currentStock": "Estoque Atual"
     },
+    "scan": {
+      "button": "Escanear para buscar",
+      "title": "Buscar um ativo pelo código",
+      "hint": "Escaneie a etiqueta ou digite o código de barras, a etiqueta do ativo ou o número de série. Um leitor de mão pode escanear direto no campo.",
+      "code": "Código",
+      "find": "Buscar",
+      "required": "Escaneie ou digite um código.",
+      "notFound": "Nenhum ativo tem o código {{code}}."
+    },
+    "label": {
+      "button": "Imprimir etiqueta",
+      "title": "Etiqueta do ativo",
+      "hint": "Um código QR lido por câmeras de celular e leitores 2D. Cole no equipamento e use Escanear para buscar.",
+      "print": "Imprimir"
+    },
     "assets": {
+      "search": "Buscar por nome, etiqueta, série, código de barras ou modelo",
+      "allCategories": "Todas as categorias",
+      "allStatuses": "Todos os status",
+      "noMatches": "Nenhum ativo encontrado.",
       "assetTag": "Etiqueta do Ativo",
       "serialNumber": "Número de Série",
       "category": "Categoria",
       "lifecycleStatus": "Status",
-      "warrantyExpires": "Garantia Expira"
+      "warrantyExpires": "Garantia Expira",
+      "intro": "Equipamento que você controla peça por peça: roteadores, antenas, ONUs, ferramentas.",
+      "add": "Adicionar ativo",
+      "none": "Ainda não há ativos. Adicione o primeiro para começar a controlá-lo.",
+      "details": "Detalhes",
+      "assign": "Atribuir",
+      "unassign": "Retirar",
+      "swap": "Trocar",
+      "dispose": "Dar baixa",
+      "nameRequired": "Dê um nome ao ativo.",
+      "holderRequired": "Escolha um cliente, um dispositivo ou ambos.",
+      "editTitle": "Editar ativo",
+      "assignTitle": "Atribuir {{name}}",
+      "swapTitle": "Mover {{name}} para outro responsável",
+      "assignHint": "Registre quem está com este ativo: um cliente, um dos seus dispositivos de rede ou ambos.",
+      "swapHint": "Encerra a atribuição atual e inicia uma nova em um só passo.",
+      "port": "Porta (opcional)",
+      "unassignConfirm": "Devolver {{name}} ao estoque?",
+      "deleteConfirm": "Excluir {{name}}? O histórico é mantido, mas ele sai desta lista.",
+      "disposeTitle": "Dar baixa em {{name}}",
+      "disposeHint": "Um ativo baixado não pode mais ser atribuído. Isso não pode ser desfeito aqui.",
+      "disposalReason": "Motivo",
+      "history": "Histórico de atribuições",
+      "noHistory": "Nunca foi atribuído.",
+      "heldBy": "Com",
+      "from": "De",
+      "until": "Até",
+      "current": "Agora",
+      "fields": {
+        "name": "Nome",
+        "asset_tag": "Etiqueta do ativo",
+        "serial_number": "Número de série",
+        "barcode": "Código de barras",
+        "manufacturer": "Fabricante",
+        "model": "Modelo",
+        "purchase_date": "Data da compra",
+        "purchase_cost": "Custo da compra",
+        "warranty_expires_at": "Fim da garantia",
+        "notes": "Observações"
+      }
     },
     "rma": {
       "rmaNumber": "Número RMA",
       "reason": "Motivo",
-      "status": "Status"
+      "status": "Status",
+      "intro": "Devoluções a um fornecedor. Abra uma a partir de um ativo: Ativos → Detalhes → Abrir uma devolução.",
+      "none": "Ainda não há devoluções. Abra uma nos detalhes de um ativo.",
+      "noneForAsset": "Este ativo não tem devoluções.",
+      "asset": "Ativo",
+      "description": "O que está errado",
+      "open": "Abrir uma devolução",
+      "openTitle": "Devolver {{name}} ao fornecedor",
+      "openHint": "Use o número que o fornecedor informou ou mantenha o sugerido.",
+      "numberRequired": "Informe um número de devolução.",
+      "ship": "Marcar como enviada",
+      "receive": "Marcar como recebida",
+      "close": "Fechar",
+      "shipConfirm": "Marcar a devolução {{number}} como enviada ao fornecedor? O ativo aparecerá como fora para devolução.",
+      "receiveConfirm": "Marcar a devolução {{number}} como recebida pelo fornecedor?",
+      "closeTitle": "Fechar a devolução {{number}}",
+      "outcome": "Resultado",
+      "outcomeClosed": "Resolvida",
+      "outcomeDenied": "Negada pelo fornecedor",
+      "closedHint": "O ativo volta ao estoque.",
+      "deniedHint": "O ativo mantém o status atual."
     },
     "movements": {
       "filterItem": "Item",
@@ -5347,6 +5432,50 @@
       "label": "Rastreamento por Série",
       "hint": "Rastrear este produto por número de série individual",
       "badge": "Serializado"
+    },
+    "categories": {
+      "router": "Roteador",
+      "switch": "Switch",
+      "onu": "ONU",
+      "olt": "OLT",
+      "sfp": "SFP",
+      "cable": "Cabo",
+      "antenna": "Antena",
+      "cpe": "CPE",
+      "server": "Servidor",
+      "tool": "Ferramenta",
+      "other": "Outro"
+    },
+    "assetStatus": {
+      "in_stock": "Em estoque",
+      "assigned": "Atribuído",
+      "deployed": "Instalado",
+      "maintenance": "Manutenção",
+      "rma": "Fora para devolução",
+      "disposed": "Baixado"
+    },
+    "rmaStatus": {
+      "open": "Aberta",
+      "shipped": "Enviada",
+      "received": "Recebida",
+      "replacement_sent": "Substituição enviada",
+      "closed": "Resolvida",
+      "denied": "Negada"
+    },
+    "disposalReasons": {
+      "end_of_life": "Fim da vida útil",
+      "damaged": "Danificado",
+      "lost": "Perdido",
+      "stolen": "Roubado",
+      "sold": "Vendido",
+      "other": "Outro"
+    },
+    "rmaReasons": {
+      "defective": "Defeituoso",
+      "wrong_item": "Item errado",
+      "damaged_in_transit": "Danificado no transporte",
+      "warranty_claim": "Garantia",
+      "other": "Outro"
     }
   },
   "productPicker": {

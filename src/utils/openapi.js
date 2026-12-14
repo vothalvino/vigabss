@@ -808,7 +808,11 @@ function generateSpec() {
       ...crudPaths('suspension-rules', 'Suspension Rules', 'SuspensionRule'),
 
       // ---- Devices ----
-      '/devices': crudPaths('devices', 'Devices', 'Device')['/devices'],
+      // Hand-added to the generic list: the optional `search` (routes/devices.js).
+      '/devices': (() => {
+        const paths = crudPaths('devices', 'Devices', 'Device')['/devices'];
+        return { ...paths, get: { ...paths.get, summary: 'List devices (optional free-text search)', parameters: [{ ...searchParam(), description: 'Part of a name, IP address, MAC address, serial number or model' }, ...paths.get.parameters] } };
+      })(),
       '/devices/{id}': {
         ...crudPaths('devices', 'Devices', 'Device')['/devices/{id}'],
         // Hand-added: crudPaths() has no `patch` case (it would falsely document
@@ -3142,9 +3146,19 @@ function generateSpec() {
 
       '/assets/stats': { get: { tags: ['Inventory & Asset Management'], summary: 'Aggregate asset lifecycle stats (counts by status)', operationId: 'getAssetStats', security: [{ bearerAuth: [] }], responses: r200('AssetStats') } },
       '/assets/low-stock': { get: { tags: ['Inventory & Asset Management'], summary: 'List inventory items below reorder threshold', operationId: 'getLowStockItems', security: [{ bearerAuth: [] }], responses: r200('InventoryItem[]') } },
-      '/assets/scan': { post: { tags: ['Inventory & Asset Management'], summary: 'Lookup an asset by barcode or asset tag', operationId: 'scanAsset', security: [{ bearerAuth: [] }], requestBody: jsonBody('barcode'), responses: r200('Asset') } },
-      ...crudPaths('assets', 'Inventory & Asset Management', 'Asset'),
-      '/assets/{id}/barcode': { get: { tags: ['Inventory & Asset Management'], summary: 'Get barcode payload and metadata for an asset', operationId: 'getAssetBarcode', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: r200('BarcodeData') } },
+      '/assets/scan': { post: { tags: ['Inventory & Asset Management'], summary: 'Find an asset by its barcode, asset tag, serial number or printed label code', operationId: 'scanAsset', security: [{ bearerAuth: [] }], requestBody: jsonBody('barcode'), responses: r200('Asset') } },
+      ...(() => {
+        // Hand-added to the generic list: text search and the two filters.
+        const paths = crudPaths('assets', 'Inventory & Asset Management', 'Asset');
+        const list = paths['/assets'].get;
+        return { ...paths, '/assets': { ...paths['/assets'], get: { ...list, summary: 'List assets (optional text search, category and status)', parameters: [
+          { ...searchParam(), description: 'Part of a name, asset tag, serial number, barcode or model' },
+          { name: 'category', in: 'query', required: false, schema: { type: 'string' } },
+          { name: 'lifecycle_status', in: 'query', required: false, schema: { type: 'string' } },
+          ...list.parameters,
+        ] } } };
+      })(),
+      '/assets/{id}/barcode': { get: { tags: ['Inventory & Asset Management'], summary: 'The code on an asset\'s label and a QR image of it (SVG)', operationId: 'getAssetBarcode', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: r200('BarcodeData') } },
       '/assets/{id}/depreciation': { get: { tags: ['Inventory & Asset Management'], summary: 'Calculate current book value and depreciation schedule', operationId: 'getAssetDepreciation', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: r200('DepreciationData') } },
       '/assets/{id}/assign': { post: { tags: ['Inventory & Asset Management'], summary: 'Assign an asset to a client', operationId: 'assignAsset', security: [{ bearerAuth: [] }], parameters: [idParam()], requestBody: jsonBody('client_id + notes'), responses: r201('AssetAssignment') } },
       '/assets/{id}/unassign': { post: { tags: ['Inventory & Asset Management'], summary: 'Return/unassign an asset from its current holder', operationId: 'unassignAsset', security: [{ bearerAuth: [] }], parameters: [idParam()], requestBody: jsonBody('notes (optional)'), responses: r200('AssetAssignment') } },
