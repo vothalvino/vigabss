@@ -31,6 +31,7 @@ async function status(workOrderId, { orgId, userId, can }) {
             wo.acceptance_signal_dbm, wo.acceptance_link_mbps, wo.acceptance_rx_dbm, wo.acceptance_waived,
             so.id AS order_id, so.status AS order_status, so.order_type,
             so.contract_id AS order_contract_id, so.started_at AS order_started_at,
+            so.installation_fee AS order_installation_fee,
             c.id AS linked_contract_id, c.status AS contract_status, c.connection_type,
             c.test_window_expires_at, c.test_window_cleanup_pending
        FROM work_orders wo
@@ -94,7 +95,12 @@ async function status(workOrderId, { orgId, userId, can }) {
   return {
     applies: true,
     work_order: { id: wo.id, status: wo.status, acceptance_recorded: acceptance },
-    service_order: { id: wo.order_id, status: wo.order_status },
+    service_order: {
+      id: wo.order_id,
+      status: wo.order_status,
+      // The charge the office agreed; whoever activates invoices exactly this.
+      installation_fee: Number(wo.order_installation_fee) > 0 ? Number(wo.order_installation_fee) : null,
+    },
     contract: {
       id: wo.linked_contract_id,
       status: wo.contract_status,

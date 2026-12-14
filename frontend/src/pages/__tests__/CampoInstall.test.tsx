@@ -264,7 +264,29 @@ describe('activating the service', () => {
     mount();
     const card = await steps();
     expect(card.queryByLabelText('Invoice an installation charge')).toBeNull();
-    expect(card.getByText('No installation charge is invoiced from here.')).toBeInTheDocument();
+    expect(card.getByText('No installation charge was agreed for this order, so none is invoiced.')).toBeInTheDocument();
+    fireEvent.click(card.getByRole('button', { name: 'Activate the service' }));
+    await waitFor(() => expect(writes()).toEqual([['/service-orders/10/complete', { billing: 'already_paid' }]]));
+  });
+
+  it('a technician invoices the charge the office agreed, as it is', async () => {
+    serve(visit({ status: 'completed' }), install({ ...done, service_order: { installation_fee: 500 } }));
+    mount();
+    const card = await steps();
+    expect(card.getByText('The installation charge of 500.00 before tax will be invoiced to the client.')).toBeInTheDocument();
+    expect(card.queryByLabelText('Installation charge, before tax')).toBeNull();
+    expect(card.queryByLabelText('Invoice an installation charge')).toBeNull();
+    fireEvent.click(card.getByRole('button', { name: 'Activate the service' }));
+    await waitFor(() => expect(writes()).toEqual([['/service-orders/10/complete', { billing: 'create_invoice', installation_fee: 500 }]]));
+  });
+
+  it('someone who may invoice sees the agreed charge filled in and can skip it', async () => {
+    serve(visit({ status: 'completed' }), install({ ...done, service_order: { installation_fee: 500 }, can: { invoice: true } }));
+    mount();
+    const card = await steps();
+    expect(card.getByLabelText('Invoice an installation charge')).toBeChecked();
+    expect(card.getByLabelText('Installation charge, before tax')).toHaveValue(500);
+    fireEvent.click(card.getByLabelText('Invoice an installation charge'));
     fireEvent.click(card.getByRole('button', { name: 'Activate the service' }));
     await waitFor(() => expect(writes()).toEqual([['/service-orders/10/complete', { billing: 'already_paid' }]]));
   });

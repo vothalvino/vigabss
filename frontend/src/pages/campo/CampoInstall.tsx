@@ -83,14 +83,21 @@ function SpeedForm({ busy, withTestLine, onSave }: {
   );
 }
 
-function ActivateForm({ busy, canInvoice, onActivate }: { busy: boolean; canInvoice: boolean; onActivate: (fee: number | null) => void }) {
+/**
+ * The charge the office agreed on the order is invoiced as it is by whoever
+ * activates. Only someone who may create invoices can change or skip it.
+ */
+function ActivateForm({ busy, canInvoice, agreedFee, onActivate }: {
+  busy: boolean; canInvoice: boolean; agreedFee: number | null; onActivate: (fee: number | null) => void;
+}) {
   const { t } = useTranslation();
-  const [charge, setCharge] = useState(false);
-  const [fee, setFee] = useState('');
+  const [charge, setCharge] = useState(agreedFee !== null);
+  const [fee, setFee] = useState(agreedFee !== null ? String(agreedFee) : '');
   const [error, setError] = useState('');
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (!canInvoice) { setError(''); onActivate(agreedFee); return; }
     if (!charge) { setError(''); onActivate(null); return; }
     const amount = positive(fee);
     if (amount === null) { setError(t('campo.steps.activate.needFee')); return; }
@@ -114,7 +121,8 @@ function ActivateForm({ busy, canInvoice, onActivate }: { busy: boolean; canInvo
           )}
         </>
       )}
-      {!canInvoice && <p style={mutedText}>{t('campo.steps.activate.noInvoice')}</p>}
+      {!canInvoice && agreedFee === null && <p style={mutedText}>{t('campo.steps.activate.noInvoice')}</p>}
+      {!canInvoice && agreedFee !== null && <p style={{ margin: 0 }}>{t('campo.steps.activate.agreed', { amount: agreedFee.toFixed(2) })}</p>}
       {error && <p role="alert" style={errorText}>{error}</p>}
       <button type="submit" className="punto-btn-primary" disabled={busy}>{t('campo.steps.activate.confirm')}</button>
     </form>
@@ -243,7 +251,7 @@ export function InstallSteps({ jobId, install }: { jobId: number; install: Insta
           {!activated && !can.activate && <p style={mutedText}>{t('campo.steps.activate.office')}</p>}
           {!activated && can.activate && !completed && <p style={mutedText}>{t('campo.steps.activate.afterComplete')}</p>}
           {!activated && can.activate && completed && (
-            <ActivateForm busy={busy} canInvoice={can.invoice} onActivate={fee => { void run(() => activateService(order.id, fee)); }} />
+            <ActivateForm busy={busy} canInvoice={can.invoice} agreedFee={order.installation_fee ?? null} onActivate={fee => { void run(() => activateService(order.id, fee)); }} />
           )}
         </Step>
       </ol>

@@ -109800,6 +109800,10 @@
             "type": "string",
             "maximum": 65535
           },
+          "installation_fee": {
+            "type": "number",
+            "minimum": 0
+          },
           "order_number": {
             "type": "string",
             "maximum": 40
@@ -109846,6 +109850,10 @@
           "notes": {
             "type": "string",
             "maximum": 65535
+          },
+          "installation_fee": {
+            "type": "number",
+            "minimum": 0
           }
         }
       },
@@ -109889,6 +109897,10 @@
           "notes": {
             "type": "string",
             "maximum": 65535
+          },
+          "installation_fee": {
+            "type": "number",
+            "minimum": 0
           }
         }
       },

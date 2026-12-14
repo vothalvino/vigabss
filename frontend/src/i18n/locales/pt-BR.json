@@ -6791,6 +6791,13 @@
     }
   },
   "serviceOrders": {
+    "agreedFeeField": "Taxa de instalação a faturar na ativação, antes de impostos (opcional)",
+    "agreedFeeHint": "Quem ativar o serviço, inclusive o técnico pelo celular, fatura exatamente este valor.",
+    "agreedFeeAction": "Taxa de instalação",
+    "agreedFeeTitle": "Taxa de instalação de {{order}}",
+    "agreedFeeSave": "Salvar a taxa",
+    "agreedFeeFailed": "Não foi possível salvar a taxa de instalação",
+    "agreedFeeInvalid": "Informe um valor igual ou maior que zero. Deixe vazio se não houver taxa.",
     "title": "Ordens de servico",
     "new": "Nova ordem",
     "description": "Acompanhe instalacoes e mudancas pelo fluxo de provisionamento.",
@@ -12601,6 +12608,7 @@
         "notYet": "Termine primeiro os documentos e o teste de velocidade acima."
       },
       "activate": {
+        "agreed": "A taxa de instalação de {{amount}} antes de impostos será faturada ao cliente.",
         "title": "Ativar a conexão",
         "confirm": "Ativar a conexão",
         "done": "A conexão está ativa.",
@@ -12609,10 +12617,11 @@
         "charge": "Faturar uma taxa de instalação",
         "fee": "Taxa de instalação, antes de impostos",
         "needFee": "Informe a taxa de instalação.",
-        "noInvoice": "Nenhuma taxa de instalação é faturada por aqui."
+        "noInvoice": "Nenhuma taxa de instalação foi combinada para esta ordem, então nenhuma é faturada."
       }
     },
     "stock": {
+      "scan": "Ler a etiqueta com a câmera",
       "serviceTitle": "Equipamento nesta conexão",
       "noneInstalled": "Ainda não há nada instalado nesta conexão.",
       "loadError": "Não foi possível carregar o equipamento desta conexão.",

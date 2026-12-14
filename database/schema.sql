@@ -277,6 +277,7 @@ CREATE TABLE IF NOT EXISTS service_orders (
     assigned_to     BIGINT UNSIGNED NULL COMMENT 'Technician/agent (users.id) handling the order',
     address         VARCHAR(500)    NULL,
     notes           TEXT            NULL,
+    installation_fee DECIMAL(12,2)  NULL COMMENT 'Installation charge before tax to invoice at activation; NULL = none agreed (migration 068)',
     requested_at    TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
     approved_at     DATETIME        NULL COMMENT 'Historical (pre-380) approval timestamp; no longer written',
     approved_by     BIGINT UNSIGNED NULL COMMENT 'Historical (pre-380) approver; no longer written',

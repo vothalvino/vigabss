@@ -6791,6 +6791,13 @@
     }
   },
   "serviceOrders": {
+    "agreedFeeField": "Installation charge to invoice at activation, before tax (optional)",
+    "agreedFeeHint": "Whoever activates the service, including the technician from the phone, invoices exactly this amount.",
+    "agreedFeeAction": "Installation charge",
+    "agreedFeeTitle": "Installation charge of {{order}}",
+    "agreedFeeSave": "Save the charge",
+    "agreedFeeFailed": "Could not save the installation charge",
+    "agreedFeeInvalid": "Enter an amount of zero or more. Leave it empty for no charge.",
     "title": "Service Orders",
     "new": "New Order",
     "description": "Track installation and change requests through the provisioning workflow.",
@@ -12607,6 +12614,7 @@
         "notYet": "Finish the documents and the speed test above first."
       },
       "activate": {
+        "agreed": "The installation charge of {{amount}} before tax will be invoiced to the client.",
         "title": "Activate the service",
         "confirm": "Activate the service",
         "done": "The service is active.",
@@ -12615,10 +12623,11 @@
         "charge": "Invoice an installation charge",
         "fee": "Installation charge, before tax",
         "needFee": "Enter the installation charge.",
-        "noInvoice": "No installation charge is invoiced from here."
+        "noInvoice": "No installation charge was agreed for this order, so none is invoiced."
       }
     },
     "stock": {
+      "scan": "Scan the label with the camera",
       "serviceTitle": "Equipment on this service",
       "noneInstalled": "Nothing is installed on this service yet.",
       "loadError": "Could not load the equipment of this service.",

@@ -1,6 +1,6 @@
 // Field mode: equipment installed on the service, materials used, pickups.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CampoJob } from '../campo/CampoJob';
@@ -14,6 +14,13 @@ vi.mock('@/api/apiFetch', () => {
   }
   return { apiFetch: (...a: unknown[]) => mockApiFetch(...a), ApiRequestError };
 });
+const camera: { supported: boolean; onCode?: (raw: string) => void; onError?: () => void } = { supported: false };
+vi.mock('@/components/useCameraCode', () => ({
+  useCameraCode: (opts: { onCode: (raw: string) => void; onError: () => void }) => {
+    camera.onCode = opts.onCode; camera.onError = opts.onError;
+    return { supported: camera.supported };
+  },
+}));
 let permissions: string[] | null = null;
 vi.mock('@/auth/AuthContext', () => ({
   useAuth: () => ({ user: permissions ? { id: 2, role: 'staff', permissions } : { id: 2, role: 'admin' } }),
@@ -59,7 +66,7 @@ function mount() {
 const region = async (name: string) => within(await screen.findByRole('region', { name }));
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-beforeEach(() => { mockApiFetch.mockReset(); permissions = null; });
+beforeEach(() => { mockApiFetch.mockReset(); permissions = null; camera.supported = false; });
 
 describe('equipment on the service', () => {
   it('lists what is installed on the contract of the visit', async () => {
@@ -151,6 +158,41 @@ describe('equipment on the service', () => {
     await screen.findByRole('heading', { name: 'Fix antenna' });
     expect(screen.queryByText('Equipment on this service')).toBeNull();
     expect(reads('/cpe-management/devices')).toEqual([]);
+  });
+});
+
+describe('scanning the serial with the camera', () => {
+  it('offers the camera only when the browser can scan', async () => {
+    serve(visit());
+    mount();
+    const card = await region('Equipment on this service');
+    expect(card.queryByRole('button', { name: 'Scan the label with the camera' })).toBeNull();
+  });
+
+  it('a scanned code is looked up in stock like a typed one', async () => {
+    camera.supported = true;
+    serve(visit(), { inStock: [unit()] });
+    mount();
+    const card = await region('Equipment on this service');
+    fireEvent.click(card.getByRole('button', { name: 'Scan the label with the camera' }));
+    expect(card.getByLabelText('Camera')).toBeInTheDocument();
+    act(() => { camera.onCode?.(' SN-70 '); });
+    expect(await card.findByRole('button', { name: 'Install on this service' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Serial number on the label')).toHaveValue('SN-70');
+    expect(reads('/cpe-management/devices?lifecycle_state=in_stock')).toEqual([
+      '/cpe-management/devices?lifecycle_state=in_stock&serial_number=SN-70&limit=1',
+    ]);
+    expect(card.queryByLabelText('Camera')).toBeNull();
+  });
+
+  it('says so when the camera cannot be used', async () => {
+    camera.supported = true;
+    serve(visit());
+    mount();
+    const card = await region('Equipment on this service');
+    fireEvent.click(card.getByRole('button', { name: 'Scan the label with the camera' }));
+    act(() => { camera.onError?.(); });
+    expect(await card.findByRole('alert')).toHaveTextContent("We couldn't use the camera.");
   });
 });
 

@@ -12,6 +12,7 @@ const createServiceOrder = {
   assigned_to: { type: 'number', min: 1 },
   address: { type: 'string', max: 500 },
   notes: { type: 'string', max: 65535 },
+  installation_fee: { type: 'number', min: 0 },
   order_number: { type: 'string', max: 40 },
 };
 
@@ -24,6 +25,9 @@ const updateServiceOrder = {
   assigned_to: { type: 'number', min: 1 },
   address: { type: 'string', max: 500 },
   notes: { type: 'string', max: 65535 },
+  // The charge to invoice at activation; setting it needs invoices.create
+  // (checked in the route). null clears it.
+  installation_fee: { type: 'number', min: 0 },
 };
 
 const patchServiceOrder = updateServiceOrder;
