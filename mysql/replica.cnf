@@ -1,5 +1,5 @@
 # =============================================================================
-# VigaBSS 0.1.0-alpha.79 — MySQL Replica (Standby) Configuration
+# VigaBSS 0.1.0-alpha.80 — MySQL Replica (Standby) Configuration
 # Used by the db-replica service in docker-compose.prod.yml
 # =============================================================================
 
