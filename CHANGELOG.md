@@ -11,6 +11,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 - Field mode can be added to the phone's home screen, where it opens straight on "My jobs"; Chrome on Android shows an "Add to home screen" button. On a phone, a technician who signs in lands in field mode, and "Full site" goes back to the console.
 - Assets: a scanned asset reports who holds it.
 - Work orders: the list can be filtered by assignee (`assigned_to`, a user id or `me`) and to open orders (`open=true`), and returns the client's phone, address and map position. Starting or completing an order records when, if the request does not say.
+- Billing adjustments: the form no longer asks for typed ids. You pick the client by search, say what the adjustment is about (an invoice, a payment, a credit note or the account balance) and choose the record from that client's own list. You choose whether it is a credit or a charge and enter a plain amount. The list shows the client's name, the record's number and who approved it.
+- Billing adjustments: the server refuses a client outside the organization and a record that is not that client's. An adjustment on the account balance needs no record id.
 
 ## 0.1.0-alpha.76 — 2026-12-14
 

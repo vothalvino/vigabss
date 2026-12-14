@@ -2,8 +2,8 @@
 // VigaBSS 5.0 — Billing Adjustments (§2.5 Billing+)
 // =============================================================================
 // Read-mostly billing reports page for manual adjustments:
-//   • Table: ID, Client ID, Entity Type, Entity ID, Adjustment Type,
-//     Amount Delta, Reason, Approved By, Created By, Created At
+//   • Table: ID, client, what it is about, type, amount, reason, approver, date
+//   • The form picks the client by search and the record from that client's own
 //   • "Manual Adjustment" button (requires billing_adjustments.create)
 // =============================================================================
 
@@ -12,7 +12,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { NotAppliedNotice } from '@/components/NotAppliedNotice';
+import { Link } from 'react-router-dom';
 import { api } from '@/api/client';
+import { apiFetch } from '@/api/apiFetch';
+import { ClientPicker } from '@/components/ClientPicker';
+import { formatMoney } from '@/lib/money';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { styles } from './crudStyles';
@@ -34,12 +38,15 @@ import {
 interface BillingAdjustment {
   id: number;
   client_id: number;
+  client_name?: string | null;
   entity_type: string;
   entity_id: number;
+  entity_label?: string | null;
   adjustment_type: string;
   amount_delta: string;
   reason: string;
   approved_by: number | null;
+  approved_by_name?: string | null;
   created_by: number | null;
   created_at: string;
 }
@@ -80,38 +87,82 @@ function fmtDelta(delta: string | null | undefined): string {
 // Create Adjustment Modal
 // ---------------------------------------------------------------------------
 
+type Subject = typeof ENTITY_TYPES[number];
+
+interface RecordOption { id: number; label: string }
+
+interface SubjectRow {
+  id: number;
+  invoice_number?: string | null;
+  credit_note_number?: string | null;
+  reference_number?: string | null;
+  issue_date?: string | null;
+  payment_date?: string | null;
+  total?: string | null;
+  amount?: string | null;
+  currency?: string | null;
+}
+
+const RECORD_PATHS: Record<Exclude<Subject, 'balance'>, string> = {
+  invoice: 'invoices',
+  payment: 'payments',
+  credit_note: 'credit-notes',
+};
+
+/** The client's own invoices, payments or credit notes, newest first. */
+async function fetchRecords(subject: Exclude<Subject, 'balance'>, clientId: number): Promise<RecordOption[]> {
+  const res = await apiFetch<{ data: SubjectRow[] }>(`/${RECORD_PATHS[subject]}?client_id=${clientId}&limit=100&order_by=id&order=DESC`);
+  return (res.data ?? []).map(row => {
+    const name = row.invoice_number || row.credit_note_number || row.reference_number || `#${row.id}`;
+    const date = (row.issue_date || row.payment_date || '').slice(0, 10);
+    const money = formatMoney(row.total ?? row.amount, row.currency);
+    return { id: row.id, label: [name, date, money].filter(Boolean).join(' · ') };
+  });
+}
+
 function CreateAdjustmentModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const { t } = useTranslation();
-  const [clientId, setClientId] = useState('');
-  const [entityType, setEntityType] = useState<typeof ENTITY_TYPES[number]>('invoice');
-  const [entityId, setEntityId] = useState('');
+  const [clientId, setClientId] = useState<number | ''>('');
+  const [subject, setSubject] = useState<Subject>('invoice');
+  const [recordId, setRecordId] = useState('');
   const [adjustmentType, setAdjustmentType] = useState<typeof ADJUSTMENT_TYPES[number]>('correction');
-  const [amountDelta, setAmountDelta] = useState('');
+  const [direction, setDirection] = useState<'credit' | 'charge'>('credit');
+  const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
 
+  const needsRecord = subject !== 'balance';
+  const records = useQuery({
+    queryKey: ['billing-adjustments', 'records', subject, clientId],
+    queryFn: () => fetchRecords(subject as Exclude<Subject, 'balance'>, clientId as number),
+    enabled: needsRecord && clientId !== '',
+  });
+
   const mutation = useMutation({
     mutationFn: async () => {
+      const value = Math.abs(parseFloat(amount));
       const body: Record<string, unknown> = {
-        client_id: parseInt(clientId, 10),
-        entity_type: entityType,
-        entity_id: parseInt(entityId, 10),
+        client_id: clientId,
+        entity_type: subject,
         adjustment_type: adjustmentType,
-        amount_delta: parseFloat(amountDelta),
+        // Positive is a credit to the client, negative a charge.
+        amount_delta: direction === 'credit' ? value : -value,
         reason: reason.trim(),
       };
+      if (needsRecord) body.entity_id = parseInt(recordId, 10);
       const { error: e } = await api.POST('/billing-adjustments', { body: body });
-      if (e) throw new Error(extractApiError(e, 'Failed to create adjustment'));
+      if (e) throw new Error(extractApiError(e, t('billingAdjustments.form.failed')));
     },
     onSuccess: () => { onCreated(); onClose(); },
-    onError: (err: unknown) => setError(err instanceof Error ? err.message : 'Failed to create adjustment'),
+    onError: (err: unknown) => setError(err instanceof Error ? err.message : t('billingAdjustments.form.failed')),
   });
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    if (!clientId || !entityId || !amountDelta || !reason.trim()) {
-      setError('Client ID, Entity ID, Amount Delta, and Reason are required.');
+    const value = parseFloat(amount);
+    if (clientId === '' || (needsRecord && !recordId) || !(value > 0) || !reason.trim()) {
+      setError(t('billingAdjustments.form.required'));
       return;
     }
     mutation.mutate();
@@ -123,35 +174,58 @@ function CreateAdjustmentModal({ onClose, onCreated }: { onClose: () => void; on
         <h3 style={{ margin: '0 0 1rem' }}>{t('billingAdjustments.newAdjustment')}</h3>
         {error && <div style={errorBox}>{error}</div>}
         <form onSubmit={handleSubmit}>
-          <label style={labelStyle}>{t('billingAdjustments.form.clientId')} *</label>
-          <input style={inputStyle} type="number" min={1} value={clientId} required autoFocus
-            onChange={e => setClientId(e.target.value)} />
+          <ClientPicker
+            value={clientId}
+            onChange={(id) => { setClientId(id > 0 ? id : ''); setRecordId(''); }}
+          />
 
-          <label style={labelStyle}>{t('billingAdjustments.form.entityType')} *</label>
-          <select style={inputStyle} value={entityType} onChange={e => setEntityType(e.target.value as typeof ENTITY_TYPES[number])}>
+          <label style={labelStyle} htmlFor="adj-subject">{t('billingAdjustments.form.about')} *</label>
+          <select id="adj-subject" style={inputStyle} value={subject}
+            onChange={e => { setSubject(e.target.value as Subject); setRecordId(''); }}>
             {ENTITY_TYPES.map(et => (
               <option key={et} value={et}>{t(`billingAdjustments.entityType.${et}`)}</option>
             ))}
           </select>
 
-          <label style={labelStyle}>{t('billingAdjustments.form.entityId')} *</label>
-          <input style={inputStyle} type="number" min={1} value={entityId} required
-            onChange={e => setEntityId(e.target.value)} />
+          {needsRecord && (
+            <>
+              <label style={labelStyle} htmlFor="adj-record">{t(`billingAdjustments.entityType.${subject}`)} *</label>
+              {clientId === '' ? (
+                <p style={hintStyle}>{t('billingAdjustments.form.pickClientFirst')}</p>
+              ) : records.isLoading ? (
+                <p style={hintStyle}>{t('common.loading')}</p>
+              ) : records.isError ? (
+                <p style={{ ...hintStyle, color: 'var(--danger)' }}>{t('billingAdjustments.form.recordsFailed')}</p>
+              ) : (records.data ?? []).length === 0 ? (
+                <p style={hintStyle}>{t('billingAdjustments.form.noRecords')}</p>
+              ) : (
+                <select id="adj-record" style={inputStyle} value={recordId} required onChange={e => setRecordId(e.target.value)}>
+                  <option value="">{t('billingAdjustments.form.chooseRecord')}</option>
+                  {(records.data ?? []).map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
+                </select>
+              )}
+            </>
+          )}
 
-          <label style={labelStyle}>{t('billingAdjustments.form.adjustmentType')} *</label>
-          <select style={inputStyle} value={adjustmentType} onChange={e => setAdjustmentType(e.target.value as typeof ADJUSTMENT_TYPES[number])}>
+          <label style={labelStyle} htmlFor="adj-type">{t('billingAdjustments.form.adjustmentType')} *</label>
+          <select id="adj-type" style={inputStyle} value={adjustmentType} onChange={e => setAdjustmentType(e.target.value as typeof ADJUSTMENT_TYPES[number])}>
             {ADJUSTMENT_TYPES.map(at => (
               <option key={at} value={at}>{t(`billingAdjustments.adjustmentType.${at}`)}</option>
             ))}
           </select>
 
-          <label style={labelStyle}>{t('billingAdjustments.form.amountDelta')} *</label>
-          <input style={inputStyle} type="number" step={0.01} value={amountDelta} required
-            onChange={e => setAmountDelta(e.target.value)}
-            placeholder={t('ui.billingAdjustmentList.useNegativeForDeductionsE')} />
+          <label style={labelStyle} htmlFor="adj-direction">{t('billingAdjustments.form.direction')} *</label>
+          <select id="adj-direction" style={inputStyle} value={direction} onChange={e => setDirection(e.target.value as 'credit' | 'charge')}>
+            <option value="credit">{t('billingAdjustments.form.credit')}</option>
+            <option value="charge">{t('billingAdjustments.form.charge')}</option>
+          </select>
 
-          <label style={labelStyle}>{t('billingAdjustments.form.reason')} *</label>
-          <textarea style={{ ...inputStyle, height: 80, resize: 'vertical' as const }} value={reason} required
+          <label style={labelStyle} htmlFor="adj-amount">{t('billingAdjustments.form.amount')} *</label>
+          <input id="adj-amount" style={inputStyle} type="number" step={0.01} min={0.01} value={amount} required
+            onChange={e => setAmount(e.target.value)} />
+
+          <label style={labelStyle} htmlFor="adj-reason">{t('billingAdjustments.form.reason')} *</label>
+          <textarea id="adj-reason" style={{ ...inputStyle, height: 80, resize: 'vertical' as const }} value={reason} required
             onChange={e => setReason(e.target.value)} />
 
           <div style={{ display: 'flex', gap: 8, marginTop: '1.25rem', justifyContent: 'flex-end' }}>
@@ -165,6 +239,8 @@ function CreateAdjustmentModal({ onClose, onCreated }: { onClose: () => void; on
     </div>
   );
 }
+
+const hintStyle: React.CSSProperties = { margin: '0 0 0.75rem', fontSize: '0.875rem', color: 'var(--text-secondary)' };
 
 // ---------------------------------------------------------------------------
 // BillingAdjustmentList
@@ -199,11 +275,10 @@ export function BillingAdjustmentList() {
 
   const COLS = [
     t('billingAdjustments.columns.id'),
-    t('billingAdjustments.columns.clientId'),
-    t('billingAdjustments.columns.entityType'),
-    t('billingAdjustments.columns.entityId'),
+    t('billingAdjustments.columns.client'),
+    t('billingAdjustments.columns.about'),
     t('billingAdjustments.columns.adjustmentType'),
-    t('billingAdjustments.columns.amountDelta'),
+    t('billingAdjustments.columns.amount'),
     t('billingAdjustments.columns.reason'),
     t('billingAdjustments.columns.approvedBy'),
     t('billingAdjustments.columns.createdAt'),
@@ -244,9 +319,13 @@ export function BillingAdjustmentList() {
                     return (
                       <tr key={adj.id} style={styles.tr}>
                         <td style={styles.td}>#{adj.id}</td>
-                        <td style={styles.td}>{adj.client_id}</td>
-                        <td style={styles.td}>{t(`billingAdjustments.entityType.${adj.entity_type}`)}</td>
-                        <td style={styles.td}>#{adj.entity_id}</td>
+                        <td style={styles.td}>
+                          <Link to={`/clients/${adj.client_id}`}>{adj.client_name || `#${adj.client_id}`}</Link>
+                        </td>
+                        <td style={styles.td}>
+                          {t(`billingAdjustments.entityType.${adj.entity_type}`)}
+                          {adj.entity_type !== 'balance' && ` ${adj.entity_label || `#${adj.entity_id}`}`}
+                        </td>
                         <td style={styles.td}>{t(`billingAdjustments.adjustmentType.${adj.adjustment_type}`)}</td>
                         <td style={{ ...styles.td, fontVariantNumeric: 'tabular-nums', fontWeight: 600, color: deltaColor }}>
                           {fmtDelta(adj.amount_delta)}
@@ -254,7 +333,7 @@ export function BillingAdjustmentList() {
                         <td style={{ ...styles.td, maxWidth: 200, color: 'var(--text-secondary)' }} title={adj.reason}>
                           {adj.reason.length > 50 ? adj.reason.slice(0, 50) + '…' : adj.reason}
                         </td>
-                        <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{adj.approved_by ?? '—'}</td>
+                        <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{adj.approved_by_name || (adj.approved_by ? `#${adj.approved_by}` : '—')}</td>
                         <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{fmt(adj.created_at)}</td>
                       </tr>
                     );

@@ -3193,20 +3193,19 @@
     "newAdjustment": "Ajuste Manual",
     "columns": {
       "id": "ID",
-      "clientId": "ID do Cliente",
-      "entityType": "Tipo de Entidade",
-      "entityId": "ID da Entidade",
-      "adjustmentType": "Tipo de Ajuste",
-      "amountDelta": "Variação de Valor",
+      "client": "Cliente",
+      "about": "Sobre",
+      "adjustmentType": "Tipo",
+      "amount": "Valor",
       "reason": "Motivo",
-      "approvedBy": "Aprovado Por",
-      "createdAt": "Criado em"
+      "approvedBy": "Aprovado por",
+      "createdAt": "Data"
     },
     "entityType": {
       "invoice": "Fatura",
       "payment": "Pagamento",
       "credit_note": "Nota de Crédito",
-      "balance": "Saldo"
+      "balance": "Saldo da conta"
     },
     "adjustmentType": {
       "late_fee_waiver": "Isenção de Multa por Atraso",
@@ -3216,12 +3215,19 @@
       "other": "Outro"
     },
     "form": {
-      "clientId": "ID do Cliente",
-      "entityType": "Tipo de Entidade",
-      "entityId": "ID da Entidade",
-      "adjustmentType": "Tipo de Ajuste",
-      "amountDelta": "Variação de Valor",
-      "reason": "Motivo"
+      "about": "Sobre o que é este ajuste?",
+      "chooseRecord": "Escolha um…",
+      "pickClientFirst": "Escolha um cliente primeiro.",
+      "noRecords": "Este cliente não tem nenhum.",
+      "recordsFailed": "Não foi possível carregar os registros deste cliente.",
+      "adjustmentType": "Tipo de ajuste",
+      "direction": "Efeito",
+      "credit": "Crédito ao cliente",
+      "charge": "Cobrança ao cliente",
+      "amount": "Valor",
+      "reason": "Motivo",
+      "required": "Escolha um cliente e sobre o que é o ajuste, e informe um valor maior que zero e um motivo.",
+      "failed": "Não foi possível salvar o ajuste."
     }
   },
   "radius_sessions": {
@@ -8955,7 +8961,6 @@
       "dbBackups": "db-backups/"
     },
     "billingAdjustmentList": {
-      "useNegativeForDeductionsE": "Use valores negativos para deduções (ex.: -10.00)",
       "total": " no total",
       "failedToLoadBillingAdjustments": "Não foi possível carregar os ajustes de faturamento.",
       "noBillingAdjustmentsFound": "Nenhum ajuste de faturamento encontrado.",

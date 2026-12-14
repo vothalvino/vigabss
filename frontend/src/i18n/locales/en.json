@@ -3193,20 +3193,19 @@
     "newAdjustment": "Manual Adjustment",
     "columns": {
       "id": "ID",
-      "clientId": "Client ID",
-      "entityType": "Entity Type",
-      "entityId": "Entity ID",
-      "adjustmentType": "Adjustment Type",
-      "amountDelta": "Amount Delta",
+      "client": "Client",
+      "about": "About",
+      "adjustmentType": "Type",
+      "amount": "Amount",
       "reason": "Reason",
-      "approvedBy": "Approved By",
-      "createdAt": "Created At"
+      "approvedBy": "Approved by",
+      "createdAt": "Date"
     },
     "entityType": {
       "invoice": "Invoice",
       "payment": "Payment",
       "credit_note": "Credit Note",
-      "balance": "Balance"
+      "balance": "Account balance"
     },
     "adjustmentType": {
       "late_fee_waiver": "Late Fee Waiver",
@@ -3216,12 +3215,19 @@
       "other": "Other"
     },
     "form": {
-      "clientId": "Client ID",
-      "entityType": "Entity Type",
-      "entityId": "Entity ID",
-      "adjustmentType": "Adjustment Type",
-      "amountDelta": "Amount Delta",
-      "reason": "Reason"
+      "about": "What is this about?",
+      "chooseRecord": "Choose one…",
+      "pickClientFirst": "Choose a client first.",
+      "noRecords": "This client has none.",
+      "recordsFailed": "Could not load this client's records.",
+      "adjustmentType": "Type of adjustment",
+      "direction": "Effect",
+      "credit": "Credit to the client",
+      "charge": "Charge to the client",
+      "amount": "Amount",
+      "reason": "Reason",
+      "required": "Choose a client and what this is about, and enter an amount above zero and a reason.",
+      "failed": "The adjustment could not be saved."
     }
   },
   "radius_sessions": {
@@ -8961,7 +8967,6 @@
       "dbBackups": "db-backups/"
     },
     "billingAdjustmentList": {
-      "useNegativeForDeductionsE": "Use negative for deductions (e.g. -10.00)",
       "total": " total",
       "failedToLoadBillingAdjustments": "Failed to load billing adjustments.",
       "noBillingAdjustmentsFound": "No billing adjustments found.",

@@ -59,6 +59,7 @@ const SERVER_FILLED = {
   'alertEscalations.js:createStep.chain_id': PATH_PARENT,
   'apiTokens.js:createApiToken.user_id': 'the signed-in user',
   'apiTokens.js:createApiToken.token_hash': 'hash of the generated token',
+  'billingAdjustments.js:createBillingAdjustmentSchema.entity_id': "the client's id for an adjustment on the account; required otherwise",
   'clients.js:createContact.client_id': PATH_PARENT,
   'clients.js:createContact.first_name': 'split from the required name',
   'clients.js:createContact.last_name': 'split from the required name',

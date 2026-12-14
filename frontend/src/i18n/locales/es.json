@@ -3193,20 +3193,19 @@
     "newAdjustment": "Ajuste Manual",
     "columns": {
       "id": "ID",
-      "clientId": "ID de Cliente",
-      "entityType": "Tipo de Entidad",
-      "entityId": "ID de Entidad",
-      "adjustmentType": "Tipo de Ajuste",
-      "amountDelta": "Delta de Monto",
+      "client": "Cliente",
+      "about": "Sobre",
+      "adjustmentType": "Tipo",
+      "amount": "Monto",
       "reason": "Motivo",
-      "approvedBy": "Aprobado Por",
-      "createdAt": "Creado"
+      "approvedBy": "Aprobado por",
+      "createdAt": "Fecha"
     },
     "entityType": {
       "invoice": "Factura",
       "payment": "Pago",
       "credit_note": "Nota de Crédito",
-      "balance": "Saldo"
+      "balance": "Saldo de la cuenta"
     },
     "adjustmentType": {
       "late_fee_waiver": "Exención de Cargo por Mora",
@@ -3216,12 +3215,19 @@
       "other": "Otro"
     },
     "form": {
-      "clientId": "ID de Cliente",
-      "entityType": "Tipo de Entidad",
-      "entityId": "ID de Entidad",
-      "adjustmentType": "Tipo de Ajuste",
-      "amountDelta": "Delta de Monto",
-      "reason": "Motivo"
+      "about": "¿Sobre qué es este ajuste?",
+      "chooseRecord": "Elige uno…",
+      "pickClientFirst": "Primero elige un cliente.",
+      "noRecords": "Este cliente no tiene ninguno.",
+      "recordsFailed": "No se pudieron cargar los registros de este cliente.",
+      "adjustmentType": "Tipo de ajuste",
+      "direction": "Efecto",
+      "credit": "Abono al cliente",
+      "charge": "Cargo al cliente",
+      "amount": "Monto",
+      "reason": "Motivo",
+      "required": "Elige un cliente y sobre qué es el ajuste, y escribe un monto mayor que cero y un motivo.",
+      "failed": "No se pudo guardar el ajuste."
     }
   },
   "radius_sessions": {
@@ -8955,7 +8961,6 @@
       "dbBackups": "db-backups/"
     },
     "billingAdjustmentList": {
-      "useNegativeForDeductionsE": "Usa negativos para deducciones (p. ej. -10.00)",
       "total": " en total",
       "failedToLoadBillingAdjustments": "No se pudieron cargar los ajustes de facturación.",
       "noBillingAdjustmentsFound": "No se encontraron ajustes de facturación.",

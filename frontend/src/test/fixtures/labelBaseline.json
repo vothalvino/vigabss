@@ -9,7 +9,6 @@
   "pages/AlertSuppressionList.tsx": 4,
   "pages/AuditLogList.tsx": 4,
   "pages/BackupSettings.tsx": 7,
-  "pages/BillingAdjustmentList.tsx": 6,
   "pages/BillingDisputeList.tsx": 9,
   "pages/CashReconciliationList.tsx": 1,
   "pages/CfdiList.tsx": 2,
