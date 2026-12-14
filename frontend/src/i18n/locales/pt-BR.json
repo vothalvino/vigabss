@@ -5324,6 +5324,12 @@
       "lowStock": "Alertas de Estoque Baixo",
       "currentStock": "Estoque Atual"
     },
+    "equipment": {
+      "title": "Equipamento em comodato",
+      "intro": "Ativos atribuídos a este cliente. Atribua mais em",
+      "none": "Este cliente não tem equipamento.",
+      "since": "Desde"
+    },
     "scan": {
       "button": "Escanear para buscar",
       "title": "Buscar um ativo pelo código",

@@ -5324,6 +5324,12 @@
       "lowStock": "Alertas de Stock Bajo",
       "currentStock": "Stock Actual"
     },
+    "equipment": {
+      "title": "Equipo en préstamo",
+      "intro": "Activos asignados a este cliente. Asigne más desde",
+      "none": "Este cliente no tiene equipo.",
+      "since": "Desde"
+    },
     "scan": {
       "button": "Escanear para buscar",
       "title": "Buscar un activo por su código",
