@@ -1232,6 +1232,67 @@ async function wireguardPeerRemove(conn, params) {
  * @param {object} params
  * @returns {{ host: string, port?: number, user: string, password: string }}
  */
+/**
+ * Connect a router to the record collector: one WireGuard interface with the
+ * collector as its only peer, the router's address inside that tunnel, and
+ * the export of NAT events (IPFIX) through it. The same as the commands the
+ * Record collector page offers for download, and like them it replaces what
+ * an earlier run made. The router makes its own key; only the public half is
+ * read back.
+ *
+ * @param {object} conn
+ * @param {{ tag: string, collectorPublicKey: string, endpointAddress: string,
+ *           endpointPort: number, collectorAddress: string, routerAddress: string,
+ *           ipfixPort: number }} params
+ * @returns {Promise<{ publicKey: string }>}
+ */
+async function flowExportUpsert(conn, params) {
+  const { tag, collectorPublicKey, endpointAddress, endpointPort, collectorAddress, routerAddress, ipfixPort } = params;
+  for (const [name, value] of Object.entries({ tag, collectorPublicKey, endpointAddress, endpointPort, collectorAddress, routerAddress, ipfixPort })) {
+    if (!value) throw new Error(`flowExportUpsert: ${name} is required`);
+  }
+  const client = await createClient(conn);
+  // Remove every row a query matches; bounded, so a router that keeps
+  // answering with the same row cannot hold the request forever.
+  const removeAll = async (basePath, queries) => {
+    for (let i = 0; i < 20; i += 1) {
+      const id = await findId(client, basePath, queries);
+      if (!id) return;
+      await client.run([`${basePath}/remove`, `=.id=${id}`]);
+    }
+  };
+  try {
+    if (!await findId(client, '/interface/wireguard', [`?name=${tag}`])) {
+      await client.run(['/interface/wireguard/add', `=name=${tag}`, `=comment=${tag}`]);
+    }
+    await removeAll('/interface/wireguard/peers', [`?comment=${tag}`]);
+    await client.run([
+      '/interface/wireguard/peers/add', `=interface=${tag}`, `=public-key=${collectorPublicKey}`,
+      `=endpoint-address=${endpointAddress}`, `=endpoint-port=${endpointPort}`,
+      `=allowed-address=${collectorAddress}/32`, '=persistent-keepalive=25s', `=comment=${tag}`,
+    ]);
+    await removeAll('/ip/address', [`?comment=${tag}`]);
+    await client.run([
+      '/ip/address/add', `=address=${routerAddress}/32`, `=network=${collectorAddress}`,
+      `=interface=${tag}`, `=comment=${tag}`,
+    ]);
+    await client.run(['/ip/traffic-flow/set', '=enabled=yes']);
+    await client.run(['/ip/traffic-flow/ipfix/set', '=nat-events=yes']);
+    await removeAll('/ip/traffic-flow/target', [`?dst-address=${collectorAddress}`]);
+    await client.run([
+      '/ip/traffic-flow/target/add', `=dst-address=${collectorAddress}`, `=port=${ipfixPort}`,
+      '=version=ipfix', `=src-address=${routerAddress}`,
+    ]);
+    const rows = await client.run(['/interface/wireguard/print', `?name=${tag}`]);
+    const row = rows.find((sentence) => sentence[0] === '!re');
+    const publicKey = row ? String(parseAttrs(row.slice(1))['public-key'] || '') : '';
+    logger.info({ tag, routerAddress }, 'RouterOS: record collector tunnel and NAT event export set');
+    return { publicKey };
+  } finally {
+    await client.close();
+  }
+}
+
 function connFromParams(params) {
   const { host, port, user, password } = params;
   if (!host) throw new Error('host is required');
@@ -1341,6 +1402,7 @@ const handlers = {
 };
 
 module.exports = {
+  flowExportUpsert,
   RouterOSClient,
   encodeSentence,
   encodeWord,

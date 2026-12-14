@@ -7178,6 +7178,13 @@
     "close": "Close"
   },
   "flowCollector": {
+    "connectTitle": "Connect a router",
+    "connectHint": "For a router this system manages through its API: the tunnel to the collector and the export of NAT events are set up on the router for you, and it is added to the list. Nothing is typed on the router.",
+    "connectRouter": "Router",
+    "connectChoose": "Choose a router…",
+    "connect": "Connect",
+    "connectDone": "{{name}} is connected, with the address {{address}} inside the tunnel. Its records appear in the list within a few minutes.",
+    "addTitleManual": "Add another router by hand",
     "open": "Record collector",
     "title": "Record collector (VigaFLOW)",
     "intro": "A separate server that receives the NAT records your routers send and stores them, for pools that put more clients on a public address than fixed port blocks allow.",

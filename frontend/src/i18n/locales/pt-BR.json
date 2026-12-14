@@ -7178,6 +7178,13 @@
     "close": "Fechar"
   },
   "flowCollector": {
+    "connectTitle": "Conectar um roteador",
+    "connectHint": "Para um roteador que este sistema gerencia pela API: o túnel até o coletor e a exportação de eventos de NAT são configurados no roteador para você, e ele é adicionado à lista. Nada é digitado no roteador.",
+    "connectRouter": "Roteador",
+    "connectChoose": "Escolha um roteador…",
+    "connect": "Conectar",
+    "connectDone": "{{name}} está conectado, com o endereço {{address}} dentro do túnel. Os registros dele aparecem na lista em alguns minutos.",
+    "addTitleManual": "Adicionar outro roteador manualmente",
     "open": "Coletor de registros",
     "title": "Coletor de registros (VigaFLOW)",
     "intro": "Um servidor separado que recebe e guarda os registros de NAT enviados pelos seus roteadores, para os pools que colocam mais clientes em um endereço público do que os blocos de portas fixos permitem.",

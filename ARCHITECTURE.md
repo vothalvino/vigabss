@@ -1814,6 +1814,16 @@ topologies. Do not duplicate them in Nginx/Ingress without reviewing browser
 header-combination semantics. Production proxy hop count must match
 `TRUST_PROXY`, or IP-based security and rate limiting become incorrect.
 
+The **record collector** (VigaFLOW) is a separate server that stores the NAT
+records routers send; VigaBSS holds its settings and asks it questions
+(`src/services/flowCollectorService.js`, install operator only,
+`docs/connection-logging-compliance.md`). It is linked through the WireGuard
+hub. A router reaches the collector through a tunnel of its own, so records
+never pass through this server. A router managed through its RouterOS API is
+connected from the page in one step (`connectRouter`, which calls
+`routerosService.flowExportUpsert` and then adds the router's public key to
+the collector's list); any other router runs the downloaded commands.
+
 A **standby server** is the same install in another mode (`docs/standby.md`).
 With `STANDBY_MODE=1` the app container runs `src/standby/server.js` instead of
 the application (`src/server.js` decides before loading the app): no

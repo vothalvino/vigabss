@@ -1048,3 +1048,26 @@ up the service and one WireGuard interface: the link to VigaBSS and the port
 routers connect to. A new code removes the earlier collector's hub peer and
 replaces its API key.
 
+
+### Connecting a router
+
+Each router that sends records is on the collector's list, with its own
+address inside the routers' tunnel and its WireGuard public key. There are two
+ways to put one there, both on NAT Management → Record collector:
+
+- **Connect a router**, for a router VigaBSS manages through its RouterOS API
+  (an active NAS with API access). VigaBSS sets the router up itself
+  (`routerosService.flowExportUpsert`): a WireGuard interface with the
+  collector as its only peer, the router's address inside that tunnel, and the
+  export of NAT events (IPFIX) through it. The router makes its own key; only
+  the public half is read back. The router is then added to the list with the
+  next free address. Doing it again for the same router keeps its name and
+  address. Nothing is changed on the router when the collector cannot be
+  reached or the address is taken.
+- **Add a router by hand**, for any other router: download the commands, run
+  them on the router and enter the public key they print.
+
+Both do the same thing on the router, and both replace what an earlier run
+made there. A router that also reaches VigaBSS through the WireGuard hub keeps
+that tunnel: the records travel in a second one, straight to the collector, so
+they do not pass through the VigaBSS server.

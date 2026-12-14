@@ -140,6 +140,101 @@ describe('the RouterOS 7 commands', () => {
   });
 });
 
+describe('connecting a router through its API', () => {
+  const ROUTER_KEY = `${'R'.repeat(43)}=`;
+  const collector = (sources = []) => {
+    const calls = [];
+    const fetchImpl = jest.fn(async (url, init) => {
+      calls.push({ url, method: init.method, body: init.body ? JSON.parse(init.body) : undefined });
+      return answer(200, url.endsWith('/v1/health') ? { version: '0.0.1', storage: [] }
+        : url.endsWith('/v1/sources') ? { sources, unknown: [] }
+          : { enabled: true, public_key: WG, listen_port: 51900 });
+    });
+    return { fetchImpl, calls };
+  };
+  const nas = { id: 4, name: 'Core Router 1', api_username: 'api', ip_address: '192.0.2.10' };
+
+  test('sets the router up, reads its key and adds it to the list with a free address', async () => {
+    const { fetchImpl, calls } = collector([{ name: 'core0', address: '10.254.0.2', public_key: WG }]);
+    const push = jest.fn(async () => ({ publicKey: ROUTER_KEY }));
+    const added = await svc.connectRouter(nas, {}, { push, opts: { fetchImpl } });
+    expect(added).toEqual({ name: 'Core-Router-1', address: '10.254.0.3' });
+    expect(push).toHaveBeenCalledWith({
+      tag: 'vigaflow', collectorPublicKey: WG, endpointAddress: 'flow.example.net', endpointPort: 51900,
+      collectorAddress: '10.254.0.1', routerAddress: '10.254.0.3', ipfixPort: 4739,
+    });
+    const put = calls.find(c => c.method === 'PUT');
+    expect(put.url).toBe('http://10.254.0.1:8480/v1/sources');
+    expect(put.body).toEqual([
+      { name: 'core0', address: '10.254.0.2', public_key: WG },
+      { name: 'Core-Router-1', address: '10.254.0.3', public_key: ROUTER_KEY },
+    ]);
+  });
+
+  test('done again for the same router, it keeps its name and address', async () => {
+    const { fetchImpl, calls } = collector([{ name: 'Core-Router-1', address: '10.254.0.9', public_key: WG }]);
+    const push = jest.fn(async () => ({ publicKey: ROUTER_KEY }));
+    expect(await svc.connectRouter(nas, {}, { push, opts: { fetchImpl } })).toEqual({ name: 'Core-Router-1', address: '10.254.0.9' });
+    expect(calls.find(c => c.method === 'PUT').body).toEqual([{ name: 'Core-Router-1', address: '10.254.0.9', public_key: ROUTER_KEY }]);
+  });
+
+  test('nothing is changed on the router when it cannot be added', async () => {
+    const push = jest.fn(async () => ({ publicKey: ROUTER_KEY }));
+    const taken = collector([{ name: 'core0', address: '10.254.0.2' }]);
+    await expect(svc.connectRouter(nas, { address: '10.254.0.2' }, { push, opts: taken })).rejects.toMatchObject({ statusCode: 422, message: expect.stringMatching(/already has the address/) });
+    await expect(svc.connectRouter(nas, { address: '10.254.0.1' }, { push, opts: collector() })).rejects.toMatchObject({ statusCode: 422 });
+    await expect(svc.connectRouter(nas, { address: '10.9.0.7' }, { push, opts: collector() })).rejects.toMatchObject({ statusCode: 422, message: expect.stringMatching(/same range/) });
+    await expect(svc.connectRouter({ ...nas, api_username: null }, {}, { push, opts: collector() })).rejects.toMatchObject({ statusCode: 422, code: 'ROUTER_NOT_MANAGED' });
+    const down = { fetchImpl: jest.fn(async () => { throw new Error('refused'); }) };
+    await expect(svc.connectRouter(nas, {}, { push, opts: down })).rejects.toMatchObject({ statusCode: 502 });
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  test('a router that gives no public key is not added', async () => {
+    const { fetchImpl, calls } = collector();
+    await expect(svc.connectRouter(nas, {}, { push: async () => ({ publicKey: '' }), opts: { fetchImpl } }))
+      .rejects.toMatchObject({ statusCode: 502, code: 'ROUTER_NO_PUBLIC_KEY' });
+    expect(calls.some(c => c.method === 'PUT')).toBe(false);
+  });
+
+  test('the next free address skips the collector and the routers already there', () => {
+    expect(svc.nextRouterAddress('10.254.0.1', [])).toBe('10.254.0.2');
+    expect(svc.nextRouterAddress('10.254.0.1', ['10.254.0.2', '10.254.0.3'])).toBe('10.254.0.4');
+    const full = Array.from({ length: 254 }, (_, i) => `10.254.0.${i + 1}`);
+    expect(svc.nextRouterAddress('10.254.0.1', full)).toBe('10.254.1.1');
+  });
+
+  test('only active routers with API access are offered', async () => {
+    db.query.mockResolvedValueOnce([[{ id: 4, name: 'Core', ip_address: '192.0.2.10' }]]);
+    expect(await svc.manageableRouters()).toEqual([{ id: 4, name: 'Core', ip_address: '192.0.2.10' }]);
+    const sql = db.query.mock.calls[0][0];
+    expect(sql).toMatch(/deleted_at IS NULL/);
+    expect(sql).toMatch(/status = 'active'/);
+    expect(sql).toMatch(/api_username IS NOT NULL AND api_username <> ''/);
+    expect(sql).not.toMatch(/api_password|secret/);
+  });
+});
+
+describe('the RouterOS API calls for the collector', () => {
+  const ros = fs.readFileSync(path.join(__dirname, '..', 'src', 'services', 'routerosService.js'), 'utf8');
+  const fn = ros.slice(ros.indexOf('async function flowExportUpsert'), ros.indexOf('function connFromParams'));
+
+  test('do what the downloaded commands do, in the same order', () => {
+    const order = ['/interface/wireguard/add', '/interface/wireguard/peers/add', '/ip/address/add',
+      "'/ip/traffic-flow/set', '=enabled=yes'", "'/ip/traffic-flow/ipfix/set', '=nat-events=yes'",
+      '/ip/traffic-flow/target/add', "'/interface/wireguard/print'"].map(needle => fn.indexOf(needle));
+    expect(order.every(at => at > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(fn).toContain("'=version=ipfix'");
+    expect(fn).toContain("'=persistent-keepalive=25s'");
+  });
+
+  test('the router makes its own key: none is sent, only the public half is read', () => {
+    expect(fn).not.toMatch(/private-key/);
+    expect(fn).toMatch(/\['public-key'\]/);
+  });
+});
+
 describe('the routes', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'routes', 'flowCollector.js'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.js'), 'utf8');
@@ -147,6 +242,13 @@ describe('the routes', () => {
   test('are for the install operator, behind the admin address list', () => {
     expect(src).toMatch(/router\.use\(authenticate\);\n\nrouter\.use\(async \(req, res, next\) => \{\n\s+try \{\n\s+if \(await isInstallOperator\(req\)\) return next\(\);/);
     expect(app).toContain("v1.use('/flow-collector', ...adminIpAllowlist, flowCollectorRoutes);");
+  });
+
+  test('connecting a router answers a router fault without saying what listens where', () => {
+    const route = src.slice(src.indexOf("router.post('/routers/connect'"));
+    expect(route).toContain('Nas.findByIdOrFail(id, Nas.UNSCOPED)');
+    expect(route).toContain("code: 'ROUTER_UNREACHABLE', message: 'The router could not be reached on its management address.'");
+    expect(route).toContain('connected through its API');
   });
 
   test('the audit entry names fields, never values', () => {

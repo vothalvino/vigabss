@@ -37836,6 +37836,81 @@
         }
       }
     },
+    "/flow-collector/routers": {
+      "get": {
+        "tags": [
+          "Record Collector"
+        ],
+        "summary": "Routers managed through their API, which can be connected to the collector with one request (install operator only)",
+        "operationId": "listFlowCollectorRouters",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "403": {
+            "description": "Install operator only"
+          }
+        }
+      }
+    },
+    "/flow-collector/routers/connect": {
+      "post": {
+        "tags": [
+          "Record Collector"
+        ],
+        "summary": "Set one router up through its API (tunnel to the collector and NAT event export), read its public key and add it to the collector (install operator only)",
+        "operationId": "connectFlowCollectorRouter",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "nas_id"
+                ],
+                "properties": {
+                  "nas_id": {
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string",
+                    "description": "Address inside the tunnel; the next free one when omitted"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "403": {
+            "description": "Install operator only"
+          },
+          "422": {
+            "description": "The router is not managed through its API, or the name or address cannot be used"
+          },
+          "502": {
+            "description": "The router or the collector could not be reached"
+          }
+        }
+      }
+    },
     "/whatsapp-settings/test": {
       "post": {
         "tags": [
