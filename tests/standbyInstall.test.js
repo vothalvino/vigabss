@@ -124,6 +124,15 @@ describe('redeploy.sh on a standby', () => {
 describe('init-standby.sh', () => {
   const script = read('mysql/init-standby.sh');
 
+  test('gives the standby a server id of its own, before it starts to follow', () => {
+    // The main server is 1 and its local replica 2, from the same files a
+    // standby starts with; MySQL refuses to follow a server with its own id.
+    expect(script).toMatch(/SET PERSIST server_id = @own_id/);
+    expect(script).toMatch(/@own_id := 1000 \+ \(CRC32\(@@server_uuid\)/);
+    expect(script.indexOf('SET PERSIST server_id')).toBeLessThan(script.indexOf('CHANGE REPLICATION SOURCE TO'));
+    expect(script.indexOf('SET PERSIST server_id')).toBeLessThan(script.indexOf("SHOW REPLICA STATUS' 2>/dev/null"));
+  });
+
   test('never overwrites a database that holds data it was not seeding itself', () => {
     const refuse = script.indexOf('never overwrites existing data');
     expect(refuse).toBeGreaterThan(-1);
@@ -133,7 +142,7 @@ describe('init-standby.sh', () => {
 
   test('copies with the GTID position, follows only the application database, then becomes read-only', () => {
     const order = ['RESET BINARY LOGS AND GTIDS', '--set-gtid-purged=ON', 'CHANGE REPLICATION SOURCE TO',
-      'CHANGE REPLICATION FILTER REPLICATE_DO_DB', 'DISABLE ON REPLICA', 'START REPLICA', 'SET PERSIST super_read_only = ON']
+      'CHANGE REPLICATION FILTER REPLICATE_DO_DB', 'DISABLE ON REPLICA', 'START REPLICA;\nSET PERSIST super_read_only = ON']
       .map((needle) => script.indexOf(needle));
     expect(order.every((at) => at > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
