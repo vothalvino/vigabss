@@ -1682,6 +1682,10 @@
     }
   },
   "winback": {
+    "delivery": "Delivery",
+    "notSentYet": "Not sent yet",
+    "deliveryCounts": "{{sent}} sent · {{delivered}} delivered",
+    "seeDelivery": "See delivery",
     "title": "Clients of \"{{name}}\"",
     "help": "The list starts as the campaign's group. Untick anyone, add any client, then send. The message only goes to clients who agreed to receive offers on that channel.",
     "loading": "Loading…",
@@ -2451,6 +2455,8 @@
     "discarded": "Draft discarded."
   },
   "communicationCampaigns": {
+    "fromWinback": "From win-back: {{name}}",
+    "fromWinbackPlain": "From a win-back campaign",
     "title": "📣 Communication Campaigns",
     "total": "total",
     "description": "Send bulk email, SMS, or WhatsApp messages to a filtered set of customers. Track delivery, opens, and bounces per campaign.",
