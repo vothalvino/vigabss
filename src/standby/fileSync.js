@@ -19,7 +19,7 @@ const { isCopyablePath, listFiles, STORAGE_ROOT } = require('../services/standby
 
 const SYNC_MS = 10 * 60 * 1000;
 const PART_SUFFIX = '.standby-part';
-// The main server limits how many requests one address may make (1000 per 15
+// The main server limits how many requests one address may make (2000 per 15
 // minutes unless configured otherwise), and the standby's status reports
 // share that allowance. A large first copy is therefore spread over rounds.
 const MAX_FILES_PER_ROUND = 500;

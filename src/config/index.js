@@ -89,7 +89,7 @@ const config = {
     windowMs: parseIntEnv('RATE_LIMIT_WINDOW_MS', 15 * 60 * 1000),
     // Per-IP general API budget. The SPA fires dozens of calls per page view,
     // and office NATs put many staff behind one IP — 200 starved real usage.
-    api: parseIntEnv('RATE_LIMIT_API', 1000),
+    api: parseIntEnv('RATE_LIMIT_API', 2000),
     auth: parseIntEnv('RATE_LIMIT_AUTH', 20),
     // POST /auth/password-reset/request specifically (on top of the shared
     // `auth` bucket above, which already covers it by prefix). Once wired to

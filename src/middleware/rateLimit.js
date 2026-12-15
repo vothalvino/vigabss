@@ -156,7 +156,7 @@ function apiLimiterKey(req) {
 }
 
 /**
- * General API rate limiter — configurable via RATE_LIMIT_API (default 1000),
+ * General API rate limiter — configurable via RATE_LIMIT_API (default 2000),
  * counted per signed-in user or subscriber, else per address.
  */
 const apiLimiter = oncePerRequest(
