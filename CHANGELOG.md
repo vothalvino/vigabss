@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The client portal writes amounts as money.** Payments, invoices, invoice details, data packs and the balance on the home page show "$3,237.00" in place of "3237.00 MXN" or "MXN 3237.00"; an amount in another currency keeps its code.
+
 ## 0.1.0-alpha.82 — 2026-12-15
 
 - **An approved visit request becomes a work order in one step.** On Portal Requests, an approved visit request has a "Create work order" button. It opens the Work Orders form with the client, the contract, the client's preferred day and their note already filled in. Once saved, the request shows "Work order #N" as a link and offers no second one. The button needs the right to update portal requests and to create work orders; someone who may not open work orders sees the number as plain text. Portal Requests and Service Orders stay separate pages. Migration 070 adds `portal_service_requests.work_order_id`; `POST /work-orders` accepts `portal_service_request_id`.
