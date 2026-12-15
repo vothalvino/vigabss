@@ -5,6 +5,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Names instead of numbers.** Payment Plans, Billing Disputes, Refund Requests, Cards on File, Speed Tests, Session Accounting and the cash payments of a cash session showed the client as a bare number; they now show the client's name. The contract page shows the plan's name instead of "Plan #1", and the NOC daily history shows device names. Each client, contract and device is a link to its own page for a user who may open that page, and plain text for one who may not.
 - Dashboard: **Devices online** showed how many devices have SNMP turned on, so a network with every device up could read "0 / 9". It now counts the devices whose status is online, as the device table and the NOC dashboard do, and leaves archived devices out.
 - Quote page: a quote that already became an invoice no longer offers Edit, Reject, Approve or Add Item; the server refused those and the page only showed an error.
 - Device, site, NAS, quote and purchase order pages said "not found" whenever loading failed, including when the server was busy or answered "too many requests". They now say that the record is missing only when it is, and otherwise ask to reload.

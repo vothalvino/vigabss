@@ -9,6 +9,8 @@
 //   • Status badges for plan status and installment status
 // =============================================================================
 
+import { RecordLink } from '@/components/RecordLink';
+import { useClientNames } from '@/api/clientNames';
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
@@ -390,6 +392,7 @@ export function PaymentPlanList() {
   });
 
   const plans = data?.data ?? [];
+  const clientNames = useClientNames(plans.map(row => row.client_id));
   const meta = data?.meta;
   const totalPages = meta?.totalPages ?? (meta ? Math.max(1, Math.ceil(meta.total / meta.limit)) : 1);
 
@@ -441,7 +444,7 @@ export function PaymentPlanList() {
                         onClick={() => setExpandedId(expandedId === plan.id ? null : plan.id)}
                       >
                         <td style={styles.td}>#{plan.id}</td>
-                        <td style={styles.td}>{plan.client_id}</td>
+                        <td style={styles.td}><RecordLink kind="client" id={plan.client_id} name={clientNames.get(plan.client_id)} /></td>
                         <td style={{ ...styles.td, fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
                           {fmtAmount(plan.total_amount)}
                         </td>

@@ -8,6 +8,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { SessionAccounting } from '../SessionAccounting';
 
+// Rows link to the client and contract for someone who may open them.
+vi.mock('@/auth/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 1, role: 'admin' } }),
+}));
+
 const json = (body: unknown) => ({ ok: true, status: 200, json: async () => body }) as unknown as Response;
 const TOP = [
   { client_id: 1, contract_id: 1, username: 'a', active_days: 2, session_count: 2, bytes_in: '1073741824', bytes_out: '536870912', bytes_total: '1610612736', duration_seconds: '60' },

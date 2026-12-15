@@ -9,6 +9,8 @@
 //   • Per-row "Evidence" button → inline evidence panel with upload
 // =============================================================================
 
+import { RecordLink } from '@/components/RecordLink';
+import { useClientNames } from '@/api/clientNames';
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
@@ -408,6 +410,7 @@ export function BillingDisputeList() {
   });
 
   const disputes = data?.data ?? [];
+  const clientNames = useClientNames(disputes.map(row => row.client_id));
   const meta = data?.meta;
   const totalPages = meta?.totalPages ?? (meta ? Math.max(1, Math.ceil(meta.total / meta.limit)) : 1);
 
@@ -465,7 +468,7 @@ export function BillingDisputeList() {
                     <React.Fragment key={dispute.id}>
                       <tr style={styles.tr}>
                         <td style={styles.td}>#{dispute.id}</td>
-                        <td style={styles.td}>{dispute.client_id}</td>
+                        <td style={styles.td}><RecordLink kind="client" id={dispute.client_id} name={clientNames.get(dispute.client_id)} /></td>
                         <td style={styles.td}>{t(`billingDisputes.type.${dispute.type}`)}</td>
                         <td style={styles.td}><DisputeStatusBadge status={dispute.status} /></td>
                         <td style={{ ...styles.td, maxWidth: 240, color: 'var(--text-secondary)' }} title={dispute.description}>

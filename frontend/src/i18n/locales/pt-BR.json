@@ -3063,7 +3063,7 @@
     "newRequest": "Nova Solicitação de Reembolso",
     "columns": {
       "id": "ID",
-      "clientId": "ID do Cliente",
+      "clientId": "Cliente",
       "amount": "Valor",
       "reason": "Motivo",
       "status": "Status",
@@ -3115,7 +3115,7 @@
     "newDispute": "Nova Disputa",
     "columns": {
       "id": "ID",
-      "clientId": "ID do Cliente",
+      "clientId": "Cliente",
       "type": "Tipo",
       "status": "Status",
       "description": "Descrição",
@@ -10851,8 +10851,8 @@
       "dailyTrafficCurrentPage": "Tráfego diário (página atual)",
       "top10Consumers": "Top 10 de consumo — ",
       "username": "Usuário",
-      "clientId": "ID do cliente",
-      "contractId": "ID do contrato",
+      "clientId": "Cliente",
+      "contractId": "Contrato",
       "activeDays": "Dias ativos",
       "download": "↓ Download",
       "upload": "↑ Upload",

@@ -10,6 +10,7 @@
 // REST endpoints via postContractAction (same helper as ContractList).
 // =============================================================================
 
+import { usePlanName, PlanChip } from '@/api/planName';
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -917,6 +918,7 @@ function InfoRow({
 }
 
 function ContractInfoCard({ contract }: { contract: Contract }) {
+  const planName = usePlanName(contract.planId);
   const { t } = useTranslation();
   return (
     <div style={styles.infoCard}>
@@ -929,7 +931,7 @@ function ContractInfoCard({ contract }: { contract: Contract }) {
             </Link>
           </div>
         )}
-        <InfoRow label={t('ui.contractDetail.plan')}        value={contract.planId ? `Plan #${contract.planId}` : null} />
+        <InfoRow label={t('ui.contractDetail.plan')}        value={contract.planId ? (planName ?? `Plan #${contract.planId}`) : null} />
         <InfoRow label={t('ui.contractDetail.type2')}        value={contract.connectionType} capitalize />
         <InfoRow label={t('accessTechnology.contractLabel')} value={contract.accessTechnology ? t(`accessTechnology.name.${contract.accessTechnology === 'ftth' ? 'ftth' : 'wisp'}`) : null} />
         <InfoRow label={t('ui.contractDetail.startDate')}  value={fmt(contract.startDate)} />
@@ -2138,9 +2140,7 @@ export function ContractDetail() {
             {contract.connectionType && (
               <span style={styles.metaChip}>{contract.connectionType}</span>
             )}
-            {contract.planId && (
-              <span style={styles.metaChip}>{t('ui.contractDetail.plan2')}{contract.planId}</span>
-            )}
+            <PlanChip id={contract.planId} fallback={`${t('ui.contractDetail.plan2')}${contract.planId}`} style={styles.metaChip} />
           </div>
         </div>
         {canEdit && (

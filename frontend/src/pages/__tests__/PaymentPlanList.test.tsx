@@ -66,7 +66,8 @@ describe('PaymentPlanList page', () => {
   it('renders a table row when plans data is returned', async () => {
     renderList();
     await waitFor(() => expect(screen.getByText('#1')).toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText('5')).toBeInTheDocument());
+    // The client, linked to its page; its number stands in until the name is known.
+    await waitFor(() => expect(screen.getByRole('link', { name: '#5' })).toHaveAttribute('href', '/clients/5'));
     await waitFor(() => expect(screen.getByText('3')).toBeInTheDocument());
     await waitFor(() => expect(screen.getByText('monthly')).toBeInTheDocument());
   });

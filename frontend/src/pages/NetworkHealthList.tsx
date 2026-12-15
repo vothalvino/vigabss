@@ -8,8 +8,8 @@
 // create/edit/delete actions.
 // =============================================================================
 
+import { RecordLink } from '@/components/RecordLink';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { styles, fmtDate } from './crudStyles';
@@ -100,6 +100,20 @@ export function NetworkHealthList() {
   });
 
   const snapshots = snapshotsQ.data?.data ?? [];
+  // Names for the devices on this page; someone who may not view devices gets
+  // none and sees the numbers as plain text.
+  const deviceNamesQ = useQuery({
+    queryKey: ['device-names'],
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: async () => {
+      const res = await api.GET('/devices', { params: { query: { limit: 100 } } });
+      if ((res as { error?: unknown }).error) return [];
+      const body = (res as { data: unknown }).data as { data?: Array<{ id: number; name: string }> };
+      return body?.data ?? [];
+    },
+  });
+  const deviceNames = new Map((deviceNamesQ.data ?? []).map(d => [d.id, d.name]));
   const meta = snapshotsQ.data?.meta;
   const totalPages = meta?.totalPages ?? (meta ? Math.max(1, Math.ceil(meta.total / meta.limit)) : 1);
 
@@ -134,9 +148,7 @@ export function NetworkHealthList() {
                       <td style={styles.td}>#{s.id}</td>
                       <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{s.snapshot_date ? fmtDate(s.snapshot_date) : '—'}</td>
                       <td style={styles.td}>
-                        {s.device_id != null
-                          ? <Link to={`/devices/${s.device_id}`}>{`#${s.device_id}`}</Link>
-                          : '—'}
+                        <RecordLink kind="device" id={s.device_id} name={s.device_id != null ? deviceNames.get(s.device_id) : null} />
                       </td>
                       <td style={styles.td}>{s.network_link_id != null ? `#${s.network_link_id}` : '—'}</td>
                       <td style={styles.td}><UptimeBadge value={s.uptime_pct} /></td>

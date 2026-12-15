@@ -8,6 +8,11 @@ import { MemoryRouter } from 'react-router-dom';
 import { NetworkHealthList } from '../NetworkHealthList';
 
 const mockApiGet = vi.fn();
+// Rows link to the client, contract or device for someone who may open it.
+vi.mock('@/auth/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 1, role: 'admin' } }),
+}));
+
 vi.mock('@/api/client', () => ({
   api: { GET: (...args: unknown[]) => mockApiGet(...args) },
   tokenStore: { getAccess: () => 'tok', setAccess: vi.fn(), getRefresh: () => null, setRefresh: vi.fn(), clear: vi.fn() },

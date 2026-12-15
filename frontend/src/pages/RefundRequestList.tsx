@@ -10,6 +10,8 @@
 //   • Color-coded status badges
 // =============================================================================
 
+import { RecordLink } from '@/components/RecordLink';
+import { useClientNames } from '@/api/clientNames';
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
@@ -338,6 +340,7 @@ export function RefundRequestList() {
   });
 
   const requests = data?.data ?? [];
+  const clientNames = useClientNames(requests.map(row => row.client_id));
   const meta = data?.meta;
   const totalPages = meta?.totalPages ?? (meta ? Math.max(1, Math.ceil(meta.total / meta.limit)) : 1);
 
@@ -394,7 +397,7 @@ export function RefundRequestList() {
                   {requests.map(req => (
                     <tr key={req.id} style={styles.tr}>
                       <td style={styles.td}>#{req.id}</td>
-                      <td style={styles.td}>{req.client_id}</td>
+                      <td style={styles.td}><RecordLink kind="client" id={req.client_id} name={clientNames.get(req.client_id)} /></td>
                       <td style={{ ...styles.td, fontVariantNumeric: 'tabular-nums' }}>{fmtAmount(req.amount, orgCurrency)}</td>
                       <td style={styles.td}>{t(`refundRequests.reason.${req.reason}`)}</td>
                       <td style={styles.td}><RefundStatusBadge status={req.status} /></td>
