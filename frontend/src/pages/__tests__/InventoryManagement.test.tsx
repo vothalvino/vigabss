@@ -95,7 +95,7 @@ beforeEach(() => {
     if (path.includes('inventory_item_id=30')) return Promise.resolve({ data: [{ ...outAsset, inventory_item_id: 30, inventory_item_name: 'LiteBeam 5AC' }], meta: { total: 1, page: 1, limit: 25, totalPages: 1 } });
     if (path.startsWith('/assets?')) return Promise.resolve({ data: [realAsset, outAsset], meta: { total: 2, page: 1, limit: 25, totalPages: 1 } });
     if (path.startsWith('/rma-requests?')) return Promise.resolve({ data: rmaRows, meta: { total: rmaRows.length, page: 1, limit: 25 } });
-    if (path === '/assets/1/assignments') return Promise.resolve({ data: [{ id: 5, client_name: 'Ana', device_name: null, port_name: null, assigned_at: '2026-05-01T00:00:00Z', returned_at: '2026-06-01T00:00:00Z', notes: null }] });
+    if (path === '/assets/1/assignments') return Promise.resolve({ data: [{ id: 5, client_name: 'Ana', device_name: null, port_name: null, assigned_at: '2026-05-01T00:00:00Z', returned_at: '2026-06-01T18:30:05Z', notes: null }] });
     if (path === '/assets/1/rma') return Promise.resolve({ data: [openRma] });
     if (path === '/assets/1') return Promise.resolve({ data: realAsset });
     if (path.startsWith('/devices')) return Promise.resolve({ data: [{ id: 7, name: 'Core switch' }], meta: { total: 1, page: 1, limit: 200 } });
@@ -254,7 +254,8 @@ describe('Assets tab', () => {
     await loaded();
     fireEvent.click(row('MikroTik hAP').getByRole('button', { name: /Details/ }));
     expect(await screen.findByText('Ana')).toBeInTheDocument();
-    expect(screen.getByText('2026-06-01')).toBeInTheDocument();
+    // Moments show their time to the second, in the local zone (Mexico City in tests).
+    expect(screen.getByText(/1 jun 2026, 12:30:05/)).toBeInTheDocument();
     expect(await screen.findByText('RMA-1')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Open a return' }));
     fireEvent.change(screen.getByLabelText('RMA Number'), { target: { value: 'V-77' } });

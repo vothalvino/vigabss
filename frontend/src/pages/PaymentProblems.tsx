@@ -15,7 +15,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { formatMoney } from '@/lib/money';
-import { formatDate } from '@/lib/dates';
+import { formatDateTime } from '@/lib/dates';
 import { styles } from './crudStyles';
 import { LoadingState } from '@/components/FetchStates';
 
@@ -115,7 +115,7 @@ function WebhookEvents() {
             <tbody>
               {rows.map(e => (
                 <tr key={e.id} style={styles.tr}>
-                  <td style={styles.td}>{formatDate(e.created_at)}</td>
+                  <td style={styles.td}>{formatDateTime(e.created_at)}</td>
                   <td style={styles.td}>{e.provider}</td>
                   <td style={styles.tdMono}>{e.event_type}{e.provider_event_id ? ` · ${e.provider_event_id}` : ''}</td>
                   <td style={styles.td}>{t(`paymentProblems.webhookStatus.${e.status}`, { defaultValue: e.status })}</td>
@@ -165,7 +165,7 @@ function UnsettledTransactions() {
             <tbody>
               {rows.map(tx => (
                 <tr key={tx.id} style={styles.tr}>
-                  <td style={styles.td}>{formatDate(tx.created_at)}</td>
+                  <td style={styles.td}>{formatDateTime(tx.created_at)}</td>
                   <td style={styles.td}>#{tx.id}</td>
                   <td style={styles.tdMono}>{tx.gateway_reference_id ?? '—'}</td>
                   <td style={styles.td}>{tx.client_id ? `#${tx.client_id}` : '—'}</td>

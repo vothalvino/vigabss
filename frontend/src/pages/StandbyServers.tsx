@@ -8,13 +8,14 @@
 // is, and revokes one.
 // =============================================================================
 
+import { formatDateTime } from '@/lib/dates';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import type { components } from '@/api/schema';
-import { styles, fmtDate } from './crudStyles';
+import { styles } from './crudStyles';
 
 type Standby = components['schemas']['StandbyServer'];
 
@@ -280,7 +281,7 @@ export function StandbyServers() {
                     </td>
                     <td style={styles.td}>
                       {s.last_backup_at
-                        ? t('standby.backupAt', { date: fmtDate(s.last_backup_at), mb: ((s.last_backup_bytes ?? 0) / 1048576).toFixed(1) })
+                        ? t('standby.backupAt', { date: formatDateTime(s.last_backup_at), mb: ((s.last_backup_bytes ?? 0) / 1048576).toFixed(1) })
                         : s.status === 'paired' ? t('standby.backupNone') : '—'}
                       {s.status !== 'revoked' && s.last_backup_error && (
                         <div style={{ color: 'var(--danger)', fontSize: '0.8rem', marginTop: 4 }}>
@@ -290,7 +291,7 @@ export function StandbyServers() {
                     </td>
                     <td style={styles.td}>
                       {s.last_files_at
-                        ? t('standby.filesAt', { date: fmtDate(s.last_files_at), count: s.last_files_count ?? 0 })
+                        ? t('standby.filesAt', { date: formatDateTime(s.last_files_at), count: s.last_files_count ?? 0 })
                         : s.status === 'paired' ? t('standby.filesNone') : '—'}
                       {s.status !== 'revoked' && s.last_files_error && (
                         <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginTop: 4 }}>{s.last_files_error}</div>
@@ -298,14 +299,14 @@ export function StandbyServers() {
                     </td>
                     <td style={styles.td}>
                       {s.wireguard_keys === 'copied' && s.wireguard_keys_at
-                        ? t('standby.keysCopied', { date: fmtDate(s.wireguard_keys_at) })
+                        ? t('standby.keysCopied', { date: formatDateTime(s.wireguard_keys_at) })
                         : s.wireguard_keys === 'none' ? t('standby.keysNoneToCopy')
                           : s.status === 'paired' ? t('standby.keysNotYet') : '—'}
                       {s.status !== 'revoked' && s.wireguard_keys_error && (
                         <div style={{ color: 'var(--danger)', fontSize: '0.8rem', marginTop: 4 }}>{s.wireguard_keys_error}</div>
                       )}
                     </td>
-                    <td style={styles.td}>{s.last_seen_at ? fmtDate(s.last_seen_at) : '—'}</td>
+                    <td style={styles.td}>{s.last_seen_at ? formatDateTime(s.last_seen_at) : '—'}</td>
                     <td style={styles.td}>
                       {s.status === 'paired' && s.own_url?.startsWith('https://') ? (
                         <>

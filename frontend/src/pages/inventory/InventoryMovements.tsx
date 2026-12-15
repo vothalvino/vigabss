@@ -4,6 +4,7 @@
 // A tab of the Inventory page, next to the items whose stock the movements
 // change. It was a tab of Assets & Returns.
 // =============================================================================
+import { formatDateTime } from '@/lib/dates';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -84,7 +85,6 @@ export function InventoryMovements() {
     queryFn: fetchInventoryItemOptions,
   });
 
-  const formatDate = (d: string | null) => (d ? d.slice(0, 10) : '—');
 
   return (
     <div style={styles.page}>
@@ -147,7 +147,7 @@ export function InventoryMovements() {
                   )}
                   {movementsQ.data.data.map(row => (
                     <tr key={row.id} style={styles.tr}>
-                      <td style={styles.td}>{formatDate(row.created_at)}</td>
+                      <td style={styles.td}>{formatDateTime(row.created_at)}</td>
                       <td style={styles.td}>{row.transaction_type}</td>
                       <td style={styles.td}>
                         <strong>{row.item_name}</strong>

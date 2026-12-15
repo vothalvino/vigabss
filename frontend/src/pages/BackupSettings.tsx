@@ -16,13 +16,14 @@
 //      and the local .sql.gz files currently on disk.
 // =============================================================================
 
+import { formatDateTime } from '@/lib/dates';
 import { describeSchedule } from '@/components/SchedulePicker';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { api, authedFetch } from '@/api/client';
-import { styles, fmtDate } from './crudStyles';
+import { styles } from './crudStyles';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -343,12 +344,12 @@ export function BackupSettings() {
               <tr style={styles.tr}>
                 <td style={{ ...styles.td, fontWeight: 500 }}>{t('backups.lastScheduledRun')}</td>
                 <td style={styles.td}>
-                  {schedule?.last_run_at ? <>{fmtDate(schedule.last_run_at)} <StatusBadge value={schedule.last_status} /></> : '—'}
+                  {schedule?.last_run_at ? <>{formatDateTime(schedule.last_run_at)} <StatusBadge value={schedule.last_status} /></> : '—'}
                 </td>
               </tr>
               <tr style={styles.tr}>
                 <td style={{ ...styles.td, fontWeight: 500 }}>{t('backups.nextRun')}</td>
-                <td style={styles.td}>{schedule?.next_run_at ? fmtDate(schedule.next_run_at) : '—'}</td>
+                <td style={styles.td}>{schedule?.next_run_at ? formatDateTime(schedule.next_run_at) : '—'}</td>
               </tr>
               <tr style={styles.tr}>
                 <td style={{ ...styles.td, fontWeight: 500 }}>{t('backups.offsiteSource')}</td>
@@ -437,7 +438,7 @@ export function BackupSettings() {
         )}
         {!testMut.data && settings?.last_test_at && (
           <p style={{ ...styles.msg, fontSize: '0.78rem' }}>
-            {t('backups.lastTest', { date: fmtDate(settings.last_test_at) })}{' '}
+            {t('backups.lastTest', { date: formatDateTime(settings.last_test_at) })}{' '}
             <StatusBadge value={settings.last_test_status} />
             {settings.last_test_status === 'failed' && settings.last_test_error && ` — ${settings.last_test_error}`}
           </p>
@@ -468,7 +469,7 @@ export function BackupSettings() {
             <tbody>
               {runsQ.data.runs.map(run => (
                 <tr key={run.id} style={styles.tr} title={run.error_message ?? undefined}>
-                  <td style={styles.td}>{fmtDate(run.started_at)}</td>
+                  <td style={styles.td}>{formatDateTime(run.started_at)}</td>
                   <td style={styles.td}>{run.trigger_source}</td>
                   <td style={styles.td}><StatusBadge value={run.status} /></td>
                   <td style={styles.td}>{run.filename ?? '—'}</td>
@@ -502,7 +503,7 @@ export function BackupSettings() {
                 <tr key={file.filename} style={styles.tr}>
                   <td style={styles.td}>{file.filename}</td>
                   <td style={styles.td}>{fmtBytes(file.size_bytes)}</td>
-                  <td style={styles.td}>{fmtDate(file.modified_at)}</td>
+                  <td style={styles.td}>{formatDateTime(file.modified_at)}</td>
                   <td style={styles.td}>
                     <button
                       style={styles.actionBtn}

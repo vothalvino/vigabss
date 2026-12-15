@@ -7,6 +7,7 @@
 // ['scheduled-tasks'] query so the list refreshes automatically.
 // =============================================================================
 
+import { formatDateTime } from '@/lib/dates';
 import { SchedulePicker, describeSchedule } from '@/components/SchedulePicker';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -16,7 +17,7 @@ import { api } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { extractApiError } from '@/components/ClientFormModal';
-import { styles, modalStyles, RequiredMark, capitalize, fmtDate } from './crudStyles';
+import { styles, modalStyles, RequiredMark, capitalize } from './crudStyles';
 import { QueueStatusPanel } from './QueueStats';
 
 // ---------------------------------------------------------------------------
@@ -548,7 +549,7 @@ export function ScheduledTaskList() {
                       <td style={{ ...styles.td, textTransform: 'capitalize' }}>{task.priority}</td>
                       <td style={styles.td}>{task.is_enabled ? '✅' : '⏸'}</td>
                       <td style={styles.td}>
-                        {task.last_run_at ? fmtDate(task.last_run_at) : '—'} <StatusBadge status={task.last_status} />
+                        {task.last_run_at ? formatDateTime(task.last_run_at) : '—'} <StatusBadge status={task.last_status} />
                       </td>
                       <td style={styles.td}>
                         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.25rem', minWidth: 210 }}>

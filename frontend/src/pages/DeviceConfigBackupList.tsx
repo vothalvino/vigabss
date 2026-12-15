@@ -8,10 +8,11 @@
 // create/edit/delete actions.
 // =============================================================================
 
+import { formatDateTime } from '@/lib/dates';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
-import { styles, fmtDate } from './crudStyles';
+import { styles } from './crudStyles';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
@@ -152,7 +153,7 @@ export function DeviceConfigBackupList() {
                         {b.checksum ? `${b.checksum.slice(0, 12)}…` : '—'}
                       </td>
                       <td style={styles.td}>{methodLabel(b.capture_method)}</td>
-                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{b.created_at ? fmtDate(b.created_at) : '—'}</td>
+                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{b.created_at ? formatDateTime(b.created_at) : '—'}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -7,12 +7,13 @@
 //   3. Spectrum Scans      — scan job log with modal to create new scan requests
 // =============================================================================
 
+import { formatDateTime } from '@/lib/dates';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
-import { styles, modalStyles, RequiredMark, fmtDate } from './crudStyles';
+import { styles, modalStyles, RequiredMark } from './crudStyles';
 import { listTotal, unwrapData, fmtFixed } from '@/api/envelope';
 
 // ---------------------------------------------------------------------------
@@ -770,7 +771,7 @@ export function WirelessMetricsPage({ embeddedTab: tab }: { embeddedTab: Wireles
                         <td style={styles.tdNum}>{calc.frequency_mhz ?? '—'}</td>
                         <td style={styles.tdNum}>{fmtFixed(calc.distance_km, 3)}</td>
                         <td style={styles.tdNum}>{fmtFixed(calc.link_budget_db, 1)}</td>
-                        <td style={styles.td}>{fmtDate(calc.created_at)}</td>
+                        <td style={styles.td}>{formatDateTime(calc.created_at)}</td>
                         <td style={styles.td}>
                           <button
                             style={{ ...styles.actionBtn, color: 'var(--danger)' }}
@@ -856,8 +857,8 @@ export function WirelessMetricsPage({ embeddedTab: tab }: { embeddedTab: Wireles
                             {scan.status}
                           </span>
                         </td>
-                        <td style={styles.td}>{fmtDate(scan.started_at)}</td>
-                        <td style={styles.td}>{fmtDate(scan.completed_at)}</td>
+                        <td style={styles.td}>{formatDateTime(scan.started_at)}</td>
+                        <td style={styles.td}>{formatDateTime(scan.completed_at)}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -16,6 +16,7 @@
 //   • Batch disconnect — posts to /radius/sessions/disconnect-batch
 // =============================================================================
 
+import { formatDateTime } from '@/lib/dates';
 import { useState, useEffect, useRef } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -111,9 +112,6 @@ function sessionDuration(eventAt: string): string {
   return formatDuration(seconds);
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString();
-}
 
 
 // ---------------------------------------------------------------------------
@@ -598,7 +596,7 @@ export function RadiusSessions() {
                 <td style={{ ...s.td, fontFamily: 'monospace', fontSize: '0.78rem' }}>
                   {formatSessionId(session.session_id)}
                 </td>
-                <td style={s.td}>{formatDate(session.event_at)}</td>
+                <td style={s.td}>{formatDateTime(session.event_at)}</td>
                 <td style={s.td}>{formatDuration(session.session_duration)}</td>
                 <td style={s.td}>{sessionDuration(session.event_at)}</td>
                 <td style={s.td}>{formatBytes(session.bytes_in)}</td>

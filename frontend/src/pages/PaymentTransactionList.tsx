@@ -7,10 +7,11 @@
 // historical/audit view and exposes no create/edit/delete actions.
 // =============================================================================
 
+import { formatDateTime } from '@/lib/dates';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
-import { styles, fmtDate, fmtMoney } from './crudStyles';
+import { styles, fmtMoney } from './crudStyles';
 import { StatusBadge, type StatusColors } from '@/components/ui/StatusBadge';
 import { useTranslation } from 'react-i18next';
 
@@ -142,7 +143,7 @@ export function PaymentTransactionList() {
                       <td style={styles.td}>{fmtMoney(t.amount, t.currency)}</td>
                       <td style={styles.td}><StatusBadge status={t.gateway_status} colors={STATUS_COLORS} /></td>
                       <td style={styles.td}>{t.gateway_response_code ?? '—'}</td>
-                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{t.created_at ? fmtDate(t.created_at) : '—'}</td>
+                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{t.created_at ? formatDateTime(t.created_at) : '—'}</td>
                     </tr>
                   ))}
                 </tbody>

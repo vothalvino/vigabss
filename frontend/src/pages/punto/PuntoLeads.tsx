@@ -12,7 +12,7 @@ import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { EmptyState, ErrorState, LoadingState } from '@/components/FetchStates';
-import { formatDate } from '@/lib/dates';
+import { formatDateTime } from '@/lib/dates';
 import { fetchPuntoLeads, puntoKeys } from './puntoApi';
 import { StatusChip, mutedText, pageTitle } from './puntoUi';
 import { LeadSigning } from './PuntoSupport';
@@ -58,7 +58,7 @@ export function PuntoLeads() {
               </div>
               <div style={{ marginTop: 6, fontSize: '0.85rem', display: 'flex', flexWrap: 'wrap', gap: '4px 12px' }}>
                 <span>{t('punto.leads.plan', { plan: l.desired_plan_name || t('punto.leads.noPlan') })}</span>
-                <span style={{ color: 'var(--text-secondary)' }}>{t('punto.leads.createdAt', { date: formatDate(l.created_at) })}</span>
+                <span style={{ color: 'var(--text-secondary)' }}>{t('punto.leads.createdAt', { date: formatDateTime(l.created_at) })}</span>
                 {l.converted_client_id && (
                   <Link to={`/punto/clientes/${l.converted_client_id}`}>{t('punto.leads.viewClient')}</Link>
                 )}

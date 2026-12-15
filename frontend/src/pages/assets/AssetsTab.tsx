@@ -2,6 +2,7 @@
 // Assets tab: register equipment, hand it to a client or device, take it back,
 // retire it, and open a return to the vendor
 // =============================================================================
+import { formatDateTime } from '@/lib/dates';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -505,8 +506,8 @@ function AssetDetail({ asset, onClose, onEdit, onReturn, onDelete, onLabel }: {
                   {[row.client_name, row.device_name && `${row.device_name}${row.port_name ? ` (${row.port_name})` : ''}`].filter(Boolean).join(' · ') || '—'}
                   {row.notes && <div style={sty.hint}>{row.notes}</div>}
                 </td>
-                <td style={sty.td}>{formatDate(row.assigned_at)}</td>
-                <td style={sty.td}>{row.returned_at ? formatDate(row.returned_at) : tk('assets.current')}</td>
+                <td style={sty.td}>{formatDateTime(row.assigned_at)}</td>
+                <td style={sty.td}>{row.returned_at ? formatDateTime(row.returned_at) : tk('assets.current')}</td>
               </tr>
             ))}
           </tbody>
@@ -525,7 +526,7 @@ function AssetDetail({ asset, onClose, onEdit, onReturn, onDelete, onLabel }: {
                 <td style={sty.td}><strong>{row.rma_number}</strong></td>
                 <td style={sty.td}>{row.reason ? tk(`rmaReasons.${row.reason}`) : '—'}</td>
                 <td style={sty.td}><span style={statusStyle(row.status)}>{tk(`rmaStatus.${row.status}`, { defaultValue: row.status })}</span></td>
-                <td style={sty.td}>{formatDate(row.created_at)}</td>
+                <td style={sty.td}>{formatDateTime(row.created_at)}</td>
               </tr>
             ))}
           </tbody>
