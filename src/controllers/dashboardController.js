@@ -35,7 +35,7 @@ const SUMMARY_QUERIES = {
          FROM invoices
          WHERE organization_id = ? AND deleted_at IS NULL AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)`,
   tickets: 'SELECT COUNT(*) AS total, SUM(status = \'open\') AS open_count FROM tickets WHERE organization_id = ?',
-  devices: 'SELECT COUNT(*) AS total, SUM(snmp_enabled = 1) AS monitored FROM devices WHERE organization_id = ?',
+  devices: 'SELECT COUNT(*) AS total, SUM(snmp_enabled = 1) AS monitored, SUM(status = \'online\') AS online FROM devices WHERE organization_id = ? AND deleted_at IS NULL',
 };
 
 /**
@@ -122,9 +122,9 @@ async function deviceHealth(req, res, next) {
          d.type,
          COUNT(*) AS total,
          SUM(d.snmp_enabled = 1) AS monitored,
-         SUM(d.status = 'active') AS active
+         SUM(d.status = 'online') AS active
        FROM devices d
-       WHERE d.organization_id = ?
+       WHERE d.organization_id = ? AND d.deleted_at IS NULL
        GROUP BY d.type`,
       [req.orgId],
     );
