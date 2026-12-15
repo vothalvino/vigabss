@@ -23,6 +23,7 @@ import { api } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { styles } from './crudStyles';
+import { ManualSuspensionCard } from '@/components/ManualSuspensionCard';
 
 interface EvaluatedContract {
   rule_id: number;
@@ -182,6 +183,9 @@ export function SuspensionConsole() {
           )}
         </section>
       )}
+
+      {/* ---- One client, by hand ---- */}
+      {canRun && <ManualSuspensionCard onDone={() => { void qc.invalidateQueries({ queryKey: ['suspension-logs'] }); }} />}
 
       {/* ---- History ---- */}
       <section style={box}>

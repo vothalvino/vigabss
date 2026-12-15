@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The Suspension console can suspend or reconnect one client by hand.** The console could only preview and run the automatic rules. A new card finds a client, lists their contracts in service or suspended, and cuts or restores one after a second confirming click. It uses the same action as the contract page, so the history below records it under the staff member's name, and a refusal (for example a client exempt from suspension) is shown as the server gives it. The card needs the right to change contracts.
+
 - **The portal says why the privacy notice is not in the reader's language.** The built-in privacy notice is one legal text, in Spanish for a Mexican organization and in English otherwise. A client reading the portal in another language now sees a line above it saying the notice is the official legal text and which language it is written in. An organization's own notice gets no such line, since its language is not known.
 
 - **The client portal writes amounts as money.** Payments, invoices, invoice details, data packs and the balance on the home page show "$3,237.00" in place of "3237.00 MXN" or "MXN 3237.00"; an amount in another currency keeps its code.

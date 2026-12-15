@@ -7740,6 +7740,26 @@
     "errorCol": "What went wrong"
   },
   "suspensionConsole": {
+    "manual": {
+      "title": "Suspend or reconnect one client by hand",
+      "hint": "Find the client, then cut or restore one of their contracts. It is recorded in the history below under your name.",
+      "client": "Client",
+      "loadError": "The client's contracts could not be loaded.",
+      "none": "This client has no contract in service or suspended.",
+      "contract": "Contract #{{id}}",
+      "inService": "In service",
+      "cut": "Suspended",
+      "suspend": "Suspend",
+      "reconnect": "Reconnect",
+      "confirmSuspend": "Cut this service now?",
+      "confirmReconnect": "Restore this service now?",
+      "yesSuspend": "Yes, suspend",
+      "yesReconnect": "Yes, reconnect",
+      "working": "Working…",
+      "suspended": "Contract #{{id}} was suspended.",
+      "reconnected": "Contract #{{id}} was reconnected.",
+      "failed": "The change could not be made."
+    },
     "title": "Suspension console",
     "description": "Preview who the auto-suspension rules would act on, run them on demand, and see what they did.",
     "manageRules": "Manage the rules →",
