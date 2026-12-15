@@ -101,3 +101,12 @@ describe('editing the notice text requires a new version', () => {
     expect(db.query.mock.calls.some(([sql]) => /^UPDATE `?organizations`?/i.test(sql))).toBe(false);
   });
 });
+
+test('a bundled notice says which language it is written in; an organization\'s own text claims none', async () => {
+  const own = await getNotice(5, runner().run);
+  expect(own.language).toBeNull();
+
+  const bundled = (org) => getNotice(5, jest.fn(async (sql) => (/FROM organizations/.test(sql) ? [[org]] : /^SELECT id/.test(sql) ? [[{ id: 1 }]] : [[]])));
+  expect((await bundled({ ...ORG, privacy_notice: null })).language).toBe('es');
+  expect((await bundled({ ...ORG, privacy_notice: null, locale: 'global' })).language).toBe('en');
+});

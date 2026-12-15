@@ -1757,6 +1757,7 @@ router.get('/privacy-notice', async (req, res, next) => {
         version: notice.version,
         hash: notice.hash,
         content: notice.content,
+        language: notice.language,
         accepted: rows.length > 0,
         accepted_at: rows[0]?.given_at ?? null,
       },

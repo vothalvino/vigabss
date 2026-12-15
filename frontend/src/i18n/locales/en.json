@@ -7697,6 +7697,10 @@
     }
   },
   "portalPrivacy": {
+    "writtenIn": {
+      "es": "This notice is the official legal text and is written in Spanish. Accepting it accepts that text.",
+      "en": "This notice is the official legal text and is written in English. Accepting it accepts that text."
+    },
     "loadError": "The privacy notice could not be loaded. Please try again.",
     "acceptedOn": "You accepted this privacy notice on {{date}}.",
     "pendingPrompt": "Please read the notice below and accept it.",

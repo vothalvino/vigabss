@@ -20,6 +20,8 @@ interface PrivacyNotice {
   version: string;
   hash: string;
   content: string;
+  /** The language the notice is written in, when the server knows it. */
+  language?: 'es' | 'en' | null;
   accepted: boolean;
   accepted_at: string | null;
 }
@@ -40,7 +42,7 @@ async function portalFetch<T>(path: string, opts: RequestInit = {}): Promise<T> 
 }
 
 export function PortalPrivacy() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
 
   const notice = useQuery({
@@ -95,6 +97,11 @@ export function PortalPrivacy() {
         )}
       </div>
 
+      {/* The notice is one legal text; a reader using another language is told why it is not translated. */}
+      {n.language && !(i18n.language ?? 'en').toLowerCase().startsWith(n.language) && (
+        <p style={styles.languageNote}>{t(`portalPrivacy.writtenIn.${n.language}`)}</p>
+      )}
+
       <Suspense fallback={<p>{t('common.loading')}</p>}>
         <MarkdownView markdown={n.content} />
       </Suspense>
@@ -116,6 +123,7 @@ const styles = {
     border: '1px solid var(--border)',
     background: 'var(--bg-subtle)',
   },
+  languageNote: { margin: '0 0 1rem', fontSize: '0.85rem', color: 'var(--text-secondary)' },
   accepted: { color: 'var(--success, #2e7d32)', fontSize: '0.9rem' },
   pending: { fontSize: '0.9rem', color: 'var(--text-secondary)' },
   acceptBtn: {
