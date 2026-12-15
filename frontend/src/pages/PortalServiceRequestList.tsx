@@ -20,12 +20,16 @@ import { api } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { styles } from './crudStyles';
+import { Link, useNavigate } from 'react-router-dom';
 import { extractApiError, overlay, modalBox, errorBox, labelStyle, inputStyle, submitBtn, cancelBtn } from '@/components/ClientFormModal';
 
 interface ServiceRequest {
   id: number;
   client_id: number;
   client_name: string | null;
+  contract_id?: number | null;
+  /** The work order created to carry out a visit request. */
+  work_order_id?: number | null;
   request_type: string;
   status: string;
   payload: Record<string, unknown> | string | null;
@@ -51,6 +55,8 @@ function payloadOf(req: ServiceRequest): Record<string, unknown> {
   }
   return req.payload;
 }
+
+const textOf = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined);
 
 function fmt(dateStr: string | null | undefined): string {
   if (!dateStr) return '—';
@@ -134,6 +140,10 @@ export function PortalServiceRequestList() {
   const [typeFilter, setTypeFilter] = useState('');
   const [acting, setActing] = useState<{ req: ServiceRequest; action: Action } | null>(null);
   const canUpdate = can(user, 'portal_service_requests.update');
+  // A visit request is carried out as a work order, made from here.
+  const canCreateWorkOrder = canUpdate && can(user, 'work_orders.create');
+  const canOpenWorkOrders = can(user, 'work_orders.view');
+  const navigate = useNavigate();
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['portal-service-requests-staff', page, statusFilter, typeFilter],
@@ -199,8 +209,21 @@ export function PortalServiceRequestList() {
                             <button type="button" style={{ ...styles.actionBtn, color: 'var(--danger)' }} onClick={() => setActing({ req, action: 'reject' })}>{t('portalServiceRequests.actions.reject')}</button>
                           </>
                         )}
+                        {canCreateWorkOrder && req.status === 'approved' && req.request_type === 'visit_schedule' && !req.work_order_id && (
+                          <button type="button" style={styles.actionBtn} onClick={() => navigate('/work-orders', { state: { visitRequest: {
+                            requestId: req.id, clientId: req.client_id, clientName: req.client_name ?? undefined, contractId: req.contract_id ?? null,
+                            preferredDate: textOf(payloadOf(req).preferred_date), notes: textOf(payloadOf(req).notes),
+                          } } })}>{t('portalServiceRequests.actions.createWorkOrder')}</button>
+                        )}
                         {canUpdate && req.status === 'approved' && (
                           <button type="button" style={styles.actionBtn} onClick={() => setActing({ req, action: 'complete' })}>{t('portalServiceRequests.actions.complete')}</button>
+                        )}
+                        {!!req.work_order_id && (
+                          <div style={{ fontSize: '0.8rem' }}>
+                            {canOpenWorkOrders
+                              ? <Link to={`/work-orders?show=${req.work_order_id}`} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{t('portalServiceRequests.workOrder', { id: req.work_order_id })}</Link>
+                              : <span style={{ color: 'var(--text-muted)' }}>{t('portalServiceRequests.workOrder', { id: req.work_order_id })}</span>}
+                          </div>
                         )}
                       </td>
                     </tr>

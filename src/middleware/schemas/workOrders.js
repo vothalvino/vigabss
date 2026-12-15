@@ -41,6 +41,8 @@ const createWorkOrder = {
   longitude: { type: 'number', required: false },
   address: { type: 'string', required: false, max: 500 },
   notes: { type: 'string', required: false },
+  // The approved portal visit request this work order carries out.
+  portal_service_request_id: { type: 'number', required: false },
   ...TARGET_FIELDS,
 };
 

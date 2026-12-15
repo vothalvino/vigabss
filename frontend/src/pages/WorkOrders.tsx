@@ -7,6 +7,8 @@
 
 import { ListSearch } from '@/components/ListSearch';
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { ShownNotice, useShownId } from './billingCase';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
@@ -69,6 +71,18 @@ interface WorkOrderBody {
   contract_id?: number;
   service_order_id?: number;
   work_type?: string;
+  /** The approved portal visit request this work order carries out. */
+  portal_service_request_id?: number;
+}
+
+/** What the Portal Requests page hands over for a visit request. */
+interface VisitRequestPrefill {
+  requestId: number;
+  clientId: number;
+  clientName?: string;
+  contractId?: number | null;
+  preferredDate?: string;
+  notes?: string;
 }
 
 // PATCH accepts a subset of fields, and (unlike create) allows explicit null to
@@ -128,8 +142,9 @@ const PRIORITIES = ['low', 'medium', 'high', 'critical'];
 // API helpers
 // ---------------------------------------------------------------------------
 
-async function fetchWorkOrders(page: number, statusFilter: string, orderBy: string, order: string, search: string): Promise<ListResponse<WorkOrder>> {
+async function fetchWorkOrders(page: number, statusFilter: string, orderBy: string, order: string, search: string, onlyId: number | null): Promise<ListResponse<WorkOrder>> {
   const query: Record<string, string | number> = { page, limit: PAGE_SIZE, order_by: orderBy, order };
+  if (onlyId !== null) query.id = onlyId;
   if (statusFilter) query.status = statusFilter;
   if (search) query.search = search;
   const res = await api.GET('/work-orders', {
@@ -760,12 +775,40 @@ export function WorkOrders() {
   const [form, setForm] = useState<Partial<WorkOrderBody>>({});
   const [formErr, setFormErr] = useState('');
   const sort = useTableSort('created_at', 'DESC');
+  const [shownId, clearShown] = useShownId();
+
+  // Arriving from an approved portal visit request opens the form with the
+  // client, the contract and the client's own words already filled in.
+  const visitRequest = (useLocation().state as { visitRequest?: VisitRequestPrefill } | null)?.visitRequest ?? null;
+  const [visitClientName, setVisitClientName] = useState('');
+  useEffect(() => {
+    if (!visitRequest || !Number.isInteger(visitRequest.requestId) || !Number.isInteger(visitRequest.clientId)) return;
+    const lines = [
+      visitRequest.preferredDate ? t('workOrders.visitRequest.preferredDate', { date: visitRequest.preferredDate }) : '',
+      visitRequest.notes ?? '',
+    ].filter(Boolean);
+    setEditingRow(null);
+    setInitialForm({});
+    setForm({
+      title: t('workOrders.visitRequest.title'),
+      description: lines.join('\n') || undefined,
+      work_type: 'maintenance',
+      client_id: visitRequest.clientId,
+      contract_id: visitRequest.contractId ?? undefined,
+      portal_service_request_id: visitRequest.requestId,
+    });
+    setVisitClientName(visitRequest.clientName ?? `#${visitRequest.clientId}`);
+    setFormErr('');
+    setShowModal(true);
+    // Once, on arrival: the prefill travels in the navigation state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => { setPage(1); }, [sort.sortBy, sort.sortDir]);
 
   const workOrdersQ = useQuery({
-    queryKey: ['workOrders', page, statusFilter, sort.sortBy, sort.sortDir, search],
-    queryFn: () => fetchWorkOrders(page, statusFilter, sort.order_by, sort.order, search),
+    queryKey: ['workOrders', page, statusFilter, sort.sortBy, sort.sortDir, search, shownId],
+    queryFn: () => fetchWorkOrders(page, statusFilter, sort.order_by, sort.order, search, shownId),
   });
 
   const sitesQ = useQuery({ queryKey: ['workOrders', 'siteOptions'], queryFn: () => fetchOptions('/sites') });
@@ -851,6 +894,7 @@ export function WorkOrders() {
     setEditingRow(null);
     setInitialForm({});
     setForm({});
+    setVisitClientName('');
     setFormErr('');
     setShowModal(true);
   };
@@ -887,6 +931,7 @@ export function WorkOrders() {
         </button>
       </div>
 
+      {shownId !== null && <ShownNotice onClear={clearShown} />}
       {/* Filters */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
         <ListSearch placeholder={t('listSearch.workOrders')} onSearch={term => { setSearch(term); setPage(1); }} />
@@ -1106,7 +1151,7 @@ export function WorkOrders() {
               <ClientPicker
                 required={false}
                 value={form.client_id ?? ''}
-                initialName={editingRow?.client_name ?? ''}
+                initialName={editingRow?.client_name ?? visitClientName}
                 onChange={(id) => setForm(f => ({ ...f, client_id: id || undefined }))}
               />
               <label style={modalStyles.label}>
