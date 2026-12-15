@@ -235,7 +235,7 @@ test('full operator workflow smoke test', async ({ page, request }) => {
   // A retry of this test finds the cashier its first attempt opened.
   const alreadyOpen = await page.getByTestId('my-cashier-bar').isVisible({ timeout: 3_000 }).catch(() => false);
   if (!alreadyOpen) {
-    await page.getByRole('button', { name: /open cashier/i }).click();
+    await page.getByRole('button', { name: /open my cashier/i }).click();
     const cashierDialog = page.getByRole('dialog', { name: /open cashier/i });
     await cashierDialog.getByLabel(/cash counted in the drawer/i).fill('0');
     await cashierDialog.getByRole('button', { name: /^open cashier$/i }).click();
