@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.84 — 2026-12-15
+
 - **Pages that showed only a day for a moment now show its time.** Like Audit Logs, these now show the time to the second in the reader's time zone, with the zone named: API Tokens (last used, expires), Payment Transactions, Payment Problems, the public invoice (paid), RADIUS Sessions, Outages (started, resolved), reseller logins, PAC Providers (last stamp), Scheduled Tasks and DR Drill Status (last run), Backup Settings, Standby Servers, Device Config Backups, Discovery Scans, Wireless Management and Metrics, Speed Tests and fiber tests, Inventory Movements, Assets (assigned, returned, created), Asset Returns, a reseller's leads and win-back contacts. Warranty expiry, filing dates and fiber install dates stay as dates.
 
 - **Opening and closing a cashier is one clear step.** The Cashier page now starts with a "My cashier" card: whether it is open, the cash that should be in the drawer, and one large button to open it or close it. While it is closed the card says what the last close left in the drawer. While it is open it lists the cash that left the drawer and, for a person with receivers, offers "Hand over cash". Closing is guided: count, type the total, and read the result. The result says whether the count matched or by how much it is short or over, that the money stays in the drawer, and that it is counted again at the next opening.
