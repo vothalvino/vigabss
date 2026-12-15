@@ -66,7 +66,7 @@ describe('Session hardening', () => {
   describe('rate-limit carve-out', () => {
     it('session-keepalive endpoints use the dedicated session bucket, not the general API bucket', async () => {
       const res = await request(app).get('/api/v1/auth/me');
-      // sessionLimiter default 240/window; apiLimiter (1000) must be skipped,
+      // sessionLimiter default 240/window; apiLimiter (2000) must be skipped,
       // otherwise its policy header would be the one reported here.
       expect(res.headers['ratelimit-policy']).toContain('240');
     });
@@ -78,7 +78,7 @@ describe('Session hardening', () => {
 
     it('general API endpoints stay on the general bucket', async () => {
       const res = await request(app).get('/api/v1/clients');
-      expect(res.headers['ratelimit-policy']).toContain('1000');
+      expect(res.headers['ratelimit-policy']).toContain('2000');
     });
 
     it('login stays on the strict auth limiter (brute-force guard unchanged)', async () => {

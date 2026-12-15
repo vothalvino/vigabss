@@ -3,7 +3,7 @@
 // =============================================================================
 // The 5 multipart file-upload routes in src/routes/import.js
 // (POST /import/*/upload) accepted unlimited concurrent requests before this
-// fix — only the app-wide apiLimiter (default 1000/window) and the admin IP
+// fix — only the app-wide apiLimiter (default 2000/window) and the admin IP
 // allowlist applied. uploadLimiter (src/middleware/rateLimit.js) was already
 // fully built and exported but never referenced by any route
 // (tests/rateLimiter.test.js only asserted its shape/export, never that it

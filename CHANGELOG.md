@@ -6,6 +6,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 ## Unreleased
 
 - Site and NAS pages: the **Overview** tab was an empty tab that said "Select a tab". It is now a summary. A site shows its devices and how many are offline, its NAS, open work orders, and ongoing outages with the date of the last one. A NAS shows whether it is reachable and when that was last checked, its active sessions, and its tunnel with the time of last contact. Each figure opens the tab behind it.
+- The general request limit is now **2,000 requests per signed-in user every 15 minutes** (it was 1,000). Someone moving quickly through many pages could reach the old limit and see pages fail to load. An install that sets `RATE_LIMIT_API` keeps its own value.
+- Sidebar **View all**: a user whose group gives them pages in Billing, Network or Administration without the matching role tier (a support-role user, for example) saw "View all" and got "permission denied" on clicking it. The section pages now open for any signed-in user; each still lists only the pages that user may open.
 - Dashboard: **Devices online** showed how many devices have SNMP turned on, so a network with every device up could read "0 / 9". It now counts the devices whose status is online, as the device table and the NOC dashboard do, and leaves archived devices out.
 - Quote page: a quote that already became an invoice no longer offers Edit, Reject, Approve or Add Item; the server refused those and the page only showed an error.
 - Device, site, NAS, quote and purchase order pages said "not found" whenever loading failed, including when the server was busy or answered "too many requests". They now say that the record is missing only when it is, and otherwise ask to reload.
