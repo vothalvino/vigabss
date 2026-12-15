@@ -2830,6 +2830,7 @@
       "overdue": "Overdue"
     },
     "form": {
+      "chooseClient": "Choose a client.",
       "clientId": "Client ID",
       "invoiceId": "Invoice ID (optional)",
       "totalAmount": "Total Amount",
@@ -3084,6 +3085,7 @@
     "review": "Review",
     "process": "Process",
     "form": {
+      "chooseClient": "Choose a client.",
       "clientId": "Client ID",
       "amount": "Amount",
       "reason": "Reason",
@@ -3134,6 +3136,7 @@
     "transition": "Transition",
     "evidence": "Evidence",
     "form": {
+      "chooseClient": "Choose a client.",
       "clientId": "Client ID",
       "type": "Type",
       "description": "Description",
