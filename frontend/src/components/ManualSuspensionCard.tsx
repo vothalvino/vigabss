@@ -13,6 +13,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
+import { invalidateContractViews } from '@/api/queryKeys';
 import { ClientPicker } from '@/components/ClientPicker';
 import { extractApiError } from '@/components/ClientFormModal';
 
@@ -53,7 +54,7 @@ export function ManualSuspensionCard({ onDone }: { onDone: () => void }) {
       setMsg({ ok: true, text: t(v.action === 'suspend' ? 'suspensionConsole.manual.suspended' : 'suspensionConsole.manual.reconnected', { id: v.id }) });
       setAsking(null);
       void qc.invalidateQueries({ queryKey: ['manual-suspension', 'contracts'] });
-      void qc.invalidateQueries({ queryKey: ['contracts'] });
+      void invalidateContractViews(qc, String(v.id));
       onDone();
     },
     onError: (err: unknown) => { setMsg({ ok: false, text: extractApiError(err, t('suspensionConsole.manual.failed')) }); setAsking(null); },
