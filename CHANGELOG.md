@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Reports no longer opens on an empty page.** Reports opens on the dashboard, which showed only "No widgets configured" until someone set widgets up. With no widgets it now shows the revenue report, with a line saying why and an "Add widgets" link to the Widgets tab.
+
 - **The portal says why the privacy notice is not in the reader's language.** The built-in privacy notice is one legal text, in Spanish for a Mexican organization and in English otherwise. A client reading the portal in another language now sees a line above it saying the notice is the official legal text and which language it is written in. An organization's own notice gets no such line, since its language is not known.
 
 - **The client portal writes amounts as money.** Payments, invoices, invoice details, data packs and the balance on the home page show "$3,237.00" in place of "3237.00 MXN" or "MXN 3237.00"; an amount in another currency keeps its code.
