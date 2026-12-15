@@ -122,7 +122,8 @@ router.get('/', requirePermission('audit_logs.view'), async (req, res, next) => 
     const userIds = [...new Set(rows.map((r) => r.user_id).filter((id) => Number.isInteger(id)))];
     if (userIds.length > 0) {
       const [users] = await db.query(
-        `SELECT id, TRIM(CONCAT(COALESCE(first_name, ''), ' ', COALESCE(last_name, ''))) AS name, email
+        `/* org-scoped by: the ids come from this scope's own audit rows */ /* includes deleted rows: an entry keeps naming its user after the account is removed */
+         SELECT id, TRIM(CONCAT(COALESCE(first_name, ''), ' ', COALESCE(last_name, ''))) AS name, email
            FROM users WHERE id IN (${userIds.map(() => '?').join(', ')})`,
         userIds,
       );
