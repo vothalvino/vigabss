@@ -19,6 +19,7 @@ import { useWebSocket } from '@/api/useWebSocket';
 import { useOrgCurrency } from '@/auth/useOrgCurrency';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
+import { apiFetch } from '@/api/apiFetch';
 import { Button, Badge, Field } from '@/components/ui';
 import {
   resolveModel, buildChart, buildChartFromSeries, isDemoInstall, type Range,
@@ -146,6 +147,14 @@ export function OperationsConsole() {
   const sitesQ = useQuery({ queryKey: ['dashboard-sites'], queryFn: fetchSites, refetchInterval: 60_000, enabled: isReal });
   const devicesQ = useQuery({ queryKey: ['dashboard-network-devices'], queryFn: fetchNetworkDevices, refetchInterval: 60_000, enabled: isReal });
 
+  // Ongoing outages and open alarms, for people who may see network monitoring.
+  const seesMonitoring = isReal && can(user, 'noc.view');
+  const outagesQ = useQuery({ queryKey: ['dashboard-outages'], queryFn: () => apiFetch<{ data: unknown[] }>('/noc/outages'), refetchInterval: 60_000, enabled: seesMonitoring });
+  const alarmsQ = useQuery({ queryKey: ['dashboard-alarms'], queryFn: () => apiFetch<{ data: Array<{ count: number }> }>('/noc/alarms'), refetchInterval: 60_000, enabled: seesMonitoring });
+  const trouble = seesMonitoring && outagesQ.data && alarmsQ.data
+    ? { outages: outagesQ.data.data.length, alarms: alarmsQ.data.data.reduce((sum, a) => sum + Number(a.count || 0), 0) }
+    : null;
+
   // Live notifications → silently refresh KPIs (proven pattern from AdminDashboard).
   const { lastMessage: liveEvent } = useWebSocket('notifications');
   useEffect(() => {
@@ -233,7 +242,7 @@ export function OperationsConsole() {
       </div>
 
       {/* KPI row */}
-      <KpiRow kpis={kpis} />
+      <KpiRow kpis={kpis} trouble={trouble} />
 
       {/* Throughput + live events */}
       <div className="fi-row">

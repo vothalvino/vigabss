@@ -76,10 +76,11 @@ describe('KpiRow role visibility', () => {
     expect(screen.queryByRole('link', { name: /Open Tickets/ })).not.toBeInTheDocument();
   });
 
-  it('support can open tickets but does not get a dead device link', () => {
+  it('support can open tickets, and Devices Online leads to monitoring, not the device list', () => {
     renderRow('support');
     expect(screen.getByRole('link', { name: /Open Tickets/ })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Devices Online/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: /Devices Online/ }));
+    expect(mockNavigate).toHaveBeenCalledWith('/noc-dashboard');
   });
 });
 
@@ -96,10 +97,24 @@ describe('KpiRow deep links', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/clients');
   });
 
-  it('Devices Online tile navigates to the device map', () => {
+  it('Devices Online tile opens network monitoring for someone who may see it', () => {
     renderRow('admin');
     fireEvent.click(screen.getByRole('link', { name: /Devices Online/ }));
-    expect(mockNavigate).toHaveBeenCalledWith('/devices');
+    expect(mockNavigate).toHaveBeenCalledWith('/noc-dashboard');
+  });
+
+  it('shows ongoing outages and active alarms when given, linked to network monitoring', () => {
+    mockRole('admin');
+    render(<MemoryRouter><KpiRow kpis={kpis} trouble={{ outages: 2, alarms: 1 }} /></MemoryRouter>);
+    expect(screen.getByText('Ongoing Outages')).toBeInTheDocument();
+    expect(screen.getByText('1 active alarm')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: /Ongoing outages/ }));
+    expect(mockNavigate).toHaveBeenCalledWith('/noc-dashboard');
+  });
+
+  it('leaves the outages tile out when there is nothing to show', () => {
+    renderRow('admin');
+    expect(screen.queryByText('Ongoing Outages')).not.toBeInTheDocument();
   });
 
   it('Overdue tile navigates to overdue invoices, also via keyboard', () => {

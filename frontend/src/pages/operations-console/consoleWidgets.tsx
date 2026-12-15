@@ -16,6 +16,7 @@ import {
   type KpiModel, type SiteModel, type DeviceModel, type EventModel, type DeviceStatus,
 } from './consoleModel';
 import { canOpenConsoleRoute } from './consoleAccess';
+import { RecordLink } from '@/components/RecordLink';
 import { useTranslation } from 'react-i18next';
 
 // Sparkline now lives in @/components/ui/Sparkline (shared across pages);
@@ -41,7 +42,10 @@ function cpuColor(v: number | null): string {
 // KPI row
 // ---------------------------------------------------------------------------
 
-export function KpiRow({ kpis: k }: { kpis: KpiModel }) {
+/** Ongoing outages and open alarms, for people who may see network monitoring. */
+export interface NetworkTrouble { outages: number; alarms: number }
+
+export function KpiRow({ kpis: k, trouble }: { kpis: KpiModel; trouble?: NetworkTrouble | null }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -69,6 +73,8 @@ export function KpiRow({ kpis: k }: { kpis: KpiModel }) {
   const linkClass = (to: string, extra = '') =>
     `fi-kpi${extra}${canOpenConsoleRoute(user, to) ? ' fi-kpi-link' : ''}`;
 
+  const devicesTo = canOpenConsoleRoute(user, '/noc-dashboard') ? '/noc-dashboard' : '/devices';
+
   return (
     <div className="fi-kpi-grid">
       {/* active clients — admin only, jumps to the client list */}
@@ -95,8 +101,9 @@ export function KpiRow({ kpis: k }: { kpis: KpiModel }) {
         </div>
         <Sparkline points={k.mrr.spark} h={22} />
       </div>
-      {/* devices online — jumps to the device map */}
-      <div className={linkClass('/devices')} {...linkProps('/devices', 'Devices Online — open device map')}>
+      {/* devices online — jumps to network monitoring, or the device list for
+          someone who may not open monitoring */}
+      <div className={linkClass(devicesTo)} {...linkProps(devicesTo, devicesTo === '/devices' ? 'Devices Online — open device map' : 'Devices Online — open network monitoring')}>
         <div className="fi-kpi-top">
           <span className="fi-kpi-label">{t('ui.consoleWidgets.devicesOnline')}</span>
           <span className="fi-dot" style={{ background: 'var(--success)' }} />
@@ -110,6 +117,17 @@ export function KpiRow({ kpis: k }: { kpis: KpiModel }) {
           <i style={{ width: (k.devicesOnline.total ? (k.devicesOnline.online / k.devicesOnline.total) * 100 : 0).toFixed(1) + '%' }} />
         </div>
       </div>
+      {/* ongoing outages and open alarms — jumps to network monitoring */}
+      {trouble && (
+        <div className={linkClass('/noc-dashboard')} {...linkProps('/noc-dashboard', 'Ongoing outages — open network monitoring')}>
+          <div className="fi-kpi-top">
+            <span className="fi-kpi-label">{t('ui.consoleWidgets.ongoingOutages')}</span>
+            <span className="fi-dot" style={{ background: trouble.outages > 0 ? 'var(--danger)' : trouble.alarms > 0 ? 'var(--warning)' : 'var(--success)' }} />
+          </div>
+          <div className="fi-kpi-num" style={trouble.outages > 0 ? { color: 'var(--danger)' } : undefined}>{trouble.outages.toLocaleString()}</div>
+          <span className="fi-kpi-label">{t('ui.consoleWidgets.activeAlarms', { count: trouble.alarms })}</span>
+        </div>
+      )}
       {/* live sessions */}
       <div className="fi-kpi">
         <div className="fi-kpi-top">
@@ -399,7 +417,7 @@ export function DeviceTable({
     const sparkStroke = d.status === 'degraded' ? 'var(--warning)' : 'var(--accent)';
     return {
       status: <Badge tone={st.tone}><span className="fi-dot fi-dot-sm" style={{ background: 'currentColor', marginRight: 6 }} />{st.label}</Badge>,
-      device: <div className="fi-dev"><span className="n">{d.name}</span><span className="s">{d.sub}</span></div>,
+      device: <div className="fi-dev"><span className="n">{d.id ? <RecordLink kind="device" id={d.id} name={d.name} /> : d.name}</span><span className="s">{d.sub}</span></div>,
       ip: <span className="mono" style={dimmed(d.status === 'offline')}>{d.ip}</span>,
       type: <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>{d.type}</span>,
       tp: (

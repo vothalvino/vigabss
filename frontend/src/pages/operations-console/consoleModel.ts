@@ -34,6 +34,8 @@ export interface KpiModel {
 export interface SiteModel { code: string; util: number; status: SiteStatus; }
 
 export interface DeviceModel {
+  /** The device's id, when the row is a real device (links to its page). */
+  id?: number;
   status: DeviceStatus;
   name: string;
   sub: string;
@@ -467,6 +469,7 @@ export function mapDevice(r: DeviceRow): DeviceModel {
   const subParts = [r.manufacturer, kindLabel].filter(Boolean);
   return {
     status,
+    id: r.id,
     name: r.name,
     sub: subParts.join(' · ') || '—',
     ip: r.ip_address || '—',
