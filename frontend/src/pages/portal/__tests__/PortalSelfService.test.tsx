@@ -73,12 +73,12 @@ describe('portal self-service pages', () => {
         meta: { page: 1, limit: 20, total: 1, pages: 1 },
       })));
     renderPage(<PortalPayments />);
-    expect(await screen.findByText('500.00 MXN')).toBeInTheDocument();
+    expect(await screen.findByText('$500.00')).toBeInTheDocument();
     expect(screen.getByText('SPEI')).toBeInTheDocument();
     expect(screen.getByText('REF-1')).toBeInTheDocument();
     expect(calls().some(c => c.url === '/api/v1/portal/payments?page=1&limit=20')).toBe(true);
     // The credit it already holds shows on the pay-ahead card.
-    expect(await screen.findByText('Your credit: 150.00 MXN')).toBeInTheDocument();
+    expect(await screen.findByText('Your credit: $150.00')).toBeInTheDocument();
   });
 
   it('Payments opens a pay-ahead checkout for the amount the customer chooses', async () => {
@@ -112,7 +112,7 @@ describe('portal self-service pages', () => {
 
     expect(await screen.findByText('110 GB')).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Buy' }));
-    expect(screen.getByText('An invoice for 99.00 MXN will be issued.')).toBeInTheDocument();
+    expect(screen.getByText('An invoice for $99.00 will be issued.')).toBeInTheDocument();
     expect(calls().filter(c => c.method === 'POST')).toEqual([]);
 
     await user.click(screen.getByRole('button', { name: 'Confirm purchase' }));

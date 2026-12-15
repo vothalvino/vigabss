@@ -6,6 +6,7 @@
 // the pack, so it asks for confirmation first.
 // =============================================================================
 
+import { formatMoney } from '@/lib/money';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -100,11 +101,11 @@ export function PortalDataPacks() {
                   </td>
                   <td style={styles.td}>{gb(p.data_gb)}</td>
                   <td style={styles.td}>{t('portalDataPacks.days', { count: p.validity_days })}</td>
-                  <td style={styles.td}>{Number(p.price).toFixed(2)} {p.currency}</td>
+                  <td style={styles.td}>{formatMoney(p.price, p.currency)}</td>
                   <td style={styles.td}>
                     {confirming?.id === p.id ? (
                       <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                        <span>{t('portalDataPacks.confirm', { price: `${Number(p.price).toFixed(2)} ${p.currency}` })}</span>
+                        <span>{t('portalDataPacks.confirm', { price: formatMoney(p.price, p.currency) })}</span>
                         <button type="button" style={styles.button} disabled={buy.isPending} onClick={() => buy.mutate(p)}>
                           {buy.isPending ? t('portalDataPacks.buying') : t('portalDataPacks.confirmBuy')}
                         </button>

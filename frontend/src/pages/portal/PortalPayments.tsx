@@ -8,6 +8,7 @@
 // The gateway brings it back here with ?payment=success|cancelled.
 // =============================================================================
 
+import { formatMoney } from '@/lib/money';
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -54,7 +55,7 @@ function PayAhead() {
       <h2 id="portal-pay-ahead" style={{ margin: '0 0 6px', fontSize: '1.05rem' }}>{t('portalPayments.advance.title')}</h2>
       <p style={{ ...styles.muted, margin: '0 0 10px' }}>{t('portalPayments.advance.help')}</p>
       {balance < 0 && (
-        <p style={{ margin: '0 0 10px', fontWeight: 600 }}>{t('portalPayments.advance.credit', { amount: `${(-balance).toFixed(2)} ${currency}`.trim() })}</p>
+        <p style={{ margin: '0 0 10px', fontWeight: 600 }}>{t('portalPayments.advance.credit', { amount: formatMoney(-balance, currency) })}</p>
       )}
       {back === 'success' && <p role="status" style={{ margin: '0 0 10px', color: 'var(--success)' }}>{t('portalPayments.advance.thanks')}</p>}
       {back === 'cancelled' && <p role="status" style={{ ...styles.muted, margin: '0 0 10px' }}>{t('portalPayments.advance.cancelled')}</p>}
@@ -123,7 +124,7 @@ export function PortalPayments() {
               {payments.map(p => (
                 <tr key={p.id}>
                   <td style={styles.td}>{p.payment_date ? String(p.payment_date).slice(0, 10) : '—'}</td>
-                  <td style={styles.td}>{Number(p.amount).toFixed(2)} {p.currency}</td>
+                  <td style={styles.td}>{formatMoney(p.amount, p.currency)}</td>
                   <td style={styles.td}>{p.payment_method ? t(`paymentMethods.${p.payment_method}`, { defaultValue: p.payment_method }) : '—'}</td>
                   <td style={styles.td}>{p.reference_number || '—'}</td>
                   <td style={styles.td}>{t(`portalPayments.statuses.${p.status}`, { defaultValue: p.status })}</td>

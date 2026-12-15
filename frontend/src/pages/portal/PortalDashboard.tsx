@@ -5,6 +5,7 @@
 // unpaid invoices, open tickets.
 // =============================================================================
 
+import { formatMoney } from '@/lib/money';
 import { PortalReferralCard } from './PortalReferralCard';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -159,7 +160,7 @@ export function PortalDashboard() {
                 fontSize: '2rem', fontWeight: 700,
                 color: b.balance > 0 ? 'var(--danger)' : '#16a34a',
               }}>
-                {b.currency} {b.balance.toFixed(2)}
+                {formatMoney(b.balance, b.currency)}
               </div>
             ))}
             <p style={styles.muted}>{t('portalDashboard.outstandingBalance')}</p>
