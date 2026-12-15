@@ -247,7 +247,13 @@ export function CashierSessionsTable({ sessions, onChanged }: { sessions: Reconc
     '',
   ];
 
-  if (sessions.length === 0) return <p style={styles.msg}>{t('ui.cashReconciliationList.noSessionsFound')}</p>;
+  // The result of a close stays on screen even when the closed cashier has
+  // left the list (a matched count is settled at once).
+  const closeDialog = closingId !== null && (
+    <CashierCloseDialog sessionId={closingId} onClose={() => setClosingId(null)} onClosed={onChanged} />
+  );
+
+  if (sessions.length === 0) return <><p style={styles.msg}>{t('ui.cashReconciliationList.noSessionsFound')}</p>{closeDialog}</>;
 
   return (
     <>
@@ -350,13 +356,7 @@ export function CashierSessionsTable({ sessions, onChanged }: { sessions: Reconc
         </table>
       </div>
 
-      {closingId !== null && (
-        <CashierCloseDialog
-          sessionId={closingId}
-          onClose={() => setClosingId(null)}
-          onClosed={onChanged}
-        />
-      )}
+      {closeDialog}
       {review && (
         <CashierReviewDialog
           sessionId={review.id}

@@ -3009,7 +3009,7 @@
       "rejected": "Rechazado"
     },
     "pickups": {
-      "title": "Retiros de efectivo por supervisores",
+      "title": "Efectivo que salió de esta caja",
       "none": "Ninguno.",
       "record": "Registrar retiro de efectivo",
       "amount": "Monto retirado",

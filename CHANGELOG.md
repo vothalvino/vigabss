@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The result of closing a cashier stays on screen.** After a close from the "My cashier" card, the result (matched, or short or over by how much) disappeared the moment the cashier was closed, and the card did not say what was left in the drawer until the page was reloaded. The result now stays until "Done" is pressed. The same applied to closing from a person's cashier page when the closed cashier left the list. The list of cash that left a cashier is now titled "Cash that left this cashier", since it holds hand-overs as well as supervisors' pickups.
+
 ## 0.1.0-alpha.84 — 2026-12-15
 
 - **Pages that showed only a day for a moment now show its time.** Like Audit Logs, these now show the time to the second in the reader's time zone, with the zone named: API Tokens (last used, expires), Payment Transactions, Payment Problems, the public invoice (paid), RADIUS Sessions, Outages (started, resolved), reseller logins, PAC Providers (last stamp), Scheduled Tasks and DR Drill Status (last run), Backup Settings, Standby Servers, Device Config Backups, Discovery Scans, Wireless Management and Metrics, Speed Tests and fiber tests, Inventory Movements, Assets (assigned, returned, created), Asset Returns, a reseller's leads and win-back contacts. Warranty expiry, filing dates and fiber install dates stay as dates.

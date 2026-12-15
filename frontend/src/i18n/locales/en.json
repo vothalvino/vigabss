@@ -3009,7 +3009,7 @@
       "rejected": "Rejected"
     },
     "pickups": {
-      "title": "Cash picked up by supervisors",
+      "title": "Cash that left this cashier",
       "none": "None.",
       "record": "Record cash pickup",
       "amount": "Amount taken",

@@ -3009,7 +3009,7 @@
       "rejected": "Rejeitado"
     },
     "pickups": {
-      "title": "Retiradas de dinheiro por supervisores",
+      "title": "Dinheiro que saiu deste caixa",
       "none": "Nenhuma.",
       "record": "Registrar retirada de dinheiro",
       "amount": "Valor retirado",
