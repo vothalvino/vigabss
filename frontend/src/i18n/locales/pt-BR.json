@@ -2819,8 +2819,35 @@
     "width58": "58mm"
   },
   "taxReports": {
-    "title": "Exportação de Relatório Fiscal",
-    "description": "Exporte registros de faturamento para um intervalo de datas em CSV ou JSON.",
+    "title": "Relatórios fiscais",
+    "description": "Veja faturas, pagamentos ou notas de crédito de um período com seus totais, e exporte em CSV ou JSON para contabilidade e declarações.",
+    "show": "Ver na tela",
+    "showError": "Não foi possível carregar o relatório. Tente novamente.",
+    "resultLabel": "Relatório",
+    "recordCount_one": "{{count}} registro",
+    "recordCount_other": "{{count}} registros",
+    "firstRows": "Mostrando os primeiros {{shown}} de {{total}}. Exporte para obter todos.",
+    "resultTitle": {
+      "invoices": "Faturas",
+      "payments": "Pagamentos",
+      "credit_notes": "Notas de crédito"
+    },
+    "columns": {
+      "invoice_number": "Fatura",
+      "credit_note_number": "Nota de crédito",
+      "created_at": "Data",
+      "payment_date": "Data",
+      "client_name": "Cliente",
+      "client_tax_id": "CPF/CNPJ",
+      "subtotal": "Subtotal",
+      "tax_amount": "Imposto",
+      "total": "Total",
+      "amount": "Valor",
+      "status": "Status",
+      "cfdi_uuid": "Folio fiscal",
+      "payment_method": "Forma de pagamento",
+      "reference_number": "Referência"
+    },
     "from": "De",
     "to": "Até",
     "type": "Tipo de Documento",

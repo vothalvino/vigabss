@@ -2819,8 +2819,35 @@
     "width58": "58mm"
   },
   "taxReports": {
-    "title": "Tax Report Export",
-    "description": "Export billing records for a date range as CSV or JSON for accounting and tax filing.",
+    "title": "Tax Reports",
+    "description": "See invoices, payments or credit notes for a date range with their totals, and export them as CSV or JSON for accounting and tax filing.",
+    "show": "Show on screen",
+    "showError": "The report could not be loaded. Please try again.",
+    "resultLabel": "Report",
+    "recordCount_one": "{{count}} record",
+    "recordCount_other": "{{count}} records",
+    "firstRows": "Showing the first {{shown}} of {{total}}. Export to get them all.",
+    "resultTitle": {
+      "invoices": "Invoices",
+      "payments": "Payments",
+      "credit_notes": "Credit notes"
+    },
+    "columns": {
+      "invoice_number": "Invoice",
+      "credit_note_number": "Credit note",
+      "created_at": "Date",
+      "payment_date": "Date",
+      "client_name": "Client",
+      "client_tax_id": "Tax ID",
+      "subtotal": "Subtotal",
+      "tax_amount": "Tax",
+      "total": "Total",
+      "amount": "Amount",
+      "status": "Status",
+      "cfdi_uuid": "Fiscal folio",
+      "payment_method": "Method",
+      "reference_number": "Reference"
+    },
     "from": "From",
     "to": "To",
     "type": "Document Type",
