@@ -13,6 +13,7 @@
 //     the first UI entry point for it)
 // =============================================================================
 
+import { fractionToPercent, percentToFraction } from '@/lib/percent';
 import { useState } from 'react';
 import { useTimedMessage } from '@/hooks/useTimedMessage';
 import { useParams, useNavigate, Link } from 'react-router-dom';
@@ -349,7 +350,8 @@ function EditQuoteModal({ quote, onClose, onSaved }: EditQuoteModalProps) {
     quote_number: quote.quote_number ?? '',
     valid_until: quote.valid_until ? quote.valid_until.split('T')[0] : '',
     currency: quote.currency || 'MXN',
-    tax_rate: quote.tax_rate ?? '',
+    // Typed and shown as a percentage; stored as a fraction.
+    tax_rate: fractionToPercent(quote.tax_rate),
     subtotal: quote.subtotal ?? '',
     tax_amount: quote.tax_amount ?? '',
     total: quote.total ?? '',
@@ -367,7 +369,7 @@ function EditQuoteModal({ quote, onClose, onSaved }: EditQuoteModalProps) {
       if (form.quote_number.trim()) body.quote_number = form.quote_number.trim();
       if (form.valid_until) body.valid_until = form.valid_until;
       if (form.currency.trim()) body.currency = form.currency.trim();
-      if (form.tax_rate !== '') body.tax_rate = Number(form.tax_rate);
+      if (form.tax_rate !== '') body.tax_rate = percentToFraction(form.tax_rate);
       if (form.subtotal !== '') body.subtotal = Number(form.subtotal);
       if (form.tax_amount !== '') body.tax_amount = Number(form.tax_amount);
       if (form.total !== '') body.total = Number(form.total);
@@ -411,7 +413,7 @@ function EditQuoteModal({ quote, onClose, onSaved }: EditQuoteModalProps) {
 
           <label style={modalStyles.label}>
             {t('quoteDetail.editFields.taxRate')}
-            <input style={modalStyles.input} type="number" min={0} max={1} step="0.0001" value={form.tax_rate} onChange={e => setField('tax_rate', e.target.value)} />
+            <input style={modalStyles.input} type="number" min={0} max={100} step="0.01" value={form.tax_rate} onChange={e => setField('tax_rate', e.target.value)} />
           </label>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0 12px' }}>

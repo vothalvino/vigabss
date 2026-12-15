@@ -104,7 +104,7 @@ describe('BackupSettings page', () => {
   it('renders schedule, saved destination, and run history', async () => {
     renderPage();
     await waitFor(() => expect(screen.getByText(/Database Backups/)).toBeInTheDocument());
-    expect(await screen.findByText(/0 3 \* \* \*/)).toBeInTheDocument();
+    expect(await screen.findByText(/Every day at 03:00/)).toBeInTheDocument();
     expect(await screen.findByDisplayValue('vigabss-backups')).toBeInTheDocument();
     // The filename shows in BOTH the runs table and the local-files table.
     expect((await screen.findAllByText('vigabss_2026-07-17.sql.gz')).length).toBe(2);

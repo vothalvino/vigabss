@@ -5,6 +5,7 @@
 // /config-backup-schedules, opens that page).
 // =============================================================================
 
+import { SchedulePicker, describeSchedule } from '@/components/SchedulePicker';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
@@ -100,8 +101,7 @@ function ScheduleForm({ initial, onSave, onClose, saving, editMode }: ScheduleFo
             <input style={inp} type="number" min="1" value={deviceId} onChange={e => setDeviceId(e.target.value)} placeholder={t('ui.configBackupScheduleList.deviceIdOptional')} />
           </div>
           <div style={{ marginBottom: '0.75rem' }}>
-            <label style={modalStyles.label}>{t('config_backup_schedules.cron_expression')}</label>
-            <input style={inp} value={cronExpression} onChange={e => setCronExpression(e.target.value)} placeholder="0 2 * * *" />
+            <SchedulePicker value={cronExpression} onChange={setCronExpression} inputStyle={inp} />
           </div>
           <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
             <input type="checkbox" id="is_enabled_sched" checked={isEnabled} onChange={e => setIsEnabled(e.target.checked)} />
@@ -188,7 +188,7 @@ export function ConfigBackupSchedulePanel() {
             <table style={styles.table}>
               <thead>
                 <tr>
-                  {['Name', 'Device', 'Cron', 'Enabled', 'Last Run', 'Last Status', 'Actions'].map(h => <th key={h} style={styles.th}>{h}</th>)}
+                  {['Name', 'Device', t('config_backup_schedules.schedule'), 'Enabled', 'Last Run', 'Last Status', 'Actions'].map(h => <th key={h} style={styles.th}>{h}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -196,7 +196,7 @@ export function ConfigBackupSchedulePanel() {
                   <tr key={s.id} style={styles.tr}>
                     <td style={styles.td}><strong>{s.schedule_name}</strong></td>
                     <td style={styles.td}>{s.device_id ?? '—'}</td>
-                    <td style={styles.td}><code style={{ fontSize: '0.8rem' }}>{s.cron_expression}</code></td>
+                    <td style={styles.td} title={s.cron_expression}>{describeSchedule(s.cron_expression, t)}</td>
                     <td style={styles.td}>{s.is_enabled ? 'Yes' : 'No'}</td>
                     <td style={styles.td}>{s.last_run_at ? new Date(s.last_run_at).toLocaleString() : '—'}</td>
                     <td style={styles.td}>{s.last_status ?? '—'}</td>

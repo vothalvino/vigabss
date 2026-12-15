@@ -7,6 +7,7 @@
 // ['scheduled-tasks'] query so the list refreshes automatically.
 // =============================================================================
 
+import { SchedulePicker, describeSchedule } from '@/components/SchedulePicker';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
@@ -180,7 +181,7 @@ function TaskModal({ task, onClose, onSaved }: TaskModalProps) {
   const [form, setForm] = useState({
     task_name: task?.task_name ?? '',
     task_type: task?.task_type ?? TASK_TYPES[0],
-    cron_expression: task?.cron_expression ?? '',
+    cron_expression: task?.cron_expression ?? '0 2 * * *',
     description: task?.description ?? '',
     payload: '',
     priority: task?.priority ?? 'normal',
@@ -230,7 +231,7 @@ function TaskModal({ task, onClose, onSaved }: TaskModalProps) {
       return;
     }
     if (!form.cron_expression.trim()) {
-      setError('Cron expression is required.');
+      setError(t('ui.scheduledTaskList.scheduleRequired'));
       return;
     }
     if (form.payload) {
@@ -287,18 +288,9 @@ function TaskModal({ task, onClose, onSaved }: TaskModalProps) {
             </select>
           </label>
 
-          <label style={modalStyles.label}>
-            {t('ui.scheduledTaskList.cronExpression')}<RequiredMark />
-            <input
-              style={modalStyles.input}
-              type="text"
-              maxLength={100}
-              value={form.cron_expression}
-              onChange={e => setField('cron_expression', e.target.value)}
-              placeholder="0 2 * * *"
-              required
-            />
-          </label>
+          <div style={{ marginBottom: '0.9rem' }}>
+            <SchedulePicker value={form.cron_expression} onChange={cron => setField('cron_expression', cron)} inputStyle={modalStyles.input} />
+          </div>
 
           <label style={modalStyles.label}>
             {t('ui.scheduledTaskList.priority')}
@@ -541,7 +533,7 @@ export function ScheduledTaskList() {
               <table style={styles.table}>
                 <thead>
                   <tr>
-                    {['ID', 'Task', 'Type', 'Cron', 'Priority', 'Enabled', 'Last Run', 'Actions'].map(
+                    {['ID', 'Task', 'Type', t('ui.scheduledTaskList.schedule'), 'Priority', 'Enabled', 'Last Run', 'Actions'].map(
                       h => <th key={h} style={styles.th}>{h}</th>,
                     )}
                   </tr>
@@ -552,7 +544,7 @@ export function ScheduledTaskList() {
                       <td style={styles.td}>#{task.id}</td>
                       <td style={{ ...styles.td, fontWeight: 500 }}>{task.task_name}</td>
                       <td style={styles.td}>{task.task_type.replace(/_/g, ' ')}</td>
-                      <td style={{ ...styles.td, fontFamily: 'monospace' }}>{task.cron_expression ?? '—'}</td>
+                      <td style={styles.td} title={task.cron_expression ?? undefined}>{describeSchedule(task.cron_expression, t)}</td>
                       <td style={{ ...styles.td, textTransform: 'capitalize' }}>{task.priority}</td>
                       <td style={styles.td}>{task.is_enabled ? '✅' : '⏸'}</td>
                       <td style={styles.td}>

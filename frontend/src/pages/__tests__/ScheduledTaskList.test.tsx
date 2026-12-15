@@ -65,10 +65,10 @@ describe('ScheduledTaskList page', () => {
     await waitFor(() => expect(screen.getByText('⏰ Scheduled Tasks')).toBeInTheDocument());
   });
 
-  it('renders a task row with its cron expression', async () => {
+  it('renders a task row with its schedule in words', async () => {
     renderList();
     await waitFor(() => expect(screen.getByText('nightly-suspend')).toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText('0 2 * * *')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Every day at 02:00')).toBeInTheDocument());
   });
 
   it('shows empty message when no tasks', async () => {

@@ -7,6 +7,7 @@
 // invalidating the ['tax-rates'] query so the list refreshes.
 // =============================================================================
 
+import { fractionToPercent, percentToFraction } from '@/lib/percent';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
@@ -107,7 +108,8 @@ function TaxRateModal({ taxRate, onClose, onSaved }: TaxRateModalProps) {
   const isEdit = taxRate !== null;
   const [form, setForm] = useState({
     name: taxRate?.name ?? '',
-    rate: taxRate?.rate != null ? String(taxRate.rate) : '',
+    // Typed and shown as a percentage; stored as a fraction.
+    rate: fractionToPercent(taxRate?.rate),
     description: taxRate?.description ?? '',
     is_default: taxRate ? Boolean(taxRate.is_default) : false,
     status: taxRate?.status ?? 'active',
@@ -122,7 +124,7 @@ function TaxRateModal({ taxRate, onClose, onSaved }: TaxRateModalProps) {
     mutationFn: () => {
       const body: TaxRateBody = {
         name: form.name.trim(),
-        rate: Number(form.rate),
+        rate: percentToFraction(form.rate),
         is_default: form.is_default,
         status: form.status,
       };
@@ -143,8 +145,8 @@ function TaxRateModal({ taxRate, onClose, onSaved }: TaxRateModalProps) {
       return;
     }
     const rate = Number(form.rate);
-    if (form.rate === '' || Number.isNaN(rate) || rate < 0 || rate > 1) {
-      setError('Rate must be a decimal between 0 and 1 (e.g. 0.16 for 16%).');
+    if (form.rate === '' || Number.isNaN(rate) || rate < 0 || rate > 100) {
+      setError(t('ui.taxRateList.ratePercentError'));
       return;
     }
     setError('');
@@ -180,13 +182,13 @@ function TaxRateModal({ taxRate, onClose, onSaved }: TaxRateModalProps) {
           </label>
 
           <label style={modalStyles.label}>
-            {t('ui.taxRateList.rateDecimalEG0')}<RequiredMark />
+            {t('ui.taxRateList.ratePercent')}<RequiredMark />
             <input
               style={modalStyles.input}
               type="number"
               min={0}
-              max={1}
-              step="0.0001"
+              max={100}
+              step="0.01"
               value={form.rate}
               onChange={e => setField('rate', e.target.value)}
               required

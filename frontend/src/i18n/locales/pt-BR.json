@@ -1919,7 +1919,7 @@
       "quoteNumber": "Número do orçamento",
       "validUntil": "Válido até",
       "currency": "Moeda",
-      "taxRate": "Taxa de imposto (0–1, ex. 0.16)",
+      "taxRate": "Taxa de imposto (%)",
       "subtotal": "Subtotal",
       "taxAmount": "Imposto",
       "total": "Total",
@@ -4140,7 +4140,7 @@
     "edit": "Editar Agendamento",
     "schedule_name": "Nome do Agendamento",
     "device_id": "Dispositivo",
-    "cron_expression": "Expressao Cron",
+    "schedule": "Agendamento",
     "is_enabled": "Habilitado",
     "last_run_at": "Ultima Execucao",
     "last_status": "Ultimo Status",
@@ -5675,7 +5675,7 @@
     "createScheduledReport": "Criar Relatório Agendado",
     "reportDefName": "Nome do Relatório",
     "format": "Formato",
-    "cronExpression": "Expressão Cron",
+    "schedule": "Agendamento",
     "recipients": "Destinatários (separados por vírgula)",
     "customReports": "Relatórios Personalizados",
     "createCustomReport": "Criar Relatório Personalizado",
@@ -10903,7 +10903,8 @@
       "taskName": "Nome da tarefa ",
       "eGNightlyAutoSuspend": "ex.: suspensao-automatica-noturna",
       "taskType": "Tipo de tarefa ",
-      "cronExpression": "Expressão cron ",
+      "schedule": "Agendamento",
+      "scheduleRequired": "Escolha com que frequência a tarefa é executada.",
       "priority": "Prioridade",
       "description": "Descrição",
       "payloadJson": "Payload (JSON)",
@@ -11189,7 +11190,8 @@
       "close": "Fechar",
       "name": "Nome ",
       "eGVat20Iva": "ex.: \"ICMS 18%\", \"VAT 20%\", \"IVA 16%\"",
-      "rateDecimalEG0": "Alíquota (decimal, ex.: 0.16 = 16%) ",
+      "ratePercent": "Taxa (%), por exemplo 16 ",
+      "ratePercentError": "Informe a taxa como porcentagem entre 0 e 100, por exemplo 16.",
       "description": "Descrição",
       "optionalExplanationOrLegalReference": "Explicação ou referência legal opcional",
       "status": "Status",
@@ -11229,7 +11231,8 @@
       "postalCodes": "Códigos postais",
       "codesRangesAndPrefixesComma": "Códigos, faixas e prefixos separados por vírgula, ex.: 21000-22999 (MX), 0801-0899 (PA), 3000-3999 (AU), K1A* (CA). Um cliente cujo endereço de serviço cai em um deles recebe esta alíquota em vez da padrão da organização. As faixas só comparam códigos do mesmo tamanho; use um * no final para sistemas alfanuméricos. Deixe em branco para uma regra que não se baseia em CEP.",
       "taxType": "Tipo de imposto",
-      "rateDecimalEG0": "Alíquota (decimal, ex.: 0.16 = 16%) ",
+      "ratePercent": "Taxa (%), por exemplo 16 ",
+      "ratePercentError": "Informe a taxa como porcentagem entre 0 e 100, por exemplo 16.",
       "status": "Status",
       "defaultRuleAppliedWhenNo": "Regra padrão (aplicada quando nenhuma região corresponde)",
       "cancel": "Cancelar",
@@ -13674,6 +13677,38 @@
       "accepted": "Aceito",
       "rejected": "Rejeitado",
       "overdue": "Atrasado"
+    }
+  },
+  "schedulePicker": {
+    "howOften": "Com que frequência",
+    "minute": "Minuto da hora",
+    "weekday": "Dia da semana",
+    "dayOfMonth": "Dia do mês",
+    "time": "Horário",
+    "customLabel": "Expressão de agendamento",
+    "customHint": "Cinco campos: minuto, hora, dia do mês, mês, dia da semana. Para agendamentos que as opções acima não cobrem.",
+    "shortMonths": "Meses com menos de {{day}} dias são ignorados.",
+    "frequency": {
+      "hourly": "A cada hora",
+      "daily": "Todos os dias",
+      "weekly": "Toda semana",
+      "monthly": "Todo mês",
+      "custom": "Personalizado"
+    },
+    "days": {
+      "0": "domingo",
+      "1": "segunda-feira",
+      "2": "terça-feira",
+      "3": "quarta-feira",
+      "4": "quinta-feira",
+      "5": "sexta-feira",
+      "6": "sábado"
+    },
+    "describe": {
+      "hourly": "A cada hora, no minuto {{minute}}",
+      "daily": "Todos os dias às {{time}}",
+      "weekly": "Toda semana, {{day}} às {{time}}",
+      "monthly": "Dia {{day}} de cada mês às {{time}}"
     }
   }
 }
