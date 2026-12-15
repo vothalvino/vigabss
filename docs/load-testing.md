@@ -101,7 +101,7 @@ All settings are environment variables; defaults are in parentheses.
 | `LOADTEST_DURATION`    | run        | `10`                          | Seconds per scenario.                            |
 | `LOADTEST_CONNECTIONS` | run        | `25`                          | Concurrent autocannon connections.               |
 | `LOADTEST_PIPELINING`  | run        | `1`                           | Pipelined requests per connection.               |
-| `RATE_LIMIT_API`       | server     | `1000`                        | **Bump for load tests.** Deployment overrides may be lower. |
+| `RATE_LIMIT_API`       | server     | `2000`                        | **Bump for load tests.** Deployment overrides may be lower. |
 | `RATE_LIMIT_AUTH`      | server     | `20`                          | Bump for load tests.                             |
 | `DB_POOL_SIZE`         | server     | `20`                          | Increase if `connections` exceeds this number.   |
 
