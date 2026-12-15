@@ -7,6 +7,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 - **Schedules and tax rates are entered in plain terms.** Forms that asked for a cron expression (Scheduled Tasks, Config Backup Schedules, scheduled reports) now ask "How often": every hour, day, week or month, with a time. Lists show the schedule in words, such as "Every day at 02:00". An unusual schedule stays editable under "Custom". Tax Rates, Tax Rules and the quote form take the rate as a percentage (16) in place of a decimal (0.16). What is stored is unchanged.
 
+- **Reports no longer opens on an empty page.** Reports opens on the dashboard, which showed only "No widgets configured" until someone set widgets up. With no widgets it now shows the revenue report, with a line saying why and an "Add widgets" link to the Widgets tab.
+
 - **Concession Titles and Regulatory Filings can be added and edited.** Both pages were lists with no way to put anything in them. Each now has an "Add" button and an "Edit" button per row, shown to staff who hold the create or update right. A filing picks its concession title by number from a list. Column headings, types and statuses are translated.
 
 - **The portal says why the privacy notice is not in the reader's language.** The built-in privacy notice is one legal text, in Spanish for a Mexican organization and in English otherwise. A client reading the portal in another language now sees a line above it saying the notice is the official legal text and which language it is written in. An organization's own notice gets no such line, since its language is not known.

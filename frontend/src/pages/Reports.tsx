@@ -1,8 +1,7 @@
 // =============================================================================
 // VigaBSS 5.0 — Reports Page
 // =============================================================================
-// Page at /reports. Provides four report tabs:
-//
+// Page at /reports. Its first report tabs:
 //   1. Revenue     — financial summary (invoiced, collected, outstanding, net
 //                    income) for a configurable date range; bar chart of
 //                    revenue vs. expenses
@@ -36,6 +35,7 @@ import { apiFetch } from '@/api/apiFetch';
 import { LineChart } from './reports/LineChart';
 import { styles, Modal, Field, currency } from './reports/shared';
 import { AnalyticsDashboard } from './AnalyticsDashboard';
+import { DashboardEmptyNote } from './reports/DashboardEmptyNote';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -1477,7 +1477,7 @@ export function Reports() {
 
       <ReportsTabBar tab={tab} shown={shown} onTabChange={setTab} />
 
-      {tab === 'dashboard' && <AnalyticsDashboard />}
+      {tab === 'dashboard' && <AnalyticsDashboard whenEmpty={<><DashboardEmptyNote onAdd={shown.includes('widgets') ? () => setTab('widgets') : undefined} /><RevenueTab /></>} />}
       {tab === 'revenue' && <RevenueTab />}
       {tab === 'growth' && <GrowthTab />}
       {tab === 'aging' && <AgingTab />}

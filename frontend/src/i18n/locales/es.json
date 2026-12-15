@@ -5665,6 +5665,8 @@
     }
   },
   "reports": {
+    "dashboardEmpty": "El tablero aún no tiene widgets, por eso aquí se muestra el reporte de ingresos.",
+    "dashboardAddWidgets": "Agregar widgets",
     "networkTab": "Red",
     "complianceTab": "Cumplimiento",
     "scheduledTab": "Programados",
