@@ -1208,7 +1208,7 @@
     "modalTitle": "Aviso de simulação de DR",
     "neverRun": {
       "headline": "⚠️ A simulação trimestral de DR nunca foi executada",
-      "detail": "Nenhuma simulação de recuperação de desastres foi registrada ainda. Siga o runbook de DR para validar seu procedimento de backup e restauração."
+      "detail": "Nenhum simulado de recuperação foi registrado ainda. Abra a página do simulado e clique em Executar simulado agora para verificar se o seu backup pode ser restaurado."
     },
     "failed": {
       "headline": "🚨 A última simulação de DR FALHOU ({{date}})",
@@ -1217,10 +1217,10 @@
     },
     "overdue": {
       "headline": "⚠️ Simulação de DR atrasada — Última há {{days}} dias ({{date}})",
-      "detail": "A simulação trimestral de recuperação de desastres não foi executada há mais de 90 dias. Agende uma simulação manual conforme o runbook de DR para confirmar a recuperabilidade."
+      "detail": "Nenhum simulado de recuperação passou em mais de 90 dias. Abra a página do simulado e clique em Executar simulado agora para verificar se o seu backup ainda pode ser restaurado."
     },
-    "hint": "Verificações automáticas (backup + consultas de integridade) são executadas trimestralmente. As fases 2–3 (destruição + restauração) devem ser executadas manualmente em uma instância de teste.",
-    "openRunbook": "Abrir runbook de DR",
+    "hint": "Um simulado faz um backup novo, verifica-o e o restaura em um banco de dados temporário que depois é removido. Seus dados reais não são alterados.",
+    "openRunbook": "Abrir a página do simulado",
     "dismiss": "Reconhecer e dispensar nesta sessão"
   },
   "emailVerify": {
@@ -5687,7 +5687,7 @@
       "audit": "Auditoria e Exportacao"
     },
     "consent": {
-      "clientId": "ID do Cliente",
+      "clientId": "Cliente",
       "purpose": "Finalidade",
       "givenAt": "Consentimento Fornecido",
       "status": "Status",
@@ -5726,7 +5726,7 @@
       "created": "Solicitação DSAR registrada",
       "createError": "Não foi possível registrar a solicitação. Verifique o ID do cliente e os campos.",
       "resolveError": "Não foi possível atualizar a solicitação.",
-      "clientId": "ID do cliente",
+      "clientId": "Cliente",
       "notes": "Notas",
       "create": "Registrar solicitação",
       "fulfill": "Marcar atendida",
@@ -5797,7 +5797,7 @@
       }
     },
     "identity": {
-      "clientId": "ID do Cliente",
+      "clientId": "Cliente",
       "idType": "Tipo de ID",
       "status": "Status",
       "checksumValid": "Checksum Valido"
@@ -9722,10 +9722,7 @@
       "lastRun": "Última execução",
       "daysSinceDrill": "Dias desde o simulado",
       "overdue": "Atrasado",
-      "lastError": "Último erro",
-      "drRunbook": "📖 Runbook de recuperação",
-      "loadingRunbook": "Carregando runbook…",
-      "failedToLoadTheRunbook": "Não foi possível carregar o documento do runbook."
+      "lastError": "Último erro"
     },
     "escalationList": {
       "escalateTicket": "Escalar chamado",
@@ -13389,6 +13386,10 @@
     "invalid": "Informe um valor de 0 ou mais."
   },
   "drDrillRun": {
+    "ifFailsTitle": "Se um simulado falhar",
+    "ifFails1": "Leia a linha Último erro acima. Ela indica a etapa que falhou.",
+    "ifFails2": "Verifique Configurações de backup: a pasta de backups deve existir e ter espaço livre.",
+    "ifFails3": "Clique em Executar simulado agora novamente. Se continuar falhando, não confie nos backups até que passe; contate o suporte do VigaBSS.",
     "what": "O simulado faz um backup novo, verifica se está completo, restaura-o em uma cópia de teste do banco de dados para provar que pode ser restaurado, e verifica tanto os dados em produção quanto a cópia restaurada em busca de vínculos quebrados e dinheiro que não fecha. O banco em produção nunca é tocado. Ele roda sozinho a cada trimestre; rode-o manualmente após instalar e após carregar dados reais.",
     "runNow": "Executar simulado agora",
     "running": "Simulado em andamento…",

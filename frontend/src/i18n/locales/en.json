@@ -1208,7 +1208,7 @@
     "modalTitle": "DR Drill Warning",
     "neverRun": {
       "headline": "⚠️ Quarterly DR Drill Has Never Been Run",
-      "detail": "No disaster-recovery drill has been recorded yet. Please follow the DR runbook to validate your backup and restore procedure."
+      "detail": "No disaster-recovery drill has been recorded yet. Open the drill page and press Run drill now to check that your backup can be restored."
     },
     "failed": {
       "headline": "🚨 Last DR Drill FAILED ({{date}})",
@@ -1217,10 +1217,10 @@
     },
     "overdue": {
       "headline": "⚠️ DR Drill Overdue — Last Run {{days}} days ago ({{date}})",
-      "detail": "The quarterly disaster-recovery drill has not been run in over 90 days. Please schedule a manual drill per the DR runbook to confirm recoverability."
+      "detail": "No disaster-recovery drill has passed in over 90 days. Open the drill page and press Run drill now to check that your backup can still be restored."
     },
-    "hint": "Automated checks (backup + integrity queries) run every quarter. Phases 2–3 (destroy + restore) must be run manually on a test instance.",
-    "openRunbook": "Open DR runbook",
+    "hint": "A drill takes a fresh backup, checks it, and restores it into a scratch database that is then removed. Your live data is not touched.",
+    "openRunbook": "Open the drill page",
     "dismiss": "Acknowledge & dismiss for this session"
   },
   "emailVerify": {
@@ -5687,7 +5687,7 @@
       "audit": "Audit & Export"
     },
     "consent": {
-      "clientId": "Client ID",
+      "clientId": "Client",
       "purpose": "Purpose",
       "givenAt": "Consent Given",
       "status": "Status",
@@ -5726,7 +5726,7 @@
       "created": "DSAR request logged",
       "createError": "The request could not be logged. Check the client ID and fields.",
       "resolveError": "The request could not be updated.",
-      "clientId": "Client ID",
+      "clientId": "Client",
       "notes": "Notes",
       "create": "Log request",
       "fulfill": "Mark fulfilled",
@@ -5797,7 +5797,7 @@
       }
     },
     "identity": {
-      "clientId": "Client ID",
+      "clientId": "Client",
       "idType": "ID Type",
       "status": "Status",
       "checksumValid": "Checksum Valid"
@@ -9728,10 +9728,7 @@
       "lastRun": "Last run",
       "daysSinceDrill": "Days since drill",
       "overdue": "Overdue",
-      "lastError": "Last error",
-      "drRunbook": "📖 DR Runbook",
-      "loadingRunbook": "Loading runbook…",
-      "failedToLoadTheRunbook": "Failed to load the runbook document."
+      "lastError": "Last error"
     },
     "escalationList": {
       "escalateTicket": "Escalate Ticket",
@@ -13395,6 +13392,10 @@
     "invalid": "Enter an amount of 0 or more."
   },
   "drDrillRun": {
+    "ifFailsTitle": "If a drill fails",
+    "ifFails1": "Read the Last error line above. It names the step that failed.",
+    "ifFails2": "Check Backup Settings: the backup folder must exist and have free space.",
+    "ifFails3": "Press Run drill now again. If it still fails, do not rely on the backups until it passes; contact your VigaBSS support.",
     "what": "The drill takes a fresh backup, checks that it is complete, restores it into a scratch copy of the database to prove it can be restored, and checks both the live data and the restored copy for broken links and money that does not add up. The live database is never touched. It runs by itself every quarter; run it by hand after an install and after loading real data.",
     "runNow": "Run drill now",
     "running": "Drill running…",

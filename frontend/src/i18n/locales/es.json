@@ -1208,7 +1208,7 @@
     "modalTitle": "Advertencia de simulacro de DR",
     "neverRun": {
       "headline": "⚠️ El simulacro trimestral de DR nunca ha sido ejecutado",
-      "detail": "Aún no se ha registrado ningún simulacro de recuperación ante desastres. Sigue el runbook de DR para validar tu procedimiento de copia de seguridad y restauración."
+      "detail": "Aún no se ha registrado ningún simulacro de recuperación. Abra la página del simulacro y pulse Ejecutar simulacro ahora para comprobar que su respaldo se puede restaurar."
     },
     "failed": {
       "headline": "🚨 El último simulacro de DR FALLÓ ({{date}})",
@@ -1217,10 +1217,10 @@
     },
     "overdue": {
       "headline": "⚠️ Simulacro de DR pendiente — Último hace {{days}} días ({{date}})",
-      "detail": "El simulacro trimestral de recuperación ante desastres no se ha ejecutado en más de 90 días. Programa un simulacro manual según el runbook de DR para confirmar la recuperabilidad."
+      "detail": "Ningún simulacro de recuperación ha pasado en más de 90 días. Abra la página del simulacro y pulse Ejecutar simulacro ahora para comprobar que su respaldo aún se puede restaurar."
     },
-    "hint": "Las verificaciones automáticas (copia de seguridad + consultas de integridad) se ejecutan trimestralmente. Las fases 2–3 (destrucción + restauración) deben ejecutarse manualmente en una instancia de prueba.",
-    "openRunbook": "Abrir runbook de DR",
+    "hint": "Un simulacro toma un respaldo nuevo, lo revisa y lo restaura en una base de datos temporal que luego se elimina. Sus datos reales no se tocan.",
+    "openRunbook": "Abrir la página del simulacro",
     "dismiss": "Reconocer y descartar para esta sesión"
   },
   "emailVerify": {
@@ -5687,7 +5687,7 @@
       "audit": "Auditoria y Exportacion"
     },
     "consent": {
-      "clientId": "ID de Cliente",
+      "clientId": "Cliente",
       "purpose": "Proposito",
       "givenAt": "Consentimiento Otorgado",
       "status": "Estado",
@@ -5726,7 +5726,7 @@
       "created": "Solicitud DSAR registrada",
       "createError": "No se pudo registrar la solicitud. Verifica el ID del cliente y los campos.",
       "resolveError": "No se pudo actualizar la solicitud.",
-      "clientId": "ID del cliente",
+      "clientId": "Cliente",
       "notes": "Notas",
       "create": "Registrar solicitud",
       "fulfill": "Marcar atendida",
@@ -5797,7 +5797,7 @@
       }
     },
     "identity": {
-      "clientId": "ID de Cliente",
+      "clientId": "Cliente",
       "idType": "Tipo de ID",
       "status": "Estado",
       "checksumValid": "Checksum Valido"
@@ -9722,10 +9722,7 @@
       "lastRun": "Última ejecución",
       "daysSinceDrill": "Días desde el simulacro",
       "overdue": "Vencido",
-      "lastError": "Último error",
-      "drRunbook": "📖 Runbook de recuperación",
-      "loadingRunbook": "Cargando runbook…",
-      "failedToLoadTheRunbook": "No se pudo cargar el documento del runbook."
+      "lastError": "Último error"
     },
     "escalationList": {
       "escalateTicket": "Escalar ticket",
@@ -13389,6 +13386,10 @@
     "invalid": "Escribe un monto de 0 o más."
   },
   "drDrillRun": {
+    "ifFailsTitle": "Si un simulacro falla",
+    "ifFails1": "Lea la línea Último error de arriba. Indica el paso que falló.",
+    "ifFails2": "Revise Configuración de respaldos: la carpeta de respaldos debe existir y tener espacio libre.",
+    "ifFails3": "Pulse Ejecutar simulacro ahora otra vez. Si sigue fallando, no confíe en los respaldos hasta que pase; contacte a su soporte de VigaBSS.",
     "what": "El simulacro toma un respaldo nuevo, comprueba que esté completo, lo restaura en una copia de prueba de la base de datos para demostrar que se puede restaurar, y revisa tanto los datos en vivo como la copia restaurada en busca de enlaces rotos y dinero que no cuadra. La base de datos en vivo nunca se toca. Se ejecuta solo cada trimestre; ejecútalo a mano después de instalar y después de cargar datos reales.",
     "runNow": "Ejecutar simulacro ahora",
     "running": "Simulacro en curso…",

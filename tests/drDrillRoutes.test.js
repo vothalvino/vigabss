@@ -1,9 +1,8 @@
 // =============================================================================
 // VigaBSS 5.0 — DR Drill Routes Tests
 // =============================================================================
-// GET /dr-drill/runbook serves docs/dr-drill.md (the in-app runbook the
-// DrDrillBanner modal links to — its old /docs/dr-drill.md href 404'd because
-// nothing serves repo files).
+// The drill status describes the whole installation, so only the install
+// operator may read it.
 
 jest.mock('../src/config/database', () => ({
   query: jest.fn(),
@@ -56,34 +55,12 @@ beforeEach(() => {
   jest.resetAllMocks();
 });
 
-describe('GET /api/v1/dr-drill/runbook', () => {
-  test('requires authentication', async () => {
-    const res = await request(app).get('/api/v1/dr-drill/runbook');
-    expect(res.status).toBe(401);
-  });
-
-  test('returns the runbook markdown from docs/dr-drill.md', async () => {
-    mockAuthUser();
-    const res = await request(app)
-      .get('/api/v1/dr-drill/runbook')
-      .set('Authorization', `Bearer ${makeToken()}`)
-      .set('X-Org-Id', '1');
-
-    expect(res.status).toBe(200);
-    expect(typeof res.body.data.markdown).toBe('string');
-    // Content of the real repo doc — this test reads the actual file, so it
-    // also guards against the doc being moved without updating the route.
-    expect(res.body.data.markdown).toContain('Disaster-Recovery Drill');
-    expect(res.body.data.markdown).toContain('Quarterly Drill Log');
-  });
-});
-
 // RTE-09: the drill log is install-wide (backups, restore timings, last_error),
 // so an organization's own admin must not read it through settings.view.
 describe('DR drill routes are install-operator only', () => {
   const drDrillService = require('../src/services/drDrillService');
 
-  test.each(['/api/v1/dr-drill/status', '/api/v1/dr-drill/runbook'])(
+  test.each(['/api/v1/dr-drill/status'])(
     'a tenant admin who is not the install operator gets 403 from %s', async (path) => {
       mockAuthUser({ id: 7, organization_id: 2, is_install_operator: 0 });
       const spy = jest.spyOn(drDrillService, 'getDrillStatus');
