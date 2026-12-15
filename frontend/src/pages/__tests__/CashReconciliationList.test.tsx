@@ -2,7 +2,7 @@
 // VigaBSS 5.0 — Cashier page (one line per person) and a person's page
 // =============================================================================
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CashReconciliationList } from '../CashReconciliationList';
@@ -179,6 +179,19 @@ describe('Cashier page: one line per person', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('a supervisor sees short and over added up across every cashier', async () => {
+    people([
+      { ...ana, differences: { month: { short: 4, over: 7.5, net: 3.5, counts: 2 }, all: { short: 54, over: 7.5, net: -46.5, counts: 4 } } },
+      { ...beto, differences: { month: { short: 10.1, over: 0, net: -10.1, counts: 1 }, all: { short: 10.1, over: 0.2, net: -9.9, counts: 2 } } },
+    ]);
+    renderList();
+    const box = await screen.findByRole('region', { name: 'Short and over, all cashiers' });
+    const month = within(box).getByRole('row', { name: /This month/ });
+    expect(within(month).getAllByRole('cell').map((c) => c.textContent)).toEqual(['$14.10', '$7.50', '−$6.60', '3']);
+    const all = within(box).getByRole('row', { name: /Since the start/ });
+    expect(within(all).getAllByRole('cell').map((c) => c.textContent)).toEqual(['$64.10', '$7.70', '−$56.40', '6']);
+  });
+
   it('says so when nobody has a cashier', async () => {
     people([]);
     renderList();
@@ -214,6 +227,14 @@ describe("a person's cashier page", () => {
     renderPerson();
     expect(await screen.findByText('Open cashier and counts to review')).toBeInTheDocument();
     expect(screen.getByText(/shown to the administrator only/)).toBeInTheDocument();
+  });
+
+  it('shows what the person\'s counts came out short and over by', async () => {
+    personPage({ person: { ...beto, differences: { month: { short: 4, over: 7.5, net: 3.5, counts: 2 }, all: { short: 54, over: 7.5, net: -46.5, counts: 4 } } } as never, sessions: [] });
+    renderPerson(4);
+    const box = await screen.findByRole('region', { name: 'Short and over: Beto Luna' });
+    expect(within(within(box).getByRole('row', { name: /This month/ })).getAllByRole('cell').map((c) => c.textContent)).toEqual(['$4.00', '$7.50', '+$3.50', '2']);
+    expect(within(within(box).getByRole('row', { name: /Since the start/ })).getAllByRole('cell').map((c) => c.textContent)).toEqual(['$54.00', '$7.50', '−$46.50', '4']);
   });
 
   it('a closed cashier shows the last count', async () => {

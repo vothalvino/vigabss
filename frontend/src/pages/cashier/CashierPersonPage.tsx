@@ -23,6 +23,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { CashierLimitBox, type PersonLimitRules } from './CashierLimitBox';
 import { CashierReceiversBox, type CashierReceiver } from './CashierReceiversBox';
+import { CashierDifferencesBox } from './CashierDifferencesBox';
 
 interface PersonDetail {
   person: CashierPerson;
@@ -122,6 +123,11 @@ export function CashierPersonPage() {
           </p>
         )}
       </div>
+
+      <CashierDifferencesBox
+        title={t('cashierDifferences.titlePerson', { name: person.name || `#${person.user_id}` })}
+        differences={person.differences}
+      />
 
       {maySetLimit && (
         <CashierLimitBox

@@ -39216,7 +39216,7 @@
         "tags": [
           "Cash Reconciliation"
         ],
-        "summary": "One line per person who has a cashier: what the drawer holds (live when open, the last count when closed), status 'ok' or 'mismatch', and reasons (closing_difference, opening_difference, over_limit, open_too_long). The company's admin and supervisors get everyone; anyone else only their own line (meta.scope)",
+        "summary": "One line per person who has a cashier: what the drawer holds (live when open, the last count when closed), status 'ok' or 'mismatch', and reasons (closing_difference, opening_difference, over_limit, open_too_long). Each line carries differences: what the person's closing and opening counts came out short and over by, with the net and how many counts differed, for the business month and since their first cashier. The company's admin and supervisors get everyone; anyone else only their own line (meta.scope)",
         "operationId": "listCashierStaff",
         "security": [
           {

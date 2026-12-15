@@ -2964,6 +2964,17 @@
     "toReview": "Caja abierta y cortes por revisar",
     "supervisorNote": "Los cortes que cuadraron o ya se resolvieron solo los ve el administrador."
   },
+  "cashierDifferences": {
+    "titlePerson": "Faltantes y sobrantes: {{name}}",
+    "titleAll": "Faltantes y sobrantes, todas las cajas",
+    "hint": "Lo que los conteos dieron de menos o de más, al cerrar y al abrir. Una diferencia ya revisada sigue contando aquí.",
+    "month": "Este mes",
+    "all": "Desde el inicio",
+    "short": "Faltante",
+    "over": "Sobrante",
+    "net": "Neto",
+    "counts": "Conteos con diferencia"
+  },
   "cashReconciliation": {
     "title": "Corte de caja",
     "openSession": "Abrir caja",

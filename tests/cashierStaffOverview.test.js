@@ -18,7 +18,7 @@ const db = require('../src/config/database');
 const service = require('../src/services/cashReconciliationService');
 
 /** Answers by what the statement is. `people` is keyed by user id. */
-function database({ settings = [], people = {}, users = [], history = [], limits = [] } = {}) {
+function database({ settings = [], people = {}, users = [], history = [], limits = [], differences = [] } = {}) {
   const calls = [];
   db.query.mockReset();
   db.query.mockImplementation(async (sql, params) => {
@@ -39,6 +39,7 @@ function database({ settings = [], people = {}, users = [], history = [], limits
       const owner = Object.values(people).find((p) => p.last.id === params[1]);
       return [(owner && owner.pickups) || []];
     }
+    if (/AS short_all/.test(text)) return [differences];
     if (/FROM cashier_user_limits/.test(text)) return [limits.filter((l) => params.slice(1).includes(l.user_id))];
     if (/FROM users WHERE id IN/.test(text)) return [users];
     if (/^SELECT \* FROM cash_reconciliation_sessions/.test(text)) return [history];
@@ -51,6 +52,34 @@ const open = (id, extra = {}) => ({ id, status: 'open', opened_at: '2026-11-27 0
 const closed = (id, counted, extra = {}) => ({ id, status: 'approved', opened_at: '2026-11-26 09:00:00', closed_at: '2026-11-26 18:00:00', opening_total: '500.00', opening_expected: '500.00', counted_total: counted, hours_open: 30, ...extra });
 const USERS = [{ id: 10, first_name: 'Ana', last_name: 'Ruiz' }, { id: 11, first_name: 'Beto', last_name: 'Luna' }, { id: 12, first_name: 'Caro', last_name: 'Paz' }];
 const line = (rows, id) => rows.find((r) => r.user_id === id);
+
+describe('short and over', () => {
+  test('are added up apart, for this month and since the first cashier', async () => {
+    const d = database({
+      users: USERS,
+      people: { 10: { last: closed(5, '820.50') }, 11: { last: closed(6, '100.00') } },
+      differences: [{ agent_user_id: 10, short_all: '54.00', over_all: '7.50', counts_all: 4, short_month: '4.00', over_month: '7.50', counts_month: 2 }],
+    });
+    const rows = await service.staffOverview(1);
+    expect(line(rows, 10).differences).toEqual({
+      month: { short: 4, over: 7.5, net: 3.5, counts: 2 },
+      all: { short: 54, over: 7.5, net: -46.5, counts: 4 },
+    });
+    // Someone whose counts always matched has zeros, not a missing figure.
+    expect(line(rows, 11).differences).toEqual({
+      month: { short: 0, over: 0, net: 0, counts: 0 },
+      all: { short: 0, over: 0, net: 0, counts: 0 },
+    });
+    const [text, params] = d.find(/AS short_all/);
+    // Closing counts and opening counts, of this organization's people only.
+    expect(text).toMatch(/s\.variance AS diff/);
+    expect(text).toMatch(/s\.opening_total - s\.opening_expected AS diff/);
+    expect(text.match(/s\.organization_id = \?/g)).toHaveLength(2);
+    // The month starts at midnight of the 1st in the business zone, in UTC.
+    expect(params[0]).toMatch(/^\d{4}-\d{2}-01 0[5-6]:00:00$/);
+    expect(params.slice(3)).toEqual([1, 10, 11, 1, 10, 11]);
+  });
+});
 
 describe('staffOverview', () => {
   test('an open cashier shows what the drawer holds now; a closed one what was last counted', async () => {
@@ -128,7 +157,8 @@ describe('staffOverview', () => {
     const rows = await service.staffOverview(4, { onlyUserId: 11 });
     expect(rows.map((r) => r.user_id)).toEqual([11]);
     expect(q.find(/MAX\(s\.id\) AS last_session_id/)[1]).toEqual([4, 11]);
-    for (const [text, params] of q.calls.filter(([t]) => /cash_reconciliation_sessions|FROM payments|cash_reconciliation_pickups/.test(t))) {
+    // The short-and-over statement binds its month first; its own test checks its organization.
+    for (const [text, params] of q.calls.filter(([t]) => /cash_reconciliation_sessions|FROM payments|cash_reconciliation_pickups/.test(t) && !/AS short_all/.test(t))) {
       expect(text).toMatch(/organization_id = \?/);
       expect(params[0]).toBe(4);
     }
