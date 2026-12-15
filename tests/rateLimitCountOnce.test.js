@@ -86,9 +86,14 @@ test('each user and each API token of an organization has a budget of its own', 
   expect(await passes(tenantApiLimiter, mk({ id: 7, apiTokenId: 3 }))).toBe(true);
 });
 
-test('the Helm and k8s defaults match the 1000 per-window config default', () => {
+test('the Helm and k8s defaults match the 2000 per-window config default', () => {
   const fs = require('fs');
   for (const f of ['k8s/configmap.yaml', 'charts/vigabss/values.yaml']) {
-    expect(fs.readFileSync(f, 'utf8')).toMatch(/RATE_LIMIT_API: "1000"/);
+    expect(fs.readFileSync(f, 'utf8')).toMatch(/RATE_LIMIT_API: "2000"/);
   }
+});
+
+test('the general request limit defaults to 2000 per window', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src/config/index.js'), 'utf8');
+  expect(src).toContain("parseIntEnv('RATE_LIMIT_API', 2000)");
 });

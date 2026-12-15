@@ -4294,7 +4294,7 @@
       "txPower": "Tx Power (dBm)",
       "rxPower": "Rx Power (dBm)",
       "bandwidth": "Bandwidth",
-      "maintenance": "Maintenance",
+      "maintenance": "In maintenance",
       "maintenanceModeOn": "Maintenance ON",
       "maintenanceModeOff": "Port Active",
       "enableMaintenance": "Enable Maintenance Mode",
@@ -5074,7 +5074,7 @@
     "targetRequired": "Select at least one target: client, site, or device.",
     "workType": {
       "installation": "Installation",
-      "maintenance": "Maintenance",
+      "maintenance": "In maintenance",
       "repair": "Repair",
       "survey": "Survey",
       "other": "Other",
@@ -5257,7 +5257,7 @@
       "actions": {
         "reboot": "Reboot",
         "workOrder": "Work order",
-        "maintenance": "Maintenance",
+        "maintenance": "In maintenance",
         "unmaintenance": "Un-maintenance"
       }
     },
@@ -5496,7 +5496,7 @@
       "in_stock": "In stock",
       "assigned": "Assigned",
       "deployed": "Deployed",
-      "maintenance": "Maintenance",
+      "maintenance": "In maintenance",
       "rma": "Away for return",
       "disposed": "Disposed"
     },
@@ -6368,7 +6368,17 @@
     "loading": "Loading site…",
     "notFound": "Site not found.",
     "overview": {
-      "hint": "Select a tab to view site data."
+      "devices": "Devices",
+      "nas": "NAS",
+      "openWorkOrders": "Open work orders",
+      "ongoingOutages": "Ongoing outages",
+      "offline_one": "{{count}} offline",
+      "offline_other": "{{count}} offline",
+      "allOnline": "None offline",
+      "notActive_one": "{{count}} not active",
+      "notActive_other": "{{count}} not active",
+      "lastOutage": "Last outage {{date}}",
+      "noOutages": "No outages recorded"
     },
     "fields": {
       "siteType": "Type",
@@ -6445,7 +6455,19 @@
     "notFound": "NAS not found.",
     "viewSite": "View site",
     "overview": {
-      "hint": "Select a tab to view NAS data."
+      "reachable": "Reachable",
+      "health": {
+        "up": "Up",
+        "down": "Down",
+        "unknown": "Not checked"
+      },
+      "checked": "Checked {{date}}",
+      "neverChecked": "No health check has run",
+      "activeSessions": "Active sessions",
+      "tunnel": "Tunnel",
+      "noTunnel": "None",
+      "lastContact": "Last contact {{date}}",
+      "maintenance": "In maintenance"
     },
     "fields": {
       "ipAddress": "IP Address",
@@ -7482,7 +7504,7 @@
       "status": {
         "online": "Online",
         "offline": "Offline",
-        "maintenance": "Maintenance"
+        "maintenance": "In maintenance"
       }
     },
     "history": {
@@ -9639,7 +9661,7 @@
       "allDeviceStatuses": "All device statuses",
       "active": "Active",
       "inactive": "Inactive",
-      "maintenance": "Maintenance",
+      "maintenance": "In maintenance",
       "decommissioned": "Decommissioned",
       "showArchived": "Show archived",
       "clear": "Clear",
@@ -12534,7 +12556,7 @@
     },
     "workType": {
       "installation": "Installation",
-      "maintenance": "Maintenance",
+      "maintenance": "In maintenance",
       "repair": "Repair",
       "survey": "Survey",
       "pickup": "Equipment pickup",
