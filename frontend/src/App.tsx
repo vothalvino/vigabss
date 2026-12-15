@@ -308,6 +308,13 @@ export function App() {
             {/* Protected — any authenticated user */}
             <Route element={<PrivateRoute />}>
               <Route element={<Layout />}>
+                {/* Section hubs: open to any signed-in user. A hub lists only the
+                    pages that user may open, and the sidebar offers "View all"
+                    on that same rule, so a role gate here would refuse users
+                    the link was shown to. */}
+                <Route path="network" element={<HubPage section="network" />} />
+                <Route path="billing" element={<HubPage section="billing" />} />
+                <Route path="admin" element={<HubPage section="admin" />} />
                 <Route index element={<Dashboard />} />
                 <Route path="clients" element={<ClientList />} />
                 <Route path="clients/:id" element={<ClientDetail />} />
@@ -377,7 +384,6 @@ export function App() {
             {/* Technician+ — technician, billing, or admin */}
             <Route element={<PrivateRoute requiredRole="technician" />}>
               <Route element={<Layout />}>
-                <Route path="network" element={<HubPage section="network" />} />
                 <Route path="inventory" element={<InventoryPage />} />
                 <Route path="warehouses" element={<WarehouseList />} />
                 <Route path="vendors" element={<VendorList />} />
@@ -447,7 +453,6 @@ export function App() {
             {/* Billing+ — billing or admin */}
             <Route element={<PrivateRoute requiredRole="billing" />}>
               <Route element={<Layout />}>
-                <Route path="billing" element={<HubPage section="billing" />} />
                 <Route path="cfdi" element={<CfdiList />} />
                 <Route path="plans" element={<PlanList />} />
                 <Route path="quotes" element={<QuoteList />} />
@@ -492,7 +497,6 @@ export function App() {
             {/* Admin-only */}
             <Route element={<PrivateRoute requiredRole="admin" />}>
               <Route element={<Layout />}>
-                <Route path="admin" element={<HubPage section="admin" />} />
                 <Route path="menu-templates" element={<MenuTemplatesPage />} />
                 <Route path="users" element={<UserList />} />
                 <Route path="organizations" element={<OrganizationList />} />
