@@ -10,6 +10,7 @@ import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authedFetch } from '@/api/client';
 import { localToday } from '@/lib/dates';
+import { formatMoney } from '@/lib/money';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -45,6 +46,41 @@ async function fetchTaxReport(
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
+
+/** One exported row; which fields it has depends on the document type. */
+type TaxRow = Record<string, string | number | null>;
+
+async function fetchTaxRows(from: string, to: string, type: ReportType): Promise<TaxRow[]> {
+  const params = new URLSearchParams({ from, to, type, format: 'json' });
+  const res = await authedFetch(`${API}/billing/tax-reports?${params.toString()}`);
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  const body = await res.json() as { data?: TaxRow[] };
+  return body.data ?? [];
+}
+
+// The columns shown on screen for each document type, and which of them are money.
+const COLUMNS: Record<ReportType, { key: string; money?: boolean; date?: boolean }[]> = {
+  invoices: [{ key: 'invoice_number' }, { key: 'created_at', date: true }, { key: 'client_name' }, { key: 'client_tax_id' },
+    { key: 'subtotal', money: true }, { key: 'tax_amount', money: true }, { key: 'total', money: true }, { key: 'status' }, { key: 'cfdi_uuid' }],
+  payments: [{ key: 'payment_date', date: true }, { key: 'client_name' }, { key: 'client_tax_id' }, { key: 'payment_method' },
+    { key: 'reference_number' }, { key: 'amount', money: true }],
+  credit_notes: [{ key: 'credit_note_number' }, { key: 'created_at', date: true }, { key: 'client_name' }, { key: 'client_tax_id' },
+    { key: 'tax_amount', money: true }, { key: 'total', money: true }, { key: 'status' }, { key: 'cfdi_uuid' }],
+};
+const SHOWN_ROWS = 200;
+
+/** Sums of each money column, kept apart per currency: amounts are never added across currencies. */
+function totalsByCurrency(rows: TaxRow[], type: ReportType): { currency: string; sums: Record<string, number> }[] {
+  const money = COLUMNS[type].filter(c => c.money).map(c => c.key);
+  const by = new Map<string, Record<string, number>>();
+  for (const r of rows) {
+    const currency = String(r.currency ?? '');
+    const sums = by.get(currency) ?? Object.fromEntries(money.map(k => [k, 0]));
+    for (const k of money) sums[k] += Number(r[k] ?? 0) || 0;
+    by.set(currency, sums);
+  }
+  return [...by.entries()].map(([currency, sums]) => ({ currency, sums }));
+}
 
 const card: React.CSSProperties = {
   background: 'var(--bg-card)',
@@ -93,6 +129,21 @@ export function TaxReports() {
   const [format, setFormat] = useState<ReportFormat>('csv');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // What is on screen, with the choices it was loaded for.
+  const [shown, setShown] = useState<{ rows: TaxRow[]; type: ReportType; from: string; to: string } | null>(null);
+  const [showing, setShowing] = useState(false);
+
+  const handleShow = async () => {
+    setError(null);
+    setShowing(true);
+    try {
+      setShown({ rows: await fetchTaxRows(from, to, type), type, from, to });
+    } catch {
+      setError(t('taxReports.showError'));
+    } finally {
+      setShowing(false);
+    }
+  };
 
   const handleExport = async (e: FormEvent) => {
     e.preventDefault();
@@ -187,10 +238,65 @@ export function TaxReports() {
           </div>
         </div>
 
-        <button type="submit" style={exportBtn} disabled={loading}>
-          {loading ? t('common.loading') : t('taxReports.export')}
-        </button>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button type="button" style={exportBtn} disabled={showing || !from || !to} onClick={() => { void handleShow(); }}>
+            {showing ? t('common.loading') : t('taxReports.show')}
+          </button>
+          <button type="submit" style={{ ...exportBtn, background: 'var(--bg-card)', color: 'var(--text)', border: '1px solid var(--border-strong)' }} disabled={loading}>
+            {loading ? t('common.loading') : t('taxReports.export')}
+          </button>
+        </div>
       </form>
+
+      {shown && (
+        <section style={{ marginTop: 24 }} aria-label={t('taxReports.resultLabel')}>
+          <h2 style={{ fontSize: 17, fontWeight: 700, margin: '0 0 4px' }}>
+            {t(`taxReports.resultTitle.${shown.type}`)} · {shown.from} → {shown.to}
+          </h2>
+          {shown.rows.length === 0 ? (
+            <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>{t('taxReports.noData')}</p>
+          ) : (
+            <>
+              <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '0 0 12px' }}>{t('taxReports.recordCount', { count: shown.rows.length })}</p>
+              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+                {totalsByCurrency(shown.rows, shown.type).flatMap(({ currency, sums }) => Object.entries(sums).map(([key, sum]) => (
+                  <div key={`${currency}-${key}`} style={{ ...card, padding: '12px 16px', maxWidth: 'none', minWidth: 150 }}>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t(`taxReports.columns.${key}`)}{currency ? ` (${currency})` : ''}</div>
+                    <div style={{ fontSize: 18, fontWeight: 700 }}>{formatMoney(sum, currency || undefined)}</div>
+                  </div>
+                )))}
+              </div>
+              <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 8 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+                  <thead>
+                    <tr>
+                      {COLUMNS[shown.type].map(c => (
+                        <th key={c.key} style={{ textAlign: c.money ? 'right' : 'left', padding: '8px 12px', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' }}>{t(`taxReports.columns.${c.key}`)}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shown.rows.slice(0, SHOWN_ROWS).map((r, i) => (
+                      <tr key={String(r.id ?? i)}>
+                        {COLUMNS[shown.type].map(c => {
+                          const v = r[c.key];
+                          const text = v === null || v === undefined || v === '' ? '—'
+                            : c.money ? formatMoney(v, r.currency ? String(r.currency) : undefined)
+                              : c.date ? String(v).slice(0, 10) : String(v);
+                          return <td key={c.key} style={{ textAlign: c.money ? 'right' : 'left', padding: '7px 12px', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' }}>{text}</td>;
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {shown.rows.length > SHOWN_ROWS && (
+                <p style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 8 }}>{t('taxReports.firstRows', { shown: SHOWN_ROWS, total: shown.rows.length })}</p>
+              )}
+            </>
+          )}
+        </section>
+      )}
     </div>
   );
 }
