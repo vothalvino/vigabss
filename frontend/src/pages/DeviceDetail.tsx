@@ -10,6 +10,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
+import { LoadError, loadErrorText } from '@/api/errors';
 import { api, authedFetch } from '@/api/client';
 import { unwrapData } from '@/api/envelope';
 import { ClientPicker } from '@/components/ClientPicker';
@@ -528,7 +529,7 @@ export function DeviceDetail() {
     queryKey: ['device-detail', id],
     queryFn: async () => {
       const res = await api.GET('/devices/{id}', { params: { path: { id: Number(id) } } });
-      if ((res as { error?: unknown }).error) throw new Error('Device not found');
+      if ((res as { error?: unknown }).error) throw new LoadError((res as { response?: Response }).response?.status ?? 0);
       return unwrapData<DeviceRecord>(res.data);
     },
     enabled: Boolean(id),
@@ -648,7 +649,7 @@ export function DeviceDetail() {
   if (error || !device) {
     return (
       <div style={styles.page}>
-        <p style={styles.msgError}>{t('deviceDetail.notFound')}</p>
+        <p style={styles.msgError}>{loadErrorText(error, t('deviceDetail.notFound'), t)}</p>
         <Link to="/devices" style={styles.backLink}>← {t('deviceDetail.backToList')}</Link>
       </div>
     );

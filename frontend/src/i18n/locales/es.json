@@ -629,6 +629,8 @@
     }
   },
   "common": {
+    "tooManyRequests": "Demasiadas solicitudes en poco tiempo. Espere un minuto y recargue la página.",
+    "loadFailedRetry": "No se pudo cargar. Recargue la página para intentar de nuevo.",
     "email": "Correo electrónico",
     "password": "Contraseña",
     "signIn": "Iniciar sesión",

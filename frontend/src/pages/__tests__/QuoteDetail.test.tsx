@@ -349,6 +349,9 @@ describe('QuoteDetail page', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'QUO-000007' })).toBeInTheDocument());
 
     expect(screen.queryByText(/Convert to Invoice/)).not.toBeInTheDocument();
+    // A quote that became an invoice is history: nothing here changes it.
+    for (const name of [/Edit/, /Reject/, /Approve/, /Add Item/]) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Download PDF/ })).toBeInTheDocument();
 
     const link = await screen.findByRole('link', { name: 'INV-000099' });
     expect(link).toHaveAttribute('href', '/invoices/99');
