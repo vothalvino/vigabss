@@ -1,7 +1,7 @@
 // Reports opens on the dashboard its Widgets tab arranges, and no longer
 // repeats the CRT statistical reports, which have a page of their own.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18n from '@/i18n';
 import { MemoryRouter } from 'react-router-dom';
@@ -43,8 +43,16 @@ describe('Reports tabs', () => {
     const tabs = screen.getAllByRole('button').map(b => b.textContent);
     expect(tabs[0]).toBe('Dashboard');
     expect(tabs.join('|')).not.toMatch(/CRT/);
-    expect(await screen.findByText('No widgets configured.')).toBeInTheDocument();
     expect(mocks.authedFetch.mock.calls.some(([url]) => String(url).includes('/dashboard-widgets'))).toBe(true);
+  });
+
+  it('with no widgets set up, shows the revenue report and a way to add widgets, not an empty page', async () => {
+    renderPage();
+    expect(await screen.findByText(/The dashboard has no widgets yet, so the revenue report is shown here/)).toBeInTheDocument();
+    expect(screen.queryByText('No widgets configured.')).not.toBeInTheDocument();
+    expect(mocks.authedFetch.mock.calls.some(([url]) => String(url).includes('/reports/financial'))).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Add widgets' }));
+    await waitFor(() => expect(screen.queryByText(/The dashboard has no widgets yet/)).not.toBeInTheDocument());
   });
 
   it('without the widget permission, opens on Revenue and asks for no widgets', async () => {
