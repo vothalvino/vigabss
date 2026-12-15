@@ -10,6 +10,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
+import { LoadError, loadErrorText } from '@/api/errors';
 import { api, authedFetch } from '@/api/client';
 import { StatusBadge, type StatusColors } from '@/components/ui/StatusBadge';
 
@@ -308,7 +309,7 @@ export function SiteDetail() {
     queryKey: ['site-detail', id],
     queryFn: async () => {
       const res = await api.GET('/sites/{id}', { params: { path: { id: Number(id) } } });
-      if ((res as { error?: unknown }).error) throw new Error('Site not found');
+      if ((res as { error?: unknown }).error) throw new LoadError((res as { response?: Response }).response?.status ?? 0);
       const d = (res as { data: unknown }).data;
       return (((d as { data?: SiteRecord }).data) ?? d) as SiteRecord;
     },
@@ -387,7 +388,7 @@ export function SiteDetail() {
   if (error || !site) {
     return (
       <div style={styles.page}>
-        <p style={styles.msgError}>{t('siteDetail.notFound')}</p>
+        <p style={styles.msgError}>{loadErrorText(error, t('siteDetail.notFound'), t)}</p>
         <Link to="/sites" style={styles.backLink}>← {t('siteDetail.backToList')}</Link>
       </div>
     );

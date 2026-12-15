@@ -629,6 +629,8 @@
     }
   },
   "common": {
+    "tooManyRequests": "Too many requests in a short time. Wait a minute and reload the page.",
+    "loadFailedRetry": "This could not be loaded. Reload the page to try again.",
     "email": "Email",
     "password": "Password",
     "signIn": "Sign In",

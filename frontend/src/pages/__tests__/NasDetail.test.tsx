@@ -233,10 +233,19 @@ describe('NasDetail page', () => {
 
   it('shows not found message on API error', async () => {
     mockApiGet.mockImplementation(() =>
-      Promise.resolve({ data: null, error: { message: 'Not found' } }),
+      Promise.resolve({ data: null, error: { message: 'Not found' }, response: { status: 404 } }),
     );
     renderDetail();
     await waitFor(() => expect(screen.getByText('NAS not found.')).toBeInTheDocument());
+  });
+
+  it('a busy server is not reported as a missing record', async () => {
+    mockApiGet.mockImplementation(() =>
+      Promise.resolve({ data: null, error: { message: 'Not found' }, response: { status: 429 } }),
+    );
+    renderDetail();
+    await waitFor(() => expect(screen.getByText(/Too many requests/)).toBeInTheDocument());
+    expect(screen.queryByText('NAS not found.')).not.toBeInTheDocument();
   });
 
   it('shows loading text initially', () => {

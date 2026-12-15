@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { LoadError, loadErrorText } from '@/api/errors';
 import { api } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
@@ -222,7 +223,7 @@ export function NasDetail() {
     queryKey: ['nas-detail', id],
     queryFn: async () => {
       const res = await api.GET('/nas/{id}', { params: { path: { id: Number(id) } } });
-      if ((res as { error?: unknown }).error) throw new Error('NAS not found');
+      if ((res as { error?: unknown }).error) throw new LoadError((res as { response?: Response }).response?.status ?? 0);
       const d = (res as { data: unknown }).data;
       return (((d as { data?: Nas }).data) ?? d) as Nas;
     },
@@ -381,7 +382,7 @@ export function NasDetail() {
   if (error || !nas) {
     return (
       <div style={styles.page}>
-        <p style={styles.msgError}>{t('nasDetail.notFound')}</p>
+        <p style={styles.msgError}>{loadErrorText(error, t('nasDetail.notFound'), t)}</p>
         <Link to="/nas" style={styles.backLink}>← {t('nasDetail.backToList')}</Link>
       </div>
     );

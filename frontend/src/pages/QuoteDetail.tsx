@@ -20,6 +20,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { DocumentDiscountForm, DiscountGivenBy, type DiscountLine } from '@/components/DocumentDiscount';
 import { useTranslation } from 'react-i18next';
+import { LoadError, loadErrorText } from '@/api/errors';
 import { api, tokenStore } from '@/api/client';
 import { extractApiError } from '@/components/ClientFormModal';
 import { styles as crudStyles, modalStyles, RequiredMark } from './crudStyles';
@@ -80,7 +81,7 @@ const API_BASE = '/api/v1';
 
 async function fetchQuote(id: string): Promise<Quote> {
   const res = await api.GET('/quotes/{id}', { params: { path: { id: Number(id) } } });
-  if (res.error) throw new Error('Quote not found');
+  if (res.error) throw new LoadError((res as { response?: Response }).response?.status ?? 0);
   return (res.data as unknown as { data: Quote }).data ?? (res.data as unknown as Quote);
 }
 
@@ -600,7 +601,7 @@ export function QuoteDetail() {
       </div>
 
       {quoteQ.isLoading && <p style={{ color: 'var(--text-muted)' }}>{t('quoteDetail.loading')}</p>}
-      {quoteQ.isError && <p style={{ color: 'var(--accent)' }}>{t('quoteDetail.notFound')}</p>}
+      {quoteQ.isError && <p style={{ color: 'var(--accent)' }}>{loadErrorText(quoteQ.error, t('quoteDetail.notFound'), t)}</p>}
 
       {quote && (
         <>
