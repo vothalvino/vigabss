@@ -31,11 +31,11 @@ function withPaymentClient(req, res, next) {
       `/* includes deleted rows: a chargeback keeps naming the client of a voided payment */
        SELECT id, client_id FROM payments WHERE organization_id = ? AND id IN (${ids.map(() => '?').join(', ')})`,
       [req.orgId, ...ids],
-    )).then(([rows]) => {
-      const clients = new Map((Array.isArray(rows) ? rows : []).map((r) => [r.id, r.client_id]));
+    )).then((result) => {
+      const rows = Array.isArray(result) && Array.isArray(result[0]) ? result[0] : [];
+      const clients = new Map(rows.map((r) => [r.id, r.client_id]));
       for (const row of body.data) row.client_id = clients.get(row.payment_id) ?? null;
-      send(body);
-    }, () => send(body));
+    }).catch(() => {}).then(() => send(body));
     return res;
   };
   next();
