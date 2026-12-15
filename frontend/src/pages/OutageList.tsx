@@ -7,10 +7,11 @@
 // is a monitoring/history view and exposes no create/edit/delete actions.
 // =============================================================================
 
+import { formatDateTime } from '@/lib/dates';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
-import { styles, fmtDate } from './crudStyles';
+import { styles } from './crudStyles';
 import { useTranslation } from 'react-i18next';
 
 // ---------------------------------------------------------------------------
@@ -178,8 +179,8 @@ export function OutageList() {
                       <td style={styles.td}><SeverityBadge severity={o.severity} /></td>
                       <td style={styles.td}><StatusBadge status={o.status} /></td>
                       <td style={styles.td}>{o.affected_clients_count != null ? o.affected_clients_count : '—'}</td>
-                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{o.started_at ? fmtDate(o.started_at) : '—'}</td>
-                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{o.resolved_at ? fmtDate(o.resolved_at) : '—'}</td>
+                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{o.started_at ? formatDateTime(o.started_at) : '—'}</td>
+                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{o.resolved_at ? formatDateTime(o.resolved_at) : '—'}</td>
                     </tr>
                   ))}
                 </tbody>

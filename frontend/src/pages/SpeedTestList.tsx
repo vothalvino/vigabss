@@ -8,12 +8,13 @@
 // view and exposes no create/edit/delete actions.
 // =============================================================================
 
+import { formatDateTime } from '@/lib/dates';
 import { RecordLink } from '@/components/RecordLink';
 import { useClientNames } from '@/api/clientNames';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
-import { styles, fmtDate } from './crudStyles';
+import { styles } from './crudStyles';
 import { useTranslation } from 'react-i18next';
 
 // ---------------------------------------------------------------------------
@@ -149,7 +150,7 @@ export function SpeedTestList() {
                       <td style={styles.td}>{fmtNum(t.latency_ms, 'ms')}</td>
                       <td style={styles.td}>{fmtNum(t.jitter_ms, 'ms')}</td>
                       <td style={styles.td}>{fmtNum(t.packet_loss_pct, '%')}</td>
-                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{t.tested_at ? fmtDate(t.tested_at) : '—'}</td>
+                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{t.tested_at ? formatDateTime(t.tested_at) : '—'}</td>
                     </tr>
                   ))}
                 </tbody>

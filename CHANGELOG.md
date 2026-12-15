@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Pages that showed only a day for a moment now show its time.** Like Audit Logs, these now show the time to the second in the reader's time zone, with the zone named: API Tokens (last used, expires), Payment Transactions, Payment Problems, the public invoice (paid), RADIUS Sessions, Outages (started, resolved), reseller logins, PAC Providers (last stamp), Scheduled Tasks and DR Drill Status (last run), Backup Settings, Standby Servers, Device Config Backups, Discovery Scans, Wireless Management and Metrics, Speed Tests and fiber tests, Inventory Movements, Assets (assigned, returned, created), Asset Returns, a reseller's leads and win-back contacts. Warranty expiry, filing dates and fiber install dates stay as dates.
+
 - **Audit Logs show the time of each entry, not only its day.** The list showed day, month and year. It now shows the time to the second in the reader's own time zone, and the column heading names that zone. Entries are still stored in UTC. The "from" and "to" filters now mean the reader's own days, and the "to" day is included whole; before, they were UTC days and the "to" day itself was left out.
 
 - **A cashier's cash goes to named receivers, and is followed to the bank.** Any supervisor could take a pickup from any cashier, only a supervisor could start one, and nothing recorded what happened to the cash afterwards.

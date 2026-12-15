@@ -8,6 +8,7 @@
 //   4. SFP Inventory    — SFP lifecycle tracking + DDM diagnostics view
 // =============================================================================
 
+import { formatDateTime } from '@/lib/dates';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
@@ -706,7 +707,7 @@ export function FiberPlantManagementPage() {
                     {otdrQ.data.data.map(test => (
                       <tr key={test.id} style={styles.tr}>
                         <td style={styles.tdNum}>{test.id}</td>
-                        <td style={styles.td}>{fmtDate(test.tested_at)}</td>
+                        <td style={styles.td}>{formatDateTime(test.tested_at)}</td>
                         <td style={styles.tdNum}>{test.total_length_m !== null ? `${test.total_length_m} m` : '—'}</td>
                         <td style={styles.td}>
                           <span style={{ color: test.fault_detected ? 'var(--danger)' : 'var(--success)', fontWeight: 600, fontSize: '0.82rem' }}>

@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '@/api/apiFetch';
-import { formatDate } from '@/lib/dates';
+import { formatDateTime } from '@/lib/dates';
 import { ClientPicker } from '@/components/ClientPicker';
 import { overlay, modalBox, errorBox, submitBtn, cancelBtn } from '@/components/ClientFormModal';
 
@@ -109,7 +109,7 @@ export function WinbackRecipientsModal({ campaign, canEdit, canSend, onClose }: 
                     <td style={cell}>{r.email ?? r.phone ?? '—'}</td>
                     <td style={cell}>
                       {r.returned ? <strong style={{ color: 'var(--success)' }}>{t('winback.returned')}</strong>
-                        : r.contacted_at ? t('winback.contacted', { date: formatDate(r.contacted_at) })
+                        : r.contacted_at ? t('winback.contacted', { date: formatDateTime(r.contacted_at) })
                           : r.can_contact === false ? <span style={{ color: 'var(--warning)' }}>{t('winback.cannotContact')}</span>
                             : <span style={small}>{t('winback.notYet')}</span>}
                     </td>

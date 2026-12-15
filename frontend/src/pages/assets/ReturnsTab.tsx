@@ -4,6 +4,7 @@
 // A return is opened from an asset (Assets tab → Details). Shipping it marks
 // the asset as away for return; closing it puts the asset back in stock.
 // =============================================================================
+import { formatDateTime } from '@/lib/dates';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -14,7 +15,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { styles } from '../crudStyles';
 import { sty, Modal } from '../settings/shared';
-import { PAGE_SIZE, Confirm, formatDate, statusStyle, type Asset, type ListResponse, type RmaRequest } from './shared';
+import { PAGE_SIZE, Confirm, statusStyle, type Asset, type ListResponse, type RmaRequest } from './shared';
 
 type Step = { kind: 'ship' | 'receive' | 'close'; rma: RmaRequest };
 
@@ -96,7 +97,7 @@ export function ReturnsTab() {
                       <td style={styles.td}>
                         <span style={statusStyle(item.status)}>{tk(`rmaStatus.${item.status}`, { defaultValue: item.status })}</span>
                       </td>
-                      <td style={styles.td}>{formatDate(item.created_at)}</td>
+                      <td style={styles.td}>{formatDateTime(item.created_at)}</td>
                       <td style={styles.td}>
                         <div style={sty.rowActions}>
                           {canUpdate && item.status === 'open' && (

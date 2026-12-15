@@ -7,11 +7,12 @@
 // `api` client + React Query, invalidating the ['api-tokens'] query.
 // =============================================================================
 
+import { formatDateTime } from '@/lib/dates';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { api } from '@/api/client';
-import { styles, modalStyles, RequiredMark, fmtDate } from './crudStyles';
+import { styles, modalStyles, RequiredMark } from './crudStyles';
 import { useTranslation } from 'react-i18next';
 
 // ---------------------------------------------------------------------------
@@ -387,8 +388,8 @@ export function ApiTokenList() {
                       <td style={styles.td}>#{tok.id}</td>
                       <td style={{ ...styles.td, fontWeight: 500 }}>{tok.name}</td>
                       <td style={{ ...styles.td, maxWidth: 260, overflowWrap: 'anywhere' }}>{scopesToString(tok.scopes)}</td>
-                      <td style={styles.td}>{tok.last_used_at ? fmtDate(tok.last_used_at) : 'Never'}</td>
-                      <td style={styles.td}>{tok.expires_at ? fmtDate(tok.expires_at) : 'Never'}</td>
+                      <td style={styles.td}>{tok.last_used_at ? formatDateTime(tok.last_used_at) : 'Never'}</td>
+                      <td style={styles.td}>{tok.expires_at ? formatDateTime(tok.expires_at) : 'Never'}</td>
                       <td style={styles.td}><StatusBadge token={tok} /></td>
                       <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>
                         <button

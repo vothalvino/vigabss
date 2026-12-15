@@ -9,10 +9,11 @@
 // is fetched through the typed `api` client + React Query.
 // =============================================================================
 
+import { formatDateTime } from '@/lib/dates';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
-import { styles, fmtDate } from './crudStyles';
+import { styles } from './crudStyles';
 import { useTranslation } from 'react-i18next';
 
 // ---------------------------------------------------------------------------
@@ -144,7 +145,7 @@ export function DrDrillStatus() {
               </tr>
               <tr style={styles.tr}>
                 <td style={{ ...styles.td, fontWeight: 500 }}>{t('ui.drDrillStatus.lastRun')}</td>
-                <td style={styles.td}>{fmtDate(status.last_run_at)}</td>
+                <td style={styles.td}>{formatDateTime(status.last_run_at)}</td>
               </tr>
               <tr style={styles.tr}>
                 <td style={{ ...styles.td, fontWeight: 500 }}>{t('ui.drDrillStatus.daysSinceDrill')}</td>

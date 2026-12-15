@@ -6,6 +6,7 @@
 // immutable once created — no edit action).
 // =============================================================================
 
+import { formatDateTime } from '@/lib/dates';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
@@ -271,9 +272,6 @@ export function DiscoveryScanList() {
     }
   }
 
-  function formatDate(iso: string): string {
-    return new Date(iso).toLocaleString();
-  }
 
   return (
     <div style={styles.page}>
@@ -322,7 +320,7 @@ export function DiscoveryScanList() {
                     <td style={styles.td}>{s.scanned_hosts}{s.total_hosts !== null && s.total_hosts !== undefined ? ` / ${s.total_hosts}` : ''}</td>
                     <td style={styles.td}>{s.discovered_hosts}</td>
                     <td style={styles.td} title={s.error_message ?? undefined}><StatusBadge status={s.status} colors={STATUS_COLORS} /></td>
-                    <td style={styles.td}>{formatDate(s.created_at)}</td>
+                    <td style={styles.td}>{formatDateTime(s.created_at)}</td>
                     <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>
                       <button style={{ ...styles.btnSecondary, fontSize: '0.78rem', padding: '0.25rem 0.6rem', marginRight: 6 }} onClick={() => setResultsFor(s)}>
                         {t('discovery_scans.results', 'Results')}

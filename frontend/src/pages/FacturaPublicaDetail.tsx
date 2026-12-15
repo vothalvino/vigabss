@@ -17,7 +17,7 @@ import { parseApiError } from '@/api/errors';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { formatMoney } from '@/lib/money';
-import { formatDate } from '@/lib/dates';
+import { formatDateTime } from '@/lib/dates';
 import { styles } from './crudStyles';
 import { LoadingState } from '@/components/FetchStates';
 
@@ -213,7 +213,7 @@ export function FacturaPublicaDetail({ factura, onClose }: { factura: FacturaPub
               {items.map(it => (
                 <tr key={it.id} style={styles.tr}>
                   <td style={styles.td}>{it.invoice_number ?? `#${it.invoice_id}`}</td>
-                  <td style={styles.td}>{formatDate(it.paid_at)}</td>
+                  <td style={styles.td}>{formatDateTime(it.paid_at)}</td>
                   <td style={styles.tdNum}>{formatMoney(it.total, it.currency)}</td>
                   {canEdit && (
                     <td style={styles.td}>
@@ -262,7 +262,7 @@ export function FacturaPublicaDetail({ factura, onClose }: { factura: FacturaPub
                   {eligible.map(inv => (
                     <tr key={inv.id} style={styles.tr}>
                       <td style={styles.td}>{inv.invoice_number ?? `#${inv.id}`}</td>
-                      <td style={styles.td}>{formatDate(inv.paid_at)}</td>
+                      <td style={styles.td}>{formatDateTime(inv.paid_at)}</td>
                       <td style={styles.tdNum}>{formatMoney(inv.total, inv.currency)}</td>
                       {canEdit && (
                         <td style={styles.td}>

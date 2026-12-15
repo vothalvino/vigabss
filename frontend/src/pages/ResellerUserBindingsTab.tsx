@@ -18,7 +18,7 @@ import { useMutation } from '@/api/useMutation';
 import { parseApiError } from '@/api/errors';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
-import { formatDate } from '@/lib/dates';
+import { formatDateTime } from '@/lib/dates';
 import { styles } from './crudStyles';
 import { LoadingState } from '@/components/FetchStates';
 import { ResellerCreateLoginForm } from './resellers/ResellerCreateLoginForm';
@@ -130,7 +130,7 @@ export function ResellerUserBindingsTab({ resellerId }: { resellerId: number }) 
                     <td style={styles.td}>{fullName(b)}</td>
                     <td style={styles.td}>{b.email ?? '—'}</td>
                     <td style={styles.td}>{b.user_status ?? '—'}</td>
-                    <td style={styles.td}>{formatDate(b.created_at)}</td>
+                    <td style={styles.td}>{formatDateTime(b.created_at)}</td>
                     {canManage && (
                       <td style={styles.td}>
                         <button type="button" style={styles.actionBtn} disabled={unbind.isPending} onClick={() => onUnbind(b.user_id)}>

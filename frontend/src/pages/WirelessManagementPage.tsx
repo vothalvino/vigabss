@@ -8,12 +8,13 @@
 //   4. Interference Log — wireless_channel_interference CRUD
 // =============================================================================
 
+import { formatDateTime } from '@/lib/dates';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
-import { styles, modalStyles, RequiredMark, fmtDate } from './crudStyles';
+import { styles, modalStyles, RequiredMark } from './crudStyles';
 import { listTotal } from '@/api/envelope';
 import { extractApiError } from '@/components/ClientFormModal';
 import { useAuth } from '@/auth/AuthContext';
@@ -706,7 +707,7 @@ export function WirelessManagementPage() {
                                         <td style={styles.tdNum}>{c.ccq_pct !== null ? `${c.ccq_pct}` : '—'}</td>
                                         <td style={styles.tdNum}>{c.distance_m !== null ? `${c.distance_m}` : '—'}</td>
                                         <td style={styles.tdNum}>{c.tx_rate_mbps !== null ? `${c.tx_rate_mbps}` : '—'}</td>
-                                        <td style={styles.td}>{fmtDate(c.last_seen_at)}</td>
+                                        <td style={styles.td}>{formatDateTime(c.last_seen_at)}</td>
                                       </tr>
                                     ))}
                                   </tbody>
@@ -855,8 +856,8 @@ export function WirelessManagementPage() {
                             {cmd.status}
                           </span>
                         </td>
-                        <td style={styles.td}>{fmtDate(cmd.created_at)}</td>
-                        <td style={styles.td}>{fmtDate(cmd.completed_at)}</td>
+                        <td style={styles.td}>{formatDateTime(cmd.created_at)}</td>
+                        <td style={styles.td}>{formatDateTime(cmd.completed_at)}</td>
                         <td style={styles.td}>
                           {['pending', 'queued'].includes(cmd.status) && (
                             <button
@@ -933,7 +934,7 @@ export function WirelessManagementPage() {
                             {rec.interference_level ?? '—'}
                           </span>
                         </td>
-                        <td style={styles.td}>{fmtDate(rec.detected_at)}</td>
+                        <td style={styles.td}>{formatDateTime(rec.detected_at)}</td>
                         <td style={styles.td}>
                           <button style={styles.actionBtn} onClick={() => openIntModal(rec)}>
                             {t('wirelessManagement.edit')}

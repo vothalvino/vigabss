@@ -10,13 +10,14 @@
 // org Mail tab / BackupSettings).
 // =============================================================================
 
+import { formatDateTime } from '@/lib/dates';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { api } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
-import { styles, capitalize, fmtDate, RequiredMark } from './crudStyles';
+import { styles, capitalize, RequiredMark } from './crudStyles';
 import { IpRestrictedField } from '@/components/IpRestrictedField';
 import { StatusBadge, type StatusColors } from '@/components/ui/StatusBadge';
 
@@ -387,7 +388,7 @@ export function PacProviderList() {
                       </td>
                       <td style={styles.td}>{p.is_default ? '⭐' : '—'}</td>
                       <td style={styles.td}><StatusBadge status={p.status} colors={STATUS_COLORS} /></td>
-                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{p.last_stamp_at ? fmtDate(p.last_stamp_at) : '—'}</td>
+                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{p.last_stamp_at ? formatDateTime(p.last_stamp_at) : '—'}</td>
                       <td style={styles.td}>
                         <button
                           onClick={() => setModal({ open: true, existing: p })}
