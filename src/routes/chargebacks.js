@@ -13,6 +13,7 @@ const { validate } = require('../middleware/validate');
 const { createChargebackSchema, updateChargebackSchema } = require('../middleware/schemas/chargebacks');
 
 const db = require('../config/database');
+const { addChargebackDispute, refundRequestExists, withAdded } = require('../services/billingCaseLinks');
 const router = Router();
 const ctrl = crudController(Chargeback);
 
@@ -41,7 +42,8 @@ function withPaymentClient(req, res, next) {
   next();
 }
 
-router.get('/', requirePermission('chargebacks.view'), withPaymentClient, ctrl.list);
+// Each row also names a dispute about the same payment (dispute_id).
+router.get('/', requirePermission('chargebacks.view'), withAdded(addChargebackDispute), withPaymentClient, ctrl.list);
 
 // Get one chargeback
 router.get('/:id', requirePermission('chargebacks.view'), ctrl.get);
@@ -72,6 +74,12 @@ router.post('/', requirePermission('chargebacks.create'), validate(createChargeb
 // Update status/outcome
 router.put('/:id', requirePermission('chargebacks.update'), validate(updateChargebackSchema, { strip: false }), async (req, res, next) => {
   try {
+    // The refund request a chargeback is tied to must be one of this
+    // organization's; null unties it.
+    const refundId = req.body.linked_refund_request_id;
+    if (refundId !== null && refundId !== undefined && !(await refundRequestExists(req.orgId ?? null, refundId))) {
+      return res.status(422).json({ error: { code: 'VALIDATION_ERROR', message: 'That refund request does not exist.' } });
+    }
     const updated = await Chargeback.update(req.params.id, req.body, req.orgId);
     res.json({ data: updated });
   } catch (err) {

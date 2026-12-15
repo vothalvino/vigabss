@@ -19,6 +19,7 @@ const refundRequestService = require('../services/refundRequestService');
 const { AppError } = require('../utils/errors');
 
 const { withUserNames } = require('../middleware/userNames');
+const { addRefundSources, withAdded } = require('../services/billingCaseLinks');
 const router = Router();
 const ctrl = crudController(RefundRequest);
 
@@ -26,7 +27,8 @@ router.use(authenticate);
 router.use(orgScope);
 
 // List refund requests
-router.get('/', requirePermission('refund_requests.view'), withUserNames('requested_by'), ctrl.list);
+// Each row names the dispute or chargeback it settles (source_*_id).
+router.get('/', requirePermission('refund_requests.view'), withUserNames('requested_by'), withAdded(addRefundSources), ctrl.list);
 
 // Get one refund request
 router.get('/:id', requirePermission('refund_requests.view'), ctrl.get);

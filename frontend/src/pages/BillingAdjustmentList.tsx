@@ -23,6 +23,7 @@ import { formatMoney } from '@/lib/money';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { styles } from './crudStyles';
+import { useCasePrefill, type CasePrefill } from './billingCase';
 import {
   extractApiError,
   overlay,
@@ -155,11 +156,11 @@ export function outageCredit(total: number, daysOut: number, daysInPeriod: numbe
   return round2(share * (1 + bonusPercent / 100));
 }
 
-function CreateAdjustmentModal({ onClose, onCreated }: { onClose: () => void; onCreated: (result: AdjustmentResult) => void }) {
+function CreateAdjustmentModal({ prefill, onClose, onCreated }: { prefill?: CasePrefill | null; onClose: () => void; onCreated: (result: AdjustmentResult) => void }) {
   const { t } = useTranslation();
-  const [clientId, setClientId] = useState<number | ''>('');
+  const [clientId, setClientId] = useState<number | ''>(prefill ? prefill.clientId : '');
   const [subject, setSubject] = useState<Subject>('invoice');
-  const [recordId, setRecordId] = useState('');
+  const [recordId, setRecordId] = useState(prefill?.invoiceId ? String(prefill.invoiceId) : '');
   const [adjustmentType, setAdjustmentType] = useState<AdjustmentType>('correction');
   const [chosenDirection, setDirection] = useState<'credit' | 'charge'>('credit');
   const [amount, setAmount] = useState('');
@@ -231,6 +232,7 @@ function CreateAdjustmentModal({ onClose, onCreated }: { onClose: () => void; on
         <form onSubmit={handleSubmit}>
           <ClientPicker
             value={clientId}
+            initialName={prefill ? (prefill.clientName ?? `#${prefill.clientId}`) : undefined}
             onChange={(id) => { setClientId(id > 0 ? id : ''); setRecordId(''); }}
           />
 
@@ -398,10 +400,13 @@ export function BillingAdjustmentList() {
   const qc = useQueryClient();
 
   const [page, setPage] = useState(1);
-  const [showCreate, setShowCreate] = useState(false);
   const [notice, setNotice] = useState('');
 
   const canCreate = can(user, 'billing_adjustments.create');
+  // Arriving from a dispute opens the form with its client and invoice chosen.
+  const prefill = useCasePrefill();
+  const [showCreate, setShowCreate] = useState(prefill !== null && canCreate);
+  const [usePrefill, setUsePrefill] = useState(prefill !== null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['billing-adjustments', page],
@@ -518,7 +523,7 @@ export function BillingAdjustmentList() {
       </div>
 
       {showCreate && (
-        <CreateAdjustmentModal onClose={() => setShowCreate(false)} onCreated={created} />
+        <CreateAdjustmentModal prefill={usePrefill ? prefill : null} onClose={() => { setShowCreate(false); setUsePrefill(false); }} onCreated={created} />
       )}
     </div>
   );

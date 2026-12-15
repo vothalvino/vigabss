@@ -3066,10 +3066,18 @@
     "cancel": "Cancelar",
     "link": "Cambiar contraseña"
   },
+  "billingCase": {
+    "showingOne": "Mostrando un registro.",
+    "showAll": "Mostrar todos",
+    "dispute": "Disputa #{{id}}",
+    "refund": "Solicitud de reembolso #{{id}}",
+    "chargeback": "Contracargo #{{id}}"
+  },
   "refundRequests": {
     "title": "Solicitudes de Reembolso",
     "newRequest": "Nueva Solicitud de Reembolso",
     "columns": {
+      "source": "Resuelve",
       "id": "ID",
       "clientId": "Cliente",
       "amount": "Monto",
@@ -3119,6 +3127,8 @@
     }
   },
   "billingDisputes": {
+    "createRefund": "Crear solicitud de reembolso",
+    "createAdjustment": "Crear ajuste",
     "title": "Disputas de Facturación",
     "newDispute": "Nueva Disputa",
     "columns": {
@@ -3171,6 +3181,7 @@
     "title": "Contracargos",
     "newChargeback": "Contracargo Manual",
     "columns": {
+      "related": "Relacionado",
       "id": "ID",
       "client": "Cliente",
       "paymentId": "Pago",
@@ -3202,6 +3213,9 @@
       "reasonCode": "Código de Motivo (opcional)"
     },
     "updateModal": {
+      "refundRequest": "Solicitud de reembolso que lo resuelve",
+      "noRefundRequest": "Ninguna",
+      "noRefundRequests": "Este cliente aún no tiene solicitudes de reembolso.",
       "title": "Actualizar Contracargo",
       "status": "Estado",
       "outcomeNotes": "Notas de Resultado",

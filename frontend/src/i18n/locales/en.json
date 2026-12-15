@@ -3066,10 +3066,18 @@
     "cancel": "Cancel",
     "link": "Change password"
   },
+  "billingCase": {
+    "showingOne": "Showing one record.",
+    "showAll": "Show all",
+    "dispute": "Dispute #{{id}}",
+    "refund": "Refund request #{{id}}",
+    "chargeback": "Chargeback #{{id}}"
+  },
   "refundRequests": {
     "title": "Refund Requests",
     "newRequest": "New Refund Request",
     "columns": {
+      "source": "Settles",
       "id": "ID",
       "clientId": "Client",
       "amount": "Amount",
@@ -3119,6 +3127,8 @@
     }
   },
   "billingDisputes": {
+    "createRefund": "Create refund request",
+    "createAdjustment": "Create adjustment",
     "title": "Billing Disputes",
     "newDispute": "New Dispute",
     "columns": {
@@ -3171,6 +3181,7 @@
     "title": "Chargebacks",
     "newChargeback": "Manual Chargeback",
     "columns": {
+      "related": "Related",
       "id": "ID",
       "client": "Client",
       "paymentId": "Payment",
@@ -3202,6 +3213,9 @@
       "reasonCode": "Reason Code (optional)"
     },
     "updateModal": {
+      "refundRequest": "Refund request that settles it",
+      "noRefundRequest": "None",
+      "noRefundRequests": "This client has no refund requests yet.",
       "title": "Update Chargeback",
       "status": "Status",
       "outcomeNotes": "Outcome Notes",

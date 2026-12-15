@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Disputes, refund requests and chargebacks lead to each other.** A dispute settled in the client's favour has "Create refund request" and "Create adjustment" buttons that open the form with the client, invoice and payment already filled in. A chargeback's update form ties it to one of the client's refund requests, and its row links to that request and to a dispute about the same payment. A refund request links to the dispute and chargeback it settles. Someone who may not open the other page sees plain text. The four pages stay separate. `GET /refund-requests` returns `source_dispute_id` and `source_chargeback_id`; `GET /chargebacks` returns `dispute_id`; a chargeback can only be tied to a refund request of its own organization.
+
 - **Inventory has a search box.** The item list can be searched by name, SKU, maker or model. `GET /inventory/items` accepts `search`.
 
 - **Search on Tickets, Leads, Service Orders and Work Orders.** Each list has a search box. Tickets search the subject, the client's name or the ticket number; Leads the name, email, phone or company; Service Orders the order number or the client's or prospect's name; Work Orders the title, the client's name or the order number. `GET /tickets`, `/service-orders` and `/work-orders` accept `search` (`/leads` already did).
