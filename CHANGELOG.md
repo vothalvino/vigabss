@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Short and over, added up per cashier.** Each close is still reviewed on its own, but nothing showed the running picture: a cashier short one day and over the next left two separate records. A person's cashier page now shows what their counts came out short by, over by, the net, and how many counts differed, for this month and since their first cashier. Supervisors see the same figures added up for every cashier at the bottom of the Cashier page. Short and over are kept apart so that two large differences in opposite directions cannot cancel out of sight. The figures include opening counts that differed from the last close, and a difference that was reviewed and approved still counts.
+
 ## 0.1.0-alpha.85 — 2026-12-15
 
 - **The result of closing a cashier stays on screen.** After a close from the "My cashier" card, the result (matched, or short or over by how much) disappeared the moment the cashier was closed, and the card did not say what was left in the drawer until the page was reloaded. The result now stays until "Done" is pressed. The same applied to closing from a person's cashier page when the closed cashier left the list. The list of cash that left a cashier is now titled "Cash that left this cashier", since it holds hand-overs as well as supervisors' pickups.

@@ -2964,6 +2964,17 @@
     "toReview": "Open cashier and counts to review",
     "supervisorNote": "Counts that matched or are already settled are shown to the administrator only."
   },
+  "cashierDifferences": {
+    "titlePerson": "Short and over: {{name}}",
+    "titleAll": "Short and over, all cashiers",
+    "hint": "What counts came out short or over by, when closing and when opening. A reviewed difference still counts here.",
+    "month": "This month",
+    "all": "Since the start",
+    "short": "Short",
+    "over": "Over",
+    "net": "Net",
+    "counts": "Counts that differed"
+  },
   "cashReconciliation": {
     "title": "Cashier",
     "openSession": "Open Cashier",

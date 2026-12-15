@@ -6,6 +6,7 @@ const db = require('../config/database');
 const logger = require('../utils/logger').child({ service: 'cashReconciliation' });
 const { NotFoundError, ValidationError, AppError } = require('../utils/errors');
 const { ORG_SETTING_DEFS } = require('./settingsCatalog');
+const { businessToday, startOfMonth, businessDayStartUtc } = require('../utils/businessDate');
 
 const RULE_KEYS = ['cashier_match_tolerance', 'cashier_max_open_hours', 'cashier_pickup_threshold', 'cashier_pickup_strict'];
 
@@ -529,6 +530,64 @@ async function attention(orgId) {
   };
 }
 
+const NO_DIFFERENCES = () => ({ short: 0, over: 0, net: 0, counts: 0 });
+
+/**
+ * What each person's counts have come out short and over by, this month
+ * (the business calendar month) and since their first cashier. Short and
+ * over are added up apart: two large differences in opposite directions net
+ * to nothing and would hide both.
+ *
+ * Two kinds of count can differ:
+ *   closing  counted against what the drawer should hold (`variance`);
+ *   opening  counted against the last close (`opening_total` against
+ *            `opening_expected`). The close of that cashier starts from the
+ *            opening count, so its variance never includes this one.
+ * A review does not change a difference: an approved one still counts.
+ *
+ * @returns {Promise<Map<number, { month: object, all: object }>>}
+ */
+async function differencesFor(orgId, userIds) {
+  const result = new Map();
+  const ids = [...new Set((userIds || []).map(Number))];
+  for (const id of ids) result.set(id, { month: NO_DIFFERENCES(), all: NO_DIFFERENCES() });
+  if (!ids.length) return result;
+  const monthStart = businessDayStartUtc(startOfMonth(businessToday())).toISOString().slice(0, 19).replace('T', ' ');
+  const marks = ids.map(() => '?').join(', ');
+  const [rows] = await db.query(
+    `SELECT d.agent_user_id,
+            SUM(GREATEST(-d.diff, 0)) AS short_all, SUM(GREATEST(d.diff, 0)) AS over_all, COUNT(*) AS counts_all,
+            SUM(IF(d.at >= ?, GREATEST(-d.diff, 0), 0)) AS short_month,
+            SUM(IF(d.at >= ?, GREATEST(d.diff, 0), 0)) AS over_month,
+            SUM(d.at >= ?) AS counts_month
+       FROM (
+         SELECT s.agent_user_id, s.variance AS diff, s.closed_at AS at
+           FROM cash_reconciliation_sessions s
+          WHERE s.organization_id = ? AND s.deleted_at IS NULL AND s.agent_user_id IN (${marks})
+            AND s.status IN ('closed', 'approved', 'disputed') AND s.variance IS NOT NULL AND s.variance <> 0
+         UNION ALL
+         SELECT s.agent_user_id, s.opening_total - s.opening_expected AS diff, s.opened_at AS at
+           FROM cash_reconciliation_sessions s
+          WHERE s.organization_id = ? AND s.deleted_at IS NULL AND s.agent_user_id IN (${marks})
+            AND s.opening_total IS NOT NULL AND s.opening_expected IS NOT NULL
+            AND s.opening_total <> s.opening_expected
+       ) d
+      GROUP BY d.agent_user_id`,
+    [monthStart, monthStart, monthStart, orgId, ...ids, orgId, ...ids],
+  );
+  const figures = (short, over, counts) => ({
+    short: round2(short || 0), over: round2(over || 0),
+    net: round2(round2(over || 0) - round2(short || 0)), counts: Number(counts) || 0,
+  });
+  for (const row of rows || []) {
+    result.set(Number(row.agent_user_id), {
+      month: figures(row.short_month, row.over_month, row.counts_month),
+      all: figures(row.short_all, row.over_all, row.counts_all),
+    });
+  }
+  return result;
+}
+
 /**
  * One line per person who has a cashier in this organization: what their
  * drawer holds and whether anything about it needs a look.
@@ -582,6 +641,7 @@ async function staffOverview(orgId, { onlyUserId = null } = {}) {
   const lastById = new Map((sessions || []).map((r) => [Number(r.id), r]));
   const names = await staffNames(people.map((r) => r.agent_user_id));
   const limits = await limitsFor(orgId, people.map((r) => r.agent_user_id), orgRules);
+  const differences = await differencesFor(orgId, people.map((r) => r.agent_user_id));
 
   const rows = [];
   for (const person of people) {
@@ -631,6 +691,8 @@ async function staffOverview(orgId, { onlyUserId = null } = {}) {
       disputed,
       // This person's cash limit; own = set for them, not the organization's.
       limit: { pickup_threshold: limit.pickupThreshold, pickup_strict: limit.pickupStrict, own: limit.own },
+      // Short and over, this month and since the first cashier.
+      differences: differences.get(Number(person.agent_user_id)),
       status: reasons.length ? 'mismatch' : 'ok',
       reasons,
     });

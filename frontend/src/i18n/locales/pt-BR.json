@@ -2964,6 +2964,17 @@
     "toReview": "Caixa aberto e contagens a revisar",
     "supervisorNote": "As contagens que conferiram ou já foram resolvidas são mostradas apenas ao administrador."
   },
+  "cashierDifferences": {
+    "titlePerson": "Faltas e sobras: {{name}}",
+    "titleAll": "Faltas e sobras, todos os caixas",
+    "hint": "O que as contagens deram a menos ou a mais, ao fechar e ao abrir. Uma diferença já revisada continua contando aqui.",
+    "month": "Este mês",
+    "all": "Desde o início",
+    "short": "Falta",
+    "over": "Sobra",
+    "net": "Líquido",
+    "counts": "Contagens com diferença"
+  },
   "cashReconciliation": {
     "title": "Fechamento de caixa",
     "openSession": "Abrir caixa",

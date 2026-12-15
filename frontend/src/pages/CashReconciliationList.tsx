@@ -30,6 +30,7 @@ import { CashierPickupsRow } from '@/pages/cashier/CashierPickups';
 import { CashierRulesBox } from '@/pages/cashier/CashierRulesBox';
 import { CASHIER_ATTENTION_KEY, CASHIER_STAFF_KEY, MY_CASHIER_KEY, useMyCashier } from '@/components/cashierReminderData';
 import { ReceivedCashBox } from '@/pages/cashier/ReceivedCashBox';
+import { CashierDifferencesBox, sumDifferences, type CashierDifferences } from '@/pages/cashier/CashierDifferencesBox';
 import { styles } from './crudStyles';
 
 // ---------------------------------------------------------------------------
@@ -76,6 +77,8 @@ export interface CashierPerson {
   disputed: number;
   /** This person's cash limit; own = set for them, not the company's. */
   limit?: { pickup_threshold: number; pickup_strict: boolean; own: boolean };
+  /** Short and over, this month and since the first cashier. */
+  differences?: CashierDifferences;
   status: 'ok' | 'mismatch';
   reasons: CashierReason[];
 }
@@ -455,6 +458,10 @@ export function CashReconciliationList() {
         )}
       </div>
 
+      {/* A supervisor's list is everyone, so its sum is the company's. */}
+      {canApprove && people.length > 0 && (
+        <CashierDifferencesBox title={t('cashierDifferences.titleAll')} differences={sumDifferences(people.map((p) => p.differences))} />
+      )}
     </div>
   );
 }
