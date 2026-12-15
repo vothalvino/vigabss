@@ -73,14 +73,14 @@ async function refundRequestExists(orgId, id) {
   return found.length > 0;
 }
 
-// Express middleware: runs `add(rows, orgId)` on a list response's `data`.
+// Express middleware: runs `add(rows, orgId, req)` on a list response's `data`.
 // A failed lookup leaves the list as it was.
 function withAdded(add) {
   return (req, res, next) => {
     const send = res.json.bind(res);
     res.json = (body) => {
       if (!body || !Array.isArray(body.data) || res.statusCode >= 400) return send(body);
-      Promise.resolve().then(() => add(body.data, req.orgId ?? null)).catch(() => {}).then(() => send(body));
+      Promise.resolve().then(() => add(body.data, req.orgId ?? null, req)).catch(() => {}).then(() => send(body));
       return res;
     };
     next();

@@ -8,7 +8,7 @@ const CampaignMessage = require('../models/CampaignMessage');
 const { crudController } = require('../controllers/crudController');
 const { authenticate } = require('../middleware/auth');
 const { orgScope } = require('../middleware/orgScope');
-const { requirePermission } = require('../middleware/rbac');
+const { requirePermission, userHasPermission } = require('../middleware/rbac');
 const { validate } = require('../middleware/validate');
 const {
   createCommunicationCampaign,
@@ -19,6 +19,8 @@ const campaignService = require('../services/campaignService');
 const messageOutbox = require('../services/messageOutbox');
 const db = require('../config/database');
 
+const { withAdded } = require('../services/billingCaseLinks');
+const { addWinbackNames } = require('../services/campaignLinks');
 const router = Router();
 // A cancelled or deleted campaign withdraws its messages still waiting in the
 // message outbox (ASY-33); messages already being delivered finish.
@@ -66,7 +68,11 @@ router.use(orgScope);
  *       200:
  *         description: Paginated list of campaigns
  */
-router.get('/', requirePermission('campaigns.view'), ctrl.list);
+// A campaign sent for a win-back campaign names it, for someone who may see
+// win-back campaigns.
+router.get('/', requirePermission('campaigns.view'), withAdded(async (rows, orgId, req) => {
+  if (rows.some((row) => row.winback_campaign_id) && await userHasPermission(req, 'winback.view')) await addWinbackNames(rows, orgId);
+}), ctrl.list);
 
 /**
  * @openapi
