@@ -12,7 +12,7 @@ vi.mock('@/auth/PortalAuthContext', () => ({
   portalAuthedFetch: (input: RequestInfo | URL, init?: RequestInit) => globalThis.fetch(input, init),
 }));
 
-type NoticeState = { accepted: boolean; accepted_at: string | null };
+type NoticeState = { accepted: boolean; accepted_at: string | null; language?: 'es' | 'en' | null };
 
 function mockApi(state: NoticeState) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, opts) => {
@@ -31,6 +31,7 @@ function mockApi(state: NoticeState) {
           version: 'default-1',
           hash: 'a'.repeat(64),
           content: '# Aviso de Privacidad\n\nTexto del aviso.',
+          language: state.language ?? null,
           accepted: state.accepted,
           accepted_at: state.accepted_at,
         },
@@ -107,5 +108,18 @@ describe('PortalPrivacy page', () => {
     renderPage();
     await waitFor(() => expect(screen.getByText(/you accepted this privacy notice/i)).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: /accept/i })).not.toBeInTheDocument();
+  });
+
+  it('tells a reader using another language that the notice is the legal text in its own language', async () => {
+    mockApi({ accepted: false, accepted_at: null, language: 'es' });
+    renderPage();
+    expect(await screen.findByText(/official legal text and is written in Spanish/)).toBeInTheDocument();
+  });
+
+  it('says nothing about language when the notice is in the reader\'s language or the language is unknown', async () => {
+    mockApi({ accepted: false, accepted_at: null, language: 'en' });
+    renderPage();
+    await waitFor(() => expect(screen.getByText('Aviso de Privacidad')).toBeInTheDocument());
+    expect(screen.queryByText(/official legal text/)).toBeNull();
   });
 });

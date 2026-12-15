@@ -7697,6 +7697,10 @@
     }
   },
   "portalPrivacy": {
+    "writtenIn": {
+      "es": "Este aviso es el texto legal oficial y está escrito en español. Al aceptarlo, acepta ese texto.",
+      "en": "Este aviso es el texto legal oficial y está escrito en inglés. Al aceptarlo, acepta ese texto."
+    },
     "loadError": "No se pudo cargar el aviso de privacidad. Inténtalo de nuevo.",
     "acceptedOn": "Aceptaste este aviso de privacidad el {{date}}.",
     "pendingPrompt": "Lee el aviso y acéptalo al terminar.",

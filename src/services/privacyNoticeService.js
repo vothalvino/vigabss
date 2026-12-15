@@ -140,7 +140,8 @@ function fill(template, org, version) {
  * first time it is served (REG-11): privacy_notice_versions keeps every
  * distinct text, so the notice a consent accepted can be shown later even
  * after the organization edits it or its details change.
- * Returns { version, content, hash, source: 'org' | 'bundled', versionId, organizationId }.
+ * Returns { version, content, hash, source: 'org' | 'bundled', language: 'es' | 'en' | null,
+ * versionId, organizationId }.
  */
 async function getNotice(orgId, run = db.query.bind(db)) {
   // orgId is NULL on single-tenant installs (parent org columns are
@@ -164,6 +165,9 @@ async function getNotice(orgId, run = db.query.bind(db)) {
   let content;
   let version;
   let source;
+  // The language of a bundled notice is known; an organization's own text is
+  // in whatever language it was written, so none is claimed for it.
+  let language = null;
   if (org.privacy_notice && org.privacy_notice.trim()) {
     content = org.privacy_notice;
     version = org.privacy_notice_version || CUSTOM_FALLBACK_VERSION;
@@ -173,11 +177,12 @@ async function getNotice(orgId, run = db.query.bind(db)) {
     const template = org.locale === 'MX' ? MX_TEMPLATE : GLOBAL_TEMPLATE;
     content = fill(template, org, version);
     source = 'bundled';
+    language = org.locale === 'MX' ? 'es' : 'en';
   }
 
   const hash = crypto.createHash('sha256').update(content, 'utf8').digest('hex');
   const versionId = await archive(run, { organizationId: org.id, version, content, hash, source });
-  return { version, content, hash, source, versionId, organizationId: org.id };
+  return { version, content, hash, source, language, versionId, organizationId: org.id };
 }
 
 /** Insert the text once per (organization, sha256) and return its row id. */
