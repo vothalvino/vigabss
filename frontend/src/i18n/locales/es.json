@@ -9834,10 +9834,14 @@
       "raquo2": "»"
     },
     "followUpReminderList": {
+      "ticket": "Ticket",
+      "assignedTo": "Asignado a",
+      "noTicket": "Sin ticket",
+      "pickClientFirst": "Primero elija el cliente",
+      "noOpenTickets": "Este cliente no tiene tickets abiertos.",
       "title": "Título *",
       "due": "Vence *",
       "priority": "Prioridad",
-      "ticketId": "ID del ticket",
       "notes": "Notas",
       "cancel": "Cancelar",
       "followUpReminders": "Recordatorios de seguimiento",

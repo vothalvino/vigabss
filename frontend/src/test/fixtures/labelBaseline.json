@@ -37,7 +37,7 @@
   "pages/DiscoveryScanList.tsx": 5,
   "pages/EscalationList.tsx": 2,
   "pages/ExpenseList.tsx": 1,
-  "pages/FollowUpReminderList.tsx": 5,
+  "pages/FollowUpReminderList.tsx": 4,
   "pages/IntegrationsPage.tsx": 4,
   "pages/InventoryList.tsx": 18,
   "pages/InvoiceDetail.tsx": 7,

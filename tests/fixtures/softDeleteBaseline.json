@@ -12,7 +12,7 @@
   "src/routes/expenses.js": 1,
   "src/routes/fiberPlantManagement.js": 10,
   "src/routes/firerelay.js": 2,
-  "src/routes/followUpReminders.js": 7,
+  "src/routes/followUpReminders.js": 4,
   "src/routes/inventory.js": 4,
   "src/routes/invoices.js": 7,
   "src/routes/leads.js": 2,

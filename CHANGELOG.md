@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Follow-ups pick their ticket from a list and show it.** The follow-up form lists the chosen client's open tickets in place of a typed ticket number, and can untie a follow-up from its ticket. The list has a Ticket column, linked to the ticket, and an Assigned to column with the person's name. Someone who may not read tickets sees the ticket number only and gets no ticket field. `GET /follow-up-reminders` returns `ticket_subject`.
+
 - **An asset can say which inventory item it is.** The asset form has an optional "Inventory item" field: type part of a name or SKU and pick one. Picking fills the category, maker and model still left empty. It is a label only and changes no stock count. Each Inventory row links to the assets recorded as that item ("2 assets"), and an asset's details link back to its item; someone who may not open the other page sees plain text. `GET /assets` accepts `inventory_item_id` and returns `inventory_item_name`; `GET /inventory/items` returns `asset_count`.
 
 - **Inventory has a search box.** The item list can be searched by name, SKU, maker or model. `GET /inventory/items` accepts `search`.

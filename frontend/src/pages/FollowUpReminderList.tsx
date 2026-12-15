@@ -9,6 +9,8 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { api } from '@/api/client';
+import { apiFetch } from '@/api/apiFetch';
+import { Link } from 'react-router-dom';
 import { Pagination } from '@/components/Pagination';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
@@ -30,7 +32,11 @@ interface FollowUpReminder {
   client_id: number;
   client_name?: string | null;
   ticket_id: number | null;
+  /** Null for someone who may not read the ticket. */
+  ticket_subject?: string | null;
   assigned_to: number | null;
+  assignee_first_name?: string | null;
+  assignee_last_name?: string | null;
   title: string;
   notes: string | null;
   priority: string;
@@ -52,8 +58,12 @@ interface ReminderFormBody {
   due_at: string;
   priority: string;
   notes?: string;
-  ticket_id?: number;
+  /** null unties the follow-up from its ticket. */
+  ticket_id?: number | null;
 }
+
+interface TicketOption { id: number; subject: string; status: string }
+const CLOSED_TICKET = ['resolved', 'closed'];
 
 const PRIORITIES = ['low', 'medium', 'high'];
 const STATUSES = ['pending', 'completed', 'cancelled'];
@@ -92,6 +102,16 @@ function ReminderFormModal({
     ticket_id: initial?.ticket_id ? String(initial.ticket_id) : '',
   });
   const [error, setError] = useState('');
+  // The ticket is chosen from the client's open tickets, not typed as a number.
+  const { user } = useAuth();
+  const canPickTicket = can(user, 'tickets.view');
+  const tickets = useQuery({
+    queryKey: ['follow-up-reminders', 'tickets', form.client_id],
+    queryFn: () => apiFetch<{ data: TicketOption[] }>(`/tickets?client_id=${form.client_id}&limit=100&order_by=id&order=DESC`),
+    enabled: canPickTicket && form.client_id !== '',
+  });
+  const ticketOptions = (tickets.data?.data ?? []).filter(tk => !CLOSED_TICKET.includes(tk.status) || String(tk.id) === form.ticket_id);
+  const linkedMissing = form.ticket_id !== '' && !ticketOptions.some(tk => String(tk.id) === form.ticket_id);
 
   const mutation = useMutation({
     mutationFn: async (body: ReminderFormBody) => {
@@ -124,6 +144,7 @@ function ReminderFormModal({
     };
     if (form.notes.trim()) body.notes = form.notes.trim();
     if (form.ticket_id) body.ticket_id = Number(form.ticket_id);
+    else if (initial?.ticket_id) body.ticket_id = null;
     setError('');
     mutation.mutate(body);
   }
@@ -138,7 +159,7 @@ function ReminderFormModal({
           <ClientPicker
             value={form.client_id ? Number(form.client_id) : ''}
             initialName={initial?.client_name ?? undefined}
-            onChange={(id) => setForm(p => ({ ...p, client_id: id ? String(id) : '' }))}
+            onChange={(id) => setForm(p => ({ ...p, client_id: id ? String(id) : '', ticket_id: String(id) === p.client_id ? p.ticket_id : '' }))}
           />
 
           <label style={labelStyle}>{t('ui.followUpReminderList.title')}</label>
@@ -155,9 +176,20 @@ function ReminderFormModal({
             {PRIORITIES.map(p => <option key={p} value={p}>{p}</option>)}
           </select>
 
-          <label style={labelStyle}>{t('ui.followUpReminderList.ticketId')}</label>
-          <input style={inputStyle} type="number" min={1} value={form.ticket_id}
-            onChange={e => setForm(p => ({ ...p, ticket_id: e.target.value }))} />
+          {canPickTicket && (
+            <>
+              <label style={labelStyle} htmlFor="follow-up-ticket">{t('ui.followUpReminderList.ticket')}</label>
+              <select id="follow-up-ticket" style={inputStyle} value={form.ticket_id} disabled={form.client_id === ''}
+                onChange={e => setForm(p => ({ ...p, ticket_id: e.target.value }))}>
+                <option value="">{form.client_id === '' ? t('ui.followUpReminderList.pickClientFirst') : t('ui.followUpReminderList.noTicket')}</option>
+                {linkedMissing && <option value={form.ticket_id}>#{form.ticket_id}{initial?.ticket_subject ? ` · ${initial.ticket_subject}` : ''}</option>}
+                {ticketOptions.map(tk => <option key={tk.id} value={tk.id}>#{tk.id} · {tk.subject}</option>)}
+              </select>
+              {form.client_id !== '' && tickets.isSuccess && ticketOptions.length === 0 && !linkedMissing && (
+                <p style={{ margin: '4px 0 0', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t('ui.followUpReminderList.noOpenTickets')}</p>
+              )}
+            </>
+          )}
 
           <label style={labelStyle}>{t('ui.followUpReminderList.notes')}</label>
           <textarea style={{ ...inputStyle, minHeight: 70 }} value={form.notes}
@@ -187,6 +219,7 @@ export function FollowUpReminderList() {
 
   const canCreate = can(user, 'follow_ups.create');
   const canUpdate = can(user, 'follow_ups.update');
+  const canOpenTickets = can(user, 'tickets.view');
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['follow-up-reminders', page, pageSize, statusFilter],
@@ -237,6 +270,8 @@ export function FollowUpReminderList() {
             <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border-strong)' }}>
               <th style={{ padding: '8px' }}>{t('ui.followUpReminderList.title2')}</th>
               <th style={{ padding: '8px' }}>{t('ui.followUpReminderList.client')}</th>
+              <th style={{ padding: '8px' }}>{t('ui.followUpReminderList.ticket')}</th>
+              <th style={{ padding: '8px' }}>{t('ui.followUpReminderList.assignedTo')}</th>
               <th style={{ padding: '8px' }}>{t('ui.followUpReminderList.priority')}</th>
               <th style={{ padding: '8px' }}>{t('ui.followUpReminderList.status')}</th>
               <th style={{ padding: '8px' }}>{t('ui.followUpReminderList.due2')}</th>
@@ -245,7 +280,7 @@ export function FollowUpReminderList() {
           </thead>
           <tbody>
             {data.data.length === 0 && (
-              <tr><td colSpan={6} style={{ padding: '1rem', color: 'var(--text-secondary)' }}>{t('ui.followUpReminderList.noFollowUpsYet')}</td></tr>
+              <tr><td colSpan={8} style={{ padding: '1rem', color: 'var(--text-secondary)' }}>{t('ui.followUpReminderList.noFollowUpsYet')}</td></tr>
             )}
             {data.data.map(r => {
               const overdue = r.status === 'pending' && new Date(r.due_at).getTime() < now;
@@ -253,6 +288,12 @@ export function FollowUpReminderList() {
                 <tr key={r.id} style={{ borderBottom: '1px solid var(--border)' }}>
                   <td style={{ padding: '8px', fontWeight: 600 }}>{r.title}</td>
                   <td style={{ padding: '8px' }}>{r.client_name || `#${r.client_id}`}</td>
+                  <td style={{ padding: '8px' }}>
+                    {!r.ticket_id ? '—' : canOpenTickets
+                      ? <Link to={`/tickets/${r.ticket_id}`} style={{ color: 'var(--accent)', textDecoration: 'none' }}>#{r.ticket_id}{r.ticket_subject ? ` · ${r.ticket_subject}` : ''}</Link>
+                      : `#${r.ticket_id}`}
+                  </td>
+                  <td style={{ padding: '8px' }}>{[r.assignee_first_name, r.assignee_last_name].filter(Boolean).join(' ') || (r.assigned_to ? `#${r.assigned_to}` : '—')}</td>
                   <td style={{ padding: '8px', textTransform: 'capitalize' }}>{r.priority}</td>
                   <td style={{ padding: '8px', textTransform: 'capitalize' }}>{r.status}</td>
                   <td style={{ padding: '8px', color: overdue ? 'var(--danger, #dc2626)' : undefined }}>

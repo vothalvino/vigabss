@@ -7,7 +7,7 @@ const FollowUpReminder = require('../models/FollowUpReminder');
 const { crudController } = require('../controllers/crudController');
 const { authenticate } = require('../middleware/auth');
 const { orgScope } = require('../middleware/orgScope');
-const { requirePermission } = require('../middleware/rbac');
+const { requirePermission, userHasPermission } = require('../middleware/rbac');
 const { validate } = require('../middleware/validate');
 const { createFollowUp, updateFollowUp, patchFollowUp } = require('../middleware/schemas/interactions');
 const db = require('../config/database');
@@ -57,11 +57,14 @@ router.get('/', requirePermission('follow_ups.view'), async (req, res, next) => 
     const safeOffset = (safePage - 1) * safeLimit;
 
     const [rows] = await db.query(
-      `SELECT r.*, cl.name AS client_name,
-              u.first_name AS assignee_first_name, u.last_name AS assignee_last_name
+      `/* includes deleted rows: a reminder keeps naming its client, assignee and ticket after they are removed */
+       SELECT r.*, cl.name AS client_name,
+              u.first_name AS assignee_first_name, u.last_name AS assignee_last_name,
+              t.subject AS ticket_subject, t.category AS ticket_category
        FROM follow_up_reminders r
        JOIN clients cl ON cl.id = r.client_id AND cl.organization_id <=> r.organization_id
        LEFT JOIN users u ON u.id = r.assigned_to
+       LEFT JOIN tickets t ON t.id = r.ticket_id AND t.organization_id <=> r.organization_id
        ${where}
        ORDER BY ${orderCol} ${orderDir}
        LIMIT ${safeLimit} OFFSET ${safeOffset}`,
@@ -71,6 +74,18 @@ router.get('/', requirePermission('follow_ups.view'), async (req, res, next) => 
       `SELECT COUNT(*) AS total FROM follow_up_reminders r JOIN clients cl ON cl.id = r.client_id AND cl.organization_id <=> r.organization_id ${where}`,
       params,
     );
+    // The ticket's subject is for someone who may read that ticket; anyone
+    // else gets its number only.
+    if (rows.some((row) => row.ticket_id)) {
+      const seesTickets = await userHasPermission(req, 'tickets.view');
+      const seesBilling = seesTickets && await userHasPermission(req, 'tickets.view_billing');
+      for (const row of rows) {
+        if (!seesTickets || (row.ticket_category === 'billing' && !seesBilling)) row.ticket_subject = null;
+        delete row.ticket_category;
+      }
+    } else {
+      for (const row of rows) delete row.ticket_category;
+    }
     res.json({ data: rows, meta: { total, page: safePage, limit: safeLimit, totalPages: Math.ceil(total / safeLimit) } });
   } catch (err) { next(err); }
 });
