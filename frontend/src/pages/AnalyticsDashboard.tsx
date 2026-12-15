@@ -7,7 +7,7 @@
 // Each widget card fetches its own data from the appropriate reports endpoint.
 // =============================================================================
 
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '@/api/apiFetch';
@@ -220,7 +220,11 @@ function WidgetCard({ widget }: { widget: DashboardWidget }) {
 // Main page
 // ---------------------------------------------------------------------------
 
-export function AnalyticsDashboard() {
+/**
+ * `whenEmpty` replaces the bare "no widgets" line, so a page that opens on the
+ * dashboard has something to show before anyone has set one up.
+ */
+export function AnalyticsDashboard({ whenEmpty }: { whenEmpty?: ReactNode } = {}) {
   const { t } = useTranslation();
 
   const { data, isFetching, error } = useQuery<DashboardWidgetListData>({
@@ -230,6 +234,8 @@ export function AnalyticsDashboard() {
   });
 
   const widgets = data?.data ?? [];
+
+  if (whenEmpty && !isFetching && !error && widgets.length === 0) return <>{whenEmpty}</>;
 
   return (
     <div>

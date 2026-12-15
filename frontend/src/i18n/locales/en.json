@@ -5692,6 +5692,8 @@
     }
   },
   "reports": {
+    "dashboardEmpty": "The dashboard has no widgets yet, so the revenue report is shown here.",
+    "dashboardAddWidgets": "Add widgets",
     "networkTab": "Network",
     "complianceTab": "Compliance",
     "scheduledTab": "Scheduled",

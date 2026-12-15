@@ -5692,6 +5692,8 @@
     }
   },
   "reports": {
+    "dashboardEmpty": "O painel ainda não tem widgets, por isso o relatório de receita é mostrado aqui.",
+    "dashboardAddWidgets": "Adicionar widgets",
     "networkTab": "Rede",
     "complianceTab": "Conformidade",
     "scheduledTab": "Agendados",
