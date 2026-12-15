@@ -3078,10 +3078,18 @@
     "cancel": "Cancelar",
     "link": "Alterar senha"
   },
+  "billingCase": {
+    "showingOne": "Mostrando um registro.",
+    "showAll": "Mostrar todos",
+    "dispute": "Disputa #{{id}}",
+    "refund": "Solicitação de reembolso #{{id}}",
+    "chargeback": "Estorno #{{id}}"
+  },
   "refundRequests": {
     "title": "Solicitações de Reembolso",
     "newRequest": "Nova Solicitação de Reembolso",
     "columns": {
+      "source": "Resolve",
       "id": "ID",
       "clientId": "Cliente",
       "amount": "Valor",
@@ -3131,6 +3139,8 @@
     }
   },
   "billingDisputes": {
+    "createRefund": "Criar solicitação de reembolso",
+    "createAdjustment": "Criar ajuste",
     "title": "Disputas de Faturamento",
     "newDispute": "Nova Disputa",
     "columns": {
@@ -3183,6 +3193,7 @@
     "title": "Estornos",
     "newChargeback": "Estorno Manual",
     "columns": {
+      "related": "Relacionado",
       "id": "ID",
       "client": "Cliente",
       "paymentId": "Pagamento",
@@ -3214,6 +3225,9 @@
       "reasonCode": "Código de Motivo (opcional)"
     },
     "updateModal": {
+      "refundRequest": "Solicitação de reembolso que o resolve",
+      "noRefundRequest": "Nenhuma",
+      "noRefundRequests": "Este cliente ainda não tem solicitações de reembolso.",
       "title": "Atualizar Estorno",
       "status": "Status",
       "outcomeNotes": "Notas de Resultado",

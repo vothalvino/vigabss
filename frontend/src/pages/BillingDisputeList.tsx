@@ -20,6 +20,7 @@ import { api, authedFetch } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { styles } from './crudStyles';
+import { ShownNotice, useOpenWithPrefill, useShownId } from './billingCase';
 import {
   extractApiError,
   overlay,
@@ -384,6 +385,8 @@ function EvidencePanel({ disputeId, colSpan }: { disputeId: number; colSpan: num
 // BillingDisputeList
 // ---------------------------------------------------------------------------
 
+const followUpBtn: React.CSSProperties = { padding: '3px 10px', background: 'var(--success-soft)', color: 'var(--success)', border: 'none', borderRadius: 5, cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600 };
+
 export function BillingDisputeList() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -396,12 +399,18 @@ export function BillingDisputeList() {
   const [evidenceId, setEvidenceId] = useState<number | null>(null);
 
   const canUpdate = can(user, 'billing_disputes.update');
+  // A dispute settled for the client is followed by a refund or a correction.
+  const canRefund = can(user, 'refund_requests.create');
+  const canAdjust = can(user, 'billing_adjustments.create');
+  const openWith = useOpenWithPrefill();
+  const [shownId, clearShown] = useShownId();
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['billing-disputes', page, statusFilter],
+    queryKey: ['billing-disputes', page, statusFilter, shownId],
     queryFn: async () => {
       const query: Record<string, unknown> = { page, limit: PAGE_SIZE };
       if (statusFilter) query.status = statusFilter;
+      if (shownId !== null) query.id = shownId;
       const res = await api.GET('/billing-disputes', {
         params: { query: query },
       });
@@ -450,6 +459,7 @@ export function BillingDisputeList() {
         </button>
       </div>
 
+      {shownId !== null && <ShownNotice onClear={clearShown} />}
       <div style={styles.tableCard}>
         {isLoading ? (
           <p style={styles.msg}>{t('common.loading')}</p>
@@ -494,6 +504,22 @@ export function BillingDisputeList() {
                           >
                             {t('billingDisputes.evidence')}
                           </button>
+                          {dispute.status === 'resolved_favor_client' && (canRefund || canAdjust) && (
+                            <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                              {canRefund && (
+                                <button type="button" style={followUpBtn}
+                                  onClick={() => openWith('/refund-requests', { clientId: dispute.client_id, clientName: clientNames.get(dispute.client_id), invoiceId: dispute.invoice_id, paymentId: dispute.payment_id })}>
+                                  {t('billingDisputes.createRefund')}
+                                </button>
+                              )}
+                              {canAdjust && (
+                                <button type="button" style={followUpBtn}
+                                  onClick={() => openWith('/billing-adjustments', { clientId: dispute.client_id, clientName: clientNames.get(dispute.client_id), invoiceId: dispute.invoice_id })}>
+                                  {t('billingDisputes.createAdjustment')}
+                                </button>
+                              )}
+                            </div>
+                          )}
                         </td>
                       </tr>
                       {evidenceId === dispute.id && (

@@ -23,6 +23,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { useOrgCurrency } from '@/auth/useOrgCurrency';
 import { styles } from './crudStyles';
+import { CaseLink, ShownNotice, useShownId } from './billingCase';
 import {
   extractApiError,
   overlay,
@@ -53,6 +54,10 @@ interface Chargeback {
   due_by: string | null;
   reason_code: string | null;
   outcome_notes: string | null;
+  /** The refund request that settles it, set by staff. */
+  linked_refund_request_id?: number | null;
+  /** A dispute about the same payment, when there is one. */
+  dispute_id?: number | null;
   created_at: string;
 }
 
@@ -258,11 +263,23 @@ function UpdateChargebackModal({
     chargeback.due_by ? chargeback.due_by.slice(0, 10) : '',
   );
   const [error, setError] = useState('');
+  // The refund request that settles this chargeback: one of the client's.
+  const { user } = useAuth();
+  const canPickRefund = can(user, 'refund_requests.view') && !!chargeback.client_id;
+  const linkedBefore = chargeback.linked_refund_request_id ?? null;
+  const [refundId, setRefundId] = useState<number | null>(linkedBefore);
+  const refunds = useQuery({
+    queryKey: ['chargebacks', 'refund-requests', chargeback.client_id],
+    queryFn: () => apiFetch<{ data: { id: number; amount: string; status: string }[] }>(`/refund-requests?client_id=${chargeback.client_id}&limit=100&order_by=id&order=DESC`),
+    enabled: canPickRefund,
+  });
+  const refundOptions = refunds.data?.data ?? [];
 
   const mutation = useMutation({
     mutationFn: async () => {
       const id = chargeback.id;
       const body: Record<string, unknown> = { status };
+      if (refundId !== linkedBefore) body.linked_refund_request_id = refundId;
       if (outcomeNotes.trim()) body.outcome_notes = outcomeNotes.trim();
       if (dueBy) body.due_by = dueBy;
       const { error: e } = await api.PUT(
@@ -296,6 +313,20 @@ function UpdateChargebackModal({
           <input style={inputStyle} type="date" value={dueBy}
             onChange={e => setDueBy(e.target.value)} />
 
+          {canPickRefund && (
+            <>
+              <label style={labelStyle} htmlFor="chargeback-refund">{t('chargebacks.updateModal.refundRequest')}</label>
+              <select id="chargeback-refund" style={inputStyle} value={refundId ?? ''} onChange={e => setRefundId(e.target.value ? Number(e.target.value) : null)}>
+                <option value="">{t('chargebacks.updateModal.noRefundRequest')}</option>
+                {linkedBefore !== null && !refundOptions.some(r => r.id === linkedBefore) && <option value={linkedBefore}>#{linkedBefore}</option>}
+                {refundOptions.map(r => (
+                  <option key={r.id} value={r.id}>#{r.id} · {fmtAmount(r.amount)} · {t(`refundRequests.status.${r.status}`)}</option>
+                ))}
+              </select>
+              {refunds.isSuccess && refundOptions.length === 0 && <p style={{ margin: '4px 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t('chargebacks.updateModal.noRefundRequests')}</p>}
+            </>
+          )}
+
           <div style={{ display: 'flex', gap: 8, marginTop: '1.25rem', justifyContent: 'flex-end' }}>
             <button type="button" onClick={onClose} style={cancelBtn}>{t('common.cancel')}</button>
             <button type="submit" style={submitBtn} disabled={mutation.isPending}>
@@ -324,12 +355,14 @@ export function ChargebackList() {
 
   const canCreate = can(user, 'chargebacks.create');
   const canUpdate = can(user, 'chargebacks.update');
+  const [shownId, clearShown] = useShownId();
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['chargebacks', page, statusFilter],
+    queryKey: ['chargebacks', page, statusFilter, shownId],
     queryFn: async () => {
       const query: Record<string, unknown> = { page, limit: PAGE_SIZE };
       if (statusFilter) query.status = statusFilter;
+      if (shownId !== null) query.id = shownId;
       const res = await api.GET('/chargebacks', {
         params: { query: query },
       });
@@ -353,6 +386,7 @@ export function ChargebackList() {
     t('chargebacks.columns.amount'),
     t('chargebacks.columns.currency'),
     t('chargebacks.columns.status'),
+    t('chargebacks.columns.related'),
     t('chargebacks.columns.dueBy'),
     t('chargebacks.columns.createdAt'),
     '',
@@ -382,6 +416,7 @@ export function ChargebackList() {
         )}
       </div>
 
+      {shownId !== null && <ShownNotice onClear={clearShown} />}
       <div style={styles.tableCard}>
         {isLoading ? (
           <p style={styles.msg}>{t('common.loading')}</p>
@@ -411,6 +446,11 @@ export function ChargebackList() {
                         <td style={{ ...styles.td, fontVariantNumeric: 'tabular-nums' }}>{fmtAmount(cb.amount)}</td>
                         <td style={styles.td}>{cb.currency}</td>
                         <td style={styles.td}><ChargebackStatusBadge status={cb.status} /></td>
+                        <td style={styles.td}>
+                          <CaseLink kind="refund" id={cb.linked_refund_request_id} />
+                          <CaseLink kind="dispute" id={cb.dispute_id} />
+                          {!cb.linked_refund_request_id && !cb.dispute_id && <span style={{ color: 'var(--text-muted)' }}>—</span>}
+                        </td>
                         <td style={{ ...styles.td, color: overdue ? 'var(--danger)' : 'var(--text-muted)', fontWeight: overdue ? 700 : 400 }}>
                           {fmt(cb.due_by)}
                         </td>
