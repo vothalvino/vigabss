@@ -115,10 +115,9 @@ function FilingFormModal({ initial, onClose, onSaved }: { initial?: RegulatoryFi
   const linkedMissing = form.concession_title_id !== '' && !titleOptions.some(o => String(o.id) === form.concession_title_id);
 
   const mutation = useMutation({
-    mutationFn: (body: Record<string, unknown>) => apiFetch(initial ? `/regulatory-filings/${initial.id}` : '/regulatory-filings', {
-      method: initial ? 'PUT' : 'POST',
-      body: JSON.stringify(body),
-    }),
+    mutationFn: (body: Record<string, unknown>) => (initial
+      ? apiFetch(`/regulatory-filings/${initial.id}`, { method: 'PUT', body: JSON.stringify(body) })
+      : apiFetch('/regulatory-filings', { method: 'POST', body: JSON.stringify(body) })),
     onSuccess: () => { onSaved(); onClose(); },
     onError: (err: unknown) => setError(extractApiError(err, t('regulatoryFilings.saveFailed'))),
   });

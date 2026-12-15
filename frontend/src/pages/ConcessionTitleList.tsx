@@ -124,10 +124,9 @@ function TitleFormModal({ initial, onClose, onSaved }: { initial?: ConcessionTit
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm(p => ({ ...p, [key]: e.target.value }));
 
   const mutation = useMutation({
-    mutationFn: (body: Record<string, unknown>) => apiFetch(initial ? `/concession-titles/${initial.id}` : '/concession-titles', {
-      method: initial ? 'PUT' : 'POST',
-      body: JSON.stringify(body),
-    }),
+    mutationFn: (body: Record<string, unknown>) => (initial
+      ? apiFetch(`/concession-titles/${initial.id}`, { method: 'PUT', body: JSON.stringify(body) })
+      : apiFetch('/concession-titles', { method: 'POST', body: JSON.stringify(body) })),
     onSuccess: () => { onSaved(); onClose(); },
     onError: (err: unknown) => setError(extractApiError(err, t('concessionTitles.saveFailed'))),
   });
