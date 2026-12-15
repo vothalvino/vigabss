@@ -1919,7 +1919,7 @@
       "quoteNumber": "Quote Number",
       "validUntil": "Valid Until",
       "currency": "Currency",
-      "taxRate": "Tax Rate (0–1, e.g. 0.16)",
+      "taxRate": "Tax rate (%)",
       "subtotal": "Subtotal",
       "taxAmount": "Tax",
       "total": "Total",
@@ -4167,7 +4167,7 @@
     "edit": "Edit Backup Schedule",
     "schedule_name": "Schedule Name",
     "device_id": "Device",
-    "cron_expression": "Cron Expression",
+    "schedule": "Schedule",
     "is_enabled": "Enabled",
     "last_run_at": "Last Run",
     "last_status": "Last Status",
@@ -5704,7 +5704,7 @@
     "createScheduledReport": "Create Scheduled Report",
     "reportDefName": "Report Name",
     "format": "Format",
-    "cronExpression": "Cron Expression",
+    "schedule": "Schedule",
     "recipients": "Recipients (comma-separated)",
     "customReports": "Custom Reports",
     "createCustomReport": "Create Custom Report",
@@ -10958,7 +10958,8 @@
       "taskName": "Task name ",
       "eGNightlyAutoSuspend": "e.g. nightly-auto-suspend",
       "taskType": "Task type ",
-      "cronExpression": "Cron expression ",
+      "schedule": "Schedule",
+      "scheduleRequired": "Choose how often the task runs.",
       "priority": "Priority",
       "description": "Description",
       "payloadJson": "Payload (JSON)",
@@ -11244,7 +11245,8 @@
       "close": "Close",
       "name": "Name ",
       "eGVat20Iva": "e.g. \"VAT 20%\", \"IVA 16%\", \"GST 5%\"",
-      "rateDecimalEG0": "Rate (decimal, e.g. 0.16 = 16%) ",
+      "ratePercent": "Rate (%), for example 16 ",
+      "ratePercentError": "Enter the rate as a percentage between 0 and 100, for example 16.",
       "description": "Description",
       "optionalExplanationOrLegalReference": "Optional explanation or legal reference",
       "status": "Status",
@@ -11284,7 +11286,8 @@
       "postalCodes": "Postal codes",
       "codesRangesAndPrefixesComma": "Codes, ranges and prefixes, comma separated — e.g. 21000-22999 (MX), 0801-0899 (PA), 3000-3999 (AU), K1A* (CA). A client whose service address falls in one of these gets this rate instead of the org default. Ranges compare codes of the same length only; use a trailing * for alphanumeric systems. Leave blank for a rule that is not postal-code based.",
       "taxType": "Tax type",
-      "rateDecimalEG0": "Rate (decimal, e.g. 0.16 = 16%) ",
+      "ratePercent": "Rate (%), for example 16 ",
+      "ratePercentError": "Enter the rate as a percentage between 0 and 100, for example 16.",
       "status": "Status",
       "defaultRuleAppliedWhenNo": "Default rule (applied when no region matches)",
       "cancel": "Cancel",
@@ -13729,6 +13732,38 @@
       "accepted": "Accepted",
       "rejected": "Rejected",
       "overdue": "Overdue"
+    }
+  },
+  "schedulePicker": {
+    "howOften": "How often",
+    "minute": "Minute past the hour",
+    "weekday": "Day of the week",
+    "dayOfMonth": "Day of the month",
+    "time": "Time",
+    "customLabel": "Schedule expression",
+    "customHint": "Five fields: minute, hour, day of month, month, day of week. For schedules the choices above do not cover.",
+    "shortMonths": "Months with fewer than {{day}} days are skipped.",
+    "frequency": {
+      "hourly": "Every hour",
+      "daily": "Every day",
+      "weekly": "Every week",
+      "monthly": "Every month",
+      "custom": "Custom"
+    },
+    "days": {
+      "0": "Sunday",
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    },
+    "describe": {
+      "hourly": "Every hour, at minute {{minute}}",
+      "daily": "Every day at {{time}}",
+      "weekly": "Every {{day}} at {{time}}",
+      "monthly": "Day {{day}} of every month at {{time}}"
     }
   }
 }

@@ -2,14 +2,15 @@
 // VigaBSS 5.0 — TaxRateList page tests
 // =============================================================================
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { TaxRateList } from '../TaxRateList';
 
 const mockApiGet = vi.fn();
+const mockApiPut = vi.fn();
 vi.mock('@/api/client', () => ({
-  api: { GET: (...args: unknown[]) => mockApiGet(...args) },
+  api: { GET: (...args: unknown[]) => mockApiGet(...args), PUT: (...args: unknown[]) => mockApiPut(...args) },
   tokenStore: { getAccess: () => 'tok', setAccess: vi.fn(), getRefresh: () => null, setRefresh: vi.fn(), clear: vi.fn() },
 }));
 
@@ -58,5 +59,19 @@ describe('TaxRateList page', () => {
     });
     renderList();
     await waitFor(() => expect(screen.getByText(/No tax rates found/)).toBeInTheDocument());
+  });
+
+  it('takes the rate as a percentage and stores its fraction', async () => {
+    mockApiPut.mockResolvedValue({ data: { data: {} }, error: undefined });
+    renderList();
+    await waitFor(() => expect(screen.getByText('IVA 16%')).toBeInTheDocument());
+    fireEvent.click(screen.getByTitle(/edit this tax rate/i));
+    const dialog = within(screen.getByRole('dialog'));
+    const rate = dialog.getByLabelText(/Rate \(%\)/);
+    expect(rate).toHaveValue(16);
+    fireEvent.change(rate, { target: { value: '8' } });
+    fireEvent.submit(rate.closest('form') as HTMLFormElement);
+    await waitFor(() => expect(mockApiPut).toHaveBeenCalled());
+    expect((mockApiPut.mock.calls[0][1] as { body: { rate: number } }).body.rate).toBe(0.08);
   });
 });

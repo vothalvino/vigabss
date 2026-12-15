@@ -1919,7 +1919,7 @@
       "quoteNumber": "Número de cotización",
       "validUntil": "Válida hasta",
       "currency": "Moneda",
-      "taxRate": "Tasa de impuesto (0–1, p. ej. 0.16)",
+      "taxRate": "Tasa de impuesto (%)",
       "subtotal": "Subtotal",
       "taxAmount": "Impuesto",
       "total": "Total",
@@ -4167,7 +4167,7 @@
     "edit": "Editar Programacion",
     "schedule_name": "Nombre de Programacion",
     "device_id": "Dispositivo",
-    "cron_expression": "Expresion Cron",
+    "schedule": "Horario",
     "is_enabled": "Habilitado",
     "last_run_at": "Ultima Ejecucion",
     "last_status": "Ultimo Estado",
@@ -5704,7 +5704,7 @@
     "createScheduledReport": "Crear Reporte Programado",
     "reportDefName": "Nombre del Reporte",
     "format": "Formato",
-    "cronExpression": "Expresión Cron",
+    "schedule": "Horario",
     "recipients": "Destinatarios (separados por coma)",
     "customReports": "Reportes Personalizados",
     "createCustomReport": "Crear Reporte Personalizado",
@@ -10952,7 +10952,8 @@
       "taskName": "Nombre de la tarea ",
       "eGNightlyAutoSuspend": "p. ej. suspension-automatica-nocturna",
       "taskType": "Tipo de tarea ",
-      "cronExpression": "Expresión cron ",
+      "schedule": "Horario",
+      "scheduleRequired": "Elija con qué frecuencia se ejecuta la tarea.",
       "priority": "Prioridad",
       "description": "Descripción",
       "payloadJson": "Carga útil (JSON)",
@@ -11238,7 +11239,8 @@
       "close": "Cerrar",
       "name": "Nombre ",
       "eGVat20Iva": "p. ej. \"IVA 16%\", \"VAT 20%\", \"GST 5%\"",
-      "rateDecimalEG0": "Tasa (decimal, p. ej. 0.16 = 16%) ",
+      "ratePercent": "Tasa (%), por ejemplo 16 ",
+      "ratePercentError": "Escriba la tasa como porcentaje entre 0 y 100, por ejemplo 16.",
       "description": "Descripción",
       "optionalExplanationOrLegalReference": "Explicación o referencia legal opcional",
       "status": "Estado",
@@ -11278,7 +11280,8 @@
       "postalCodes": "Códigos postales",
       "codesRangesAndPrefixesComma": "Códigos, rangos y prefijos separados por comas, p. ej. 21000-22999 (MX), 0801-0899 (PA), 3000-3999 (AU), K1A* (CA). Un cliente cuya dirección de servicio cae en uno de ellos recibe esta tasa en lugar de la predeterminada de la organización. Los rangos solo comparan códigos de la misma longitud; usa un * final para sistemas alfanuméricos. Déjalo vacío para una regla que no se basa en códigos postales.",
       "taxType": "Tipo de impuesto",
-      "rateDecimalEG0": "Tasa (decimal, p. ej. 0.16 = 16%) ",
+      "ratePercent": "Tasa (%), por ejemplo 16 ",
+      "ratePercentError": "Escriba la tasa como porcentaje entre 0 y 100, por ejemplo 16.",
       "status": "Estado",
       "defaultRuleAppliedWhenNo": "Regla predeterminada (se aplica cuando ninguna región coincide)",
       "cancel": "Cancelar",
@@ -13723,6 +13726,38 @@
       "accepted": "Aceptado",
       "rejected": "Rechazado",
       "overdue": "Vencido"
+    }
+  },
+  "schedulePicker": {
+    "howOften": "Con qué frecuencia",
+    "minute": "Minuto de la hora",
+    "weekday": "Día de la semana",
+    "dayOfMonth": "Día del mes",
+    "time": "Hora",
+    "customLabel": "Expresión de horario",
+    "customHint": "Cinco campos: minuto, hora, día del mes, mes, día de la semana. Para horarios que las opciones de arriba no cubren.",
+    "shortMonths": "Los meses con menos de {{day}} días se omiten.",
+    "frequency": {
+      "hourly": "Cada hora",
+      "daily": "Cada día",
+      "weekly": "Cada semana",
+      "monthly": "Cada mes",
+      "custom": "Personalizado"
+    },
+    "days": {
+      "0": "domingo",
+      "1": "lunes",
+      "2": "martes",
+      "3": "miércoles",
+      "4": "jueves",
+      "5": "viernes",
+      "6": "sábado"
+    },
+    "describe": {
+      "hourly": "Cada hora, en el minuto {{minute}}",
+      "daily": "Cada día a las {{time}}",
+      "weekly": "Cada {{day}} a las {{time}}",
+      "monthly": "El día {{day}} de cada mes a las {{time}}"
     }
   }
 }

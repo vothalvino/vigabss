@@ -19,7 +19,7 @@
   "pages/ClientGroupList.tsx": 7,
   "pages/ClientProfileTabs.tsx": 2,
   "pages/CommunicationCampaignList.tsx": 7,
-  "pages/ConfigBackupScheduleList.tsx": 3,
+  "pages/ConfigBackupScheduleList.tsx": 2,
   "pages/ConfigComplianceRuleList.tsx": 7,
   "pages/ConfigTemplateList.tsx": 8,
   "pages/ContractDetail.tsx": 1,

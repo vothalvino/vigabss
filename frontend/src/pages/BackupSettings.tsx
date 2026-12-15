@@ -16,6 +16,7 @@
 //      and the local .sql.gz files currently on disk.
 // =============================================================================
 
+import { describeSchedule } from '@/components/SchedulePicker';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
@@ -335,7 +336,7 @@ export function BackupSettings() {
                 <td style={{ ...styles.td, fontWeight: 500, width: 240 }}>{t('backups.schedule')}</td>
                 <td style={styles.td}>
                   {schedule
-                    ? `${schedule.cron_expression ?? '—'} ${schedule.is_enabled ? '' : `(${t('backups.scheduleDisabled')})`}`
+                    ? `${describeSchedule(schedule.cron_expression, t)} ${schedule.is_enabled ? '' : `(${t('backups.scheduleDisabled')})`}`
                     : t('backups.scheduleMissing')}
                 </td>
               </tr>

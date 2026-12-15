@@ -20,6 +20,7 @@
 //   GET /api/v1/ift-statistical-reports
 // =============================================================================
 
+import { SchedulePicker, describeSchedule } from '@/components/SchedulePicker';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -887,7 +888,7 @@ function ScheduledTab() {
             <th style={styles.th}>ID</th>
             <th style={styles.th}>{t('reports.reportDefName')}</th>
             <th style={styles.th}>{t('reports.format')}</th>
-            <th style={styles.th}>{t('reports.cronExpression')}</th>
+            <th style={styles.th}>{t('reports.schedule')}</th>
             <th style={styles.th}>{t('ui.reports.enabled')}</th>
             <th style={styles.th}>{t('ui.reports.lastRun')}</th>
             <th style={styles.th}></th>
@@ -899,7 +900,7 @@ function ScheduledTab() {
               <td style={styles.td}>{r.id}</td>
               <td style={styles.td}>{r.report_def_name}</td>
               <td style={styles.td}>{r.format}</td>
-              <td style={styles.td}><code>{r.cron_expression}</code></td>
+              <td style={styles.td} title={r.cron_expression}>{describeSchedule(r.cron_expression, t)}</td>
               <td style={styles.td}>
                 <span style={{ ...styles.badge, background: r.is_enabled ? '#27ae60' : '#95a5a6' }}>
                   {r.is_enabled ? 'Yes' : 'No'}
@@ -953,15 +954,7 @@ function ScheduledTab() {
                 <option value="json">JSON</option>
               </select>
             </Field>
-            <Field label={t('reports.cronExpression')}>
-              <input
-                required
-                value={form.cron_expression}
-                onChange={e => setForm(f => ({ ...f, cron_expression: e.target.value }))}
-                style={styles.input}
-                placeholder="0 8 * * 1"
-              />
-            </Field>
+            <SchedulePicker value={form.cron_expression} onChange={cron => setForm(f => ({ ...f, cron_expression: cron }))} inputStyle={styles.input} />
             <Field label={t('reports.recipients')}>
               <input
                 value={form.recipients}
