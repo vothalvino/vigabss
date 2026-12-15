@@ -44,6 +44,7 @@ interface RefundRequest {
   reason: string;
   status: string;
   requested_by: number | null;
+  requested_by_name?: string | null;
   payment_id: number | null;
   invoice_id: number | null;
   review_notes: string | null;
@@ -401,7 +402,7 @@ export function RefundRequestList() {
                       <td style={{ ...styles.td, fontVariantNumeric: 'tabular-nums' }}>{fmtAmount(req.amount, orgCurrency)}</td>
                       <td style={styles.td}>{t(`refundRequests.reason.${req.reason}`)}</td>
                       <td style={styles.td}><RefundStatusBadge status={req.status} /></td>
-                      <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{req.requested_by ?? '—'}</td>
+                      <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{req.requested_by_name || (req.requested_by != null ? `#${req.requested_by}` : '—')}</td>
                       <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{fmt(req.created_at)}</td>
                       <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>
                         {canReview && (req.status === 'requested' || req.status === 'under_review') && (

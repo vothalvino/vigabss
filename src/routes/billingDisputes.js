@@ -21,6 +21,7 @@ const {
 } = require('../middleware/schemas/billingDisputes');
 
 const { ownedReferences } = require('../utils/ownedReferences');
+const { withUserNames } = require('../middleware/userNames');
 const router = Router();
 const ctrl = crudController(BillingDispute);
 
@@ -32,7 +33,7 @@ router.use(orgScope);
 // ---------------------------------------------------------------------------
 
 // List disputes
-router.get('/', requirePermission('billing_disputes.view'), ctrl.list);
+router.get('/', requirePermission('billing_disputes.view'), withUserNames('opened_by'), ctrl.list);
 
 // Get one dispute
 router.get('/:id', requirePermission('billing_disputes.view'), ctrl.get);

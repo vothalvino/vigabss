@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Billing Disputes and Refund Requests show staff by name.** The "opened by" and "requested by" columns showed the staff member as a bare number; they now show the name. The lists return `opened_by_name` and `requested_by_name`.
+
 ## 0.1.0-alpha.81 — 2026-12-14
 
 - **Disaster-Recovery Drill page: plain guidance instead of the developer document.** The page showed the whole internal drill document, with steps such as shell commands and committing a log to the code repository. It now shows three short steps for when a drill fails. The reminder window no longer says a restore must be done by hand on a test server: the drill already restores the backup into a scratch database. `GET /dr-drill/runbook` is removed.

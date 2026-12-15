@@ -42,6 +42,7 @@ interface BillingDispute {
   status: string;
   description: string;
   opened_by: number | null;
+  opened_by_name?: string | null;
   invoice_id: number | null;
   payment_id: number | null;
   resolution_notes: string | null;
@@ -474,7 +475,7 @@ export function BillingDisputeList() {
                         <td style={{ ...styles.td, maxWidth: 240, color: 'var(--text-secondary)' }} title={dispute.description}>
                           {truncate(dispute.description, 60)}
                         </td>
-                        <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{dispute.opened_by ?? '—'}</td>
+                        <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{dispute.opened_by_name || (dispute.opened_by != null ? `#${dispute.opened_by}` : '—')}</td>
                         <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{fmt(dispute.created_at)}</td>
                         <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>
                           {canUpdate && (

@@ -18,6 +18,7 @@ const {
 const refundRequestService = require('../services/refundRequestService');
 const { AppError } = require('../utils/errors');
 
+const { withUserNames } = require('../middleware/userNames');
 const router = Router();
 const ctrl = crudController(RefundRequest);
 
@@ -25,7 +26,7 @@ router.use(authenticate);
 router.use(orgScope);
 
 // List refund requests
-router.get('/', requirePermission('refund_requests.view'), ctrl.list);
+router.get('/', requirePermission('refund_requests.view'), withUserNames('requested_by'), ctrl.list);
 
 // Get one refund request
 router.get('/:id', requirePermission('refund_requests.view'), ctrl.get);
