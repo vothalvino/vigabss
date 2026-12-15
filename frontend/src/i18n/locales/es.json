@@ -13580,5 +13580,100 @@
       "notConnected": "Sin conexión",
       "revoked": "Revocado"
     }
+  },
+  "concessionTitles": {
+    "add": "Agregar título",
+    "newTitle": "Nuevo título de concesión",
+    "editTitle": "Editar título {{number}}",
+    "saveFailed": "No se pudo guardar el título.",
+    "required": "El número de título, los servicios autorizados y la fecha de otorgamiento son obligatorios.",
+    "emptyHint": "Use \"Agregar título\" para registrar el primero.",
+    "columns": {
+      "id": "ID",
+      "titleNumber": "Número de título",
+      "type": "Tipo",
+      "regulator": "Regulador",
+      "granted": "Otorgado",
+      "expires": "Vence",
+      "status": "Estado",
+      "actions": "Acciones"
+    },
+    "fields": {
+      "titleNumber": "Número de título",
+      "type": "Tipo de concesión",
+      "regulator": "Regulador",
+      "services": "Servicios autorizados",
+      "servicesHint": "internet, voip, datos",
+      "scope": "Área de cobertura",
+      "bands": "Bandas de espectro",
+      "bandsHint": "5 GHz, 3.5 GHz",
+      "granted": "Fecha de otorgamiento",
+      "expires": "Fecha de vencimiento",
+      "renewalFiled": "Prórroga solicitada el",
+      "status": "Estado",
+      "notes": "Notas"
+    },
+    "type": {
+      "commercial": "Comercial",
+      "public": "Pública",
+      "social": "Social",
+      "community": "Comunitaria",
+      "indigenous": "Indígena",
+      "private": "Privada"
+    },
+    "regulator": {
+      "CRT": "CRT (desde 2025)",
+      "IFT": "IFT (antes de 2025)"
+    },
+    "status": {
+      "active": "Vigente",
+      "pending_renewal": "Prórroga en trámite",
+      "expired": "Vencido",
+      "revoked": "Revocado"
+    }
+  },
+  "regulatoryFilings": {
+    "add": "Agregar trámite",
+    "newFiling": "Nuevo trámite regulatorio",
+    "editFiling": "Editar trámite #{{id}}",
+    "saveFailed": "No se pudo guardar el trámite.",
+    "periodOrder": "El periodo no puede terminar antes de empezar.",
+    "columns": {
+      "id": "ID",
+      "type": "Tipo",
+      "period": "Periodo",
+      "filedOn": "Presentado el",
+      "ack": "Acuse",
+      "status": "Estado",
+      "notes": "Notas",
+      "actions": "Acciones"
+    },
+    "fields": {
+      "type": "Tipo de trámite",
+      "title": "Título de concesión",
+      "noTitle": "Ninguno (trámite general)",
+      "periodStart": "Inicio del periodo",
+      "periodEnd": "Fin del periodo",
+      "status": "Estado",
+      "filedOn": "Presentado el",
+      "ack": "Número de acuse",
+      "notes": "Notas"
+    },
+    "type": {
+      "annual_report": "Informe anual",
+      "quarterly_stats": "Estadísticas trimestrales",
+      "tariff_registration": "Registro de tarifas",
+      "qos_report": "Informe de calidad del servicio",
+      "coverage_report": "Informe de cobertura",
+      "spectrum_usage": "Uso del espectro",
+      "other": "Otro"
+    },
+    "status": {
+      "pending": "Pendiente",
+      "filed": "Presentado",
+      "accepted": "Aceptado",
+      "rejected": "Rechazado",
+      "overdue": "Vencido"
+    }
   }
 }
