@@ -5,6 +5,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- Quote page: a quote that already became an invoice no longer offers Edit, Reject, Approve or Add Item; the server refused those and the page only showed an error.
 - Device, site, NAS, quote and purchase order pages said "not found" whenever loading failed, including when the server was busy or answered "too many requests". They now say that the record is missing only when it is, and otherwise ask to reload.
 ## 0.1.0-alpha.80 — 2026-12-14
 
