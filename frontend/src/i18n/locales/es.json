@@ -7769,6 +7769,26 @@
     "errorCol": "Qué salió mal"
   },
   "suspensionConsole": {
+    "manual": {
+      "title": "Suspender o reconectar a un cliente manualmente",
+      "hint": "Busque al cliente y luego corte o restablezca uno de sus contratos. Queda registrado en el historial de abajo a su nombre.",
+      "client": "Cliente",
+      "loadError": "No se pudieron cargar los contratos del cliente.",
+      "none": "Este cliente no tiene contratos en servicio ni suspendidos.",
+      "contract": "Contrato #{{id}}",
+      "inService": "En servicio",
+      "cut": "Suspendido",
+      "suspend": "Suspender",
+      "reconnect": "Reconectar",
+      "confirmSuspend": "¿Cortar este servicio ahora?",
+      "confirmReconnect": "¿Restablecer este servicio ahora?",
+      "yesSuspend": "Sí, suspender",
+      "yesReconnect": "Sí, reconectar",
+      "working": "Procesando…",
+      "suspended": "El contrato #{{id}} fue suspendido.",
+      "reconnected": "El contrato #{{id}} fue reconectado.",
+      "failed": "No se pudo hacer el cambio."
+    },
     "title": "Consola de suspensión",
     "description": "Previsualiza a quién afectarían las reglas de suspensión automática, ejecútalas cuando quieras y revisa lo que hicieron.",
     "manageRules": "Administrar las reglas →",
