@@ -25,6 +25,7 @@ const { mapped, unmapped } = mapSchemas(tables);
 // Keys of a write schema that are not a column of its table, and what the
 // handler does with them.
 const VIRTUAL = {
+  'workOrders.js:createWorkOrder.portal_service_request_id': 'the visit request the work order carries out; recorded on that request, not on the work order',
   // The whole list of a campaign: one winback_campaign_recipients row each.
   'winbackCampaigns.js:setWinbackRecipients.client_ids': true,
   // The whole set of labels of a client: one client_label_assignments row each.

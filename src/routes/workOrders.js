@@ -9,6 +9,7 @@ const multer = require('multer');
 const { authenticate } = require('../middleware/auth');
 const { orgScope } = require('../middleware/orgScope');
 const { requirePermission, userHasPermission } = require('../middleware/rbac');
+const portalServiceRequestService = require('../services/portalServiceRequestService');
 const { tagGuard } = require('../middleware/routeGuard');
 const { validate } = require('../middleware/validate');
 const {
@@ -486,7 +487,7 @@ router.get('/', requirePermission('work_orders.view'), async (req, res, next) =>
     // Optional filters: by target (client/site/device) or status.
     const where = ['wo.organization_id = ?', 'wo.deleted_at IS NULL'];
     const params = [req.orgId];
-    for (const f of ['client_id', 'site_id', 'device_id', 'status', 'ticket_id', 'service_order_id']) {
+    for (const f of ['id', 'client_id', 'site_id', 'device_id', 'status', 'ticket_id', 'service_order_id']) {
       if (req.query[f] !== undefined && req.query[f] !== null && req.query[f] !== '') { where.push(`wo.${f} = ?`); params.push(req.query[f]); }
     }
     // assigned_to=me is the caller's own visits (field mode); an id is one
@@ -564,6 +565,16 @@ router.post('/', requirePermission('work_orders.create'), validate(createWorkOrd
     if (!client_id && !site_id && !device_id) {
       return res.status(422).json({ error: 'A work order must target at least one of client, site, or device' });
     }
+    // Carrying out a client's portal visit request changes that request, so it
+    // needs the right to update requests as well.
+    const visitRequestId = req.body.portal_service_request_id || null;
+    if (visitRequestId) {
+      if (!(await userHasPermission(req, 'portal_service_requests.update'))) {
+        return res.status(403).json({ error: 'You may not update portal requests.' });
+      }
+      const problem = await portalServiceRequestService.visitRequestProblem(req.orgId, visitRequestId, client_id);
+      if (problem) return res.status(422).json({ error: problem });
+    }
     const assignErr = await assigneeAuthError(assigned_to, req.orgId);
     if (assignErr) return res.status(422).json({ error: assignErr });
     await enforceActivationWorkOrderCreate(req.body, req);
@@ -578,6 +589,7 @@ router.post('/', requirePermission('work_orders.create'), validate(createWorkOrd
         latitude || null, longitude || null, address || null, notes || null],
     );
     const [[row]] = await db.query('SELECT * FROM work_orders WHERE id = ?', [result.insertId]);
+    if (visitRequestId) await portalServiceRequestService.linkWorkOrder(req.orgId, visitRequestId, row.id);
     if (row.assigned_to) emitAssigned(req.orgId, row, req.user.id);
     // work-order mutations were the only site-history writer with no audit
     // trail (hand-rolled handlers; crudController audits automatically)
