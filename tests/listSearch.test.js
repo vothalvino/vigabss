@@ -59,3 +59,14 @@ test('work orders: search matches the title, the number or the client name', asy
   expect(sql).toMatch(/wo\.title LIKE \?/);
   expect(params).toEqual([10, '%antenna%', 'antenna', '%antenna%']);
 });
+
+test('inventory items: search matches the name, SKU, maker or model, and counts the same rows', async () => {
+  const res = await request(appFor('../src/routes/inventory')).get('/x/items?search=lite');
+  expect(res.status).toBe(200);
+  const calls = db.query.mock.calls.map(([sql, params]) => ({ sql: String(sql), params })).filter((c) => /inventory_items i/.test(c.sql));
+  expect(calls).toHaveLength(2);
+  for (const c of calls) {
+    expect(c.sql).toMatch(/i\.name LIKE \? OR i\.sku LIKE \?/);
+    expect(c.params).toEqual([10, '%lite%', '%lite%', '%lite%', '%lite%']);
+  }
+});
