@@ -6,7 +6,7 @@
 // Nothing renders for people these do not concern.
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useCashierAttention, useMyCashier } from './cashierReminderData';
+import { useCashierAttention, useMyCashier, useReceivedCash } from './cashierReminderData';
 
 const CASHIER_PATH = '/cash-reconciliation';
 
@@ -25,6 +25,8 @@ export function CashierReminder() {
   const { pathname } = useLocation();
   const mine = useMyCashier().data;
   const attention = useCashierAttention().data;
+  const received = useReceivedCash().data;
+  const waitingForMe = received?.pending.length ?? 0;
   const onCashierPage = pathname === CASHIER_PATH;
 
   // The supervisor's line leaves out their own cashier: the first bar covers it.
@@ -41,7 +43,7 @@ export function CashierReminder() {
     awaiting > 0 && t('cashierReminder.awaitingReview', { count: awaiting }),
   ].filter(Boolean) as string[];
 
-  if (!mine && supervisorLines.length === 0) return null;
+  if (!mine && supervisorLines.length === 0 && waitingForMe === 0) return null;
 
   return (
     <>
@@ -61,6 +63,12 @@ export function CashierReminder() {
             )}
           </span>
           {!onCashierPage && <Link to={CASHIER_PATH} style={link}>{t((mine.pending_pickups ?? 0) > 0 ? 'cashierReminder.confirmIt' : 'cashierReminder.closeIt')}</Link>}
+        </div>
+      )}
+      {waitingForMe > 0 && (
+        <div role="status" style={{ ...bar, ...warn }} data-testid="cashier-received-bar">
+          <span>{t('cashierReminder.handOverWaiting', { count: waitingForMe, amount: money(received?.waiting_total ?? 0, i18n.language) })}</span>
+          {!onCashierPage && <Link to={CASHIER_PATH} style={link}>{t('cashierReminder.confirmIt')}</Link>}
         </div>
       )}
       {supervisorLines.length > 0 && (
