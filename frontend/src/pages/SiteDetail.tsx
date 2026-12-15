@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { LoadError, loadErrorText } from '@/api/errors';
+import { SummaryTiles, countText, type SummaryTile } from '@/components/SummaryTiles';
 import { api, authedFetch } from '@/api/client';
 import { StatusBadge, type StatusColors } from '@/components/ui/StatusBadge';
 
@@ -324,7 +325,7 @@ export function SiteDetail() {
       const d = (res as { data: unknown }).data as ListResp<DeviceRow> | DeviceRow[];
       return Array.isArray(d) ? d : (d as ListResp<DeviceRow>).data ?? [];
     },
-    enabled: Boolean(id) && activeTab === 'devices',
+    enabled: Boolean(id) && (activeTab === 'devices' || activeTab === 'overview'),
   });
 
   const { data: nasList } = useQuery({
@@ -335,7 +336,7 @@ export function SiteDetail() {
       const d = (res as { data: unknown }).data as ListResp<NasRow> | NasRow[];
       return Array.isArray(d) ? d : (d as ListResp<NasRow>).data ?? [];
     },
-    enabled: Boolean(id) && activeTab === 'nas',
+    enabled: Boolean(id) && (activeTab === 'nas' || activeTab === 'overview'),
   });
 
   const { data: ipPools } = useQuery({
@@ -357,7 +358,7 @@ export function SiteDetail() {
       const d = (res as { data: unknown }).data as ListResp<WorkOrderRow> | WorkOrderRow[];
       return Array.isArray(d) ? d : (d as ListResp<WorkOrderRow>).data ?? [];
     },
-    enabled: Boolean(id) && activeTab === 'workOrders',
+    enabled: Boolean(id) && (activeTab === 'workOrders' || activeTab === 'overview'),
   });
 
   const { data: outages } = useQuery({
@@ -368,7 +369,7 @@ export function SiteDetail() {
       const d = (res as { data: unknown }).data as ListResp<OutageRow> | OutageRow[];
       return Array.isArray(d) ? d : (d as ListResp<OutageRow>).data ?? [];
     },
-    enabled: Boolean(id) && activeTab === 'outages',
+    enabled: Boolean(id) && (activeTab === 'outages' || activeTab === 'overview'),
   });
 
   const { data: timeline } = useQuery({
@@ -381,6 +382,47 @@ export function SiteDetail() {
     enabled: Boolean(id) && activeTab === 'timeline',
   });
 
+
+  // Overview: the site's key facts, each tile opening the tab behind it.
+  const devicesDown = (devices ?? []).filter(d => d.status === 'offline').length;
+  const nasDown = (nasList ?? []).filter(n => n.status !== 'active').length;
+  const openWorkOrders = workOrders?.filter(w => w.status !== 'completed' && w.status !== 'cancelled');
+  const ongoingOutages = outages?.filter(o => o.status === 'ongoing');
+  const lastOutage = outages?.[0];
+  const overviewTiles: SummaryTile[] = [
+    {
+      key: 'devices',
+      label: t('siteDetail.overview.devices'),
+      value: countText(devices, 100),
+      note: devices?.length ? (devicesDown ? t('siteDetail.overview.offline', { count: devicesDown }) : t('siteDetail.overview.allOnline')) : undefined,
+      tone: devicesDown ? 'bad' : undefined,
+      onOpen: () => setActiveTab('devices'),
+    },
+    {
+      key: 'nas',
+      label: t('siteDetail.overview.nas'),
+      value: countText(nasList, 100),
+      note: nasDown ? t('siteDetail.overview.notActive', { count: nasDown }) : undefined,
+      tone: nasDown ? 'warn' : undefined,
+      onOpen: () => setActiveTab('nas'),
+    },
+    {
+      key: 'workOrders',
+      label: t('siteDetail.overview.openWorkOrders'),
+      value: countText(openWorkOrders, 50),
+      onOpen: () => setActiveTab('workOrders'),
+    },
+    {
+      key: 'outages',
+      label: t('siteDetail.overview.ongoingOutages'),
+      value: countText(ongoingOutages, 50),
+      note: outages
+        ? (lastOutage ? t('siteDetail.overview.lastOutage', { date: fmt(lastOutage.started_at) }) : t('siteDetail.overview.noOutages'))
+        : undefined,
+      tone: ongoingOutages?.length ? 'bad' : undefined,
+      onOpen: () => setActiveTab('outages'),
+    },
+  ];
   if (isLoading) {
     return <div style={styles.page}><p style={styles.msg}>{t('siteDetail.loading')}</p></div>;
   }
@@ -447,7 +489,7 @@ export function SiteDetail() {
       {/* Tab content */}
       <div style={styles.tabContent}>
         {activeTab === 'overview' && (
-          <p style={styles.msg}>{t('siteDetail.overview.hint')}</p>
+          <SummaryTiles tiles={overviewTiles} />
         )}
 
         {activeTab === 'devices' && (

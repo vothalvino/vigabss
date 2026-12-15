@@ -11,6 +11,7 @@ import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { LoadError, loadErrorText } from '@/api/errors';
+import { SummaryTiles, countText, type SummaryTile } from '@/components/SummaryTiles';
 import { api } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
@@ -241,7 +242,7 @@ export function NasDetail() {
       const d = (res as { data: unknown }).data as ListResp<ConnectionLogRow> | ConnectionLogRow[];
       return Array.isArray(d) ? d : (d as ListResp<ConnectionLogRow>).data ?? [];
     },
-    enabled: Boolean(id) && Boolean(nas?.ip_address) && activeTab === 'sessions',
+    enabled: Boolean(id) && Boolean(nas?.ip_address) && (activeTab === 'sessions' || activeTab === 'overview'),
   });
 
   const { data: wgData, refetch: refetchWg } = useQuery({
@@ -375,6 +376,35 @@ export function NasDetail() {
     }
   }
 
+
+  // Overview: the key facts of this NAS, each tile opening the tab behind it.
+  const tunnel = wgData?.tunnel ?? null;
+  const overviewTiles: SummaryTile[] = [
+    {
+      key: 'health',
+      label: t('nasDetail.overview.reachable'),
+      value: t(`nasDetail.overview.health.${nas?.health_status === 'up' || nas?.health_status === 'down' ? nas.health_status : 'unknown'}`),
+      note: nas?.maintenance_mode
+        ? t('nasDetail.overview.maintenance')
+        : nas?.last_health_check_at ? t('nasDetail.overview.checked', { date: fmt(nas.last_health_check_at) }) : t('nasDetail.overview.neverChecked'),
+      tone: nas?.health_status === 'up' ? 'ok' : nas?.health_status === 'down' ? 'bad' : undefined,
+      onOpen: () => setActiveTab('health'),
+    },
+    {
+      key: 'sessions',
+      label: t('nasDetail.overview.activeSessions'),
+      value: countText(sessions, 50),
+      onOpen: () => setActiveTab('sessions'),
+    },
+    {
+      key: 'tunnel',
+      label: t('nasDetail.overview.tunnel'),
+      value: tunnel ? String(tunnel.state ?? '—') : t('nasDetail.overview.noTunnel'),
+      note: tunnel?.last_handshake_at ? t('nasDetail.overview.lastContact', { date: fmt(tunnel.last_handshake_at) }) : undefined,
+      tone: tunnel?.state === 'active' ? 'ok' : tunnel?.state === 'degraded' || tunnel?.state === 'error' ? 'bad' : undefined,
+      onOpen: () => setActiveTab('wireguard'),
+    },
+  ];
   if (isLoading) {
     return <div style={styles.page}><p style={styles.msg}>{t('nasDetail.loading')}</p></div>;
   }
@@ -524,7 +554,7 @@ export function NasDetail() {
       {/* Tab content */}
       <div style={styles.tabContent}>
         {activeTab === 'overview' && (
-          <p style={styles.msg}>{t('nasDetail.overview.hint')}</p>
+          <SummaryTiles tiles={overviewTiles} />
         )}
 
         {activeTab === 'health' && (

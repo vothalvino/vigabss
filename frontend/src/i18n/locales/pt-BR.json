@@ -6368,7 +6368,17 @@
     "loading": "Carregando site…",
     "notFound": "Site não encontrado.",
     "overview": {
-      "hint": "Selecione uma aba para ver dados do site."
+      "devices": "Dispositivos",
+      "nas": "NAS",
+      "openWorkOrders": "Ordens de serviço abertas",
+      "ongoingOutages": "Falhas em andamento",
+      "offline_one": "{{count}} offline",
+      "offline_other": "{{count}} offline",
+      "allOnline": "Nenhum offline",
+      "notActive_one": "{{count}} não ativo",
+      "notActive_other": "{{count}} não ativos",
+      "lastOutage": "Última falha {{date}}",
+      "noOutages": "Nenhuma falha registrada"
     },
     "fields": {
       "siteType": "Tipo",
@@ -6445,7 +6455,19 @@
     "notFound": "NAS não encontrado.",
     "viewSite": "Ver site",
     "overview": {
-      "hint": "Selecione uma aba para ver dados do NAS."
+      "reachable": "Alcançável",
+      "health": {
+        "up": "Sim",
+        "down": "Não",
+        "unknown": "Não verificado"
+      },
+      "checked": "Verificado {{date}}",
+      "neverChecked": "Nenhuma verificação foi feita",
+      "activeSessions": "Sessões ativas",
+      "tunnel": "Túnel",
+      "noTunnel": "Nenhum",
+      "lastContact": "Último contato {{date}}",
+      "maintenance": "Manutenção"
     },
     "fields": {
       "ipAddress": "Endereço IP",

@@ -94,6 +94,23 @@ describe('NasDetail page', () => {
     });
   });
 
+  it('the Overview tab sums the NAS up: reachable, sessions and tunnel', async () => {
+    mockApiGet.mockImplementation((path: string) => {
+      if (path === '/nas/{id}') return Promise.resolve({ data: { data: { ...nas, health_status: 'down', last_health_check_at: '2026-12-01T10:00:00Z' } }, error: undefined });
+      if (path === '/connection-logs/active') return Promise.resolve({ data: { data: [
+        { id: 1, username: 'a', ip_address: null, mac: null, nas_port_id: null },
+        { id: 2, username: 'b', ip_address: null, mac: null, nas_port_id: null },
+      ] }, error: undefined });
+      return Promise.resolve({ data: { data: [] }, error: undefined });
+    });
+    renderDetail();
+
+    expect(await screen.findByRole('button', { name: /Reachable\s*Down\s*Checked/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Active sessions\s*2/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tunnel\s*None/ })).toBeInTheDocument();
+    expect(screen.queryByText('Select a tab to view NAS data.')).not.toBeInTheDocument();
+  });
+
   it('renders the NAS name as a heading', async () => {
     renderDetail();
     await waitFor(() =>
