@@ -11,10 +11,6 @@
 //   7. Consumer Protection — service modification notices + contract templates
 //   8. Data Residency      — storage country config + compliance check
 //   9. Audit & Export      — audit log export + report access logs
-//
-// All data fetched from /api/v1/regulatory-compliance/*, /api/v1/numbering-management/*,
-// /api/v1/universal-service/*, /api/v1/consumer-protection/*, /api/v1/data-residency,
-// /api/v1/audit-logs/*
 // =============================================================================
 
 import React, { useState, useEffect } from 'react';
@@ -28,6 +24,9 @@ import { MxContractEnvironmentBadge, type MxContractEnvironment, type MxContract
 import { LEGAL_DOCUMENT_PLACEHOLDER_HELP } from '@/legalDocumentPlaceholders';
 import { apiFetch } from '@/api/apiFetch';
 import { DsarExportSection } from './DsarTool';
+import { RecordLink } from '@/components/RecordLink';
+import { ClientPicker } from '@/components/ClientPicker';
+import { useClientNames } from '@/api/clientNames';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -236,6 +235,7 @@ function ConsentTab() {
   const canCreate = can(user, 'subscriber_consents.create');
   const canManage = can(user, 'subscriber_consents.manage');
   const [consents, setConsents] = useState<ConsentRecord[]>([]);
+  const names = useClientNames(consents.map(c => c.client_id));
   const [loading, setLoading] = useState(false);
   // In-person / phone signups get recorded by staff — the portal only covers
   // channel 'web'. Defaults match that: paper + service_delivery.
@@ -302,10 +302,7 @@ function ConsentTab() {
 
       {canCreate && (
       <form onSubmit={create} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 16, padding: 12, border: '1px solid #ddd', borderRadius: 6 }}>
-        <label style={fld}>{t('regulatoryCompliance.consent.clientId')}
-          <input style={inp} type="number" min={1} required value={form.client_id}
-            onChange={e => setForm(f => ({ ...f, client_id: e.target.value }))} />
-        </label>
+        <div style={{ minWidth: 240 }}><ClientPicker value={form.client_id ? Number(form.client_id) : ''} onChange={id => setForm(f => ({ ...f, client_id: id ? String(id) : '' }))} label={t('regulatoryCompliance.consent.clientId')} /></div>
         <label style={fld}>{t('regulatoryCompliance.consent.purpose')}
           <select style={inp} value={form.purpose} onChange={e => setForm(f => ({ ...f, purpose: e.target.value }))}>
             {CONSENT_PURPOSES.map(p => <option key={p} value={p}>{t(`regulatoryCompliance.consent.purposes.${p}`)}</option>)}
@@ -362,7 +359,7 @@ function ConsentTab() {
             {consents.map(c => (
               <tr key={c.id}>
                 <td style={tdStyle}>{c.id}</td>
-                <td style={tdStyle}>{c.client_id}</td>
+                <td style={tdStyle}><RecordLink kind="client" id={c.client_id} name={names.get(c.client_id)} /></td>
                 <td style={tdStyle}>{c.purpose}</td>
                 <td style={tdStyle}>{c.channel ?? '-'}</td>
                 <td style={tdStyle}>{c.communication_channel ?? '-'}</td>
@@ -469,10 +466,7 @@ function DsarTab() {
 
       {canCreate && (
         <form onSubmit={create} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 16, padding: 12, border: '1px solid #ddd', borderRadius: 6 }}>
-          <label style={fld}>{t('regulatoryCompliance.dsar.clientId')}
-            <input style={inp} type="number" min={1} required value={form.client_id}
-              onChange={e => setForm(f => ({ ...f, client_id: e.target.value }))} />
-          </label>
+          <div style={{ minWidth: 240 }}><ClientPicker value={form.client_id ? Number(form.client_id) : ''} onChange={id => setForm(f => ({ ...f, client_id: id ? String(id) : '' }))} label={t('regulatoryCompliance.dsar.clientId')} /></div>
           <label style={fld}>{t('regulatoryCompliance.dsar.requestType')}
             <select style={inp} value={form.request_type} onChange={e => setForm(f => ({ ...f, request_type: e.target.value }))}>
               {DSAR_REQUEST_TYPES.map(rt => (
@@ -927,6 +921,7 @@ function GovernmentRequestsTab() {
 function IdentityTab() {
   const { t } = useTranslation();
   const [records, setRecords] = useState<IdentityRecord[]>([]);
+  const names = useClientNames(records.map(r => r.client_id));
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -957,7 +952,7 @@ function IdentityTab() {
             {records.map(r => (
               <tr key={r.id}>
                 <td style={tdStyle}>{r.id}</td>
-                <td style={tdStyle}>{r.client_id}</td>
+                <td style={tdStyle}><RecordLink kind="client" id={r.client_id} name={names.get(r.client_id)} /></td>
                 <td style={tdStyle}>{r.id_type}</td>
                 <td style={tdStyle}>{r.status}</td>
                 <td style={tdStyle}>

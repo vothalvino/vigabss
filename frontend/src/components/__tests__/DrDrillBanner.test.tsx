@@ -128,7 +128,7 @@ describe('DrDrillBanner', () => {
     expect(screen.getByText('DR Drill Warning')).toBeInTheDocument();
   });
 
-  it('links the runbook button to the in-app /dr-drill page and dismisses on click', async () => {
+  it('links the drill-page button to the in-app /dr-drill page and dismisses on click', async () => {
     mockUseAuth(adminUser);
     mockApiGet.mockResolvedValueOnce({
       data: {
@@ -148,12 +148,12 @@ describe('DrDrillBanner', () => {
     await waitFor(() =>
       expect(screen.getByRole('alertdialog')).toBeInTheDocument(),
     );
-    const link = screen.getByRole('link', { name: /runbook/i });
+    const link = screen.getByRole('link', { name: /open the drill page/i });
     // Must be an SPA route, never the old repo-file path (/docs/dr-drill.md
     // 404'd — nothing serves repo files in production).
     expect(link).toHaveAttribute('href', '/dr-drill');
     fireEvent.click(link);
-    // Navigating to the runbook also dismisses the modal so it doesn't cover
+    // Navigating to the page also dismisses the modal so it doesn't cover
     // the page it just opened.
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(sessionStorage.getItem('drDrillBannerDismissed')).toBe('1');

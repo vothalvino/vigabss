@@ -4,21 +4,16 @@
 // Admin page at /dr-drill. Read-only view of the latest automated DR drill
 // result via GET /dr-drill/status: when it last ran, whether it passed, how
 // many days have elapsed, and whether a new drill is overdue (> 90 days or the
-// last run did not pass) — plus the full DR runbook document (served by
-// GET /dr-drill/runbook; this page is where the DrDrillBanner modal's
-// "Open DR runbook" link lands). Data is fetched through the typed `api`
-// client + React Query and can be refreshed on demand. This is a status view,
-// so there are no mutations.
+// last run did not pass), a button that starts a drill, and a short note on
+// what to do when one fails. The DrDrillBanner modal's link lands here. Data
+// is fetched through the typed `api` client + React Query.
 // =============================================================================
 
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { styles, fmtDate } from './crudStyles';
 import { useTranslation } from 'react-i18next';
-
-// Markdown renderer loads only on this page (own chunk), not with the app shell.
-const MarkdownView = lazy(() => import('@/components/MarkdownView'));
 
 // ---------------------------------------------------------------------------
 // Types
@@ -49,12 +44,6 @@ async function fetchStatus(): Promise<DrDrillStatus> {
   const res = await api.GET('/dr-drill/status', {});
   if (res.error) throw new Error('Failed to load DR drill status');
   return (res.data as unknown as { data: DrDrillStatus }).data;
-}
-
-async function fetchRunbook(): Promise<string> {
-  const res = await api.GET('/dr-drill/runbook', {});
-  if (res.error) throw new Error('Failed to load DR runbook');
-  return (res.data as unknown as { data: { markdown: string } }).data.markdown;
 }
 
 // ---------------------------------------------------------------------------
@@ -104,13 +93,6 @@ export function DrDrillStatus() {
     }
     void statusQ.refetch();
   }
-
-  // The runbook document only changes with a code deploy — cache it long.
-  const runbookQ = useQuery({
-    queryKey: ['dr-drill-runbook'],
-    queryFn: fetchRunbook,
-    staleTime: 60 * 60 * 1000,
-  });
 
   const status = statusQ.data;
 
@@ -203,18 +185,13 @@ export function DrDrillStatus() {
         )}
       </div>
 
-      {/* Full runbook document (docs/dr-drill.md served by the backend) */}
-      <div style={{ ...styles.tableCard, marginTop: '1rem', padding: '1rem 1.25rem' }} id="runbook">
-        <h2 style={{ margin: '0 0 0.5rem', fontSize: '1rem' }}>{t('ui.drDrillStatus.drRunbook')}</h2>
-        {runbookQ.isLoading ? (
-          <p style={styles.msg}>{t('ui.drDrillStatus.loadingRunbook')}</p>
-        ) : runbookQ.error || !runbookQ.data ? (
-          <p style={styles.msgError}>{t('ui.drDrillStatus.failedToLoadTheRunbook')}</p>
-        ) : (
-          <Suspense fallback={<p style={styles.msg}>{t('ui.drDrillStatus.loading')}</p>}>
-            <MarkdownView markdown={runbookQ.data} />
-          </Suspense>
-        )}
+      <div style={{ ...styles.tableCard, marginTop: '1rem', padding: '1rem 1.25rem' }}>
+        <h2 style={{ margin: '0 0 0.5rem', fontSize: '1rem' }}>{t('drDrillRun.ifFailsTitle')}</h2>
+        <ol style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.9rem', lineHeight: 1.6 }}>
+          <li>{t('drDrillRun.ifFails1')}</li>
+          <li>{t('drDrillRun.ifFails2')}</li>
+          <li>{t('drDrillRun.ifFails3')}</li>
+        </ol>
       </div>
     </div>
   );

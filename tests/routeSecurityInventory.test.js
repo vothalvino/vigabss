@@ -80,7 +80,6 @@ const REVIEWED = {
   'GET /backup-settings/runs': 'install-wide; requirePermission needs an organization context',
   'GET /backup-settings/download/:filename': 'install-wide; requirePermission needs an organization context',
   'GET /dr-drill/status': 'install-wide; requirePermission needs an organization context',
-  'GET /dr-drill/runbook': 'install-wide; requirePermission needs an organization context',
   'POST /dr-drill/run': 'install-wide and install-operator only; requirePermission needs an organization context',
   'GET /standby-servers': 'install-wide and install-operator only; requirePermission needs an organization context',
   'POST /standby-servers': 'install-wide and install-operator only; requirePermission needs an organization context',

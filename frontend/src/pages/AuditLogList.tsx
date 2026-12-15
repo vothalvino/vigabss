@@ -18,6 +18,20 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { styles, fmtDate } from './crudStyles';
+import { RecordLink } from '@/components/RecordLink';
+import { useClientNames } from '@/api/clientNames';
+
+// Entries about a client, contract or device link to that record's page.
+const ENTITY_KINDS: Record<string, 'client' | 'contract' | 'device'> = {
+  client: 'client', clients: 'client', contract: 'contract', contracts: 'contract', device: 'device', devices: 'device',
+};
+
+function EntityCell({ type, id, names }: { type: string; id: number | null; names: Map<number, string> }) {
+  if (id == null) return <>—</>;
+  const kind = ENTITY_KINDS[type];
+  if (!kind) return <>#{id}</>;
+  return <RecordLink kind={kind} id={id} name={kind === 'client' ? names.get(id) : undefined} />;
+}
 
 // ---------------------------------------------------------------------------
 // Types
@@ -26,6 +40,8 @@ import { styles, fmtDate } from './crudStyles';
 interface AuditLog {
   id: number;
   user_id: number | null;
+  /** The user's name, when the account still exists. */
+  user_name?: string | null;
   action: string;
   entity_type: string;
   entity_id: number | null;
@@ -226,6 +242,7 @@ export function AuditLogList() {
   }
 
   const logs = logsQ.data?.data ?? [];
+  const clientNames = useClientNames(logs.map(l => (ENTITY_KINDS[l.entity_type] === 'client' ? l.entity_id : null)));
   const meta = logsQ.data?.meta;
   const totalPages = meta ? Math.max(1, Math.ceil(meta.total / meta.limit)) : 1;
   const hasFilters = Boolean(filters.action || filters.user_id || filters.date_from || filters.date_to);
@@ -336,7 +353,7 @@ export function AuditLogList() {
               <table style={styles.table}>
                 <thead>
                   <tr>
-                    {['Time', 'User', 'Action', 'Entity', 'Entity ID', 'Summary', 'IP'].map(
+                    {['Time', 'User', 'Action', 'Entity', 'Record', 'Summary', 'IP'].map(
                       h => <th key={h} style={styles.th}>{h}</th>,
                     )}
                   </tr>
@@ -345,12 +362,12 @@ export function AuditLogList() {
                   {logs.map(l => (
                     <tr key={l.id} style={styles.tr}>
                       <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{fmtDate(l.created_at)}</td>
-                      <td style={styles.td}>{l.user_id != null ? `#${l.user_id}` : 'System'}</td>
+                      <td style={styles.td}>{l.user_id != null ? (l.user_name || `#${l.user_id}`) : 'System'}</td>
                       <td style={styles.td}>
                         <ActionBadge action={l.action} category={categoryOfAction.get(l.action) ?? 'other'} label={actionLabel(l.action)} />
                       </td>
                       <td style={styles.td}>{l.entity_type}</td>
-                      <td style={styles.td}>{l.entity_id != null ? `#${l.entity_id}` : '—'}</td>
+                      <td style={styles.td}><EntityCell type={l.entity_type} id={l.entity_id} names={clientNames} /></td>
                       <td style={{ ...styles.td, maxWidth: 320, overflowWrap: 'anywhere' }}>{l.summary ?? '—'}</td>
                       <td style={styles.td}>{entryIp(l) ?? '—'}</td>
                     </tr>

@@ -177,9 +177,7 @@ export function DrDrillBanner() {
           </p>
 
           <div style={styles.actions}>
-            {/* In-app runbook on the /dr-drill page (the old /docs/dr-drill.md
-                href pointed at a repo file nothing serves → SPA 404). Dismiss on
-                navigate so the modal doesn't cover the page it just opened. */}
+            {/* Dismiss on navigate so the modal doesn't cover the page it just opened. */}
             <Link to="/dr-drill" onClick={handleDismiss} style={styles.docsLink}>
               {t('drDrill.openRunbook')}
             </Link>

@@ -46,7 +46,7 @@
   "pages/DhcpServerList.tsx": 1,
   "pages/DiscoveryScanList.tsx": 1,
   "pages/DocumentTemplates.tsx": 6,
-  "pages/DrDrillStatus.tsx": 2,
+  "pages/DrDrillStatus.tsx": 1,
   "pages/DsarTool.tsx": 1,
   "pages/EscalationList.tsx": 2,
   "pages/ExpenseList.tsx": 1,

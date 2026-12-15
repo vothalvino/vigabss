@@ -1389,6 +1389,29 @@ describe('GET /api/v1/audit-logs', () => {
     expect(res.body).toHaveProperty('meta');
   });
 
+  it('names the user of each entry', async () => {
+    db.query.mockImplementation((sql) => {
+      if (typeof sql === 'string' && sql.includes('FROM users WHERE id IN')) {
+        return Promise.resolve([[{ id: 4, name: 'Support Agent', email: 'agent@test.com' }]]);
+      }
+      if (typeof sql === 'string' && sql.includes('WHERE id = ?')) {
+        return Promise.resolve([[{ id: 1, email: 'admin@test.com', role: 'admin', status: 'active', organization_id: 10 }]]);
+      }
+      if (typeof sql === 'string' && sql.includes('SELECT COUNT(*)')) return Promise.resolve([[{ total: 2 }]]);
+      if (typeof sql === 'string' && sql.includes('SELECT * FROM audit_logs')) {
+        return Promise.resolve([[{ id: 1, user_id: 4, action: 'update' }, { id: 2, user_id: null, action: 'cron' }]]);
+      }
+      return Promise.resolve([[]]);
+    });
+    const res = await request(app)
+      .get('/api/v1/audit-logs')
+      .set('Authorization', `Bearer ${adminToken()}`)
+      .set('X-Org-Id', '10');
+    expect(res.status).toBe(200);
+    expect(res.body.data[0].user_name).toBe('Support Agent');
+    expect(res.body.data[1].user_name).toBeNull();
+  });
+
   it('returns 200 with filter params (user_id, action, table_name, date_from, date_to)', async () => {
     const res = await request(app)
       .get('/api/v1/audit-logs?user_id=1&action=CREATE&table_name=clients&date_from=2026-01-01&date_to=2026-12-31')
