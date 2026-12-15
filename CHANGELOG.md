@@ -5,6 +5,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- Dashboard: **Devices online** showed how many devices have SNMP turned on, so a network with every device up could read "0 / 9". It now counts the devices whose status is online, as the device table and the NOC dashboard do, and leaves archived devices out.
 - Payment Plans, Billing Disputes and Refund Requests: the new-record forms asked for a numeric client ID. They now use the same search-by-name client picker as the other forms.
 ## 0.1.0-alpha.80 — 2026-12-14
 
