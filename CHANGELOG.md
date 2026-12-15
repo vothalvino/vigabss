@@ -5,6 +5,10 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Search on Tickets, Leads, Service Orders and Work Orders.** Each list has a search box. Tickets search the subject, the client's name or the ticket number; Leads the name, email, phone or company; Service Orders the order number or the client's or prospect's name; Work Orders the title, the client's name or the order number. `GET /tickets`, `/service-orders` and `/work-orders` accept `search` (`/leads` already did).
+- **Chargebacks show the client.** The list has a Client column (the client of the linked payment) with a link, and the payment number links to the payment. The new-chargeback form picks the client by name and then one of that client's payments, instead of asking for a payment number.
+- **Payments: row buttons have names.** Each row showed up to ten icon-only buttons whose meaning appeared only on hover, which a tablet does not have. Every button now carries a short word; a row shows Invoices, Gateway and Receipt, and the other actions open under More. The payment page shows all of them with their names.
+
 - **Dashboard: outages and alarms, and a way into network monitoring.** The dashboard gains an "Ongoing Outages" tile with the count of active alarms, for people who may see network monitoring; before, an outage could not be seen from the home page. The Devices Online tile now opens network monitoring (the device list for someone who may not open monitoring), and each device name in the dashboard's table opens that device when the viewer may open devices.
 
 - **Billing Disputes and Refund Requests show staff by name.** The "opened by" and "requested by" columns showed the staff member as a bare number; they now show the name. The lists return `opened_by_name` and `requested_by_name`.

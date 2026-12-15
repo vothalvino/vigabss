@@ -4,6 +4,7 @@
 // CRUD for sales leads plus pipeline-stage summary and lead → client conversion.
 // =============================================================================
 
+import { ListSearch } from '@/components/ListSearch';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
@@ -114,8 +115,8 @@ type LeadSubmitBody = Omit<LeadFormBody, 'email' | 'phone' | 'company' | 'addres
 const SOURCES = ['website', 'referral', 'phone', 'walk_in', 'social', 'campaign', 'other'];
 const STAGES = ['new', 'contacted', 'qualified', 'proposal', 'won', 'lost'];
 
-async function fetchLeads(page: number, pageSize: number, resellerId: number | null): Promise<LeadsResponse> {
-  const query = resellerId ? { page, limit: pageSize, reseller_id: resellerId } : { page, limit: pageSize };
+async function fetchLeads(page: number, pageSize: number, resellerId: number | null, search: string): Promise<LeadsResponse> {
+  const query = { page, limit: pageSize, ...(resellerId ? { reseller_id: resellerId } : {}), ...(search ? { search } : {}) };
   const res = await api.GET('/leads', { params: { query: query as never } });
   if (res.error) throw new Error('Failed to load leads');
   return res.data as unknown as LeadsResponse;
@@ -746,10 +747,11 @@ export function LeadList() {
     && can(user, 'installations.start');
 
   const canFilterByReseller = can(user, 'resellers.view');
+  const [search, setSearch] = useState('');
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['leads', page, pageSize, resellerId],
-    queryFn: () => fetchLeads(page, pageSize, resellerId),
+    queryKey: ['leads', page, pageSize, resellerId, search],
+    queryFn: () => fetchLeads(page, pageSize, resellerId, search),
   });
   const resellersQ = useResellerOptions({ enabled: canFilterByReseller });
   // A collector never captures leads (migration 011).
@@ -812,6 +814,10 @@ export function LeadList() {
           ))}
         </div>
       )}
+
+      <div style={{ display: 'flex', marginBottom: '0.75rem' }}>
+        <ListSearch placeholder={t('listSearch.leads')} onSearch={term => { setSearch(term); setPage(1); }} />
+      </div>
 
       {canFilterByReseller && (resellers?.length ?? 0) > 0 && (
         <div style={{ marginBottom: '0.75rem' }}>

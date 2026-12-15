@@ -69,9 +69,13 @@ describe('PaymentList page', () => {
     await waitFor(() => expect(screen.getByText('REF-001')).toBeInTheDocument());
   });
 
-  it('renders consolidated Allocate button (with balance) in the payment row', async () => {
+  it('shows the receipt button by name and the other actions under More', async () => {
     renderPaymentList();
-    await waitFor(() => expect(screen.getByTitle('Allocate payment to an invoice')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Receipt')).toBeInTheDocument());
+    expect(screen.queryByTitle('Allocate payment to an invoice')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More ▾' }));
+    expect(screen.getByTitle('Allocate payment to an invoice')).toBeInTheDocument();
+    expect(screen.getByText('Reassign')).toBeInTheDocument();
   });
 
   it('renders the client name in the Client column', async () => {

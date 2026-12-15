@@ -8,6 +8,7 @@
 //   • Click a row to navigate to /tickets/:id for full detail
 // =============================================================================
 
+import { ListSearch } from '@/components/ListSearch';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -63,11 +64,13 @@ async function fetchTickets(
   categoryFilter: string,
   orderBy: string,
   order: string,
+  search: string,
 ): Promise<TicketsResponse> {
   const query: Record<string, string | number> = { page, limit: pageSize, order_by: orderBy, order };
   if (statusFilter) query.status = statusFilter;
   if (priorityFilter) query.priority = priorityFilter;
   if (categoryFilter) query.category = categoryFilter;
+  if (search) query.search = search;
   const res = await api.GET('/tickets', { params: { query: query } });
   if (res.error) throw new Error('Failed to load tickets');
   return res.data;
@@ -264,6 +267,7 @@ export function TicketList() {
   const [pageSize, setPageSize] = useState(25);
   // Deep-linkable filters (?status=open from the dashboard KPI tile)
   const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState(() => {
     const s = searchParams.get('status');
     return s && STATUSES.includes(s) ? s : '';
@@ -276,8 +280,8 @@ export function TicketList() {
   useEffect(() => { setPage(1); }, [sort.sortBy, sort.sortDir]);
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['tickets', page, pageSize, statusFilter, priorityFilter, categoryFilter, sort.sortBy, sort.sortDir],
-    queryFn: () => fetchTickets(page, pageSize, statusFilter, priorityFilter, categoryFilter, sort.order_by, sort.order),
+    queryKey: ['tickets', page, pageSize, statusFilter, priorityFilter, categoryFilter, sort.sortBy, sort.sortDir, search],
+    queryFn: () => fetchTickets(page, pageSize, statusFilter, priorityFilter, categoryFilter, sort.order_by, sort.order, search),
   });
 
   const { data: users = [] } = useQuery({
@@ -317,6 +321,7 @@ export function TicketList() {
 
       {/* Filters */}
       <div style={{ display: 'flex', gap: 8, marginBottom: '1rem', flexWrap: 'wrap' }}>
+        <ListSearch placeholder={t('listSearch.tickets')} onSearch={term => { setSearch(term); setPage(1); }} />
         <select aria-label={t('ticketList.filterStatus')} style={filterSelect} value={statusFilter} onChange={handleFilterChange(setStatusFilter)}>
           <option value="">{t('ticketList.allStatuses')}</option>
           {STATUSES.map(s => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}

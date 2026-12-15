@@ -286,12 +286,13 @@ const actionBtnBase: React.CSSProperties = {
   padding: '3px 9px', border: 'none', borderRadius: 5,
   cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600,
 };
-// Compact icon-only variant: fixed square, label shown via title on hover.
-const iconBtn: React.CSSProperties = {
-  width: 28, height: 28, padding: 0, border: 'none', borderRadius: 5,
-  cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600,
-  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-  lineHeight: 1,
+// A row action: an icon and a short word, so actions can be told apart
+// without hovering (a tablet has no hover).
+const labelBtn: React.CSSProperties = {
+  height: 28, padding: '0 8px', border: 'none', borderRadius: 5,
+  cursor: 'pointer', fontSize: '0.78rem', fontWeight: 600,
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+  lineHeight: 1, whiteSpace: 'nowrap',
 };
 
 // ---------------------------------------------------------------------------
@@ -849,9 +850,11 @@ export interface PaymentActionButtonsProps {
   payment: Payment;
   onChanged: () => void;
   onDeleted?: () => void;
+  /** In a list row: show the receipt button and fold the rest under "More". */
+  compact?: boolean;
 }
 
-export function PaymentActionButtons({ payment, onChanged, onDeleted }: PaymentActionButtonsProps) {
+export function PaymentActionButtons({ payment, onChanged, onDeleted, compact = false }: PaymentActionButtonsProps) {
   const { t } = useTranslation();
   const [editOpen, setEditOpen] = useState(false);
   const [allocateOpen, setAllocateOpen] = useState(false);
@@ -859,6 +862,7 @@ export function PaymentActionButtons({ payment, onChanged, onDeleted }: PaymentA
   const [reassignOpen, setReassignOpen] = useState(false);
   const [unapplyOpen, setUnapplyOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [sendingReceipt, setSendingReceipt] = useState(false);
   const [toast, setToast] = useState('');
   const qc = useQueryClient();
@@ -898,89 +902,104 @@ export function PaymentActionButtons({ payment, onChanged, onDeleted }: PaymentA
 
   return (
     <>
-      {/* ── Action buttons (icon-only; hover for label) ── */}
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
+      {/* ── Action buttons: an icon and a short word each. In a list row
+          (compact) only the receipt shows; "More" opens the rest on a second
+          line, so a row is not ten look-alike icons. ── */}
+      <div style={compact ? { display: 'contents' } : { display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
         <button
-          style={{ ...iconBtn, background: 'var(--info-soft)', color: 'var(--info)' }}
+          style={{ ...labelBtn, background: 'var(--info-soft)', color: 'var(--info)' }}
           onClick={handleDownloadReceipt}
           title={t('paymentActions.downloadReceiptPdf')}
           aria-label={t('paymentActions.downloadReceiptPdf')}
         >
-          🧾
+          🧾 <span>{t('paymentActions.short.receipt')}</span>
         </button>
+        {compact && (
+          <button
+            type="button"
+            style={{ ...labelBtn, background: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
+            onClick={() => setMoreOpen(o => !o)}
+            aria-expanded={moreOpen}
+          >
+            {moreOpen ? t('paymentActions.short.less') : t('paymentActions.short.more')}
+          </button>
+        )}
+        {(!compact || moreOpen) && (
+        <div style={compact ? { display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center', flexBasis: '100%', marginTop: 4 } : { display: 'contents' }}>
         {canUpdate && (
           <button
-            style={{ ...iconBtn, background: 'var(--warning-soft)', color: 'var(--warning)' }}
+            style={{ ...labelBtn, background: 'var(--warning-soft)', color: 'var(--warning)' }}
             onClick={() => sendReceiptMut.mutate()}
             disabled={sendingReceipt}
             title={t('paymentActions.sendReceiptEmailToClient')}
             aria-label={t('paymentActions.sendReceiptEmailToClient')}
           >
-            {sendingReceipt ? '…' : '📧'}
+            {sendingReceipt ? '…' : '📧'} <span>{t('paymentActions.short.email')}</span>
           </button>
         )}
         {canCreate && (
           <button
-            style={{ ...iconBtn, background: 'var(--info-soft)', color: 'var(--info)' }}
+            style={{ ...labelBtn, background: 'var(--info-soft)', color: 'var(--info)' }}
             onClick={() => setAllocateOpen(true)}
             title={t('paymentActions.allocatePaymentToAnInvoice')}
             aria-label={t('paymentActions.allocatePaymentToAnInvoice')}
           >
-            ➕
+            ➕ <span>{t('paymentActions.short.apply')}</span>
           </button>
         )}
         {canUpdate && (
           <button
-            style={{ ...iconBtn, background: '#ede9fe', color: '#5b21b6' }}
+            style={{ ...labelBtn, background: '#ede9fe', color: '#5b21b6' }}
             onClick={() => setReallocateOpen(true)}
             title={t('paymentActions.moveAllocationFromOneInvoice')}
             aria-label={t('paymentActions.reallocatePayment3')}
           >
-            ↔
+            ↔ <span>{t('paymentActions.short.move')}</span>
           </button>
         )}
         {canUpdate && (
           <button
-            style={{ ...iconBtn, background: 'var(--danger-soft)', color: 'var(--danger)' }}
+            style={{ ...labelBtn, background: 'var(--danger-soft)', color: 'var(--danger)' }}
             onClick={() => setUnapplyOpen(true)}
             title={t('paymentActions.removeThisPaymentFromAn')}
             aria-label={t('paymentActions.unApplyPaymentFromAn')}
           >
-            ✕
+            ✕ <span>{t('paymentActions.short.unapply')}</span>
           </button>
         )}
         {canUpdate && (
           <button
-            style={{ ...iconBtn, background: 'var(--warning-soft)', color: 'var(--warning)' }}
+            style={{ ...labelBtn, background: 'var(--warning-soft)', color: 'var(--warning)' }}
             onClick={() => setReassignOpen(true)}
             title={t('paymentActions.reassignPaymentToADifferent')}
             aria-label={t('paymentActions.reassignPaymentToADifferent2')}
           >
-            ↗
+            ↗ <span>{t('paymentActions.short.reassign')}</span>
           </button>
         )}
         {canUpdate && (
           <button
-            style={{ ...iconBtn, background: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
+            style={{ ...labelBtn, background: 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
             onClick={() => setEditOpen(true)}
             title={t('paymentActions.editPayment3')}
             aria-label={t('paymentActions.editPayment3')}
           >
-            ✏️
+            ✏️ <span>{t('paymentActions.short.edit')}</span>
           </button>
         )}
         {canDelete && (
           <button
-            style={{ ...iconBtn, background: 'var(--danger-soft)', color: 'var(--danger)' }}
+            style={{ ...labelBtn, background: 'var(--danger-soft)', color: 'var(--danger)' }}
             onClick={() => setDeleteOpen(true)}
             title={t('paymentActions.deletePayment')}
             aria-label={t('paymentActions.deletePayment')}
           >
-            🗑
+            🗑 <span>{t('paymentActions.short.delete')}</span>
           </button>
         )}
+        </div>
+        )}
       </div>
-
       {/* ── Modals ── */}
       {editOpen && (
         <EditPaymentModal

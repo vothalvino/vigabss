@@ -159,16 +159,26 @@ async function assertTicketFks(body, orgId) {
 
 router.get('/', requirePermission('tickets.view'), async (req, res, next) => {
   try {
-    if (await userHasPermission(req, 'tickets.view_billing')) {
+    const term = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
+    const seesBilling = await userHasPermission(req, 'tickets.view_billing');
+    if (seesBilling && !term) {
       return ctrl.list(req, res, next);
     }
     // Scoped list: same contract as crudController.list (filters on fillable
-    // columns, pagination meta) but excluding billing-category tickets.
-    const { page = 1, limit = 50, order_by, order, ...filters } = req.query;
+    // columns, pagination meta), excluding billing-category tickets for
+    // someone who may not see them, and narrowed by `search` when given.
+    const { page = 1, limit = 50, order_by, order, search: _search, ...filters } = req.query;
     const safeLimit = Math.min(Math.max(1, parseInt(limit, 10) || 50), 100);
     const offset = (Math.max(1, parseInt(page, 10) || 1) - 1) * safeLimit;
-    const conditions = ['organization_id = ?', 'deleted_at IS NULL', "category <> 'billing'"];
+    const conditions = ['organization_id = ?', 'deleted_at IS NULL'];
     const params = [req.orgId];
+    if (!seesBilling) conditions.push("category <> 'billing'");
+    // search: part of the subject or the client's name, or the exact number.
+    if (term) {
+      conditions.push(`(subject LIKE ? OR CAST(id AS CHAR) = ? OR EXISTS (
+        SELECT 1 FROM clients sc WHERE sc.id = tickets.client_id AND sc.organization_id = tickets.organization_id AND sc.deleted_at IS NULL AND sc.name LIKE ?))`);
+      params.push(`%${term}%`, term, `%${term}%`);
+    }
     for (const [col, val] of Object.entries(filters)) {
       if (Ticket.fillable.includes(col) || col === 'id') {
         conditions.push(`\`${col}\` = ?`);

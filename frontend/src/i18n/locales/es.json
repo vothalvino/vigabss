@@ -1204,6 +1204,13 @@
     "runError": "No se pudo ejecutar \"{{name}}\": {{message}}",
     "runResult": "Resultado de la tarea"
   },
+  "listSearch": {
+    "clear": "Limpiar",
+    "tickets": "Buscar por asunto, cliente o número de ticket",
+    "leads": "Buscar por nombre, correo, teléfono o empresa",
+    "serviceOrders": "Buscar por número de orden, cliente o prospecto",
+    "workOrders": "Buscar por título, cliente o número de orden"
+  },
   "drDrill": {
     "modalTitle": "Advertencia de simulacro de DR",
     "neverRun": {
@@ -3164,7 +3171,8 @@
     "newChargeback": "Contracargo Manual",
     "columns": {
       "id": "ID",
-      "paymentId": "ID de Pago",
+      "client": "Cliente",
+      "paymentId": "Pago",
       "gateway": "Pasarela",
       "gatewayDisputeId": "ID de Disputa",
       "amount": "Monto",
@@ -3182,7 +3190,10 @@
     },
     "update": "Actualizar",
     "form": {
-      "paymentId": "ID de Pago (opcional)",
+      "payment": "Pago (opcional)",
+      "pickClientFirst": "Elija primero el cliente",
+      "noPayments": "Este cliente no tiene pagos",
+      "choosePayment": "Sin pago vinculado",
       "gateway": "Pasarela (opcional)",
       "gatewayDisputeId": "ID de Disputa de Pasarela (opcional)",
       "amount": "Monto",
@@ -8699,6 +8710,20 @@
     "body": "No tienes permiso para ver esta página."
   },
   "paymentActions": {
+    "short": {
+      "receipt": "Recibo",
+      "email": "Correo",
+      "apply": "Aplicar",
+      "move": "Mover",
+      "unapply": "Desaplicar",
+      "reassign": "Reasignar",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "more": "Más ▾",
+      "less": "Menos ▴",
+      "invoices": "Facturas",
+      "gateway": "Pasarela"
+    },
     "editPayment": "Editar pago",
     "editPayment2": "Editar pago #",
     "amount": "Monto *",

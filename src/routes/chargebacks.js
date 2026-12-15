@@ -12,6 +12,7 @@ const { requirePermission } = require('../middleware/rbac');
 const { validate } = require('../middleware/validate');
 const { createChargebackSchema, updateChargebackSchema } = require('../middleware/schemas/chargebacks');
 
+const db = require('../config/database');
 const router = Router();
 const ctrl = crudController(Chargeback);
 
@@ -19,7 +20,28 @@ router.use(authenticate);
 router.use(orgScope);
 
 // List chargebacks
-router.get('/', requirePermission('chargebacks.view'), ctrl.list);
+// The list names the client of each chargeback: the client of its payment.
+function withPaymentClient(req, res, next) {
+  const send = res.json.bind(res);
+  res.json = (body) => {
+    if (!body || !Array.isArray(body.data) || res.statusCode >= 400) return send(body);
+    const ids = [...new Set(body.data.map((r) => r.payment_id).filter((id) => Number.isInteger(id)))];
+    if (ids.length === 0) return send(body);
+    Promise.resolve().then(() => db.query(
+      `/* includes deleted rows: a chargeback keeps naming the client of a voided payment */
+       SELECT id, client_id FROM payments WHERE organization_id = ? AND id IN (${ids.map(() => '?').join(', ')})`,
+      [req.orgId, ...ids],
+    )).then(([rows]) => {
+      const clients = new Map((Array.isArray(rows) ? rows : []).map((r) => [r.id, r.client_id]));
+      for (const row of body.data) row.client_id = clients.get(row.payment_id) ?? null;
+      send(body);
+    }, () => send(body));
+    return res;
+  };
+  next();
+}
+
+router.get('/', requirePermission('chargebacks.view'), withPaymentClient, ctrl.list);
 
 // Get one chargeback
 router.get('/:id', requirePermission('chargebacks.view'), ctrl.get);

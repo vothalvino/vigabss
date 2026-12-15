@@ -321,24 +321,24 @@ function PaymentRow({ payment, idx, clientName, onChanged }: PaymentRowProps) {
         </td>
         {/* Actions */}
         <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
-          <div className="row-actions-one-line" style={{ display: 'flex', gap: 4, flexWrap: 'nowrap', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center', minWidth: 330 }}>
             <button
-              style={{ ...actionBtn, background: expanded === 'alloc' ? '#ede9fe' : 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
+              style={{ ...actionBtn, ...actionBtnLabeled, background: expanded === 'alloc' ? '#ede9fe' : 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
               onClick={() => toggleExpand('alloc')}
               title={t('ui.paymentList.showInvoiceAllocations')}
               aria-label={t('ui.paymentList.showInvoiceAllocations')}
             >
-              📎
+              📎 <span>{t('paymentActions.short.invoices')}</span>
             </button>
             <button
-              style={{ ...actionBtn, background: expanded === 'gateway' ? '#d1fae5' : 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
+              style={{ ...actionBtn, ...actionBtnLabeled, background: expanded === 'gateway' ? '#d1fae5' : 'var(--bg-subtle)', color: 'var(--text-secondary)' }}
               onClick={() => toggleExpand('gateway')}
               title={t('ui.paymentList.showGatewayTransactions')}
               aria-label={t('ui.paymentList.showGatewayTransactions')}
             >
-              🔗
+              🔗 <span>{t('paymentActions.short.gateway')}</span>
             </button>
-            <PaymentActionButtons payment={payment} onChanged={onChanged} />
+            <PaymentActionButtons payment={payment} onChanged={onChanged} compact />
           </div>
         </td>
       </tr>
@@ -569,6 +569,7 @@ const resellerBadge: React.CSSProperties = {
   display: 'inline-block', marginLeft: 6, padding: '1px 8px', borderRadius: 10,
   background: 'var(--accent-soft)', color: 'var(--accent)', fontSize: '0.72rem', fontWeight: 600,
 };
+const actionBtnLabeled: React.CSSProperties = { width: 'auto', padding: '0 8px', gap: 4, fontSize: '0.78rem', whiteSpace: 'nowrap' };
 const actionBtn: React.CSSProperties = {
   width: 28, height: 28, padding: 0, border: 'none', borderRadius: 5,
   cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600,
