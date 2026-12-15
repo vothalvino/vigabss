@@ -3063,7 +3063,7 @@
     "newRequest": "New Refund Request",
     "columns": {
       "id": "ID",
-      "clientId": "Client ID",
+      "clientId": "Client",
       "amount": "Amount",
       "reason": "Reason",
       "status": "Status",
@@ -3115,7 +3115,7 @@
     "newDispute": "New Dispute",
     "columns": {
       "id": "ID",
-      "clientId": "Client ID",
+      "clientId": "Client",
       "type": "Type",
       "status": "Status",
       "description": "Description",
@@ -10879,8 +10879,8 @@
       "dailyTrafficCurrentPage": "Daily Traffic (current page)",
       "top10Consumers": "Top 10 Consumers — ",
       "username": "Username",
-      "clientId": "Client ID",
-      "contractId": "Contract ID",
+      "clientId": "Client",
+      "contractId": "Contract",
       "activeDays": "Active Days",
       "download": "↓ Download",
       "upload": "↑ Upload",

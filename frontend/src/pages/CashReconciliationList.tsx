@@ -11,6 +11,8 @@
 // (cash_reconciliation.approve).
 // =============================================================================
 
+import { RecordLink } from '@/components/RecordLink';
+import { useClientNames } from '@/api/clientNames';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -213,6 +215,7 @@ function CashPaymentsRow({ sessionId, colSpan }: { sessionId: number; colSpan: n
   });
 
   const payments = data?.payments ?? [];
+  const clientNames = useClientNames(payments.map(row => row.client_id));
 
   return (
     <tr>
@@ -227,7 +230,7 @@ function CashPaymentsRow({ sessionId, colSpan }: { sessionId: number; colSpan: n
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
               <thead>
                 <tr>
-                  {['ID', 'Client ID', 'Amount', 'Date', 'Reference'].map(h => (
+                  {['ID', t('ui.sessionAccounting.clientId'), 'Amount', 'Date', 'Reference'].map(h => (
                     <th key={h} style={{ textAlign: 'left', padding: '4px 8px', color: 'var(--text-muted)', fontWeight: 600 }}>{h}</th>
                   ))}
                 </tr>
@@ -239,7 +242,7 @@ function CashPaymentsRow({ sessionId, colSpan }: { sessionId: number; colSpan: n
                 {payments.map(p => (
                   <tr key={p.id} style={{ borderBottom: '1px solid var(--border)' }}>
                     <td style={{ padding: '4px 8px' }}>#{p.id}</td>
-                    <td style={{ padding: '4px 8px' }}>{p.client_id}</td>
+                    <td style={{ padding: '4px 8px' }}><RecordLink kind="client" id={p.client_id} name={clientNames.get(p.client_id)} /></td>
                     <td style={{ padding: '4px 8px', fontVariantNumeric: 'tabular-nums' }}>{fmtAmount(p.amount)}</td>
                     <td style={{ padding: '4px 8px', color: 'var(--text-muted)' }}>{fmt(p.payment_date)}</td>
                     <td style={{ padding: '4px 8px', color: 'var(--text-muted)' }}>{p.reference_number || '—'}</td>

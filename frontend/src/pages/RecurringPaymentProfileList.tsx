@@ -8,6 +8,8 @@
 // visibility view and exposes no create/edit/delete actions.
 // =============================================================================
 
+import { RecordLink } from '@/components/RecordLink';
+import { useClientNames } from '@/api/clientNames';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
@@ -83,6 +85,7 @@ export function RecurringPaymentProfileList() {
   });
 
   const profiles = profilesQ.data?.data ?? [];
+  const clientNames = useClientNames(profiles.map(row => row.client_id));
   const meta = profilesQ.data?.meta;
   const totalPages = meta?.totalPages ?? 1;
 
@@ -115,7 +118,7 @@ export function RecurringPaymentProfileList() {
                   {profiles.map(p => (
                     <tr key={p.id} style={styles.tr}>
                       <td style={styles.td}>#{p.id}</td>
-                      <td style={styles.td}>#{p.client_id}</td>
+                      <td style={styles.td}><RecordLink kind="client" id={p.client_id} name={clientNames.get(p.client_id)} /></td>
                       <td style={styles.td}>#{p.payment_gateway_id}</td>
                       <td style={{ ...styles.td, fontFamily: 'monospace', fontSize: '0.8rem' }}>{formatCard(p)}</td>
                       <td style={styles.td}>{formatExpiry(p)}</td>

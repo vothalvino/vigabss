@@ -13,6 +13,8 @@
 //   • Paginated per-day breakdown table
 // =============================================================================
 
+import { RecordLink } from '@/components/RecordLink';
+import { useClientNames } from '@/api/clientNames';
 import { useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -281,6 +283,7 @@ export function SessionAccounting() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const topRows = topData?.data || [];
+  const clientNames = useClientNames([...rows, ...topRows].map(row => row.client_id));
 
   // Summary from top-consumers (full period aggregates). Number(): SUM()
   // totals arrived as strings and `+` concatenated them (FE-09).
@@ -388,8 +391,8 @@ export function SessionAccounting() {
                     {i + 1}
                   </td>
                   <td style={{ ...s.td, fontFamily: 'monospace' }}>{r.username}</td>
-                  <td style={s.td}>{r.client_id}</td>
-                  <td style={s.td}>{r.contract_id}</td>
+                  <td style={s.td}><RecordLink kind="client" id={r.client_id} name={clientNames.get(Number(r.client_id))} /></td>
+                  <td style={s.td}><RecordLink kind="contract" id={r.contract_id} /></td>
                   <td style={s.td}>{r.active_days}</td>
                   <td style={s.td}>{r.session_count}</td>
                   <td style={s.td}>{formatBytes(r.bytes_in)}</td>
@@ -432,8 +435,8 @@ export function SessionAccounting() {
                 <tr key={`${r.usage_date}-${r.contract_id}-${i}`} style={s.tr}>
                   <td style={{ ...s.td, fontWeight: 500 }}>{r.usage_date.slice(0, 10)}</td>
                   <td style={{ ...s.td, fontFamily: 'monospace' }}>{r.username}</td>
-                  <td style={s.td}>{r.client_id}</td>
-                  <td style={s.td}>{r.contract_id}</td>
+                  <td style={s.td}><RecordLink kind="client" id={r.client_id} name={clientNames.get(Number(r.client_id))} /></td>
+                  <td style={s.td}><RecordLink kind="contract" id={r.contract_id} /></td>
                   <td style={s.td}>{r.session_count}</td>
                   <td style={s.td}>{formatBytes(r.bytes_in)}</td>
                   <td style={s.td}>{formatBytes(r.bytes_out)}</td>

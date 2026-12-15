@@ -8,6 +8,8 @@
 // view and exposes no create/edit/delete actions.
 // =============================================================================
 
+import { RecordLink } from '@/components/RecordLink';
+import { useClientNames } from '@/api/clientNames';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
@@ -88,6 +90,7 @@ export function SpeedTestList() {
   }
 
   const tests = testsQ.data?.data ?? [];
+  const clientNames = useClientNames(tests.map(row => row.client_id));
   const meta = testsQ.data?.meta;
   const totalPages = meta?.totalPages ?? (meta ? Math.max(1, Math.ceil(meta.total / meta.limit)) : 1);
 
@@ -138,8 +141,8 @@ export function SpeedTestList() {
                   {tests.map(t => (
                     <tr key={t.id} style={styles.tr}>
                       <td style={styles.td}>#{t.id}</td>
-                      <td style={styles.td}>{t.client_id != null ? `#${t.client_id}` : '—'}</td>
-                      <td style={styles.td}>{t.contract_id != null ? `#${t.contract_id}` : '—'}</td>
+                      <td style={styles.td}><RecordLink kind="client" id={t.client_id} name={t.client_id != null ? clientNames.get(t.client_id) : null} /></td>
+                      <td style={styles.td}><RecordLink kind="contract" id={t.contract_id} /></td>
                       <td style={styles.td}>{sourceLabel(t.test_source)}</td>
                       <td style={styles.td}>{fmtNum(t.download_mbps, 'Mbps')}</td>
                       <td style={styles.td}>{fmtNum(t.upload_mbps, 'Mbps')}</td>
