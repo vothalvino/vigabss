@@ -13588,5 +13588,100 @@
       "notConnected": "Not connected",
       "revoked": "Revoked"
     }
+  },
+  "concessionTitles": {
+    "add": "Add title",
+    "newTitle": "New concession title",
+    "editTitle": "Edit title {{number}}",
+    "saveFailed": "The title could not be saved.",
+    "required": "Title number, authorized services and the date granted are required.",
+    "emptyHint": "Use \"Add title\" to record the first one.",
+    "columns": {
+      "id": "ID",
+      "titleNumber": "Title number",
+      "type": "Type",
+      "regulator": "Regulator",
+      "granted": "Granted",
+      "expires": "Expires",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "fields": {
+      "titleNumber": "Title number",
+      "type": "Type of concession",
+      "regulator": "Regulator",
+      "services": "Authorized services",
+      "servicesHint": "internet, voip, data",
+      "scope": "Area covered",
+      "bands": "Spectrum bands",
+      "bandsHint": "5 GHz, 3.5 GHz",
+      "granted": "Date granted",
+      "expires": "Expiry date",
+      "renewalFiled": "Renewal filed on",
+      "status": "Status",
+      "notes": "Notes"
+    },
+    "type": {
+      "commercial": "Commercial",
+      "public": "Public",
+      "social": "Social",
+      "community": "Community",
+      "indigenous": "Indigenous",
+      "private": "Private"
+    },
+    "regulator": {
+      "CRT": "CRT (since 2025)",
+      "IFT": "IFT (before 2025)"
+    },
+    "status": {
+      "active": "Active",
+      "pending_renewal": "Renewal pending",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    }
+  },
+  "regulatoryFilings": {
+    "add": "Add filing",
+    "newFiling": "New regulatory filing",
+    "editFiling": "Edit filing #{{id}}",
+    "saveFailed": "The filing could not be saved.",
+    "periodOrder": "The period cannot end before it starts.",
+    "columns": {
+      "id": "ID",
+      "type": "Type",
+      "period": "Period",
+      "filedOn": "Filed on",
+      "ack": "Acknowledgement",
+      "status": "Status",
+      "notes": "Notes",
+      "actions": "Actions"
+    },
+    "fields": {
+      "type": "Type of filing",
+      "title": "Concession title",
+      "noTitle": "None (general filing)",
+      "periodStart": "Period starts",
+      "periodEnd": "Period ends",
+      "status": "Status",
+      "filedOn": "Filed on",
+      "ack": "Acknowledgement number",
+      "notes": "Notes"
+    },
+    "type": {
+      "annual_report": "Annual report",
+      "quarterly_stats": "Quarterly statistics",
+      "tariff_registration": "Tariff registration",
+      "qos_report": "Quality of service report",
+      "coverage_report": "Coverage report",
+      "spectrum_usage": "Spectrum usage",
+      "other": "Other"
+    },
+    "status": {
+      "pending": "Pending",
+      "filed": "Filed",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "overdue": "Overdue"
+    }
   }
 }
