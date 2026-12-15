@@ -22,6 +22,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { useOrgCurrency } from '@/auth/useOrgCurrency';
 import { styles } from './crudStyles';
+import { CaseLink, ShownNotice, useCasePrefill, useShownId, type CasePrefill } from './billingCase';
 import {
   extractApiError,
   overlay,
@@ -50,6 +51,9 @@ interface RefundRequest {
   review_notes: string | null;
   refund_method: string | null;
   gateway_refund_reference: string | null;
+  /** The dispute or chargeback this refund settles, when there is one. */
+  source_dispute_id?: number | null;
+  source_chargeback_id?: number | null;
   created_at: string;
 }
 
@@ -112,13 +116,13 @@ function RefundStatusBadge({ status }: { status: string }) {
 // Create Modal
 // ---------------------------------------------------------------------------
 
-function CreateRefundModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+function CreateRefundModal({ prefill, onClose, onCreated }: { prefill?: CasePrefill | null; onClose: () => void; onCreated: () => void }) {
   const { t } = useTranslation();
-  const [clientId, setClientId] = useState('');
+  const [clientId, setClientId] = useState(prefill ? String(prefill.clientId) : '');
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState<typeof REASONS[number]>('overcharge');
-  const [paymentId, setPaymentId] = useState('');
-  const [invoiceId, setInvoiceId] = useState('');
+  const [paymentId, setPaymentId] = useState(prefill?.paymentId ? String(prefill.paymentId) : '');
+  const [invoiceId, setInvoiceId] = useState(prefill?.invoiceId ? String(prefill.invoiceId) : '');
   const [error, setError] = useState('');
 
   const mutation = useMutation({
@@ -152,6 +156,7 @@ function CreateRefundModal({ onClose, onCreated }: { onClose: () => void; onCrea
         <form onSubmit={handleSubmit}>
           <ClientPicker
             value={clientId ? Number(clientId) : ''}
+            initialName={prefill ? (prefill.clientName ?? `#${prefill.clientId}`) : undefined}
             onChange={(id) => setClientId(id ? String(id) : '')}
           />
 
@@ -320,7 +325,11 @@ export function RefundRequestList() {
 
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
-  const [showCreate, setShowCreate] = useState(false);
+  // Arriving from a dispute opens the form with its client already chosen.
+  const prefill = useCasePrefill();
+  const [showCreate, setShowCreate] = useState(prefill !== null);
+  const [usePrefill, setUsePrefill] = useState(prefill !== null);
+  const [shownId, clearShown] = useShownId();
   const [reviewingId, setReviewingId] = useState<number | null>(null);
   const [processingId, setProcessingId] = useState<number | null>(null);
 
@@ -328,10 +337,11 @@ export function RefundRequestList() {
   const canProcess = can(user, 'refund_requests.process');
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['refund-requests', page, statusFilter],
+    queryKey: ['refund-requests', page, statusFilter, shownId],
     queryFn: async () => {
       const query: Record<string, unknown> = { page, limit: PAGE_SIZE };
       if (statusFilter) query.status = statusFilter;
+      if (shownId !== null) query.id = shownId;
       const res = await api.GET('/refund-requests', {
         params: { query: query },
       });
@@ -354,6 +364,7 @@ export function RefundRequestList() {
     t('refundRequests.columns.reason'),
     t('refundRequests.columns.status'),
     t('refundRequests.columns.requestedBy'),
+    t('refundRequests.columns.source'),
     t('refundRequests.columns.createdAt'),
     '',
   ];
@@ -380,6 +391,7 @@ export function RefundRequestList() {
         </button>
       </div>
 
+      {shownId !== null && <ShownNotice onClear={clearShown} />}
       <div style={styles.tableCard}>
         {isLoading ? (
           <p style={styles.msg}>{t('common.loading')}</p>
@@ -403,6 +415,11 @@ export function RefundRequestList() {
                       <td style={styles.td}>{t(`refundRequests.reason.${req.reason}`)}</td>
                       <td style={styles.td}><RefundStatusBadge status={req.status} /></td>
                       <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{req.requested_by_name || (req.requested_by != null ? `#${req.requested_by}` : '—')}</td>
+                      <td style={styles.td}>
+                        <CaseLink kind="dispute" id={req.source_dispute_id} />
+                        <CaseLink kind="chargeback" id={req.source_chargeback_id} />
+                        {!req.source_dispute_id && !req.source_chargeback_id && <span style={{ color: 'var(--text-muted)' }}>—</span>}
+                      </td>
                       <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{fmt(req.created_at)}</td>
                       <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>
                         {canReview && (req.status === 'requested' || req.status === 'under_review') && (
@@ -446,7 +463,7 @@ export function RefundRequestList() {
       </div>
 
       {showCreate && (
-        <CreateRefundModal onClose={() => setShowCreate(false)} onCreated={refresh} />
+        <CreateRefundModal prefill={usePrefill ? prefill : null} onClose={() => { setShowCreate(false); setUsePrefill(false); }} onCreated={refresh} />
       )}
       {reviewingId !== null && (
         <ReviewModal requestId={reviewingId} onClose={() => setReviewingId(null)} onReviewed={refresh} />
