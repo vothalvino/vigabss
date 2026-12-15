@@ -13,6 +13,7 @@
 //      downgrade/reconnect orders, which do NOT auto-create a contract)
 // =============================================================================
 
+import { ListSearch } from '@/components/ListSearch';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -172,9 +173,9 @@ function addressLine(entity: { address: string | null; city: string | null; stat
     .join(', ');
 }
 
-async function fetchOrders(page: number, pageSize: number): Promise<OrdersResponse> {
+async function fetchOrders(page: number, pageSize: number, search: string): Promise<OrdersResponse> {
   const res = await api.GET('/service-orders', {
-    params: { query: { page, limit: pageSize } as never },
+    params: { query: { page, limit: pageSize, ...(search ? { search } : {}) } as never },
   });
   if (res.error) throw new Error('Failed to load service orders');
   return res.data as unknown as OrdersResponse;
@@ -999,9 +1000,10 @@ export function ServiceOrderList() {
   const canInstallEquipment = can(user, 'cpe_inventory.manage');
   const canCreateInvoices = can(user, 'invoices.create');
 
+  const [search, setSearch] = useState('');
   const { data, isLoading, error } = useQuery({
-    queryKey: ['service-orders', page, pageSize],
-    queryFn: () => fetchOrders(page, pageSize),
+    queryKey: ['service-orders', page, pageSize, search],
+    queryFn: () => fetchOrders(page, pageSize, search),
   });
 
   const start = useMutation({
@@ -1044,6 +1046,10 @@ export function ServiceOrderList() {
       <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: 0 }}>
         {t('serviceOrders.description', 'Track installation and change requests through the provisioning workflow.')}
       </p>
+
+      <div style={{ display: 'flex', marginBottom: '0.75rem' }}>
+        <ListSearch placeholder={t('listSearch.serviceOrders')} onSearch={term => { setSearch(term); setPage(1); }} />
+      </div>
 
       {actionError && <div style={errorBox}>{actionError}</div>}
       {isLoading && <p>{t('common.loading', 'Loading…')}</p>}

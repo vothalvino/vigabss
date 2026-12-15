@@ -500,6 +500,13 @@ router.get('/', requirePermission('work_orders.view'), async (req, res, next) =>
       where.push('wo.assigned_to = ?'); params.push(assigneeId);
     }
     if (req.query.open === 'true') where.push("wo.status IN ('pending', 'assigned', 'in_progress')");
+    // search: part of the title or the client's name, or the exact number.
+    const term = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
+    if (term) {
+      where.push(`(wo.title LIKE ? OR CAST(wo.id AS CHAR) = ? OR EXISTS (
+        SELECT 1 FROM clients sc WHERE sc.id = wo.client_id AND sc.organization_id = wo.organization_id AND sc.deleted_at IS NULL AND sc.name LIKE ?))`);
+      params.push(`%${term}%`, term, `%${term}%`);
+    }
     const whereSql = where.join(' AND ');
 
     const [rows] = await db.query(

@@ -10,6 +10,10 @@
 //   • Per-row "Update" button (requires chargebacks.update)
 // =============================================================================
 
+import { apiFetch } from '@/api/apiFetch';
+import { RecordLink } from '@/components/RecordLink';
+import { ClientPicker } from '@/components/ClientPicker';
+import { useClientNames } from '@/api/clientNames';
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
@@ -34,9 +38,13 @@ import {
 // Types
 // ---------------------------------------------------------------------------
 
+interface ClientPayment { id: number; amount: string; currency: string | null; payment_date: string | null }
+
 interface Chargeback {
   id: number;
   payment_id: number | null;
+  /** The client of the payment (null when no payment is linked). */
+  client_id?: number | null;
   gateway: string | null;
   gateway_dispute_id: string | null;
   amount: string;
@@ -124,6 +132,16 @@ function CreateChargebackModal({ onClose, onCreated }: { onClose: () => void; on
   // org-currency default for every UI-created chargeback.
   const orgCurrency = useOrgCurrency();
   const [paymentId, setPaymentId] = useState('');
+  // The payment is chosen from the client's own payments, not typed as a number.
+  const [clientId, setClientId] = useState<number | ''>('');
+  const paymentsQ = useQuery({
+    queryKey: ['chargeback-client-payments', clientId],
+    enabled: clientId !== '',
+    queryFn: async () => {
+      const body = await apiFetch<{ data: ClientPayment[] }>(`/payments?client_id=${clientId}&limit=50&order_by=id&order=DESC`);
+      return body.data ?? [];
+    },
+  });
   const [gateway, setGateway] = useState('');
   const [gatewayDisputeId, setGatewayDisputeId] = useState('');
   const [amount, setAmount] = useState('');
@@ -161,9 +179,30 @@ function CreateChargebackModal({ onClose, onCreated }: { onClose: () => void; on
         <h3 style={{ margin: '0 0 1rem' }}>{t('chargebacks.newChargeback')}</h3>
         {error && <div style={errorBox}>{error}</div>}
         <form onSubmit={handleSubmit}>
-          <label style={labelStyle}>{t('chargebacks.form.paymentId')}</label>
-          <input style={inputStyle} type="number" min={1} value={paymentId} autoFocus
-            onChange={e => setPaymentId(e.target.value)} />
+          <ClientPicker
+            value={clientId}
+            required={false}
+            onChange={(id) => { setClientId(id || ''); setPaymentId(''); }}
+          />
+
+          <label style={labelStyle} htmlFor="chargeback-payment">{t('chargebacks.form.payment')}</label>
+          <select id="chargeback-payment" style={inputStyle} value={paymentId} disabled={clientId === ''}
+            onChange={e => {
+              setPaymentId(e.target.value);
+              const chosen = (paymentsQ.data ?? []).find(p => String(p.id) === e.target.value);
+              if (chosen && !amount) setAmount(String(Number(chosen.amount)));
+            }}>
+            <option value="">
+              {clientId === '' ? t('chargebacks.form.pickClientFirst')
+                : paymentsQ.isLoading ? t('common.loading')
+                  : (paymentsQ.data ?? []).length === 0 ? t('chargebacks.form.noPayments') : t('chargebacks.form.choosePayment')}
+            </option>
+            {(paymentsQ.data ?? []).map(p => (
+              <option key={p.id} value={p.id}>
+                #{p.id} · {String(p.payment_date ?? '').slice(0, 10)} · {fmtAmount(p.amount)} {p.currency ?? ''}
+              </option>
+            ))}
+          </select>
 
           <label style={labelStyle}>{t('chargebacks.form.gateway')}</label>
           <input style={inputStyle} type="text" value={gateway}
@@ -300,6 +339,7 @@ export function ChargebackList() {
   });
 
   const chargebacks = data?.data ?? [];
+  const clientNames = useClientNames(chargebacks.map(cb => cb.client_id));
   const meta = data?.meta;
   const totalPages = meta?.totalPages ?? (meta ? Math.max(1, Math.ceil(meta.total / meta.limit)) : 1);
 
@@ -307,7 +347,7 @@ export function ChargebackList() {
 
   const COLS = [
     t('chargebacks.columns.id'),
-    t('chargebacks.columns.paymentId'),
+    t('chargebacks.columns.client'), t('chargebacks.columns.paymentId'),
     t('chargebacks.columns.gateway'),
     t('chargebacks.columns.gatewayDisputeId'),
     t('chargebacks.columns.amount'),
@@ -362,7 +402,8 @@ export function ChargebackList() {
                     return (
                       <tr key={cb.id} style={styles.tr}>
                         <td style={styles.td}>#{cb.id}</td>
-                        <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{cb.payment_id ?? '—'}</td>
+                        <td style={styles.td}><RecordLink kind="client" id={cb.client_id} name={cb.client_id ? clientNames.get(cb.client_id) : undefined} /></td>
+                        <td style={{ ...styles.td, color: 'var(--text-muted)' }}><RecordLink kind="payment" id={cb.payment_id} /></td>
                         <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{cb.gateway || '—'}</td>
                         <td style={{ ...styles.td, color: 'var(--text-muted)', fontFamily: 'monospace', fontSize: '0.78rem' }}>
                           {cb.gateway_dispute_id || '—'}

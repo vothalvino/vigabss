@@ -5,6 +5,7 @@
 // (dispatch → start → complete/cancel) and materials sub-resource.
 // =============================================================================
 
+import { ListSearch } from '@/components/ListSearch';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
@@ -127,9 +128,10 @@ const PRIORITIES = ['low', 'medium', 'high', 'critical'];
 // API helpers
 // ---------------------------------------------------------------------------
 
-async function fetchWorkOrders(page: number, statusFilter: string, orderBy: string, order: string): Promise<ListResponse<WorkOrder>> {
+async function fetchWorkOrders(page: number, statusFilter: string, orderBy: string, order: string, search: string): Promise<ListResponse<WorkOrder>> {
   const query: Record<string, string | number> = { page, limit: PAGE_SIZE, order_by: orderBy, order };
   if (statusFilter) query.status = statusFilter;
+  if (search) query.search = search;
   const res = await api.GET('/work-orders', {
     params: { query: query },
   });
@@ -747,6 +749,7 @@ export function WorkOrders() {
 
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
+  const [search, setSearch] = useState('');
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [completing, setCompleting] = useState<WorkOrder | null>(null);
@@ -761,8 +764,8 @@ export function WorkOrders() {
   useEffect(() => { setPage(1); }, [sort.sortBy, sort.sortDir]);
 
   const workOrdersQ = useQuery({
-    queryKey: ['workOrders', page, statusFilter, sort.sortBy, sort.sortDir],
-    queryFn: () => fetchWorkOrders(page, statusFilter, sort.order_by, sort.order),
+    queryKey: ['workOrders', page, statusFilter, sort.sortBy, sort.sortDir, search],
+    queryFn: () => fetchWorkOrders(page, statusFilter, sort.order_by, sort.order, search),
   });
 
   const sitesQ = useQuery({ queryKey: ['workOrders', 'siteOptions'], queryFn: () => fetchOptions('/sites') });
@@ -886,6 +889,7 @@ export function WorkOrders() {
 
       {/* Filters */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+        <ListSearch placeholder={t('listSearch.workOrders')} onSearch={term => { setSearch(term); setPage(1); }} />
         <select
           style={styles.input}
           value={statusFilter}

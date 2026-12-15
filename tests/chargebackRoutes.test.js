@@ -65,7 +65,8 @@ describe('GET /api/v1/chargebacks', () => {
     mockAuthUser();
     db.query
       .mockResolvedValueOnce([[MOCK_CHARGEBACK]])    // findAll
-      .mockResolvedValueOnce([[{ total: 1 }]]);      // count
+      .mockResolvedValueOnce([[{ total: 1 }]])       // count
+      .mockResolvedValueOnce([[{ id: 20, client_id: 7 }]]); // the payment's client
 
     const res = await request(app)
       .get('/api/v1/chargebacks')
@@ -74,6 +75,8 @@ describe('GET /api/v1/chargebacks', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data).toBeDefined();
+    // The list names the client of the linked payment.
+    expect(res.body.data[0].client_id).toBe(7);
   });
 });
 

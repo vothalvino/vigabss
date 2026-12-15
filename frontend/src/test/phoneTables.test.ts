@@ -19,8 +19,10 @@ describe('tables on a phone', () => {
     expect(phone).toMatch(/table:has\(tr > :nth-child\(9\)\)\s*\{[^}]*min-width:\s*980px/);
   });
 
-  it('keeps the Payments row buttons on one line', () => {
-    expect(paymentList).toContain('className="row-actions-one-line"');
-    expect(css).toMatch(/\.row-actions-one-line > div\s*\{[^}]*flex-wrap:\s*nowrap\s*!important/);
+  it('keeps the Payments row buttons from stacking one per line', () => {
+    // The row shows four labelled buttons; the cell keeps room for them, and
+    // the rest open on a second line under "More".
+    expect(paymentList).toMatch(/flexWrap: 'wrap', alignItems: 'center', minWidth: 330/);
+    expect(paymentList).toContain('compact />');
   });
 });

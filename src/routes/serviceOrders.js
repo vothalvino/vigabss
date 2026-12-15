@@ -108,11 +108,21 @@ router.use(orgScope);
 // to identify a lead-sourced order); this removes that dependency.
 router.get('/', requirePermission('service_orders.view'), async (req, res, next) => {
   try {
-    const { page = 1, limit = 50, order_by, order, include_deleted, only_deleted, ...filters } = req.query;
+    const { page = 1, limit = 50, order_by, order, include_deleted, only_deleted, search, ...filters } = req.query;
     const conditions = [];
     const params = [];
 
     if (req.orgId) { conditions.push('so.organization_id = ?'); params.push(req.orgId); }
+
+    // search: part of the order number or of the client's or prospect's name,
+    // or the exact number of the order.
+    const term = typeof search === 'string' ? search.trim().slice(0, 100) : '';
+    if (term) {
+      conditions.push(`(so.order_number LIKE ? OR CAST(so.id AS CHAR) = ?
+        OR EXISTS (SELECT 1 FROM clients sc WHERE sc.id = so.client_id AND sc.organization_id = so.organization_id AND sc.deleted_at IS NULL AND sc.name LIKE ?)
+        OR EXISTS (SELECT 1 FROM leads sl WHERE sl.id = so.lead_id AND sl.organization_id = so.organization_id AND sl.deleted_at IS NULL AND sl.name LIKE ?))`);
+      params.push(`%${term}%`, term, `%${term}%`, `%${term}%`);
+    }
 
     const withDeleted = include_deleted === 'true';
     const onlyDeleted = only_deleted === 'true';

@@ -1204,6 +1204,13 @@
     "runError": "Could not run \"{{name}}\": {{message}}",
     "runResult": "Task result"
   },
+  "listSearch": {
+    "clear": "Clear",
+    "tickets": "Search by subject, client or ticket number",
+    "leads": "Search by name, email, phone or company",
+    "serviceOrders": "Search by order number, client or prospect",
+    "workOrders": "Search by title, client or order number"
+  },
   "drDrill": {
     "modalTitle": "DR Drill Warning",
     "neverRun": {
@@ -3164,7 +3171,8 @@
     "newChargeback": "Manual Chargeback",
     "columns": {
       "id": "ID",
-      "paymentId": "Payment ID",
+      "client": "Client",
+      "paymentId": "Payment",
       "gateway": "Gateway",
       "gatewayDisputeId": "Dispute ID",
       "amount": "Amount",
@@ -3182,7 +3190,10 @@
     },
     "update": "Update",
     "form": {
-      "paymentId": "Payment ID (optional)",
+      "payment": "Payment (optional)",
+      "pickClientFirst": "Pick the client first",
+      "noPayments": "This client has no payments",
+      "choosePayment": "No payment linked",
       "gateway": "Gateway (optional)",
       "gatewayDisputeId": "Gateway Dispute ID (optional)",
       "amount": "Amount",
@@ -8705,6 +8716,20 @@
     "body": "You don't have permission to view this page."
   },
   "paymentActions": {
+    "short": {
+      "receipt": "Receipt",
+      "email": "Email",
+      "apply": "Apply",
+      "move": "Move",
+      "unapply": "Unapply",
+      "reassign": "Reassign",
+      "edit": "Edit",
+      "delete": "Delete",
+      "more": "More ▾",
+      "less": "Less ▴",
+      "invoices": "Invoices",
+      "gateway": "Gateway"
+    },
     "editPayment": "Edit Payment",
     "editPayment2": "Edit Payment #",
     "amount": "Amount *",

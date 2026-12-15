@@ -1204,6 +1204,13 @@
     "runError": "Não foi possível executar \"{{name}}\": {{message}}",
     "runResult": "Resultado da tarefa"
   },
+  "listSearch": {
+    "clear": "Limpar",
+    "tickets": "Buscar por assunto, cliente ou número do chamado",
+    "leads": "Buscar por nome, e-mail, telefone ou empresa",
+    "serviceOrders": "Buscar por número da ordem, cliente ou prospecto",
+    "workOrders": "Buscar por título, cliente ou número da ordem"
+  },
   "drDrill": {
     "modalTitle": "Aviso de simulação de DR",
     "neverRun": {
@@ -3164,7 +3171,8 @@
     "newChargeback": "Estorno Manual",
     "columns": {
       "id": "ID",
-      "paymentId": "ID do Pagamento",
+      "client": "Cliente",
+      "paymentId": "Pagamento",
       "gateway": "Gateway",
       "gatewayDisputeId": "ID da Disputa",
       "amount": "Valor",
@@ -3182,7 +3190,10 @@
     },
     "update": "Atualizar",
     "form": {
-      "paymentId": "ID do Pagamento (opcional)",
+      "payment": "Pagamento (opcional)",
+      "pickClientFirst": "Escolha primeiro o cliente",
+      "noPayments": "Este cliente não tem pagamentos",
+      "choosePayment": "Sem pagamento vinculado",
       "gateway": "Gateway (opcional)",
       "gatewayDisputeId": "ID de Disputa do Gateway (opcional)",
       "amount": "Valor",
@@ -8699,6 +8710,20 @@
     "body": "Você não tem permissão para ver esta página."
   },
   "paymentActions": {
+    "short": {
+      "receipt": "Recibo",
+      "email": "E-mail",
+      "apply": "Aplicar",
+      "move": "Mover",
+      "unapply": "Desaplicar",
+      "reassign": "Reatribuir",
+      "edit": "Editar",
+      "delete": "Excluir",
+      "more": "Mais ▾",
+      "less": "Menos ▴",
+      "invoices": "Faturas",
+      "gateway": "Gateway"
+    },
     "editPayment": "Editar pagamento",
     "editPayment2": "Editar pagamento #",
     "amount": "Valor *",
