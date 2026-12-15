@@ -22,6 +22,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
+import { LoadError, loadErrorText } from '@/api/errors';
 import { api } from '@/api/client';
 import { extractApiError } from '@/components/ClientFormModal';
 import { styles as crudStyles, modalStyles, RequiredMark } from './crudStyles';
@@ -76,7 +77,7 @@ interface InventoryItemOption { id: number; name: string; sku: string | null; un
 
 async function fetchPo(id: string): Promise<PurchaseOrder> {
   const res = await api.GET('/purchase-orders/{id}', { params: { path: { id: Number(id) } } });
-  if ((res as { error?: unknown }).error) throw new Error('Purchase order not found');
+  if ((res as { error?: unknown }).error) throw new LoadError((res as { response?: Response }).response?.status ?? 0);
   return (res.data as { data: PurchaseOrder }).data;
 }
 
@@ -467,7 +468,7 @@ export function PurchaseOrderDetail() {
       </div>
 
       {poQ.isLoading && <p style={{ color: 'var(--text-muted)' }}>{t('purchaseOrderDetail.loading')}</p>}
-      {poQ.isError && <p style={{ color: 'var(--accent)' }}>{t('purchaseOrderDetail.notFound')}</p>}
+      {poQ.isError && <p style={{ color: 'var(--accent)' }}>{loadErrorText(poQ.error, t('purchaseOrderDetail.notFound'), t)}</p>}
 
       {po && (
         <>

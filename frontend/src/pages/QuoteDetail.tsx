@@ -20,6 +20,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { DocumentDiscountForm, DiscountGivenBy, type DiscountLine } from '@/components/DocumentDiscount';
 import { useTranslation } from 'react-i18next';
+import { LoadError, loadErrorText } from '@/api/errors';
 import { api, tokenStore } from '@/api/client';
 import { extractApiError } from '@/components/ClientFormModal';
 import { styles as crudStyles, modalStyles, RequiredMark } from './crudStyles';
@@ -80,7 +81,7 @@ const API_BASE = '/api/v1';
 
 async function fetchQuote(id: string): Promise<Quote> {
   const res = await api.GET('/quotes/{id}', { params: { path: { id: Number(id) } } });
-  if (res.error) throw new Error('Quote not found');
+  if (res.error) throw new LoadError((res as { response?: Response }).response?.status ?? 0);
   return (res.data as unknown as { data: Quote }).data ?? (res.data as unknown as Quote);
 }
 
@@ -600,7 +601,7 @@ export function QuoteDetail() {
       </div>
 
       {quoteQ.isLoading && <p style={{ color: 'var(--text-muted)' }}>{t('quoteDetail.loading')}</p>}
-      {quoteQ.isError && <p style={{ color: 'var(--accent)' }}>{t('quoteDetail.notFound')}</p>}
+      {quoteQ.isError && <p style={{ color: 'var(--accent)' }}>{loadErrorText(quoteQ.error, t('quoteDetail.notFound'), t)}</p>}
 
       {quote && (
         <>
@@ -626,6 +627,9 @@ export function QuoteDetail() {
               <button onClick={handleDownloadPdf} style={actionBtn('#059669')}>
                 ⬇ {t('quoteDetail.actions.downloadPdf')}
               </button>
+              {/* Once it became an invoice the quote is history: the invoice is
+                  what is changed from then on, and the server refuses changes here. */}
+              {!quote.converted_invoice_id && (<>
               <button onClick={() => setShowEdit(true)} style={actionBtn('#6b7280')}>
                 ✏️ {t('quoteDetail.actions.edit')}
               </button>
@@ -645,6 +649,7 @@ export function QuoteDetail() {
               >
                 {approveMutation.isPending ? t('quoteDetail.actions.approving') : `✔ ${t('quoteDetail.actions.approve')}`}
               </button>
+              </>)}
               {canConvert && (
                 <button
                   onClick={() => convertMutation.mutate()}
@@ -740,11 +745,13 @@ export function QuoteDetail() {
 
             {/* Items can be added and removed, not edited: to change one,
                 remove it and add it again. */}
-            <AddItemForm
-              onAdd={(form) => addItemMutation.mutate(form)}
-              pending={addItemMutation.isPending}
-              error={addItemError}
-            />
+            {!quote.converted_invoice_id && (
+              <AddItemForm
+                onAdd={(form) => addItemMutation.mutate(form)}
+                pending={addItemMutation.isPending}
+                error={addItemError}
+              />
+            )}
             {!quote.converted_invoice_id && items.length > 0 && (
               <DocumentDiscountForm kind="quotes" id={quote.id} onDone={() => showToast(t('documentDiscount.done'))} />
             )}

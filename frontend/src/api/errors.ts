@@ -30,3 +30,23 @@ export function parseApiError(body: unknown, fallback: string): string {
   if (typeof message === 'string' && message) return message;
   return fallback;
 }
+
+/** A record could not be loaded; carries the HTTP status so the page can say why. */
+export class LoadError extends Error {
+  constructor(readonly status: number) {
+    super(`HTTP ${status}`);
+    this.name = 'LoadError';
+  }
+}
+
+/**
+ * What to tell the user when a record's page could not load. "Not found" is
+ * said only when the server said so (or the record is simply absent): a busy
+ * or failing server must not read as "this record does not exist".
+ */
+export function loadErrorText(error: unknown, notFound: string, t: (key: string) => string): string {
+  const status = error instanceof LoadError ? error.status : error ? 0 : 404;
+  if (status === 404 || status === 403) return notFound;
+  if (status === 429) return t('common.tooManyRequests');
+  return t('common.loadFailedRetry');
+}
