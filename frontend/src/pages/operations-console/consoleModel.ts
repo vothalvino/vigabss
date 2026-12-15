@@ -72,7 +72,7 @@ export interface SummaryData {
   contracts: { total: number; active: number; suspended: number } | null;
   revenue_30d: { outstanding: string; collected: string; total_invoiced: string } | null;
   tickets: { total: number; open_count: number } | null;
-  devices: { total: number; monitored: number } | null;
+  devices: { total: number; monitored: number; online?: number | string | null } | null;
 }
 
 export interface MrrRow { currency: string; active_contracts: number; mrr: string; arpu: string; }
@@ -492,10 +492,10 @@ export function buildRealModel(inp: RealInputs): ConsoleModel {
   const orgMrrRow = mrrRows.find((r) => (r.currency || '').toUpperCase() === orgCurrency);
   const mrrC = compact(orgMrrRow ? parseFloat(orgMrrRow.mrr || '0') : 0);
 
-  // "Devices online" has no true reachability count in the summary; monitored
-  // (SNMP-enabled) is the closest available signal until an up/down count lands.
+  // "Devices online" is the number of devices whose status is online, as the
+  // device table below and the NOC dashboard count them.
   const devTotal = summary?.devices?.total ?? health?.devices_by_type.reduce((s, d) => s + d.total, 0) ?? 0;
-  const devOnline = summary?.devices?.monitored ?? health?.devices_by_type.reduce((s, d) => s + d.active, 0) ?? 0;
+  const devOnline = summary?.devices ? Number(summary.devices.online ?? 0) : health?.devices_by_type.reduce((s, d) => s + Number(d.active || 0), 0) ?? 0;
 
   // Overdue: /dashboard/overdue is server-capped at 100 rows (ORDER BY age DESC
   // LIMIT 100). Show "100+" when saturated rather than a silently-truncated exact

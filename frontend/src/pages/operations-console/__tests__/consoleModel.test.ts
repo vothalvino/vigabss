@@ -14,7 +14,7 @@ const summary = (total: number, active: number): SummaryData => ({
   contracts: { total: 9, active: 7, suspended: 2 },
   revenue_30d: { outstanding: '0', collected: '0', total_invoiced: '0' },
   tickets: { total: 5, open_count: 3 },
-  devices: { total: 20, monitored: 17 },
+  devices: { total: 20, monitored: 3, online: 17 },
 });
 
 describe('demo↔real gate', () => {
@@ -99,7 +99,7 @@ describe('real mapping', () => {
     expect(m.kpis.mrr.code).toBe('EUR');
   });
 
-  it('maps devices online/total from the summary', () => {
+  it('maps devices online/total from the summary: online by status, not how many are SNMP-monitored', () => {
     const m = buildRealModel({ summary: summary(10, 8) });
     expect(m.kpis.devicesOnline.online).toBe(17);
     expect(m.kpis.devicesOnline.total).toBe(20);

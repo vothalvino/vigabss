@@ -43,7 +43,7 @@ describe('dashboardController', () => {
         .mockResolvedValueOnce([[{ total: 90, active: 85, suspended: 5 }]]) // contracts
         .mockResolvedValueOnce([[revenueRow || defaultRevenue]])             // invoices
         .mockResolvedValueOnce([[{ total: 10, open_count: 3 }]])            // tickets
-        .mockResolvedValueOnce([[{ total: 20, monitored: 15 }]]);           // devices
+        .mockResolvedValueOnce([[{ total: 20, monitored: 15, online: 18 }]]); // devices
     }
 
     test('returns revenue_30d with outstanding, collected and total_invoiced', async () => {
@@ -256,5 +256,18 @@ describe('dashboardController', () => {
       expect(octetSql).toContain('if_in_octets');
       expect(octetSql).toContain('ORDER BY m.polled_at DESC');
     });
+  });
+});
+
+describe('device counts on the dashboard', () => {
+  const source = require('fs').readFileSync(require('path').join(__dirname, '..', 'src/controllers/dashboardController.js'), 'utf8');
+
+  test('the summary counts devices whose status is online, and no archived ones', () => {
+    expect(source).toMatch(/SUM\(status = \\'online\\'\) AS online FROM devices WHERE organization_id = \? AND deleted_at IS NULL/);
+  });
+
+  test('device health counts online devices; "active" is not a device status', () => {
+    expect(source).toContain("SUM(d.status = 'online') AS active");
+    expect(source).not.toContain("d.status = 'active'");
   });
 });
