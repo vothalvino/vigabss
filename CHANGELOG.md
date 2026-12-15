@@ -7,6 +7,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 - Quote page: a quote that already became an invoice no longer offers Edit, Reject, Approve or Add Item; the server refused those and the page only showed an error.
 - Device, site, NAS, quote and purchase order pages said "not found" whenever loading failed, including when the server was busy or answered "too many requests". They now say that the record is missing only when it is, and otherwise ask to reload.
+- Payment Plans, Billing Disputes and Refund Requests: the new-record forms asked for a numeric client ID. They now use the same search-by-name client picker as the other forms.
 ## 0.1.0-alpha.80 — 2026-12-14
 
 - Standby servers page: the **Open its page** link added in 0.1.0-alpha.79 never showed, because the list did not read the standby's address. It shows now.

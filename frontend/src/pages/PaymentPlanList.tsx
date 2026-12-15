@@ -13,6 +13,7 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
+import { ClientPicker } from '@/components/ClientPicker';
 import { api } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
@@ -155,7 +156,7 @@ function CreatePlanModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.client_id) { setError('Client ID is required.'); return; }
+    if (!form.client_id) { setError(t('paymentPlans.form.chooseClient')); return; }
     const total = parseFloat(form.total_amount);
     if (!form.total_amount || Number.isNaN(total) || total <= 0) { setError('Valid total amount is required.'); return; }
     const count = parseInt(form.installment_count, 10);
@@ -178,9 +179,10 @@ function CreatePlanModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
         <h3 style={{ margin: '0 0 1rem' }}>{t('paymentPlans.newPlan')}</h3>
         {error && <div style={errorBox}>{error}</div>}
         <form onSubmit={handleSubmit}>
-          <label style={labelStyle}>{t('paymentPlans.form.clientId')} *</label>
-          <input style={inputStyle} type="number" min={1} value={form.client_id} required autoFocus
-            onChange={e => setForm(p => ({ ...p, client_id: e.target.value }))} />
+          <ClientPicker
+            value={form.client_id ? Number(form.client_id) : ''}
+            onChange={(id) => setForm(p => ({ ...p, client_id: id ? String(id) : '' }))}
+          />
 
           <label style={labelStyle}>{t('paymentPlans.form.invoiceId')}</label>
           <input style={inputStyle} type="number" min={1} value={form.invoice_id}

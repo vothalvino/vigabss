@@ -13,6 +13,7 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
+import { ClientPicker } from '@/components/ClientPicker';
 import { api, authedFetch } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
@@ -135,7 +136,7 @@ function CreateDisputeModal({ onClose, onCreated }: { onClose: () => void; onCre
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    if (!clientId || !description.trim()) { setError('Client ID and Description are required.'); return; }
+    if (!clientId || !description.trim()) { setError(t('billingDisputes.form.chooseClient')); return; }
     mutation.mutate();
   }
 
@@ -145,9 +146,10 @@ function CreateDisputeModal({ onClose, onCreated }: { onClose: () => void; onCre
         <h3 style={{ margin: '0 0 1rem' }}>{t('billingDisputes.newDispute')}</h3>
         {error && <div style={errorBox}>{error}</div>}
         <form onSubmit={handleSubmit}>
-          <label style={labelStyle}>{t('billingDisputes.form.clientId')} *</label>
-          <input style={inputStyle} type="number" min={1} value={clientId} required autoFocus
-            onChange={e => setClientId(e.target.value)} />
+          <ClientPicker
+            value={clientId ? Number(clientId) : ''}
+            onChange={(id) => setClientId(id ? String(id) : '')}
+          />
 
           <label style={labelStyle}>{t('billingDisputes.form.type')} *</label>
           <select style={inputStyle} value={type} onChange={e => setType(e.target.value as typeof DISPUTE_TYPES[number])}>
