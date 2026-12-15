@@ -16,7 +16,6 @@ import { useClientNames } from '@/api/clientNames';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { unwrapList } from '@/api/envelope';
@@ -25,22 +24,13 @@ import { formatDate } from '@/lib/dates';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { CashierReviewDialog, type CashierDecision } from '@/pages/cashier/CashierReviewDialog';
-import { CashierOpenDialog } from '@/pages/cashier/CashierOpenDialog';
+import { CashierCloseDialog } from '@/pages/cashier/CashierCloseDialog';
+import { MyCashierCard } from '@/pages/cashier/MyCashierCard';
 import { CashierPickupsRow } from '@/pages/cashier/CashierPickups';
 import { CashierRulesBox } from '@/pages/cashier/CashierRulesBox';
 import { CASHIER_ATTENTION_KEY, CASHIER_STAFF_KEY, MY_CASHIER_KEY, useMyCashier } from '@/components/cashierReminderData';
 import { ReceivedCashBox } from '@/pages/cashier/ReceivedCashBox';
 import { styles } from './crudStyles';
-import {
-  extractApiError,
-  overlay,
-  modalBox,
-  errorBox,
-  labelStyle,
-  inputStyle,
-  submitBtn,
-  cancelBtn,
-} from '@/components/ClientFormModal';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -135,64 +125,6 @@ function SessionStatusBadge({ status, automatic = false }: { status: string; aut
     <span style={{ background: s.bg, color: s.color, padding: '2px 8px', borderRadius: 12, fontSize: '0.72rem', fontWeight: 600, textTransform: 'capitalize' }}>
       {automatic ? t('cashReconciliation.status.approvedAuto') : t(`cashReconciliation.status.${status}`, status)}
     </span>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Close Session Modal
-// ---------------------------------------------------------------------------
-
-function CloseSessionModal({
-  sessionId,
-  onClose,
-  onClosed,
-}: {
-  sessionId: number;
-  onClose: () => void;
-  onClosed: () => void;
-}) {
-  const { t } = useTranslation();
-  const [countedTotal, setCountedTotal] = useState('');
-  const [error, setError] = useState('');
-
-  const mutation = useMutation({
-    mutationFn: async () => {
-      const { error: e } = await api.POST(
-        '/cash-reconciliation/sessions/{id}/close',
-        { params: { path: { id: sessionId } }, body: { counted_total: parseFloat(countedTotal) } },
-      );
-      if (e) throw new Error(extractApiError(e, 'Failed to close session'));
-    },
-    onSuccess: () => { onClosed(); onClose(); },
-    onError: (err: unknown) => setError(err instanceof Error ? err.message : 'Failed to close session'),
-  });
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const n = parseFloat(countedTotal);
-    if (!countedTotal || Number.isNaN(n)) { setError('Enter a valid counted total.'); return; }
-    setError('');
-    mutation.mutate();
-  }
-
-  return (
-    <div style={overlay} role="dialog" aria-modal="true" aria-label={t('cashReconciliation.close')}>
-      <div style={{ ...modalBox, width: 400 }}>
-        <h3 style={{ margin: '0 0 1rem' }}>{t('cashReconciliation.close')}</h3>
-        {error && <div style={errorBox}>{error}</div>}
-        <form onSubmit={handleSubmit}>
-          <label style={labelStyle}>{t('cashReconciliation.countedTotal')} *</label>
-          <input style={inputStyle} type="number" min={0} step={0.01} value={countedTotal} required autoFocus
-            onChange={e => setCountedTotal(e.target.value)} />
-          <div style={{ display: 'flex', gap: 8, marginTop: '1.25rem', justifyContent: 'flex-end' }}>
-            <button type="button" onClick={onClose} style={cancelBtn}>{t('common.cancel')}</button>
-            <button type="submit" style={submitBtn} disabled={mutation.isPending}>
-              {mutation.isPending ? t('common.saving') : t('cashReconciliation.close')}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
   );
 }
 
@@ -419,7 +351,7 @@ export function CashierSessionsTable({ sessions, onChanged }: { sessions: Reconc
       </div>
 
       {closingId !== null && (
-        <CloseSessionModal
+        <CashierCloseDialog
           sessionId={closingId}
           onClose={() => setClosingId(null)}
           onClosed={onChanged}
@@ -446,9 +378,7 @@ export function CashReconciliationList() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [showOpen, setShowOpen] = useState(false);
 
-  const canCreate = can(user, 'cash_reconciliation.create');
   const canApprove = can(user, 'cash_reconciliation.approve');
 
   const { data: people = [], isLoading, isError } = useQuery({
@@ -466,7 +396,6 @@ export function CashReconciliationList() {
     void qc.invalidateQueries({ queryKey: CASHIER_ATTENTION_KEY });
   };
 
-  const mine = people.find((p) => p.user_id === Number(user?.id));
   const needLook = people.filter((p) => p.status === 'mismatch').length;
 
   const COLS = ['', t('cashierStaff.columns.person'), t('cashierStaff.columns.cashier'), t('cashierStaff.columns.cash'), t('cashierStaff.columns.look'), ''];
@@ -480,14 +409,9 @@ export function CashReconciliationList() {
             {needLook > 0 ? t('cashierStaff.needLook', { count: needLook }) : t('cashierStaff.allGood')}
           </span>
         )}
-        {canCreate && !mine?.open && (
-          <button type="button" style={{ ...styles.btnPrimary, marginLeft: 'auto' }}
-            onClick={() => setShowOpen(true)}>
-            + {t('cashReconciliation.openSession')}
-          </button>
-        )}
       </div>
 
+      <MyCashierCard onChanged={refresh} />
       <CashierRulesBox canEdit={canApprove} />
       <ReceivedCashBox supervisor={canApprove} />
 
@@ -531,7 +455,6 @@ export function CashReconciliationList() {
         )}
       </div>
 
-      {showOpen && <CashierOpenDialog onClose={() => setShowOpen(false)} onOpened={refresh} />}
     </div>
   );
 }

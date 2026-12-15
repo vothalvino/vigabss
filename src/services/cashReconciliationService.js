@@ -416,6 +416,8 @@ async function myOpenSession(orgId, userId) {
     // The cash the drawer should hold right now.
     expected_total: state.cashOnHand,
     opening_total: state.opening,
+    // What the last close left in the drawer; null when there was none.
+    opening_expected: session.opening_expected === null || session.opening_expected === undefined ? null : round2(session.opening_expected),
     collected_total: state.collected,
     pickups_total: state.handedIn,
     pending_pickups: toConfirm,
