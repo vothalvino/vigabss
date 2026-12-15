@@ -13600,5 +13600,100 @@
       "notConnected": "Sem conexão",
       "revoked": "Revogado"
     }
+  },
+  "concessionTitles": {
+    "add": "Adicionar título",
+    "newTitle": "Novo título de concessão",
+    "editTitle": "Editar título {{number}}",
+    "saveFailed": "Não foi possível salvar o título.",
+    "required": "O número do título, os serviços autorizados e a data de outorga são obrigatórios.",
+    "emptyHint": "Use \"Adicionar título\" para registrar o primeiro.",
+    "columns": {
+      "id": "ID",
+      "titleNumber": "Número do título",
+      "type": "Tipo",
+      "regulator": "Regulador",
+      "granted": "Outorgado",
+      "expires": "Vence",
+      "status": "Status",
+      "actions": "Ações"
+    },
+    "fields": {
+      "titleNumber": "Número do título",
+      "type": "Tipo de concessão",
+      "regulator": "Regulador",
+      "services": "Serviços autorizados",
+      "servicesHint": "internet, voip, dados",
+      "scope": "Área de cobertura",
+      "bands": "Faixas de espectro",
+      "bandsHint": "5 GHz, 3,5 GHz",
+      "granted": "Data de outorga",
+      "expires": "Data de vencimento",
+      "renewalFiled": "Renovação solicitada em",
+      "status": "Status",
+      "notes": "Observações"
+    },
+    "type": {
+      "commercial": "Comercial",
+      "public": "Pública",
+      "social": "Social",
+      "community": "Comunitária",
+      "indigenous": "Indígena",
+      "private": "Privada"
+    },
+    "regulator": {
+      "CRT": "CRT (desde 2025)",
+      "IFT": "IFT (antes de 2025)"
+    },
+    "status": {
+      "active": "Vigente",
+      "pending_renewal": "Renovação pendente",
+      "expired": "Vencido",
+      "revoked": "Revogado"
+    }
+  },
+  "regulatoryFilings": {
+    "add": "Adicionar registro",
+    "newFiling": "Novo registro regulatório",
+    "editFiling": "Editar registro #{{id}}",
+    "saveFailed": "Não foi possível salvar o registro.",
+    "periodOrder": "O período não pode terminar antes de começar.",
+    "columns": {
+      "id": "ID",
+      "type": "Tipo",
+      "period": "Período",
+      "filedOn": "Apresentado em",
+      "ack": "Protocolo",
+      "status": "Status",
+      "notes": "Observações",
+      "actions": "Ações"
+    },
+    "fields": {
+      "type": "Tipo de registro",
+      "title": "Título de concessão",
+      "noTitle": "Nenhum (registro geral)",
+      "periodStart": "Início do período",
+      "periodEnd": "Fim do período",
+      "status": "Status",
+      "filedOn": "Apresentado em",
+      "ack": "Número de protocolo",
+      "notes": "Observações"
+    },
+    "type": {
+      "annual_report": "Relatório anual",
+      "quarterly_stats": "Estatísticas trimestrais",
+      "tariff_registration": "Registro de tarifas",
+      "qos_report": "Relatório de qualidade do serviço",
+      "coverage_report": "Relatório de cobertura",
+      "spectrum_usage": "Uso do espectro",
+      "other": "Outro"
+    },
+    "status": {
+      "pending": "Pendente",
+      "filed": "Apresentado",
+      "accepted": "Aceito",
+      "rejected": "Rejeitado",
+      "overdue": "Atrasado"
+    }
   }
 }

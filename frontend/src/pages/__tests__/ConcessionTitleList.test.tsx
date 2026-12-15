@@ -8,6 +8,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { ConcessionTitleList } from '../ConcessionTitleList';
 
 const mockApiGet = vi.fn();
+vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'admin' } }) }));
 vi.mock('@/api/client', () => ({
   api: { GET: (...args: unknown[]) => mockApiGet(...args) },
   tokenStore: { getAccess: () => 'tok', setAccess: vi.fn(), getRefresh: () => null, setRefresh: vi.fn(), clear: vi.fn() },
