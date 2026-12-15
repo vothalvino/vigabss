@@ -8,6 +8,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { RegulatoryFilingList } from '../RegulatoryFilingList';
 
 const mockApiGet = vi.fn();
+vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'admin' } }) }));
 vi.mock('@/api/client', () => ({
   api: { GET: (...args: unknown[]) => mockApiGet(...args) },
   tokenStore: { getAccess: () => 'tok', setAccess: vi.fn(), getRefresh: () => null, setRefresh: vi.fn(), clear: vi.fn() },
@@ -47,7 +48,7 @@ describe('RegulatoryFilingList page', () => {
   it('renders a filing row with its acknowledgement number', async () => {
     renderList();
     await waitFor(() => expect(screen.getByText('IFT-2026-0001')).toBeInTheDocument());
-    await waitFor(() => expect(screen.getByText('annual report')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Annual report')).toBeInTheDocument());
   });
 
   it('shows empty message when no filings', async () => {

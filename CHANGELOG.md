@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Concession Titles and Regulatory Filings can be added and edited.** Both pages were lists with no way to put anything in them. Each now has an "Add" button and an "Edit" button per row, shown to staff who hold the create or update right. A filing picks its concession title by number from a list. Column headings, types and statuses are translated.
+
 - **The client portal writes amounts as money.** Payments, invoices, invoice details, data packs and the balance on the home page show "$3,237.00" in place of "3237.00 MXN" or "MXN 3237.00"; an amount in another currency keeps its code.
 
 ## 0.1.0-alpha.82 — 2026-12-15
