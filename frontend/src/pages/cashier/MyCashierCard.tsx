@@ -28,6 +28,9 @@ export function MyCashierCard({ onChanged }: { onChanged: () => void }) {
   const { user } = useAuth();
   const mine = useMyCashier();
   const [dialog, setDialog] = useState<'open' | 'close' | null>(null);
+  // The cashier being closed, kept apart from the live query: once it is
+  // closed the query answers "none open", and the result still has to show.
+  const [closing, setClosing] = useState<{ id: number; expected: number } | null>(null);
   const isOpen = Boolean(mine.data);
   const left = useQuery({ queryKey: ['cashier-opening', 'card'], queryFn: lastClose, enabled: !mine.isLoading && !isOpen && !dialog, retry: false }).data;
 
@@ -56,7 +59,7 @@ export function MyCashierCard({ onChanged }: { onChanged: () => void }) {
           )}
         </div>
         {now && can(user, 'cash_reconciliation.update') && (
-          <button type="button" style={{ ...big, background: 'var(--warning)' }} onClick={() => setDialog('close')}>{t('myCashier.closeButton')}</button>
+          <button type="button" style={{ ...big, background: 'var(--warning)' }} onClick={() => { setClosing({ id: now.id, expected: now.expected_total }); setDialog('close'); }}>{t('myCashier.closeButton')}</button>
         )}
         {!now && (
           <button type="button" style={{ ...big, background: 'var(--primary, #2563eb)' }} onClick={() => setDialog('open')}>{t('myCashier.openButton')}</button>
@@ -91,8 +94,8 @@ export function MyCashierCard({ onChanged }: { onChanged: () => void }) {
       )}
 
       {dialog === 'open' && <CashierOpenDialog onClose={() => setDialog(null)} onOpened={onChanged} />}
-      {dialog === 'close' && now && (
-        <CashierCloseDialog sessionId={now.id} expected={now.expected_total} onClose={() => setDialog(null)} onClosed={onChanged} />
+      {dialog === 'close' && closing && (
+        <CashierCloseDialog sessionId={closing.id} expected={closing.expected} onClose={() => { setDialog(null); setClosing(null); }} onClosed={onChanged} />
       )}
     </section>
   );

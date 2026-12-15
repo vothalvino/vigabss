@@ -2,7 +2,7 @@
 // VigaBSS 5.0 — Cashier page (one line per person) and a person's page
 // =============================================================================
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CashReconciliationList } from '../CashReconciliationList';
@@ -11,10 +11,11 @@ import { CashierPersonPage } from '../cashier/CashierPersonPage';
 const mockApiGet = vi.fn();
 // What the "My cashier" card and the received-cash box read; null = no open cashier.
 const myCashier = vi.hoisted(() => ({ data: null as unknown }));
+const closeAnswer = vi.hoisted(() => ({ data: null as unknown }));
 vi.mock('@/api/client', () => ({
   authedFetch: async (url: string) => ({
     ok: true, status: 200,
-    json: async () => ({ data: url.endsWith('/my-cashier') ? myCashier.data : url.endsWith('/opening') ? { expected: 820.5 } : url.endsWith('/receivers') ? [] : null }),
+    json: async () => ({ data: url.endsWith('/close') ? closeAnswer.data : url.endsWith('/my-cashier') ? myCashier.data : url.endsWith('/opening') ? { expected: 820.5 } : url.endsWith('/receivers') ? [] : null }),
   }),
   api: {
     GET: (...args: unknown[]) => mockApiGet(...args),
@@ -159,6 +160,23 @@ describe('Cashier page: one line per person', () => {
     expect(screen.getByRole('button', { name: 'Hand over cash' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Open my cashier' })).not.toBeInTheDocument();
     myCashier.data = null;
+  });
+
+  it('closing from the card keeps the result on screen after the cashier is no longer open', async () => {
+    people([{ ...ana, user_id: 1 }]);
+    myCashier.data = { id: 1, opened_at: '2024-01-01T10:00:00Z', hours_open: 2, expected_total: 1400, opening_total: 500, opening_expected: 500, max_open_hours: 16, overdue: false, receivers: [] };
+    closeAnswer.data = { status: 'approved', counted_total: '1400.00', variance: '0.00' };
+    renderList();
+    fireEvent.click(await screen.findByRole('button', { name: 'Close my cashier' }));
+    fireEvent.change(screen.getByLabelText('Cash counted in the drawer'), { target: { value: '1400' } });
+    // Once closed, the server answers "no cashier open".
+    myCashier.data = null;
+    fireEvent.click(screen.getByRole('button', { name: 'Close Cashier' }));
+    expect(await screen.findByText('Your count matched. The close is approved.')).toBeInTheDocument();
+    await screen.findByRole('button', { name: 'Open my cashier' });
+    expect(screen.getByText('$1,400.00 stays in your drawer.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('says so when nobody has a cashier', async () => {
