@@ -13551,6 +13551,37 @@
     "saved": "Receptores guardados.",
     "failed": "No se pudieron guardar los receptores."
   },
+  "cashierClose": {
+    "step1": "Cuenta el efectivo de tu caja.",
+    "step2": "Escribe el total abajo y haz el corte.",
+    "step3": "Deja el dinero en la caja. El corte es solo un conteo; el efectivo sale de la caja únicamente cuando se entrega a un receptor.",
+    "expected": "La caja debería tener {{amount}}.",
+    "counted": "Efectivo contado en caja",
+    "required": "Escribe el efectivo que contaste en caja.",
+    "failed": "No se pudo hacer el corte.",
+    "doneTitle": "Corte hecho",
+    "matched": "Tu conteo cuadró. El corte quedó aprobado.",
+    "short": "A tu conteo le faltan {{amount}}. Un supervisor lo revisará.",
+    "over": "A tu conteo le sobran {{amount}}. Un supervisor lo revisará.",
+    "staysInDrawer": "{{amount}} se quedan en tu caja.",
+    "nextOpening": "Cuando abras tu caja la próxima vez, cuenta el efectivo de nuevo. Cualquier diferencia con el conteo de hoy queda registrada.",
+    "done": "Listo"
+  },
+  "myCashier": {
+    "title": "Mi caja",
+    "open": "Abierta desde {{since}}",
+    "closed": "Tu caja está cerrada.",
+    "inDrawer": "Efectivo que debería haber en tu caja ahora",
+    "leftInDrawer": "Tu último corte dejó {{amount}} en la caja. Lo cuentas de nuevo al abrir.",
+    "neverClosed": "Ábrela antes de cobrar en efectivo.",
+    "openButton": "Abrir mi caja",
+    "closeButton": "Hacer mi corte",
+    "overLimit": "Tu caja supera el límite de {{limit}}. Entrega efectivo.",
+    "overLimitStrict": "Tu caja supera el límite de {{limit}}. Entrega efectivo antes de cobrar otro pago en efectivo.",
+    "waitingBeforeClose": "Hay efectivo que salió de tu caja y aún espera confirmación. Debe confirmarse o cancelarse antes de hacer el corte.",
+    "receivers": "Tu efectivo se entrega a: {{names}}.",
+    "noReceivers": "Aún no hay nadie asignado para recibir tu efectivo, así que un supervisor debe registrar cada retiro."
+  },
   "cashierLimit": {
     "title": "Límite de efectivo de {{name}}",
     "amount": "Efectivo que puede tener la caja",

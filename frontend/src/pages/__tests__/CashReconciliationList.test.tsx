@@ -9,7 +9,13 @@ import { CashReconciliationList } from '../CashReconciliationList';
 import { CashierPersonPage } from '../cashier/CashierPersonPage';
 
 const mockApiGet = vi.fn();
+// What the "My cashier" card and the received-cash box read; null = no open cashier.
+const myCashier = vi.hoisted(() => ({ data: null as unknown }));
 vi.mock('@/api/client', () => ({
+  authedFetch: async (url: string) => ({
+    ok: true, status: 200,
+    json: async () => ({ data: url.endsWith('/my-cashier') ? myCashier.data : url.endsWith('/opening') ? { expected: 820.5 } : url.endsWith('/receivers') ? [] : null }),
+  }),
   api: {
     GET: (...args: unknown[]) => mockApiGet(...args),
     POST: vi.fn(),
@@ -91,9 +97,13 @@ describe('Cashier page: one line per person', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Cashier' })).toBeInTheDocument());
   });
 
-  it('shows the "Open Cashier" button when user has admin role', async () => {
+  it('offers one button to open my cashier, and says what the last close left', async () => {
+    myCashier.data = null;
     renderList();
-    await waitFor(() => expect(screen.getByText('+ Open Cashier')).toBeInTheDocument());
+    expect(await screen.findByRole('button', { name: 'Open my cashier' })).toBeInTheDocument();
+    expect(screen.getByTestId('my-cashier-state')).toHaveTextContent('Your cashier is closed.');
+    expect(await screen.findByText(/Your last close left \$820.50 in the drawer/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close my cashier' })).not.toBeInTheDocument();
   });
 
   it('shows one line per person with the cash in their drawer', async () => {
@@ -140,9 +150,15 @@ describe('Cashier page: one line per person', () => {
 
   it('does not offer to open a cashier to someone who already has one open', async () => {
     people([{ ...ana, user_id: 1 }]);
+    myCashier.data = { id: 1, opened_at: '2024-01-01T10:00:00Z', hours_open: 2, expected_total: 1400, opening_total: 500, opening_expected: 500, max_open_hours: 16, overdue: false, receivers: [{ user_id: 5, name: 'Sara Vela' }] };
     renderList();
     await screen.findByTestId('cashier-person-1');
-    expect(screen.queryByText('+ Open Cashier')).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Close my cashier' })).toBeInTheDocument();
+    expect(screen.getByTestId('my-cashier-cash')).toHaveTextContent('$1,400.00');
+    expect(screen.getByText('Your cash goes to: Sara Vela.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hand over cash' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open my cashier' })).not.toBeInTheDocument();
+    myCashier.data = null;
   });
 
   it('says so when nobody has a cashier', async () => {

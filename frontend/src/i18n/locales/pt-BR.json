@@ -13551,6 +13551,37 @@
     "saved": "Recebedores salvos.",
     "failed": "Não foi possível salvar os recebedores."
   },
+  "cashierClose": {
+    "step1": "Conte o dinheiro do seu caixa.",
+    "step2": "Digite o total abaixo e feche.",
+    "step3": "Deixe o dinheiro no caixa. Fechar é só uma contagem; o dinheiro sai do caixa apenas quando é entregue a um recebedor.",
+    "expected": "O caixa deveria ter {{amount}}.",
+    "counted": "Dinheiro contado no caixa",
+    "required": "Informe o dinheiro que você contou no caixa.",
+    "failed": "Não foi possível fechar o caixa.",
+    "doneTitle": "Caixa fechado",
+    "matched": "Sua contagem bateu. O fechamento foi aprovado.",
+    "short": "Faltam {{amount}} na sua contagem. Um supervisor vai revisar.",
+    "over": "Sobram {{amount}} na sua contagem. Um supervisor vai revisar.",
+    "staysInDrawer": "{{amount}} ficam no seu caixa.",
+    "nextOpening": "Quando abrir o caixa da próxima vez, conte o dinheiro de novo. Qualquer diferença da contagem de hoje fica registrada.",
+    "done": "Concluir"
+  },
+  "myCashier": {
+    "title": "Meu caixa",
+    "open": "Aberto desde {{since}}",
+    "closed": "Seu caixa está fechado.",
+    "inDrawer": "Dinheiro que deveria estar no seu caixa agora",
+    "leftInDrawer": "Seu último fechamento deixou {{amount}} no caixa. Você conta de novo ao abrir.",
+    "neverClosed": "Abra antes de receber um pagamento em dinheiro.",
+    "openButton": "Abrir meu caixa",
+    "closeButton": "Fechar meu caixa",
+    "overLimit": "Seu caixa passou do limite de {{limit}}. Entregue dinheiro.",
+    "overLimitStrict": "Seu caixa passou do limite de {{limit}}. Entregue dinheiro antes de receber outro pagamento em dinheiro.",
+    "waitingBeforeClose": "Há dinheiro que saiu do seu caixa e ainda aguarda confirmação. Precisa ser confirmado ou cancelado antes de fechar.",
+    "receivers": "Seu dinheiro vai para: {{names}}.",
+    "noReceivers": "Ninguém foi indicado para receber seu dinheiro ainda, então um supervisor precisa registrar cada retirada."
+  },
   "cashierLimit": {
     "title": "Limite de dinheiro de {{name}}",
     "amount": "Dinheiro que o caixa pode ter",

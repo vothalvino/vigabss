@@ -13557,6 +13557,37 @@
     "saved": "Receivers saved.",
     "failed": "The receivers could not be saved."
   },
+  "cashierClose": {
+    "step1": "Count the cash in your drawer.",
+    "step2": "Type the total below and close.",
+    "step3": "Leave the money in the drawer. Closing is only a count; cash leaves the drawer only when it is handed to a receiver.",
+    "expected": "The drawer should hold {{amount}}.",
+    "counted": "Cash counted in the drawer",
+    "required": "Enter the cash you counted in the drawer.",
+    "failed": "The cashier could not be closed.",
+    "doneTitle": "Cashier closed",
+    "matched": "Your count matched. The close is approved.",
+    "short": "Your count is {{amount}} short. A supervisor will review it.",
+    "over": "Your count is {{amount}} over. A supervisor will review it.",
+    "staysInDrawer": "{{amount}} stays in your drawer.",
+    "nextOpening": "When you open your cashier next time, count the drawer again. Any difference from today's count is recorded.",
+    "done": "Done"
+  },
+  "myCashier": {
+    "title": "My cashier",
+    "open": "Open since {{since}}",
+    "closed": "Your cashier is closed.",
+    "inDrawer": "Cash that should be in your drawer now",
+    "leftInDrawer": "Your last close left {{amount}} in the drawer. You count it again when you open.",
+    "neverClosed": "Open it before you take a cash payment.",
+    "openButton": "Open my cashier",
+    "closeButton": "Close my cashier",
+    "overLimit": "Your drawer is over the {{limit}} limit. Hand cash over.",
+    "overLimitStrict": "Your drawer is over the {{limit}} limit. Hand cash over before you take another cash payment.",
+    "waitingBeforeClose": "Cash that left your drawer is still waiting to be confirmed. It has to be confirmed or cancelled before you can close.",
+    "receivers": "Your cash goes to: {{names}}.",
+    "noReceivers": "Nobody is named to receive your cash yet, so a supervisor has to record each pickup."
+  },
   "cashierLimit": {
     "title": "Cash limit of {{name}}",
     "amount": "Cash the drawer may hold",

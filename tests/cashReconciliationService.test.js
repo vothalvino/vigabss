@@ -337,7 +337,7 @@ describe('cashReconciliationService', () => {
       const out = await cashReconciliationService.myOpenSession(1, 10);
       expect(out).toEqual({
         id: 7, opened_at: '2026-11-25 09:00:00', hours_open: 17,
-        expected_total: 2950, opening_total: 500, collected_total: 3450, pickups_total: 1000,
+        expected_total: 2950, opening_total: 500, opening_expected: 500, collected_total: 3450, pickups_total: 1000,
         // One waits for this person; the other they started and waits for the receiver.
         pending_pickups: 1, pending_pickups_total: 200,
         pending_handovers: 1, pending_handovers_total: 150,

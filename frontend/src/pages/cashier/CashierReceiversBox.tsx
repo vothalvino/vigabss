@@ -30,7 +30,7 @@ export function CashierReceiversBox({ userId, name, receivers, canEdit, onSaved 
     queryFn: async () => {
       const res = await authedFetch('/api/v1/cash-reconciliation/receiver-candidates');
       if (!res.ok) throw new Error('failed to load receiver candidates');
-      return ((await res.json()) as { data: CashierReceiver[] }).data;
+      return ((await res.json()) as { data: CashierReceiver[] | null }).data ?? [];
     },
   });
   const choices = candidates.filter((c) => c.user_id !== userId);

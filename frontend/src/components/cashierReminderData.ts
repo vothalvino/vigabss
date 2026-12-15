@@ -14,6 +14,9 @@ export interface MyCashier {
   expected_total: number;
   max_open_hours: number;
   overdue: boolean;
+  /** Counted when opening, and what the last close left (null = nothing to compare with). */
+  opening_total?: number;
+  opening_expected?: number | null;
   /** 0 = no limit. */
   pickup_threshold?: number;
   pickup_strict?: boolean;

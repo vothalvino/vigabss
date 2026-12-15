@@ -39,7 +39,7 @@ export function ReceivedCashBox({ supervisor }: { supervisor: boolean }) {
     queryFn: async () => {
       const res = await authedFetch('/api/v1/cash-reconciliation/receivers');
       if (!res.ok) throw new Error('failed to load receivers');
-      return ((await res.json()) as { data: Holding[] }).data;
+      return ((await res.json()) as { data: Holding[] | null }).data ?? [];
     },
   });
   const [depositing, setDepositing] = useState(false);

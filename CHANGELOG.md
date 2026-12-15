@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Opening and closing a cashier is one clear step.** The Cashier page now starts with a "My cashier" card: whether it is open, the cash that should be in the drawer, and one large button to open it or close it. While it is closed the card says what the last close left in the drawer. While it is open it lists the cash that left the drawer and, for a person with receivers, offers "Hand over cash". Closing is guided: count, type the total, and read the result. The result says whether the count matched or by how much it is short or over, that the money stays in the drawer, and that it is counted again at the next opening.
+
 - **Audit Logs show the time of each entry, not only its day.** The list showed day, month and year. It now shows the time to the second in the reader's own time zone, and the column heading names that zone. Entries are still stored in UTC. The "from" and "to" filters now mean the reader's own days, and the "to" day is included whole; before, they were UTC days and the "to" day itself was left out.
 
 - **A cashier's cash goes to named receivers, and is followed to the bank.** Any supervisor could take a pickup from any cashier, only a supervisor could start one, and nothing recorded what happened to the cash afterwards.
