@@ -101,6 +101,33 @@ describe('SiteDetail page', () => {
     });
   });
 
+  it('the Overview tab sums the site up and each figure opens its tab', async () => {
+    mockApiGet.mockImplementation((path: string) => {
+      if (path === '/sites/{id}') return Promise.resolve({ data: { data: site }, error: undefined });
+      if (path === '/devices') return Promise.resolve({ data: { data: [
+        { id: 1, name: 'AP North', type: 'ap', status: 'online', ip_address: null },
+        { id: 2, name: 'AP South', type: 'ap', status: 'offline', ip_address: null },
+      ] }, error: undefined });
+      if (path === '/work-orders') return Promise.resolve({ data: { data: [
+        { id: 1, title: 'Align dish', work_type: null, status: 'pending' },
+        { id: 2, title: 'Old job', work_type: null, status: 'completed' },
+      ] }, error: undefined });
+      if (path === '/outages') return Promise.resolve({ data: { data: [
+        { id: 1, title: 'Power cut', severity: null, status: 'ongoing', started_at: '2026-12-01T10:00:00Z' },
+      ] }, error: undefined });
+      return Promise.resolve({ data: { data: [] }, error: undefined });
+    });
+    renderDetail();
+
+    const devices = await screen.findByRole('button', { name: /Devices\s*2\s*1 offline/ });
+    expect(screen.getByRole('button', { name: /Open work orders\s*1/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Ongoing outages\s*1\s*Last outage/ })).toBeInTheDocument();
+    expect(screen.queryByText('Select a tab to view site data.')).not.toBeInTheDocument();
+
+    fireEvent.click(devices);
+    expect(await screen.findByRole('link', { name: 'AP South' })).toBeInTheDocument();
+  });
+
   it('renders the site name as a heading', async () => {
     renderDetail();
     await waitFor(() =>
