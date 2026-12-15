@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.81 — 2026-12-14
+
 - **Disaster-Recovery Drill page: plain guidance instead of the developer document.** The page showed the whole internal drill document, with steps such as shell commands and committing a log to the code repository. It now shows three short steps for when a drill fails. The reminder window no longer says a restore must be done by hand on a test server: the drill already restores the backup into a scratch database. `GET /dr-drill/runbook` is removed.
 - **Audit Logs and Consent Management show names.** Audit Logs shows the user's name instead of "#4", and an entry about a client, contract or device links to that record. Consent Management and Identity Verification show the client's name, and the consent and data-request forms pick the client by name instead of asking for its number. A name is a link only when the signed-in user may open that page.
 
