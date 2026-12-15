@@ -3013,6 +3013,7 @@
     }
   },
   "portalServiceRequests": {
+    "workOrder": "Ordem de serviço #{{id}}",
     "title": "Solicitações de serviço do portal",
     "allTypes": "Todos os tipos",
     "allStatuses": "Todos os status",
@@ -3044,6 +3045,7 @@
       "cancelled": "Cancelada"
     },
     "actions": {
+      "createWorkOrder": "Criar ordem de serviço",
       "approve": "Aprovar",
       "reject": "Rejeitar",
       "complete": "Marcar concluída"
@@ -5096,6 +5098,10 @@
     "compliancePct": "Conformidade"
   },
   "workOrders": {
+    "visitRequest": {
+      "title": "Visita solicitada pelo portal",
+      "preferredDate": "Dia preferido: {{date}}"
+    },
     "title": "Ordens de Trabalho",
     "new": "Nova Ordem de Trabalho",
     "edit": "Editar Ordem de Trabalho",

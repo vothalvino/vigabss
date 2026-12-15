@@ -114499,6 +114499,9 @@
           "notes": {
             "type": "string"
           },
+          "portal_service_request_id": {
+            "type": "number"
+          },
           "client_id": {
             "type": "number"
           },

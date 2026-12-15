@@ -13439,6 +13439,7 @@ CREATE TABLE IF NOT EXISTS portal_service_requests (
   organization_id BIGINT UNSIGNED NULL,
   client_id       BIGINT UNSIGNED NOT NULL,
   contract_id     BIGINT UNSIGNED NULL,
+  work_order_id   BIGINT UNSIGNED NULL COMMENT 'The work order created to carry out this request (visit requests; migration 070)',
   request_type    ENUM(
                     'plan_upgrade',
                     'wifi_password_change',
@@ -13463,6 +13464,7 @@ CREATE TABLE IF NOT EXISTS portal_service_requests (
   deleted_at      DATETIME NULL,
   PRIMARY KEY (id),
   KEY idx_psr_org (organization_id),
+  KEY idx_psr_work_order (work_order_id),
   KEY idx_psr_client (client_id),
   KEY idx_psr_contract (contract_id),
   KEY idx_psr_type (request_type),

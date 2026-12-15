@@ -414,6 +414,33 @@ async function settleWifiRequestForTask(taskId, applied, error = null) {
  * @param {number} organizationId
  * @param {{ page?, limit?, status?, requestType?, clientId? }} opts
  */
+/**
+ * A work order may be created for an approved visit request of the same
+ * client that has none yet. Returns why not, or null when it may.
+ */
+async function visitRequestProblem(organizationId, requestId, clientId) {
+  const [[request]] = await db.query(
+    `SELECT client_id, request_type, status, work_order_id FROM portal_service_requests
+      WHERE id = ? AND organization_id <=> ? AND deleted_at IS NULL`,
+    [requestId, organizationId],
+  );
+  if (!request) return 'That portal request does not exist.';
+  if (request.request_type !== 'visit_schedule') return 'Only a visit request can have a work order.';
+  if (request.status !== 'approved') return 'The visit request must be approved first.';
+  if (request.work_order_id) return 'That visit request already has a work order.';
+  if (Number(request.client_id) !== Number(clientId)) return 'The work order must be for the client who asked for the visit.';
+  return null;
+}
+
+/** Record the work order on the request, unless another one got there first. */
+async function linkWorkOrder(organizationId, requestId, workOrderId) {
+  await db.query(
+    `UPDATE portal_service_requests SET work_order_id = ?
+      WHERE id = ? AND organization_id <=> ? AND deleted_at IS NULL AND work_order_id IS NULL`,
+    [workOrderId, requestId, organizationId],
+  );
+}
+
 async function adminListRequests(organizationId, { page = 1, limit = 25, status, requestType, clientId } = {}) {
   const safeLimit = Math.min(Math.max(1, parseInt(limit, 10) || 25), 500);
   const safePage = Math.max(1, parseInt(page, 10) || 1);
@@ -439,7 +466,7 @@ async function adminListRequests(organizationId, { page = 1, limit = 25, status,
             psr.payload, psr.notes, psr.approved_by, psr.approved_at,
             psr.completed_at, psr.cancelled_at,
             psr.proration_credit, psr.proration_charge, psr.proration_net,
-            psr.created_at, psr.updated_at,
+            psr.created_at, psr.updated_at, psr.work_order_id,
             cl.name AS client_name,
             cl.email AS client_email
      FROM portal_service_requests psr
@@ -847,6 +874,8 @@ async function rateKbArticle(organizationId, slugOrId, helpful) {
 }
 
 module.exports = {
+  visitRequestProblem,
+  linkWorkOrder,
   listUpgradePlans,
   sealRequestedPassword,
   clearRequestedPassword,
