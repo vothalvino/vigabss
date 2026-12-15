@@ -5,6 +5,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- Sidebar **View all**: a user whose group gives them pages in Billing, Network or Administration without the matching role tier (a support-role user, for example) saw "View all" and got "permission denied" on clicking it. The section pages now open for any signed-in user; each still lists only the pages that user may open.
 - Quote page: a quote that already became an invoice no longer offers Edit, Reject, Approve or Add Item; the server refused those and the page only showed an error.
 - Device, site, NAS, quote and purchase order pages said "not found" whenever loading failed, including when the server was busy or answered "too many requests". They now say that the record is missing only when it is, and otherwise ask to reload.
 - Payment Plans, Billing Disputes and Refund Requests: the new-record forms asked for a numeric client ID. They now use the same search-by-name client picker as the other forms.

@@ -109,12 +109,15 @@ describe('nav registry ↔ App.tsx invariants', () => {
     expect(route?.roles).toBeUndefined();
   });
 
-  it('hub landing pages are routed with the guard their section declares', () => {
+  // The sidebar shows "View all" to anyone with a page in the section, whatever
+  // their role tier, and the hub lists only the pages that person may open. A
+  // role gate on the hub route refused people the link had been shown to.
+  it('hub landing pages are open to any signed-in user', () => {
     for (const [p, sectionId] of Object.entries(HUB_PATHS)) {
       const section = SECTIONS.find(s => s.id === sectionId);
       expect(section?.kind).toBe('hub');
       expect(section?.hubPath).toBe(p);
-      expect(routed.get(p), `hub ${p} guard must match SECTIONS.hubGuard`).toBe(section?.hubGuard);
+      expect(routed.get(p), `hub ${p} must not be behind a role gate`).toBe('any');
     }
   });
 
