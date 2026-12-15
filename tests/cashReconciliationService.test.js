@@ -53,6 +53,8 @@ describe('cashReconciliationService', () => {
       if (/FROM cash_reconciliation_session_payments WHERE session_id = \?/.test(text)) return [[{ expected_total: state.collected ?? '0.00' }]];
       if (/^SELECT COALESCE\(SUM\(amount\), 0\) AS collected FROM payments/.test(text)) return [[{ collected: state.collected ?? '0.00' }]];
       if (/^SELECT status, COUNT\(\*\) AS n, COALESCE\(SUM\(amount\), 0\) AS total FROM cash_reconciliation_pickups/.test(text)) return [state.pickups || []];
+      if (/^SELECT COUNT\(\*\) AS n, COALESCE\(SUM\(amount\), 0\) AS total FROM cash_reconciliation_pickups/.test(text)) return [[state.toConfirm || { n: 0, total: '0.00' }]];
+      if (/^SELECT receiver_user_id FROM cashier_receivers/.test(text)) return [(state.receivers || []).map((id) => ({ receiver_user_id: id }))];
       if (/^INSERT INTO cash_reconciliation_pickups/.test(text)) return [{ insertId: 9 }];
       if (/^UPDATE cash_reconciliation_pickups/.test(text)) return [{ affectedRows: 1 }];
       if (/^SELECT \* FROM cash_reconciliation_pickups WHERE id = \?/.test(text)) return [state.pickup ? [state.pickup] : []];
@@ -327,12 +329,19 @@ describe('cashReconciliationService', () => {
     const mine = { id: 7, agent_user_id: 10, opened_at: '2026-11-25 09:00:00', opening_total: '500.00', opening_expected: '500.00', minutes_open: 17 * 60 + 5 };
 
     test('my open cashier: what the drawer holds, and whether it is overdue', async () => {
-      const q = database({ session: mine, collected: '3450.00', pickups: [{ status: 'confirmed', n: 1, total: '1000.00' }, { status: 'pending', n: 1, total: '200.00' }] });
+      const q = database({
+        session: mine, collected: '3450.00', toConfirm: { n: 1, total: '200.00' }, receivers: [5],
+        users: [{ id: 5, first_name: 'Sara', last_name: 'Vela' }],
+        pickups: [{ status: 'confirmed', n: 1, total: '1000.00' }, { status: 'pending', n: 2, total: '350.00' }],
+      });
       const out = await cashReconciliationService.myOpenSession(1, 10);
       expect(out).toEqual({
         id: 7, opened_at: '2026-11-25 09:00:00', hours_open: 17,
         expected_total: 2950, opening_total: 500, collected_total: 3450, pickups_total: 1000,
+        // One waits for this person; the other they started and waits for the receiver.
         pending_pickups: 1, pending_pickups_total: 200,
+        pending_handovers: 1, pending_handovers_total: 150,
+        receivers: [{ user_id: 5, name: 'Sara Vela' }],
         max_open_hours: 16, overdue: true,
         pickup_threshold: 0, pickup_strict: false, over_threshold: false,
       });
@@ -525,6 +534,59 @@ describe('cashReconciliationService', () => {
       expect(q.find(/^UPDATE cash_reconciliation_pickups/)).toBeUndefined();
       q = database({ session: { ...openSession }, pickup: { ...pending, status: 'confirmed' } });
       await expect(cashReconciliationService.cancelPickup(1, 9, 10)).rejects.toMatchObject({ statusCode: 422 });
+    });
+
+    test('once a cashier has receivers named, only they and the company\'s admin take its cash', async () => {
+      let q = database({ session: { ...openSession }, collected: '5000.00', receivers: [6, 7] });
+      await expect(cashReconciliationService.createPickup(1, 1, manager, 100, null)).rejects.toMatchObject({ statusCode: 403, code: 'NOT_A_RECEIVER' });
+      expect(insert(q)).toBeUndefined();
+      for (const taker of [{ id: 6, role: 'manager' }, { id: 5, role: 'admin' }]) {
+        q = database({ session: { ...openSession }, collected: '5000.00', receivers: [6, 7], pickup: { id: 9 } });
+        await cashReconciliationService.createPickup(1, 1, taker, 100, null);
+        expect(insert(q)[1][4]).toBe(taker.id);
+      }
+    });
+
+    test('the owner hands cash to one of their receivers: it waits for that person', async () => {
+      const q = database({ session: { ...openSession }, collected: '5000.00', receivers: [6], pickup: { id: 9, status: 'pending' } });
+      await cashReconciliationService.startHandOver(1, 1, 10, 6, 1000, ' corte de medio dia ');
+      const [sql, params] = insert(q);
+      expect(sql).toMatch(/\(organization_id, session_id, amount, status, taken_by, started_by, note\) VALUES \(\?, \?, \?, 'pending', \?, \?, \?\)/);
+      expect(params).toEqual([1, 1, 1000, 6, 10, 'corte de medio dia']);
+    });
+
+    test('a hand-over needs the owner, an open cashier, a named receiver and no more than the drawer holds', async () => {
+      const state = { session: { ...openSession }, collected: '5000.00', receivers: [6] };
+      const refused = async (over, args) => {
+        const q = database({ ...state, ...over });
+        await expect(cashReconciliationService.startHandOver(...args)).rejects.toMatchObject({ statusCode: args[2] === 11 ? 404 : 422 });
+        expect(insert(q)).toBeUndefined();
+      };
+      // Somebody else's cashier reads as missing.
+      await refused({}, [1, 1, 11, 6, 100, null]);
+      // Not a receiver of this cashier, and never oneself.
+      await refused({}, [1, 1, 10, 7, 100, null]);
+      await refused({ receivers: [10] }, [1, 1, 10, 10, 100, null]);
+      // No receivers named: the owner cannot start one.
+      await refused({ receivers: [] }, [1, 1, 10, 6, 100, null]);
+      await refused({}, [1, 1, 10, 6, 5500.01, null]);
+      await refused({}, [1, 1, 10, 6, 0, null]);
+      await refused({ session: { ...openSession, status: 'closed' } }, [1, 1, 10, 6, 100, null]);
+    });
+
+    test('a hand-over the owner started is confirmed by the receiver, not by the owner; either rejects it', async () => {
+      const pending = { id: 9, session_id: 1, status: 'pending', taken_by: 6, started_by: 10, amount: '1000.00' };
+      let q = database({ session: { ...openSession }, pickup: pending });
+      await expect(cashReconciliationService.confirmPickup(1, 9, 10)).rejects.toMatchObject({ statusCode: 403, code: 'NOT_YOUR_PICKUP' });
+      await expect(cashReconciliationService.confirmPickup(1, 9, 7)).rejects.toMatchObject({ statusCode: 403, code: 'NOT_YOUR_PICKUP' });
+      expect(q.find(/^UPDATE cash_reconciliation_pickups/)).toBeUndefined();
+      await cashReconciliationService.confirmPickup(1, 9, 6);
+      expect(q.find(/^UPDATE cash_reconciliation_pickups/)[1]).toEqual([6, 9, 1]);
+      for (const who of [6, 10]) {
+        q = database({ session: { ...openSession }, pickup: pending });
+        await cashReconciliationService.cancelPickup(1, 9, who);
+        expect(q.find(/^UPDATE cash_reconciliation_pickups/)[1]).toEqual([who, 9, 1]);
+      }
     });
 
     test('a pickup is always looked up inside the caller\'s organization', async () => {

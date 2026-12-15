@@ -26,6 +26,65 @@ const session = { id: 3, agent_user_id: 10, status: 'open', opening_total: '500.
 describe('CashierPickupsRow', () => {
   beforeEach(() => authedFetch.mockReset());
 
+  describe('handing cash over to a receiver', () => {
+    const receivers = [{ user_id: 6, name: 'Sara Vela' }, { user_id: 7, name: 'Tito Rey' }];
+
+    it('the owner picks one of their receivers and the amount', async () => {
+      authedFetch.mockResolvedValue(json({ pickups: [] }));
+      wrap(<CashierPickupsRow session={session} colSpan={9} userId={10} canTake={false} receivers={receivers} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Hand over cash' }));
+      fireEvent.change(screen.getByLabelText('Amount handed over'), { target: { value: '1000' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Hand over cash' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Choose who receives the cash.');
+      expect(posts()).toEqual([]);
+      fireEvent.change(screen.getByLabelText('Who receives it'), { target: { value: '7' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Hand over cash' }));
+      await waitFor(() => expect(posts()).toEqual([['/api/v1/cash-reconciliation/sessions/3/hand-overs', { amount: 1000, receiver_user_id: 7 }]]));
+    });
+
+    it('with one receiver there is nothing to choose', async () => {
+      authedFetch.mockResolvedValue(json({ pickups: [] }));
+      wrap(<CashierPickupsRow session={session} colSpan={9} userId={10} canTake={false} receivers={[receivers[0]]} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Hand over cash' }));
+      fireEvent.change(screen.getByLabelText('Amount handed over'), { target: { value: '250.5' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Hand over cash' }));
+      await waitFor(() => expect(posts()).toEqual([['/api/v1/cash-reconciliation/sessions/3/hand-overs', { amount: 250.5, receiver_user_id: 6 }]]));
+    });
+
+    it('is not offered without receivers, on a closed cashier, or to someone else', async () => {
+      authedFetch.mockResolvedValue(json({ pickups: [] }));
+      wrap(<CashierPickupsRow session={session} colSpan={9} userId={10} canTake={false} />);
+      await screen.findByText('None.');
+      expect(screen.queryByRole('button', { name: 'Hand over cash' })).not.toBeInTheDocument();
+      wrap(<CashierPickupsRow session={{ ...session, id: 4, status: 'closed' }} colSpan={9} userId={10} canTake={false} receivers={receivers} />);
+      wrap(<CashierPickupsRow session={{ ...session, id: 5 }} colSpan={9} userId={5} canTake receivers={receivers} />);
+      await waitFor(() => expect(screen.getAllByText('None.')).toHaveLength(3));
+      expect(screen.queryByRole('button', { name: 'Hand over cash' })).not.toBeInTheDocument();
+    });
+
+    it('a hand-over the owner started waits for the receiver: the owner can only cancel it', async () => {
+      authedFetch.mockResolvedValue(json({ pickups: [pickup({ taken_by: 6, taken_by_name: 'Sara Vela', started_by: 10, note: null })] }));
+      wrap(<CashierPickupsRow session={session} colSpan={9} userId={10} canTake={false} receivers={receivers} />);
+      expect(await screen.findByText('handed to Sara Vela')).toBeInTheDocument();
+      expect(screen.getByText('Waiting for them to confirm')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(posts()).toEqual([['/api/v1/cash-reconciliation/pickups/9/cancel', {}]]));
+    });
+
+    it('the receiver confirms it or rejects it, and a rejected one says so', async () => {
+      authedFetch.mockResolvedValue(json({ pickups: [
+        pickup({ taken_by: 6, taken_by_name: 'Sara Vela', started_by: 10, note: null }),
+        pickup({ id: 8, status: 'cancelled', taken_by: 6, taken_by_name: 'Sara Vela', started_by: 10, cancelled_by: 6, note: null }),
+      ] }));
+      wrap(<CashierPickupsRow session={session} colSpan={9} userId={6} canTake />);
+      expect(await screen.findByText('Rejected')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+      await waitFor(() => expect(posts()).toEqual([['/api/v1/cash-reconciliation/pickups/9/confirm', {}]]));
+      expect(screen.getByRole('button', { name: 'Reject' })).toBeInTheDocument();
+    });
+  });
+
   it('shows what the cashier was opened with, and that there are no pickups', async () => {
     authedFetch.mockResolvedValue(json({ pickups: [] }));
     wrap(<CashierPickupsRow session={session} colSpan={9} userId={5} canTake />);
