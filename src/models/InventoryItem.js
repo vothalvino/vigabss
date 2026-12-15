@@ -57,7 +57,7 @@ class InventoryItem extends BaseModel {
    * this method only ever serves InventoryItem — see Plan.getAddons for the
    * same aggregation pattern (this table's Phase 2 sibling).
    */
-  static async findAllWithStock({ where = {}, orderBy = 'id', order = 'ASC', limit = 50, offset = 0, orgId, withDeleted = false, onlyDeleted = false } = {}) {
+  static async findAllWithStock({ where = {}, orderBy = 'id', order = 'ASC', limit = 50, offset = 0, orgId, withDeleted = false, onlyDeleted = false, search = '', countOnly = false } = {}) {
     if (onlyDeleted && !this.softDelete) return [];
 
     const conditions = [];
@@ -81,12 +81,23 @@ class InventoryItem extends BaseModel {
       }
     }
 
+    // search: part of the name, SKU, manufacturer or model.
+    if (search) {
+      conditions.push('(i.name LIKE ? OR i.sku LIKE ? OR i.manufacturer LIKE ? OR i.model LIKE ?)');
+      params.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
+    }
+
     const safeOrderBy = this.sortable.includes(orderBy) ? orderBy : 'id';
     const safeLimit = Math.min(Math.max(1, parseInt(limit, 10) || 50), 1000);
     const safeOffset = Math.max(0, parseInt(offset, 10) || 0);
     const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const db = require('../config/database');
+    // A search has its own count: the generic count() knows no search term.
+    if (countOnly) {
+      const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM inventory_items i ${whereClause}`, params);
+      return Number(total);
+    }
     const [rows] = await db.query(
       `SELECT i.*, COALESCE(SUM(s.quantity), 0) AS quantity_on_hand
        FROM inventory_items i

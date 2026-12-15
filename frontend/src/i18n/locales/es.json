@@ -1205,6 +1205,7 @@
     "runResult": "Resultado de la tarea"
   },
   "listSearch": {
+    "inventory": "Buscar por nombre, SKU, fabricante o modelo",
     "clear": "Limpiar",
     "tickets": "Buscar por asunto, cliente o número de ticket",
     "leads": "Buscar por nombre, correo, teléfono o empresa",

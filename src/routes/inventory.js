@@ -30,7 +30,8 @@ router.use(orgScope);
 // are otherwise byte-identical to crudController.list.
 router.get('/items', requirePermission('inventory.view'), async (req, res, next) => {
   try {
-    const { page = 1, limit = 50, order_by, order, include_deleted, only_deleted, ...filters } = req.query;
+    const { page = 1, limit = 50, order_by, order, include_deleted, only_deleted, search, ...filters } = req.query;
+    const term = typeof search === 'string' ? search.trim().slice(0, 100) : '';
     // Cap ONCE and use the capped value for offset and meta too — mixing the
     // raw requested limit into offset/totalPages while querying with the cap
     // makes page math lie to paginating clients (the product picker pages
@@ -50,8 +51,11 @@ router.get('/items', requirePermission('inventory.view'), async (req, res, next)
         orgId: req.orgId,
         withDeleted,
         onlyDeleted,
+        search: term,
       }),
-      InventoryItem.count({ where: filters, orgId: req.orgId, withDeleted, onlyDeleted }),
+      term
+        ? InventoryItem.findAllWithStock({ where: filters, orgId: req.orgId, withDeleted, onlyDeleted, search: term, countOnly: true })
+        : InventoryItem.count({ where: filters, orgId: req.orgId, withDeleted, onlyDeleted }),
     ]);
 
     res.json({

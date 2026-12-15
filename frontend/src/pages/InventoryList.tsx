@@ -10,6 +10,7 @@
 //   • Record Transaction modal (receive, assign, transfer, return, adjustment)
 // =============================================================================
 
+import { ListSearch } from '@/components/ListSearch';
 import { useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -112,10 +113,12 @@ async function fetchItems(
   pageSize: number,
   categoryFilter: string,
   statusFilter: string,
+  search: string,
 ): Promise<InventoryListResponse> {
   const params = new URLSearchParams({ page: String(page), limit: String(pageSize) });
   if (categoryFilter) params.set('category', categoryFilter);
   if (statusFilter) params.set('status', statusFilter);
+  if (search) params.set('search', search);
   const res = await authedFetch(`${API_BASE}/inventory/items?${params}`, { headers: authHeaders() });
   if (!res.ok) throw new Error('Failed to load inventory items');
   return res.json() as Promise<InventoryListResponse>;
@@ -661,6 +664,7 @@ export function InventoryList() {
   const [pageSize, setPageSize] = useState(25);
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('active');
+  const [search, setSearch] = useState('');
 
   const [showNewModal, setShowNewModal] = useState(false);
   const [editItem, setEditItem] = useState<InventoryItem | null>(null);
@@ -669,8 +673,8 @@ export function InventoryList() {
   const [txStockId, setTxStockId] = useState<number | null>(null);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['inventoryItems', page, pageSize, categoryFilter, statusFilter],
-    queryFn: () => fetchItems(page, pageSize, categoryFilter, statusFilter),
+    queryKey: ['inventoryItems', page, pageSize, categoryFilter, statusFilter, search],
+    queryFn: () => fetchItems(page, pageSize, categoryFilter, statusFilter, search),
     placeholderData: (prev: InventoryListResponse | undefined) => prev,
   });
 
@@ -702,6 +706,10 @@ export function InventoryList() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: 8 }}>
         <h1 style={{ margin: 0, fontSize: '1.4rem' }}>{t('ui.inventoryList.inventory')}</h1>
         <button style={primaryBtn} onClick={() => setShowNewModal(true)}>{t('ui.inventoryList.newItem')}</button>
+      </div>
+
+      <div style={{ display: 'flex', marginBottom: '0.75rem' }}>
+        <ListSearch placeholder={t('listSearch.inventory')} onSearch={term => { setSearch(term); setPage(1); }} />
       </div>
 
       {/* Filters */}
