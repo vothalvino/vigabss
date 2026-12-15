@@ -5,6 +5,7 @@
 // At /portal/invoices/:id
 // =============================================================================
 
+import { formatMoney } from '@/lib/money';
 import { useState } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -242,8 +243,8 @@ export function PortalInvoiceDetail() {
               <tr key={item.id}>
                 <td style={styles.td}>{item.description}</td>
                 <td style={{ ...styles.td, textAlign: 'right' }}>{item.quantity}</td>
-                <td style={{ ...styles.td, textAlign: 'right' }}>{parseFloat(item.unit_price).toFixed(2)}</td>
-                <td style={{ ...styles.td, textAlign: 'right' }}>{parseFloat(item.amount).toFixed(2)}</td>
+                <td style={{ ...styles.td, textAlign: 'right' }}>{formatMoney(item.unit_price, invoice.currency)}</td>
+                <td style={{ ...styles.td, textAlign: 'right' }}>{formatMoney(item.amount, invoice.currency)}</td>
               </tr>
             ))}
           </tbody>
@@ -251,13 +252,13 @@ export function PortalInvoiceDetail() {
 
         {/* Totals */}
         <div style={styles.totals}>
-          <div style={styles.totalRow}><span>{t('portalInvoiceDetail.subtotal')}</span><span>{invoice.currency} {parseFloat(invoice.subtotal).toFixed(2)}</span></div>
-          <div style={styles.totalRow}><span>{t('portalInvoiceDetail.tax')}</span><span>{invoice.currency} {parseFloat(invoice.tax_amount).toFixed(2)}</span></div>
+          <div style={styles.totalRow}><span>{t('portalInvoiceDetail.subtotal')}</span><span>{formatMoney(invoice.subtotal, invoice.currency)}</span></div>
+          <div style={styles.totalRow}><span>{t('portalInvoiceDetail.tax')}</span><span>{formatMoney(invoice.tax_amount, invoice.currency)}</span></div>
           {invoice.discount_amount && parseFloat(invoice.discount_amount) > 0 && (
-            <div style={styles.totalRow}><span>{t('portalInvoiceDetail.discount')}</span><span>− {invoice.currency} {parseFloat(invoice.discount_amount).toFixed(2)}</span></div>
+            <div style={styles.totalRow}><span>{t('portalInvoiceDetail.discount')}</span><span>− {formatMoney(invoice.discount_amount, invoice.currency)}</span></div>
           )}
           <div style={{ ...styles.totalRow, fontWeight: 700, fontSize: '1.1rem', borderTop: '2px solid #e5e7eb', paddingTop: '0.5rem' }}>
-            <span>{t('portalInvoiceDetail.total')}</span><span>{invoice.currency} {parseFloat(invoice.total).toFixed(2)}</span>
+            <span>{t('portalInvoiceDetail.total')}</span><span>{formatMoney(invoice.total, invoice.currency)}</span>
           </div>
         </div>
 
@@ -278,7 +279,7 @@ export function PortalInvoiceDetail() {
                   <tr key={i}>
                     <td style={styles.td}>{p.payment_date ? p.payment_date.slice(0, 10) : '—'}</td>
                     <td style={styles.td}>{p.payment_method}</td>
-                    <td style={{ ...styles.td, textAlign: 'right' }}>{invoice.currency} {parseFloat(p.allocated_amount).toFixed(2)}</td>
+                    <td style={{ ...styles.td, textAlign: 'right' }}>{formatMoney(p.allocated_amount, invoice.currency)}</td>
                   </tr>
                 ))}
               </tbody>

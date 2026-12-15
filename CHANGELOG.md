@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The client portal writes amounts as money.** Payments, invoices, invoice details, data packs and the balance on the home page show "$3,237.00" in place of "3237.00 MXN" or "MXN 3237.00"; an amount in another currency keeps its code.
+
 - **A win-back campaign and the messages it sent name each other.** A win-back campaign that has been sent shows how many messages were sent and delivered, with a "See delivery" link to its campaign on the Campaigns page. A campaign that a win-back campaign sent says "From win-back" with a link back. Someone who may not open the other page sees plain text. The two pages stay separate. `GET /winback-campaigns` returns `delivery_campaign_id`, `delivery_sent` and `delivery_delivered`; `GET /communication-campaigns` returns `winback_campaign_name`.
 
 - **Follow-ups pick their ticket from a list and show it.** The follow-up form lists the chosen client's open tickets in place of a typed ticket number, and can untie a follow-up from its ticket. The list has a Ticket column, linked to the ticket, and an Assigned to column with the person's name. Someone who may not read tickets sees the ticket number only and gets no ticket field. `GET /follow-up-reminders` returns `ticket_subject`.

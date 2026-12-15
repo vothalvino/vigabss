@@ -4,6 +4,7 @@
 // Lists all invoices for the authenticated client at /portal/invoices.
 // =============================================================================
 
+import { formatMoney } from '@/lib/money';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -111,7 +112,7 @@ export function PortalInvoices() {
                   </td>
                   <td style={styles.td}>{inv.created_at.slice(0, 10)}</td>
                   <td style={styles.td}>{inv.due_date ? inv.due_date.slice(0, 10) : '—'}</td>
-                  <td style={styles.td}>{inv.currency} {parseFloat(inv.total).toFixed(2)}</td>
+                  <td style={styles.td}>{formatMoney(inv.total, inv.currency)}</td>
                   <td style={styles.td}>
                     <span style={{ ...styles.badge, ...badgeColor(inv.status) }}>
                       {STATUS_ICONS[inv.status] ? `${STATUS_ICONS[inv.status]} ` : ''}{t(`portalCommon.invoiceStatus.${inv.status}`, { defaultValue: inv.status })}
