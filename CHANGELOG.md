@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Audit Logs show the time of each entry, not only its day.** The list showed day, month and year. It now shows the time to the second in the reader's own time zone, and the column heading names that zone. Entries are still stored in UTC. The "from" and "to" filters now mean the reader's own days, and the "to" day is included whole; before, they were UTC days and the "to" day itself was left out.
+
 - **A cashier's cash goes to named receivers, and is followed to the bank.** Any supervisor could take a pickup from any cashier, only a supervisor could start one, and nothing recorded what happened to the cash afterwards.
   - **Receivers.** A supervisor names, on a person's cashier page, who receives that person's cash. Once anyone is named, only those people and the company's admin can take a pickup from that cashier. A cashier with nobody named works as before.
   - **Hand-overs started by the cashier.** A person with receivers can hand cash over from their open cashier: they type the amount and pick the receiver, and it leaves the drawer once the receiver confirms. A receiver who disagrees with the amount rejects it and the cashier starts again; nobody edits the amount. Pickups a supervisor records still work, confirmed by the cashier's owner.

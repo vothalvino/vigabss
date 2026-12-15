@@ -56,3 +56,28 @@ describe('localToday (BIL-34)', () => {
     expect(evening.toISOString().slice(0, 10)).toBe('2026-04-01');
   });
 });
+
+describe('moments with their time', () => {
+  it('shows a moment to the second in the local zone, with the zone named', async () => {
+    const { formatDateTime } = await import('../dates');
+    // 17:25:31 UTC is 11:25:31 in Mexico City.
+    const text = formatDateTime('2026-12-15T17:25:31.000Z');
+    expect(text).toMatch(/15 dic 2026/);
+    expect(text).toMatch(/11:25:31/);
+    expect(text).toMatch(/GMT-6|CST/);
+    expect(formatDateTime(null)).toBe('—');
+    expect(formatDateTime('nonsense')).toBe('—');
+  });
+
+  it('names the local zone', async () => {
+    const { localZoneName } = await import('../dates');
+    expect(localZoneName('es-MX', new Date('2026-12-15T17:00:00Z'))).toMatch(/GMT-6|CST/);
+  });
+
+  it('a local day filter covers that whole day, as UTC moments', async () => {
+    const { localDayBoundsUtc } = await import('../dates');
+    expect(localDayBoundsUtc('2026-12-15')).toEqual({ start: '2026-12-15 06:00:00', end: '2026-12-16 05:59:59' });
+    expect(localDayBoundsUtc('')).toBeNull();
+    expect(localDayBoundsUtc('15/12/2026')).toBeNull();
+  });
+});
