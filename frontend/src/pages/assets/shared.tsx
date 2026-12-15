@@ -28,6 +28,9 @@ export interface Asset {
   warranty_expires_at: string | null;
   disposal_reason: string | null;
   notes: string | null;
+  /** The inventory item this asset is one of (a label; no stock is counted from it). */
+  inventory_item_id?: number | null;
+  inventory_item_name?: string | null;
   /** Who holds it now; all null when nobody does. */
   held_by_client_id?: number | null;
   held_by_client_name?: string | null;

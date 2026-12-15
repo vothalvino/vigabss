@@ -11,6 +11,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { InventoryList } from '../InventoryList';
 
 const mockFetch = vi.fn();
@@ -24,6 +25,11 @@ vi.mock('@/api/client', () => ({
 
 vi.mock('@/auth/useOrgCurrency', () => ({ useOrgCurrency: () => 'MXN' }));
 
+let permissions: string[] = ['inventory.view', 'assets.view'];
+vi.mock('@/auth/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 1, role: 'staff', permissions } }),
+}));
+
 const item1 = {
   id: 1, sku: 'RB-750', name: 'MikroTik RB750Gr3', category: 'router',
   manufacturer: 'MikroTik', model: 'RB750Gr3', description: null, unit: 'unit',
@@ -36,12 +42,14 @@ function jsonResponse(body: unknown, ok = true) {
   return Promise.resolve({ ok, json: () => Promise.resolve(body) });
 }
 
-function renderPage() {
+function renderPage(path = '/inventory') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={qc}>
-      <InventoryList />
-    </QueryClientProvider>,
+    <MemoryRouter initialEntries={[path]}>
+      <QueryClientProvider client={qc}>
+        <InventoryList />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -211,5 +219,41 @@ describe('InventoryList — stock on hand', () => {
     renderPage();
     await waitFor(() => expect(screen.getByText('MikroTik RB750Gr3')).toBeInTheDocument());
     expect(screen.queryByText(/Low Stock/)).not.toBeInTheDocument();
+  });
+});
+
+describe('InventoryList — assets recorded as an item', () => {
+  beforeEach(() => {
+    mockAuthedFetch.mockReset();
+    permissions = ['inventory.view', 'assets.view'];
+  });
+
+  function listOf(items: unknown[]) {
+    mockAuthedFetch.mockImplementation(() => jsonResponse({ data: items, meta: { total: items.length, page: 1, limit: 25, totalPages: 1 } }));
+  }
+
+  it('links an item to its assets, and shows nothing for an item with none', async () => {
+    listOf([{ ...item1, asset_count: 2 }, { ...item1, id: 2, name: 'Patch cord', asset_count: 0 }]);
+    renderPage();
+    const link = await screen.findByRole('link', { name: '2 assets' });
+    expect(link.getAttribute('href')).toBe('/inventory-management?item=1');
+    expect(screen.queryByText('0 assets')).toBeNull();
+  });
+
+  it('shows the count as plain text to someone who may not open assets', async () => {
+    permissions = ['inventory.view'];
+    listOf([{ ...item1, asset_count: 1 }]);
+    renderPage();
+    expect(await screen.findByText('1 asset')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: '1 asset' })).toBeNull();
+  });
+
+  it('opened from an asset, asks for that one item only', async () => {
+    listOf([item1]);
+    renderPage('/inventory?item=1');
+    await screen.findByText('Showing one item.');
+    const url = String(mockAuthedFetch.mock.calls[0][0]);
+    expect(url).toContain('id=1');
+    expect(url).not.toContain('status=');
   });
 });

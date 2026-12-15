@@ -11,6 +11,9 @@
 // =============================================================================
 
 import { ListSearch } from '@/components/ListSearch';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useAuth } from '@/auth/AuthContext';
+import { can } from '@/auth/permissions';
 import { useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -40,6 +43,8 @@ interface InventoryItem {
   unit_cost: string | null;
   sale_price: string | null;
   reorder_level: number | null;
+  /** How many serial-numbered assets are recorded as this item. */
+  asset_count?: number | string | null;
   // SUM over the item's warehouses; the driver returns it as a string.
   quantity_on_hand?: number | string | null;
   status: string;
@@ -114,11 +119,13 @@ async function fetchItems(
   categoryFilter: string,
   statusFilter: string,
   search: string,
+  onlyId: number | null,
 ): Promise<InventoryListResponse> {
   const params = new URLSearchParams({ page: String(page), limit: String(pageSize) });
   if (categoryFilter) params.set('category', categoryFilter);
   if (statusFilter) params.set('status', statusFilter);
   if (search) params.set('search', search);
+  if (onlyId !== null) params.set('id', String(onlyId));
   const res = await authedFetch(`${API_BASE}/inventory/items?${params}`, { headers: authHeaders() });
   if (!res.ok) throw new Error('Failed to load inventory items');
   return res.json() as Promise<InventoryListResponse>;
@@ -665,6 +672,11 @@ export function InventoryList() {
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('active');
   const [search, setSearch] = useState('');
+  // ?item=<id> (the link on an asset): only that item.
+  const [urlParams, setUrlParams] = useSearchParams();
+  const onlyId = /^[1-9]\d*$/.test(urlParams.get('item') ?? '') ? Number(urlParams.get('item')) : null;
+  const { user } = useAuth();
+  const canSeeAssets = can(user, 'assets.view');
 
   const [showNewModal, setShowNewModal] = useState(false);
   const [editItem, setEditItem] = useState<InventoryItem | null>(null);
@@ -673,8 +685,8 @@ export function InventoryList() {
   const [txStockId, setTxStockId] = useState<number | null>(null);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['inventoryItems', page, pageSize, categoryFilter, statusFilter, search],
-    queryFn: () => fetchItems(page, pageSize, categoryFilter, statusFilter, search),
+    queryKey: ['inventoryItems', page, pageSize, categoryFilter, statusFilter, search, onlyId],
+    queryFn: () => fetchItems(page, pageSize, onlyId === null ? categoryFilter : '', onlyId === null ? statusFilter : '', onlyId === null ? search : '', onlyId),
     placeholderData: (prev: InventoryListResponse | undefined) => prev,
   });
 
@@ -708,6 +720,12 @@ export function InventoryList() {
         <button style={primaryBtn} onClick={() => setShowNewModal(true)}>{t('ui.inventoryList.newItem')}</button>
       </div>
 
+      {onlyId !== null && (
+        <p style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 0.75rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+          {t('inventoryAssets.onlyOne')}
+          <button type="button" style={filterBtn} onClick={() => { setUrlParams({}, { replace: true }); setPage(1); }}>{t('inventoryAssets.showAll')}</button>
+        </p>
+      )}
       <div style={{ display: 'flex', marginBottom: '0.75rem' }}>
         <ListSearch placeholder={t('listSearch.inventory')} onSearch={term => { setSearch(term); setPage(1); }} />
       </div>
@@ -784,6 +802,14 @@ export function InventoryList() {
                       {item.manufacturer && (
                         <div style={{ fontWeight: 400, color: 'var(--text-muted)', fontSize: '0.75rem' }}>
                           {item.manufacturer}{item.model ? ` · ${item.model}` : ''}
+                        </div>
+                      )}
+                      {/* Serial-numbered assets recorded as this item. */}
+                      {Number(item.asset_count) > 0 && (
+                        <div style={{ fontWeight: 400, fontSize: '0.75rem' }}>
+                          {canSeeAssets
+                            ? <Link to={`/inventory-management?item=${item.id}`} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{t('inventoryAssets.count', { count: Number(item.asset_count) })}</Link>
+                            : <span style={{ color: 'var(--text-muted)' }}>{t('inventoryAssets.count', { count: Number(item.asset_count) })}</span>}
                         </div>
                       )}
                     </td>

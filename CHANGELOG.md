@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **An asset can say which inventory item it is.** The asset form has an optional "Inventory item" field: type part of a name or SKU and pick one. Picking fills the category, maker and model still left empty. It is a label only and changes no stock count. Each Inventory row links to the assets recorded as that item ("2 assets"), and an asset's details link back to its item; someone who may not open the other page sees plain text. `GET /assets` accepts `inventory_item_id` and returns `inventory_item_name`; `GET /inventory/items` returns `asset_count`.
+
 - **Inventory has a search box.** The item list can be searched by name, SKU, maker or model. `GET /inventory/items` accepts `search`.
 
 - **Search on Tickets, Leads, Service Orders and Work Orders.** Each list has a search box. Tickets search the subject, the client's name or the ticket number; Leads the name, email, phone or company; Service Orders the order number or the client's or prospect's name; Work Orders the title, the client's name or the order number. `GET /tickets`, `/service-orders` and `/work-orders` accept `search` (`/leads` already did).
