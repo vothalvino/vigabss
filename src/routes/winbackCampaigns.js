@@ -17,6 +17,8 @@ const db = require('../config/database');
 const { ValidationError } = require('../utils/errors');
 const lifecycleService = require('../services/lifecycleService');
 
+const { withAdded } = require('../services/billingCaseLinks');
+const { addWinbackDelivery } = require('../services/campaignLinks');
 const router = Router();
 const ctrl = crudController(WinbackCampaign, { cacheResource: 'winback-campaigns' });
 
@@ -46,7 +48,8 @@ async function ownLinks(req, _res, next) {
   } catch (err) { next(err); }
 }
 
-router.get('/', requirePermission('winback.view'), ctrl.list);
+// Each row says how its messages went (delivery_*): see campaignLinks.
+router.get('/', requirePermission('winback.view'), withAdded(addWinbackDelivery), ctrl.list);
 router.get('/:id', requirePermission('winback.view'), ctrl.get);
 router.post('/', requirePermission('winback.create'), validate(createWinbackCampaign, { strip: false }), ownLinks, ctrl.create);
 router.put('/:id', requirePermission('winback.update'), validate(updateWinbackCampaign, { strip: false }), ownLinks, ctrl.update);

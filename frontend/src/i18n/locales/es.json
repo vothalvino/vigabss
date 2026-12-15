@@ -1682,6 +1682,10 @@
     }
   },
   "winback": {
+    "delivery": "Entrega",
+    "notSentYet": "Aún no enviada",
+    "deliveryCounts": "{{sent}} enviados · {{delivered}} entregados",
+    "seeDelivery": "Ver entrega",
     "title": "Clientes de \"{{name}}\"",
     "help": "La lista empieza con el grupo de la campaña. Desmarca a quien quieras, agrega cualquier cliente y envía. El mensaje solo llega a clientes que aceptaron recibir ofertas por ese canal.",
     "loading": "Cargando…",
@@ -2451,6 +2455,8 @@
     "discarded": "Borrador descartado."
   },
   "communicationCampaigns": {
+    "fromWinback": "De recuperación: {{name}}",
+    "fromWinbackPlain": "De una campaña de recuperación",
     "title": "📣 Campañas de Comunicación",
     "total": "total",
     "description": "Envía correos masivos, SMS o WhatsApp a un conjunto filtrado de clientes. Rastrea entregas, aperturas y rebotes por campaña.",

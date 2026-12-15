@@ -15,6 +15,8 @@ import { api } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { styles } from './crudStyles';
+import { Link } from 'react-router-dom';
+import { ShownNotice, useShownId } from './billingCase';
 import {
   extractApiError,
   overlay,
@@ -35,6 +37,9 @@ import { StatusBadge, type StatusColors } from '@/components/ui/StatusBadge';
 interface Campaign {
   id: number;
   name: string;
+  /** Set when a win-back campaign sent it; the name is null without access to those. */
+  winback_campaign_id?: number | null;
+  winback_campaign_name?: string | null;
   channel: 'email' | 'sms' | 'whatsapp';
   status: string;
   template_id: number | null;
@@ -98,9 +103,9 @@ const CLIENT_STATUSES = ['active', 'inactive', 'suspended', 'cancelled'] as cons
 // Fetch helpers
 // ---------------------------------------------------------------------------
 
-async function fetchCampaigns(page: number): Promise<CampaignResponse> {
+async function fetchCampaigns(page: number, onlyId: number | null): Promise<CampaignResponse> {
   const res = await api.GET('/communication-campaigns', {
-    params: { query: { page, limit: DEFAULT_PAGE_SIZE } },
+    params: { query: onlyId === null ? { page, limit: DEFAULT_PAGE_SIZE } : { page, limit: DEFAULT_PAGE_SIZE, id: onlyId } },
   });
   if (res.error) throw new Error('Failed to load campaigns');
   return res.data as unknown as CampaignResponse;
@@ -516,9 +521,12 @@ export function CommunicationCampaignList() {
   const canUpdate = can(user, 'campaigns.update');
   const canDelete = can(user, 'campaigns.delete');
 
+  const canSeeWinback = can(user, 'winback.view');
+  const [shownId, clearShown] = useShownId();
+
   const campaignsQ = useQuery({
-    queryKey: ['communication-campaigns', page],
-    queryFn: () => fetchCampaigns(page),
+    queryKey: ['communication-campaigns', page, shownId],
+    queryFn: () => fetchCampaigns(page, shownId),
   });
   const templatesQ = useQuery({ queryKey: ['message-templates-all'], queryFn: fetchTemplates });
 
@@ -548,6 +556,7 @@ export function CommunicationCampaignList() {
         {t('communicationCampaigns.description')}
       </p>
 
+      {shownId !== null && <ShownNotice onClear={clearShown} />}
       <div style={styles.tableCard}>
         {campaignsQ.isLoading ? (
           <p style={styles.msg}>{t('common.loading')}</p>
@@ -575,7 +584,16 @@ export function CommunicationCampaignList() {
                 {campaigns.map(c => (
                   <tr key={c.id} style={styles.tr}>
                     <td style={styles.td}>#{c.id}</td>
-                    <td style={{ ...styles.td, fontWeight: 500 }}>{c.name}</td>
+                    <td style={{ ...styles.td, fontWeight: 500 }}>
+                      {c.name}
+                      {!!c.winback_campaign_id && (
+                        <div style={{ fontWeight: 400, fontSize: '0.78rem' }}>
+                          {canSeeWinback
+                            ? <Link to={`/winback-campaigns?show=${c.winback_campaign_id}`} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{t('communicationCampaigns.fromWinback', { name: c.winback_campaign_name ?? `#${c.winback_campaign_id}` })}</Link>
+                            : <span style={{ color: 'var(--text-muted)' }}>{t('communicationCampaigns.fromWinbackPlain')}</span>}
+                        </div>
+                      )}
+                    </td>
                     <td style={styles.td}><ChannelBadge channel={c.channel} /></td>
                     <td style={styles.td}><StatusBadge status={c.status} colors={STATUS_COLORS} /></td>
                     <td style={{ ...styles.td, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>

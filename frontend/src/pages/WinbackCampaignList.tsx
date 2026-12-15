@@ -33,6 +33,8 @@ import { StatusBadge, type StatusColors } from '@/components/ui/StatusBadge';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '@/api/apiFetch';
 import { WinbackRecipientsModal } from './winback/WinbackRecipients';
+import { Link } from 'react-router-dom';
+import { ShownNotice, useShownId } from './billingCase';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -50,6 +52,10 @@ interface WinbackCampaign {
   start_date: string | null;
   end_date: string | null;
   notes: string | null;
+  /** The bulk-message campaign that carried its messages (newest), once sent. */
+  delivery_campaign_id?: number | null;
+  delivery_sent?: number;
+  delivery_delivered?: number;
 }
 
 interface WinbackResponse {
@@ -84,9 +90,9 @@ const SEGMENT_LABELS: Record<string, string> = {
 // Fetch helpers
 // ---------------------------------------------------------------------------
 
-async function fetchCampaigns(page: number): Promise<WinbackResponse> {
+async function fetchCampaigns(page: number, onlyId: number | null): Promise<WinbackResponse> {
   const res = await api.GET('/winback-campaigns', {
-    params: { query: { page, limit: DEFAULT_PAGE_SIZE } },
+    params: { query: onlyId === null ? { page, limit: DEFAULT_PAGE_SIZE } : { page, limit: DEFAULT_PAGE_SIZE, id: onlyId } },
   });
   if (res.error) throw new Error('Failed to load win-back campaigns');
   return res.data as unknown as WinbackResponse;
@@ -299,7 +305,10 @@ export function WinbackCampaignList() {
   const canUpdate = can(user, 'winback.update');
   const canDelete = can(user, 'winback.delete');
 
-  const campaignsQ = useQuery({ queryKey: ['winback-campaigns', page], queryFn: () => fetchCampaigns(page) });
+  const canSeeDelivery = can(user, 'campaigns.view');
+  const [shownId, clearShown] = useShownId();
+
+  const campaignsQ = useQuery({ queryKey: ['winback-campaigns', page, shownId], queryFn: () => fetchCampaigns(page, shownId) });
   const campaigns = campaignsQ.data?.data ?? [];
   const meta = campaignsQ.data?.meta;
   const totalPages = meta?.totalPages ?? (meta ? Math.max(1, Math.ceil(meta.total / meta.limit)) : 1);
@@ -321,6 +330,7 @@ export function WinbackCampaignList() {
         {t('ui.winbackCampaignList.reEngageCancelledCustomersWith')}
       </p>
 
+      {shownId !== null && <ShownNotice onClear={clearShown} />}
       <div style={styles.tableCard}>
         {campaignsQ.isLoading ? (
           <p style={styles.msg}>{t('ui.winbackCampaignList.loading')}</p>
@@ -333,7 +343,7 @@ export function WinbackCampaignList() {
             <table style={styles.table}>
               <thead>
                 <tr>
-                  {['ID', 'Name', 'Segment', 'Discount', 'Window', 'Status', 'Actions'].map(
+                  {['ID', 'Name', 'Segment', 'Discount', 'Window', 'Status', t('winback.delivery'), 'Actions'].map(
                     h => <th key={h} style={styles.th}>{h}</th>,
                   )}
                 </tr>
@@ -351,6 +361,16 @@ export function WinbackCampaignList() {
                         : '—'}
                     </td>
                     <td style={styles.td}><StatusBadge status={c.status} colors={STATUS_COLORS} /></td>
+                    <td style={{ ...styles.td, fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+                      {!c.delivery_campaign_id ? <span style={{ color: 'var(--text-muted)' }}>{t('winback.notSentYet')}</span> : (
+                        <>
+                          {t('winback.deliveryCounts', { sent: c.delivery_sent ?? 0, delivered: c.delivery_delivered ?? 0 })}
+                          {canSeeDelivery && (
+                            <div><Link to={`/communication-campaigns?show=${c.delivery_campaign_id}`} style={{ color: 'var(--accent)', textDecoration: 'none' }}>{t('winback.seeDelivery')}</Link></div>
+                          )}
+                        </>
+                      )}
+                    </td>
                     <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>
                       <button type="button"
                         style={{ ...cancelBtn, padding: '4px 10px', marginRight: 6 }}
