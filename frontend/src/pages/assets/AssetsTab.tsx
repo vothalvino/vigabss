@@ -6,13 +6,14 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation } from '@/api/useMutation';
 import { apiFetch } from '@/api/apiFetch';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { ClientPicker } from '@/components/ClientPicker';
 import { DevicePicker } from '@/components/DevicePicker';
+import { InventoryItemPicker } from '@/components/InventoryItemPicker';
 import { styles } from '../crudStyles';
 import { sty, Modal } from '../settings/shared';
 import { AssetScan } from './AssetScan';
@@ -26,7 +27,8 @@ const EMPTY_ASSET = {
   name: '', category: '', asset_tag: '', serial_number: '', barcode: '', manufacturer: '', model: '',
   purchase_date: '', purchase_cost: '', warranty_expires_at: '', notes: '',
 };
-type AssetForm = typeof EMPTY_ASSET;
+/** The text fields, plus the inventory item the asset is one of (null: none). */
+type AssetForm = typeof EMPTY_ASSET & { inventory_item_id: number | null; inventory_item_name: string };
 
 type Action =
   | { kind: 'form'; asset: Asset | null }
@@ -41,6 +43,7 @@ function assetPayload(form: AssetForm, editing: boolean) {
     out[key] = form[key].trim() || blank;
   }
   out.purchase_cost = form.purchase_cost.trim() === '' ? blank : Number(form.purchase_cost);
+  out.inventory_item_id = form.inventory_item_id ?? blank;
   return out;
 }
 
@@ -75,7 +78,11 @@ export function AssetsTab() {
     const handle = setTimeout(() => { setSearch(typed.trim()); setPage(1); }, 300);
     return () => clearTimeout(handle);
   }, [typed]);
+  // ?item=<id> (the "N assets" link on Inventory): only that item's assets.
+  const [urlParams, setUrlParams] = useSearchParams();
+  const itemId = /^[1-9]\d*$/.test(urlParams.get('item') ?? '') ? Number(urlParams.get('item')) : null;
   const filters = [
+    itemId !== null && `&inventory_item_id=${itemId}`,
     search && `&search=${encodeURIComponent(search)}`,
     category && `&category=${encodeURIComponent(category)}`,
     status && `&lifecycle_status=${encodeURIComponent(status)}`,
@@ -114,6 +121,12 @@ export function AssetsTab() {
         </div>
       </div>
 
+      {itemId !== null && (
+        <p style={{ ...sty.hint, display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 8px' }}>
+          {tk('assets.onlyItem', { name: listQ.data?.data[0]?.inventory_item_name ?? `#${itemId}` })}
+          <button type="button" style={styles.btnSecondary} onClick={() => { setUrlParams({}, { replace: true }); setPage(1); }}>{tk('assets.showAll')}</button>
+        </p>
+      )}
       <div style={styles.filterRow}>
         <input
           type="search" style={{ ...sty.input, maxWidth: 320 }} value={typed} aria-label={tk('assets.search')}
@@ -287,8 +300,11 @@ function AssetFormModal({ asset, error, saving, onClose, onSave }: FormProps<Ass
     barcode: asset.barcode ?? '', manufacturer: asset.manufacturer ?? '', model: asset.model ?? '',
     purchase_date: asset.purchase_date?.slice(0, 10) ?? '', purchase_cost: asset.purchase_cost == null ? '' : String(asset.purchase_cost),
     warranty_expires_at: asset.warranty_expires_at?.slice(0, 10) ?? '', notes: asset.notes ?? '',
-  } : { ...EMPTY_ASSET });
-  const field = (key: keyof AssetForm, type = 'text') => (
+    inventory_item_id: asset.inventory_item_id ?? null, inventory_item_name: asset.inventory_item_name ?? '',
+  } : { ...EMPTY_ASSET, inventory_item_id: null, inventory_item_name: '' });
+  const { user } = useAuth();
+  const canPickItem = can(user, 'inventory.view');
+  const field = (key: keyof typeof EMPTY_ASSET, type = 'text') => (
     <label style={sty.label}>{tk(`assets.fields.${key}`)}
       <input style={sty.input} type={type} value={form[key]} min={type === 'number' ? 0 : undefined} step={type === 'number' ? '0.01' : undefined}
         onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} />
@@ -298,6 +314,21 @@ function AssetFormModal({ asset, error, saving, onClose, onSave }: FormProps<Ass
     <Modal title={asset ? tk('assets.editTitle') : tk('assets.add')} onClose={onClose}>
       <form style={sty.form} onSubmit={(e: FormEvent) => { e.preventDefault(); onSave(form); }}>
         {field('name')}
+        {/* Which inventory item this is one of. A label only: no stock changes.
+            Choosing one fills the category, maker and model still left empty. */}
+        {canPickItem && (
+          <div style={sty.label}>{tk('assets.inventoryItem')}
+            <InventoryItemPicker
+              value={form.inventory_item_id} name={form.inventory_item_name}
+              onChange={item => setForm(f => item ? {
+                ...f, inventory_item_id: item.id, inventory_item_name: item.name,
+                category: f.category || ((CATEGORIES as readonly string[]).includes(item.category ?? '') ? item.category ?? '' : ''),
+                manufacturer: f.manufacturer || item.manufacturer || '', model: f.model || item.model || '',
+              } : { ...f, inventory_item_id: null, inventory_item_name: '' })}
+            />
+            <span style={sty.hint}>{tk('assets.inventoryItemHint')}</span>
+          </div>
+        )}
         <div style={sty.row2}>
           <label style={sty.label}>{tk('assets.category')}
             <select style={sty.select} value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))}>
@@ -424,7 +455,8 @@ function AssetDetail({ asset, onClose, onEdit, onReturn, onDelete, onLabel }: {
     queryKey: ['inventory', 'asset-rma', asset.id],
     queryFn: () => apiFetch<{ data: RmaRequest[] }>(`/assets/${asset.id}/rma`),
   });
-  const facts: [string, string][] = [
+  const { user } = useAuth();
+  const facts: [string, React.ReactNode][] = [
     [tk('assets.lifecycleStatus'), tk(`assetStatus.${asset.lifecycle_status}`, { defaultValue: asset.lifecycle_status })],
     [tk('assets.category'), asset.category ? tk(`categories.${asset.category}`) : '—'],
     [tk('assets.fields.asset_tag'), asset.asset_tag ?? '—'],
@@ -432,6 +464,10 @@ function AssetDetail({ asset, onClose, onEdit, onReturn, onDelete, onLabel }: {
     [tk('assets.fields.barcode'), asset.barcode ?? '—'],
     [tk('assets.fields.manufacturer'), asset.manufacturer ?? '—'],
     [tk('assets.fields.model'), asset.model ?? '—'],
+    [tk('assets.inventoryItem'), !asset.inventory_item_id ? '—'
+      : can(user, 'inventory.view')
+        ? <Link to={`/inventory?item=${asset.inventory_item_id}`}>{asset.inventory_item_name ?? `#${asset.inventory_item_id}`}</Link>
+        : (asset.inventory_item_name ?? `#${asset.inventory_item_id}`)],
     [tk('assets.fields.purchase_date'), formatDate(asset.purchase_date)],
     [tk('assets.fields.warranty_expires_at'), formatDate(asset.warranty_expires_at)],
   ];

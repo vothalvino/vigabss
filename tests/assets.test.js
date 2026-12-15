@@ -427,6 +427,28 @@ describe('who holds an asset', () => {
     expect(params).toEqual([10, 5]);
   });
 
+  it('lists the assets recorded as one inventory item, and names the item', async () => {
+    mockWithHolder([{ id: 1, organization_id: 10, name: 'hAP', lifecycle_status: 'assigned', inventory_item_id: 30 }]);
+    const base = db.query.getMockImplementation();
+    db.query.mockImplementation((sql, params) => (typeof sql === 'string' && sql.includes('FROM inventory_items WHERE')
+      ? Promise.resolve([[{ id: 30, name: 'LiteBeam 5AC' }]]) : base(sql, params)));
+    const res = await request(app).get('/api/v1/assets?inventory_item_id=30').set('Authorization', `Bearer ${adminToken()}`).set('X-Org-Id', '10');
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual([expect.objectContaining({ id: 1, inventory_item_id: 30, inventory_item_name: 'LiteBeam 5AC' })]);
+    const [sql, params] = db.query.mock.calls.find(([s]) => typeof s === 'string' && s.includes('FROM assets a ') && !s.includes('COUNT(*)'));
+    expect(sql).toMatch(/a\.inventory_item_id = \?/);
+    expect(params).toEqual([10, 30]);
+    const [nameSql, nameParams] = db.query.mock.calls.find(([s]) => typeof s === 'string' && s.includes('FROM inventory_items WHERE'));
+    expect(nameSql).toMatch(/organization_id <=> \?/);
+    expect(nameParams).toEqual([10, 30]);
+  });
+
+  it('refuses an inventory item that is not an id', async () => {
+    mockWithHolder();
+    const res = await request(app).get('/api/v1/assets?inventory_item_id=abc').set('Authorization', `Bearer ${adminToken()}`).set('X-Org-Id', '10');
+    expect(res.status).toBe(422);
+  });
+
   it('refuses a holder that is not an id', async () => {
     mockWithHolder();
     const res = await request(app).get('/api/v1/assets?held_by_client_id=abc').set('Authorization', `Bearer ${adminToken()}`).set('X-Org-Id', '10');

@@ -99,7 +99,9 @@ class InventoryItem extends BaseModel {
       return Number(total);
     }
     const [rows] = await db.query(
-      `SELECT i.*, COALESCE(SUM(s.quantity), 0) AS quantity_on_hand
+      `SELECT i.*, COALESCE(SUM(s.quantity), 0) AS quantity_on_hand,
+              (SELECT COUNT(*) FROM assets a WHERE a.inventory_item_id = i.id
+                 AND a.organization_id <=> i.organization_id AND a.deleted_at IS NULL) AS asset_count
        FROM inventory_items i
        LEFT JOIN inventory_stock s ON s.item_id = i.id AND s.deleted_at IS NULL
        ${whereClause}

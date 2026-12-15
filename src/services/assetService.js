@@ -133,7 +133,7 @@ async function findByBarcode(orgId, barcode) {
  * category and status, and by the client who holds the asset now. Any of them
  * may be left out.
  */
-async function search(orgId, { term, category, status, heldByClientId, page, limit }) {
+async function search(orgId, { term, category, status, heldByClientId, inventoryItemId, page, limit }) {
   const conditions = [];
   const params = [orgId];
   if (term) {
@@ -143,6 +143,7 @@ async function search(orgId, { term, category, status, heldByClientId, page, lim
   }
   if (category) { conditions.push('AND a.category = ?'); params.push(category); }
   if (status) { conditions.push('AND a.lifecycle_status = ?'); params.push(status); }
+  if (inventoryItemId) { conditions.push('AND a.inventory_item_id = ?'); params.push(inventoryItemId); }
   if (heldByClientId) {
     conditions.push(`AND EXISTS (SELECT 1 FROM asset_assignments aa
       WHERE aa.asset_id = a.id AND aa.organization_id <=> a.organization_id AND aa.returned_at IS NULL AND aa.client_id = ?)`);
@@ -164,8 +165,24 @@ async function search(orgId, { term, category, status, heldByClientId, page, lim
  * held_by_device_id/name and held_since, all null for an asset nobody holds.
  * The names are read inside the asset's organization only.
  */
+async function addItemNames(assets, orgId) {
+  const itemIds = [...new Set(assets.map((asset) => asset.inventory_item_id).filter((id) => Number.isInteger(id)))];
+  const names = new Map();
+  if (itemIds.length > 0) {
+    const [items] = await db.query(
+      `/* includes deleted rows: an asset keeps naming its inventory item after the item is removed */
+       SELECT id, name FROM inventory_items WHERE organization_id <=> ? AND id IN (${inPlaceholders(itemIds)})`,
+      [orgId, ...itemIds],
+    );
+    for (const item of Array.isArray(items) ? items : []) names.set(item.id, item.name);
+  }
+  for (const asset of assets) asset.inventory_item_name = names.get(asset.inventory_item_id) ?? null;
+}
+
+/** Also adds inventory_item_name: the inventory item the asset is one of. */
 async function addHolders(assets, orgId) {
   if (!Array.isArray(assets) || assets.length === 0) return assets;
+  await addItemNames(assets, orgId);
   const ids = assets.map((asset) => asset.id);
   const [rows] = await db.query(
     `/* includes deleted rows: an asset still out with an archived client or device must show who has it */

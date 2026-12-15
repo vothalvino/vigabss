@@ -51,10 +51,10 @@ const realAsset = {
   category: 'router', lifecycle_status: 'in_stock', warranty_expires_at: '2027-06-01',
 };
 
-function renderPage(page = <InventoryManagement />) {
+function renderPage(page = <InventoryManagement />, path = '/inventory-management') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <QueryClientProvider client={qc}>
         {page}
       </QueryClientProvider>
@@ -91,6 +91,8 @@ beforeEach(() => {
     if (init?.method && init.method !== 'GET') return Promise.resolve({ data: {} });
     if (path.startsWith('/assets?held_by_client_id=42')) return Promise.resolve({ data: [outAsset], meta: { total: 1, page: 1, limit: 100 } });
     if (path.startsWith('/assets?held_by_client_id=')) return Promise.resolve({ data: [], meta: { total: 0, page: 1, limit: 100 } });
+    if (path.startsWith('/inventory/items?')) return Promise.resolve({ data: [{ id: 30, name: 'LiteBeam 5AC', sku: 'LBE-5AC', category: 'antenna', manufacturer: 'Ubiquiti', model: 'LBE-5AC-Gen2' }] });
+    if (path.includes('inventory_item_id=30')) return Promise.resolve({ data: [{ ...outAsset, inventory_item_id: 30, inventory_item_name: 'LiteBeam 5AC' }], meta: { total: 1, page: 1, limit: 25, totalPages: 1 } });
     if (path.startsWith('/assets?')) return Promise.resolve({ data: [realAsset, outAsset], meta: { total: 2, page: 1, limit: 25, totalPages: 1 } });
     if (path.startsWith('/rma-requests?')) return Promise.resolve({ data: rmaRows, meta: { total: rmaRows.length, page: 1, limit: 25 } });
     if (path === '/assets/1/assignments') return Promise.resolve({ data: [{ id: 5, client_name: 'Ana', device_name: null, port_name: null, assigned_at: '2026-05-01T00:00:00Z', returned_at: '2026-06-01T00:00:00Z', notes: null }] });
@@ -283,6 +285,58 @@ describe('Assets tab', () => {
     fireEvent.click(row('MikroTik hAP').getByRole('button', { name: /Details/ }));
     await screen.findByText('Ana');
     for (const name of ['Edit', 'Delete', 'Open a return']) expect(screen.queryByRole('button', { name })).toBeNull();
+  });
+});
+
+describe('Assets tab: the inventory item an asset is one of', () => {
+  async function loaded(path?: string) {
+    renderPage(undefined, path);
+    await waitFor(() => expect(screen.getByText('LiteBeam')).toBeInTheDocument());
+  }
+  const row = (name: string) => within(screen.getByText(name).closest('tr') as HTMLElement);
+
+  it('picks an item by name, fills the empty maker, model and category, and sends its id', async () => {
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Add asset' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Roof antenna' } });
+    fireEvent.change(screen.getByLabelText('Model'), { target: { value: 'Mine' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Inventory item' }), { target: { value: 'lite' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'LiteBeam 5AC · LBE-5AC' }));
+    expect(mockApiFetch.mock.calls.some(([p]) => p === '/inventory/items?limit=10&search=lite')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent('/assets')).toEqual({
+      name: 'Roof antenna', category: 'antenna', manufacturer: 'Ubiquiti', model: 'Mine', inventory_item_id: 30,
+    }));
+  });
+
+  it('clears the item on the server when it is removed while editing', async () => {
+    await loaded('/inventory-management?item=30');
+    fireEvent.click(row('LiteBeam').getByRole('button', { name: /Details/ }));
+    const link = await screen.findByRole('link', { name: 'LiteBeam 5AC' });
+    expect(link.getAttribute('href')).toBe('/inventory?item=30');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent('/assets/2', 'PUT')).toMatchObject({ inventory_item_id: null }));
+  });
+
+  it('opened from Inventory, lists only that item\'s assets and can show all again', async () => {
+    await loaded('/inventory-management?item=30');
+    expect(screen.getByText('Showing only the assets of: LiteBeam 5AC')).toBeInTheDocument();
+    expect(screen.queryByText('MikroTik hAP')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    await waitFor(() => expect(screen.getByText('MikroTik hAP')).toBeInTheDocument());
+  });
+
+  it('shows the item as plain text, and no picker, to someone who may not open Inventory', async () => {
+    permissions = ['assets.view', 'assets.create', 'assets.update'];
+    await loaded('/inventory-management?item=30');
+    fireEvent.click(row('LiteBeam').getByRole('button', { name: /Details/ }));
+    expect(await screen.findByText('LiteBeam 5AC')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'LiteBeam 5AC' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.queryByRole('searchbox', { name: 'Inventory item' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
   });
 });
 
