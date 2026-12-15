@@ -14,6 +14,7 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
+import { ClientPicker } from '@/components/ClientPicker';
 import { api } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
@@ -136,7 +137,7 @@ function CreateRefundModal({ onClose, onCreated }: { onClose: () => void; onCrea
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    if (!clientId || !amount) { setError('Client ID and Amount are required.'); return; }
+    if (!clientId || !amount) { setError(t('refundRequests.form.chooseClient')); return; }
     mutation.mutate();
   }
 
@@ -146,9 +147,10 @@ function CreateRefundModal({ onClose, onCreated }: { onClose: () => void; onCrea
         <h3 style={{ margin: '0 0 1rem' }}>{t('refundRequests.newRequest')}</h3>
         {error && <div style={errorBox}>{error}</div>}
         <form onSubmit={handleSubmit}>
-          <label style={labelStyle}>{t('refundRequests.form.clientId')} *</label>
-          <input style={inputStyle} type="number" min={1} value={clientId} required autoFocus
-            onChange={e => setClientId(e.target.value)} />
+          <ClientPicker
+            value={clientId ? Number(clientId) : ''}
+            onChange={(id) => setClientId(id ? String(id) : '')}
+          />
 
           <label style={labelStyle}>{t('refundRequests.form.amount')} *</label>
           <input style={inputStyle} type="number" min={0} step={0.01} value={amount} required

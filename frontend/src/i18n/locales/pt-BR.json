@@ -2830,6 +2830,7 @@
       "overdue": "Vencido"
     },
     "form": {
+      "chooseClient": "Escolha um cliente.",
       "clientId": "ID do Cliente",
       "invoiceId": "ID da Fatura (opcional)",
       "totalAmount": "Valor Total",
@@ -3084,6 +3085,7 @@
     "review": "Revisar",
     "process": "Processar",
     "form": {
+      "chooseClient": "Escolha um cliente.",
       "clientId": "ID do Cliente",
       "amount": "Valor",
       "reason": "Motivo",
@@ -3134,6 +3136,7 @@
     "transition": "Alterar Status",
     "evidence": "Evidências",
     "form": {
+      "chooseClient": "Escolha um cliente.",
       "clientId": "ID do Cliente",
       "type": "Tipo",
       "description": "Descrição",
