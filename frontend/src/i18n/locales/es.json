@@ -1204,6 +1204,18 @@
     "runError": "No se pudo ejecutar \"{{name}}\": {{message}}",
     "runResult": "Resultado de la tarea"
   },
+  "inventoryItemPicker": {
+    "label": "Artículo de inventario",
+    "placeholder": "Escriba parte de un nombre o SKU",
+    "noMatches": "Ningún artículo coincide",
+    "change": "Cambiar"
+  },
+  "inventoryAssets": {
+    "count_one": "{{count}} activo",
+    "count_other": "{{count}} activos",
+    "onlyOne": "Mostrando un artículo.",
+    "showAll": "Mostrar todos"
+  },
   "listSearch": {
     "inventory": "Buscar por nombre, SKU, fabricante o modelo",
     "clear": "Limpiar",
@@ -5415,6 +5427,10 @@
       "print": "Imprimir"
     },
     "assets": {
+      "inventoryItem": "Artículo de inventario",
+      "inventoryItemHint": "Opcional. Indica de qué artículo de inventario es este equipo; no cambia ninguna existencia.",
+      "onlyItem": "Mostrando solo los activos de: {{name}}",
+      "showAll": "Mostrar todos",
       "search": "Buscar por nombre, etiqueta, serie, código de barras o modelo",
       "allCategories": "Todas las categorías",
       "allStatuses": "Todos los estados",

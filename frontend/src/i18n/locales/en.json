@@ -1204,6 +1204,18 @@
     "runError": "Could not run \"{{name}}\": {{message}}",
     "runResult": "Task result"
   },
+  "inventoryItemPicker": {
+    "label": "Inventory item",
+    "placeholder": "Type part of a name or SKU",
+    "noMatches": "No item matches",
+    "change": "Change"
+  },
+  "inventoryAssets": {
+    "count_one": "{{count}} asset",
+    "count_other": "{{count}} assets",
+    "onlyOne": "Showing one item.",
+    "showAll": "Show all"
+  },
   "listSearch": {
     "inventory": "Search by name, SKU, maker or model",
     "clear": "Clear",
@@ -5415,6 +5427,10 @@
       "print": "Print"
     },
     "assets": {
+      "inventoryItem": "Inventory item",
+      "inventoryItemHint": "Optional. Says which stock item this is one of; it does not change any stock count.",
+      "onlyItem": "Showing only the assets of: {{name}}",
+      "showAll": "Show all",
       "search": "Search by name, tag, serial, barcode or model",
       "allCategories": "All categories",
       "allStatuses": "All statuses",

@@ -6,6 +6,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 ## Unreleased
 
 - **Disputes, refund requests and chargebacks lead to each other.** A dispute settled in the client's favour has "Create refund request" and "Create adjustment" buttons that open the form with the client, invoice and payment already filled in. A chargeback's update form ties it to one of the client's refund requests, and its row links to that request and to a dispute about the same payment. A refund request links to the dispute and chargeback it settles. Someone who may not open the other page sees plain text. The four pages stay separate. `GET /refund-requests` returns `source_dispute_id` and `source_chargeback_id`; `GET /chargebacks` returns `dispute_id`; a chargeback can only be tied to a refund request of its own organization.
+- **An asset can say which inventory item it is.** The asset form has an optional "Inventory item" field: type part of a name or SKU and pick one. Picking fills the category, maker and model still left empty. It is a label only and changes no stock count. Each Inventory row links to the assets recorded as that item ("2 assets"), and an asset's details link back to its item; someone who may not open the other page sees plain text. `GET /assets` accepts `inventory_item_id` and returns `inventory_item_name`; `GET /inventory/items` returns `asset_count`.
 
 - **Inventory has a search box.** The item list can be searched by name, SKU, maker or model. `GET /inventory/items` accepts `search`.
 

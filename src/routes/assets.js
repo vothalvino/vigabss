@@ -84,7 +84,8 @@ function withHolders(handler) {
   };
 }
 
-// Each row says who holds the asset now (held_by_*). With `search` (part of a
+// Each row says who holds the asset now (held_by_*) and names its inventory
+// item (inventory_item_name). `inventory_item_id` lists one item's assets. With `search` (part of a
 // name, tag, serial, barcode or model) or `held_by_client_id` (what a client
 // has), the list is newest first and narrowed by category and
 // lifecycle_status when given. With neither, the generic list.
@@ -94,7 +95,11 @@ router.get('/', requirePermission('assets.view'), async (req, res, next) => {
   if (heldBy !== null && !(Number.isInteger(heldBy) && heldBy > 0)) {
     return res.status(422).json({ error: { code: 'VALIDATION_ERROR', message: 'held_by_client_id must be a client id' } });
   }
-  if (!term && heldBy === null) {
+  const itemId = req.query.inventory_item_id === undefined || req.query.inventory_item_id === '' ? null : Number(req.query.inventory_item_id);
+  if (itemId !== null && !(Number.isInteger(itemId) && itemId > 0)) {
+    return res.status(422).json({ error: { code: 'VALIDATION_ERROR', message: 'inventory_item_id must be an inventory item id' } });
+  }
+  if (!term && heldBy === null && itemId === null) {
     // The generic list would drop `search` anyway; an empty one is no filter.
     delete req.query.search;
     return withHolders(ctrl.list)(req, res, next);
@@ -104,7 +109,7 @@ router.get('/', requirePermission('assets.view'), async (req, res, next) => {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const one = (value) => (typeof value === 'string' && value ? value : null);
     const { rows, total } = await svc.search(req.orgId, {
-      term, category: one(req.query.category), status: one(req.query.lifecycle_status), heldByClientId: heldBy, page, limit,
+      term, category: one(req.query.category), status: one(req.query.lifecycle_status), heldByClientId: heldBy, inventoryItemId: itemId, page, limit,
     });
     await svc.addHolders(rows, req.orgId);
     res.json({ data: rows, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } });

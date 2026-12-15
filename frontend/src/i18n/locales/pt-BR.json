@@ -1204,6 +1204,18 @@
     "runError": "Não foi possível executar \"{{name}}\": {{message}}",
     "runResult": "Resultado da tarefa"
   },
+  "inventoryItemPicker": {
+    "label": "Item de estoque",
+    "placeholder": "Digite parte de um nome ou SKU",
+    "noMatches": "Nenhum item corresponde",
+    "change": "Alterar"
+  },
+  "inventoryAssets": {
+    "count_one": "{{count}} ativo",
+    "count_other": "{{count}} ativos",
+    "onlyOne": "Mostrando um item.",
+    "showAll": "Mostrar todos"
+  },
   "listSearch": {
     "inventory": "Buscar por nome, SKU, fabricante ou modelo",
     "clear": "Limpar",
@@ -5415,6 +5427,10 @@
       "print": "Imprimir"
     },
     "assets": {
+      "inventoryItem": "Item de estoque",
+      "inventoryItemHint": "Opcional. Indica de qual item de estoque este equipamento é; não altera nenhuma quantidade.",
+      "onlyItem": "Mostrando apenas os ativos de: {{name}}",
+      "showAll": "Mostrar todos",
       "search": "Buscar por nome, etiqueta, série, código de barras ou modelo",
       "allCategories": "Todas as categorias",
       "allStatuses": "Todos os status",
