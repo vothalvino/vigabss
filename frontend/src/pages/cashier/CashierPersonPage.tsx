@@ -22,9 +22,12 @@ import { styles } from '../crudStyles';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { CashierLimitBox, type PersonLimitRules } from './CashierLimitBox';
+import { CashierReceiversBox, type CashierReceiver } from './CashierReceiversBox';
 
 interface PersonDetail {
   person: CashierPerson;
+  /** The people named to receive this person's cash; none = any supervisor. */
+  receivers?: CashierReceiver[];
   scope: 'full' | 'supervisor';
   rules: { max_open_hours: number } & PersonLimitRules;
   sessions: ReconciliationSession[];
@@ -129,6 +132,14 @@ export function CashierPersonPage() {
           onSaved={refresh}
         />
       )}
+
+      <CashierReceiversBox
+        userId={person.user_id}
+        name={person.name || `#${person.user_id}`}
+        receivers={data.receivers ?? []}
+        canEdit={maySetLimit}
+        onSaved={refresh}
+      />
 
       <h2 style={{ fontSize: '1rem', margin: '0 0 4px' }}>
         {scope === 'full' ? t('cashierStaff.history') : t('cashierStaff.toReview')}

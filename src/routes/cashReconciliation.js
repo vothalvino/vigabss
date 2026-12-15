@@ -12,9 +12,10 @@ const { NotFoundError, AppError } = require('../utils/errors');
 const { validate } = require('../middleware/validate');
 const {
   openSessionSchema, closeSessionSchema, approveSessionSchema, disputeSessionSchema,
-  pickupSchema, pickupRulesSchema, userLimitSchema,
+  pickupSchema, pickupRulesSchema, userLimitSchema, handOverSchema, receiversSchema, depositSchema,
 } = require('../middleware/schemas/cashReconciliation');
 const cashReconciliationService = require('../services/cashReconciliationService');
+const cashierReceiverService = require('../services/cashierReceiverService');
 const auditLog = require('../services/auditLog');
 
 const router = Router();
@@ -88,7 +89,7 @@ async function limitTarget(req) {
   const userId = parseInt(req.params.userId, 10);
   if (!Number.isInteger(userId) || userId < 1) throw new NotFoundError('cash_reconciliation_sessions');
   if (userId === Number(req.user.id) && !isCompanyAdmin(req)) {
-    throw new AppError('Your own cash limit is set by another supervisor.', 403, 'OWN_CASHIER');
+    throw new AppError('Another supervisor sets this for your own cashier.', 403, 'OWN_CASHIER');
   }
   // Only a person who has a cashier in this organization (404 otherwise).
   const [person] = await cashReconciliationService.staffOverview(req.orgId, { onlyUserId: userId });
@@ -120,6 +121,65 @@ router.delete('/staff/:userId/limit', requirePermission('cash_reconciliation.app
       tableName: 'cashier_user_limits', recordId: userId, newValues: limitBody(now),
     });
     res.json({ data: limitBody(now) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// The people a supervisor can name as a receiver.
+router.get('/receiver-candidates', requirePermission('cash_reconciliation.approve'), async (req, res, next) => {
+  try {
+    res.json({ data: await cashierReceiverService.candidates(req.orgId) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// A supervisor names who receives one person's cash. Like the cash limit,
+// never for their own cashier, except the company's admin.
+router.put('/staff/:userId/receivers', requirePermission('cash_reconciliation.approve'), validate(receiversSchema), async (req, res, next) => {
+  try {
+    const userId = await limitTarget(req);
+    const saved = await cashierReceiverService.setReceivers(req.orgId, userId, req.body.receiver_user_ids, req.user.id);
+    await auditLog.log({
+      userId: req.user.id, organizationId: req.orgId, action: 'update',
+      tableName: 'cashier_receivers', recordId: userId, newValues: { receiver_user_ids: saved.map((r) => r.user_id) },
+    });
+    res.json({ data: saved });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// What the caller received from cashiers: hand-overs waiting for them, what
+// they hold and their latest bank deposits.
+router.get('/received', requirePermission(...ANY_CASHIER_PERMISSION), async (req, res, next) => {
+  try {
+    res.json({ data: await cashierReceiverService.received(req.orgId, req.user.id) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// For supervisors: what every receiver holds and has not deposited.
+router.get('/receivers', requirePermission('cash_reconciliation.approve'), async (req, res, next) => {
+  try {
+    res.json({ data: await cashierReceiverService.holdings(req.orgId) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// A receiver records that cash they hold went to the bank.
+router.post('/deposits', requirePermission(...ANY_CASHIER_PERMISSION), validate(depositSchema), async (req, res, next) => {
+  try {
+    const now = await cashierReceiverService.recordDeposit(req.orgId, req.user.id, req.body);
+    await auditLog.log({
+      userId: req.user.id, organizationId: req.orgId, action: 'create',
+      tableName: 'cash_deposits', recordId: now.deposits[0]?.id ?? null,
+      newValues: { amount: req.body.amount, deposited_on: req.body.deposited_on, reference: req.body.reference },
+    });
+    res.status(201).json({ data: now });
   } catch (err) {
     next(err);
   }
@@ -219,7 +279,22 @@ router.post('/sessions/:id/pickups', requirePermission('cash_reconciliation.appr
   }
 });
 
-router.post('/pickups/:id/confirm', requirePermission('cash_reconciliation.create'), async (req, res, next) => {
+// The cashier's owner hands cash to one of the people named as their
+// receivers; that person confirms it.
+router.post('/sessions/:id/hand-overs', requirePermission('cash_reconciliation.create'), validate(handOverSchema), async (req, res, next) => {
+  try {
+    const pickup = await cashReconciliationService.startHandOver(
+      req.orgId, parseInt(req.params.id, 10), req.user.id, req.body.receiver_user_id, req.body.amount, req.body.note,
+    );
+    res.status(201).json({ data: pickup });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// By the other person: the owner for a supervisor's pickup, the receiver for
+// a hand-over the owner started. The service checks who the caller is.
+router.post('/pickups/:id/confirm', requirePermission(...ANY_CASHIER_PERMISSION), async (req, res, next) => {
   try {
     res.json({ data: await cashReconciliationService.confirmPickup(req.orgId, parseInt(req.params.id, 10), req.user.id) });
   } catch (err) {
@@ -228,7 +303,7 @@ router.post('/pickups/:id/confirm', requirePermission('cash_reconciliation.creat
 });
 
 // By the cashier's owner (who rejects it) or the supervisor who recorded it.
-router.post('/pickups/:id/cancel', requirePermission('cash_reconciliation.create', 'cash_reconciliation.approve'), async (req, res, next) => {
+router.post('/pickups/:id/cancel', requirePermission(...ANY_CASHIER_PERMISSION), async (req, res, next) => {
   try {
     res.json({ data: await cashReconciliationService.cancelPickup(req.orgId, parseInt(req.params.id, 10), req.user.id) });
   } catch (err) {

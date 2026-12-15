@@ -3,13 +3,15 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { CashierReminder } from '../CashierReminder';
 import { SignOutWithCashierDialog } from '../SignOutWithCashierDialog';
-import type { CashierAttention, MyCashier } from '../cashierReminderData';
+import type { CashierAttention, MyCashier, ReceivedCash } from '../cashierReminderData';
 
 let mine: MyCashier | null = null;
 let attention: CashierAttention | null = null;
+let received: ReceivedCash | null = null;
 vi.mock('../cashierReminderData', () => ({
   useMyCashier: () => ({ data: mine }),
   useCashierAttention: () => ({ data: attention }),
+  useReceivedCash: () => ({ data: received }),
 }));
 
 const open = (over: Partial<MyCashier> = {}): MyCashier => ({
@@ -18,7 +20,17 @@ const open = (over: Partial<MyCashier> = {}): MyCashier => ({
 const show = (path = '/payments') => render(<MemoryRouter initialEntries={[path]}><CashierReminder /></MemoryRouter>);
 
 describe('CashierReminder', () => {
-  beforeEach(() => { mine = null; attention = null; });
+  beforeEach(() => { mine = null; attention = null; received = null; });
+
+  it('tells a receiver that a cashier handed them cash and waits for them to confirm', () => {
+    received = {
+      received_total: 0, deposited_total: 0, holding: 0, waiting: 1, waiting_total: 1200, deposits: [],
+      pending: [{ id: 9, session_id: 3, amount: 1200, note: null, created_at: 'x', from_user_id: 10, from_name: 'Ana Ruiz' }],
+    };
+    show();
+    expect(screen.getByTestId('cashier-received-bar')).toHaveTextContent('A cashier handed you 1,200.00 and waits for you to confirm it.');
+    expect(screen.getByRole('link', { name: 'Confirm it' })).toHaveAttribute('href', '/cash-reconciliation');
+  });
 
   it('shows nothing to someone with no open cashier and nothing to review', () => {
     const { container } = show();

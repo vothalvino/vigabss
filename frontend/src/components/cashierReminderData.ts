@@ -21,6 +21,23 @@ export interface MyCashier {
   /** Pickups a supervisor recorded that wait for this person to confirm. */
   pending_pickups?: number;
   pending_pickups_total?: number;
+  /** Hand-overs this person started that wait for the receiver. */
+  pending_handovers?: number;
+  pending_handovers_total?: number;
+  /** The people named to receive this person's cash; none = any supervisor. */
+  receivers?: { user_id: number; name: string | null }[];
+}
+
+/** What the signed-in person received from cashiers (GET /cash-reconciliation/received). */
+export interface ReceivedCash {
+  received_total: number;
+  deposited_total: number;
+  /** Received and not yet deposited. */
+  holding: number;
+  waiting: number;
+  waiting_total: number;
+  pending: { id: number; session_id: number; amount: number; note: string | null; created_at: string; from_user_id: number; from_name: string | null }[];
+  deposits: { id: number; amount: number; deposited_on: string; reference: string; note: string | null; created_at: string }[];
 }
 
 export interface CashierAttention {
@@ -42,6 +59,8 @@ export const MY_CASHIER_KEY = ['my-cashier'] as const;
 export const CASHIER_ATTENTION_KEY = ['cashier-attention'] as const;
 /** The one-line-per-person list and each person's page. */
 export const CASHIER_STAFF_KEY = ['cashier-staff'] as const;
+/** What the signed-in person received, and what every receiver holds. */
+export const RECEIVED_CASH_KEY = ['cashier-received'] as const;
 const FIVE_MINUTES = 5 * 60 * 1000;
 
 async function read<T>(path: string): Promise<T | null> {
@@ -71,6 +90,20 @@ export function useCashierAttention() {
   return useQuery({
     queryKey: CASHIER_ATTENTION_KEY,
     queryFn: () => read<CashierAttention>('attention'),
+    enabled,
+    staleTime: FIVE_MINUTES,
+    refetchInterval: FIVE_MINUTES,
+    retry: false,
+  });
+}
+
+/** Cash handed to the signed-in person. Only people who can be a receiver are asked. */
+export function useReceivedCash() {
+  const { user } = useAuth();
+  const enabled = Boolean(user) && (can(user, 'cash_reconciliation.approve') || user?.role === 'admin');
+  return useQuery({
+    queryKey: [...RECEIVED_CASH_KEY, 'mine'],
+    queryFn: () => read<ReceivedCash>('received'),
     enabled,
     staleTime: FIVE_MINUTES,
     refetchInterval: FIVE_MINUTES,

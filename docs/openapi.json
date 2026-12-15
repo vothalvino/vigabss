@@ -39006,6 +39006,13 @@
                         "taken_by": {
                           "type": "integer"
                         },
+                        "started_by": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Who recorded it; null = the person who took it"
+                        },
                         "confirmed_by": {
                           "type": [
                             "integer",
@@ -39037,7 +39044,7 @@
         "tags": [
           "Cash Reconciliation"
         ],
-        "summary": "The owner of the session confirms a pending cash pickup; from then on it lowers what the drawer should hold",
+        "summary": "The other person confirms a pending cash pickup (the owner of the session for one a supervisor recorded, the receiver for a hand-over the owner started); from then on it lowers what the drawer should hold",
         "operationId": "confirmCashPickup",
         "security": [
           {
@@ -39085,6 +39092,13 @@
                         "taken_by": {
                           "type": "integer"
                         },
+                        "started_by": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Who recorded it; null = the person who took it"
+                        },
                         "confirmed_by": {
                           "type": [
                             "integer",
@@ -39116,7 +39130,7 @@
         "tags": [
           "Cash Reconciliation"
         ],
-        "summary": "Cancel a pending cash pickup: by the owner of the session or the supervisor who recorded it",
+        "summary": "Cancel a pending cash pickup: by the owner of the session or the person taking the cash",
         "operationId": "cancelCashPickup",
         "security": [
           {
@@ -39163,6 +39177,13 @@
                         },
                         "taken_by": {
                           "type": "integer"
+                        },
+                        "started_by": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Who recorded it; null = the person who took it"
                         },
                         "confirmed_by": {
                           "type": [
@@ -39331,6 +39352,353 @@
                         "own": {
                           "type": "boolean",
                           "description": "Set for this person, not taken from the organization"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cash-reconciliation/staff/{userId}/receivers": {
+      "put": {
+        "tags": [
+          "Cash Reconciliation"
+        ],
+        "summary": "A supervisor names the people who receive one person's cash. With any named, only they (and the company's admin) take a pickup from that cashier, and its owner can hand cash over to one of them. An empty list puts the cashier back on any supervisor. Not for one's own cashier, except the company's admin (403 OWN_CASHIER). Needs cash_reconciliation.approve",
+        "operationId": "setCashierReceivers",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "receiver_user_ids"
+                ],
+                "properties": {
+                  "receiver_user_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The receivers now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "user_id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cash-reconciliation/receiver-candidates": {
+      "get": {
+        "tags": [
+          "Cash Reconciliation"
+        ],
+        "summary": "The people who can be named as a receiver: active staff who may review cashiers, and admins. Needs cash_reconciliation.approve",
+        "operationId": "listCashierReceiverCandidates",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "user_id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cash-reconciliation/receivers": {
+      "get": {
+        "tags": [
+          "Cash Reconciliation"
+        ],
+        "summary": "For supervisors: everyone who received cash from cashiers, with what they received, deposited and still hold, and the hand-overs waiting for them. Needs cash_reconciliation.approve",
+        "operationId": "listCashReceivers",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cash-reconciliation/received": {
+      "get": {
+        "tags": [
+          "Cash Reconciliation"
+        ],
+        "summary": "What the caller received from cashiers: the hand-overs waiting for them to confirm, what they hold (confirmed pickups minus their deposits) and their latest bank deposits",
+        "operationId": "getReceivedCash",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cash-reconciliation/deposits": {
+      "post": {
+        "tags": [
+          "Cash Reconciliation"
+        ],
+        "summary": "A receiver records that cash they hold went to the bank. Never more than they hold (422)",
+        "operationId": "createCashDeposit",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "amount",
+                  "deposited_on",
+                  "reference"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0.01
+                  },
+                  "deposited_on": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "reference": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "What the caller holds now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cash-reconciliation/sessions/{id}/hand-overs": {
+      "post": {
+        "tags": [
+          "Cash Reconciliation"
+        ],
+        "summary": "The owner of an open session hands cash to one of the people named as their receivers. It waits for that person to confirm it; a receiver who disagrees cancels it and the owner starts another",
+        "operationId": "startCashHandOver",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "amount",
+                  "receiver_user_id"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0.01
+                  },
+                  "receiver_user_id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The pickup",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "session_id": {
+                          "type": "integer"
+                        },
+                        "amount": {
+                          "type": "number"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "confirmed",
+                            "cancelled"
+                          ]
+                        },
+                        "taken_by": {
+                          "type": "integer"
+                        },
+                        "started_by": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Who recorded it; null = the person who took it"
+                        },
+                        "confirmed_by": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "note": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "format": "date-time"
                         }
                       }
                     }
@@ -94213,6 +94581,68 @@
         "required": [
           "subject",
           "body"
+        ]
+      },
+      "cashReconciliation_handOverSchema": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 9999999999.99
+          },
+          "receiver_user_id": {
+            "type": "string",
+            "minimum": 1
+          },
+          "note": {
+            "type": "string",
+            "maximum": 500
+          }
+        },
+        "required": [
+          "amount",
+          "receiver_user_id"
+        ]
+      },
+      "cashReconciliation_receiversSchema": {
+        "type": "object",
+        "properties": {
+          "receiver_user_ids": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "receiver_user_ids"
+        ]
+      },
+      "cashReconciliation_depositSchema": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 9999999999.99
+          },
+          "deposited_on": {
+            "type": "string",
+            "minimum": 10,
+            "maximum": 10
+          },
+          "reference": {
+            "type": "string",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "note": {
+            "type": "string",
+            "maximum": 500
+          }
+        },
+        "required": [
+          "amount",
+          "deposited_on",
+          "reference"
         ]
       },
       "cashReconciliation_openSessionSchema": {

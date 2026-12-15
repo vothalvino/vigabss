@@ -17,6 +17,7 @@
   "cashReconciliation.js:approveSessionSchema",
   "cashReconciliation.js:closeSessionSchema",
   "cashReconciliation.js:disputeSessionSchema",
+  "cashReconciliation.js:receiversSchema",
   "cfdi.js:cancel",
   "cfdi.js:generateXml",
   "cfdi.js:stamp",

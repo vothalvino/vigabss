@@ -2906,6 +2906,8 @@
     "pendingPickup_one": "A supervisor recorded a pickup of {{amount}} that waits for you to confirm.",
     "pendingPickup_other": "Supervisors recorded {{count}} pickups, {{amount}} in all, that wait for you to confirm.",
     "confirmIt": "Confirm it",
+    "handOverWaiting_one": "A cashier handed you {{amount}} and waits for you to confirm it.",
+    "handOverWaiting_other": "Cashiers handed you cash {{count}} times, {{amount}} in all, and wait for you to confirm.",
     "othersOverLimit_one": "{{count}} cashier holds more than the cash limit: {{names}}.",
     "othersOverLimit_other": "{{count}} cashiers hold more than the cash limit: {{names}}.",
     "openedDifferent_one": "{{count}} cashier was opened with a different amount than it was closed with: {{names}}.",
@@ -2994,6 +2996,17 @@
       "failed": "The cashier could not be opened.",
       "shown": "Opened with:",
       "shownDiffers": "it had been closed with {{amount}}"
+    },
+    "handOver": {
+      "start": "Hand over cash",
+      "amount": "Amount handed over",
+      "receiver": "Who receives it",
+      "choose": "Choose a person",
+      "receiverRequired": "Choose who receives the cash.",
+      "hint": "The cash leaves your drawer once that person confirms they received it. If they say the amount is wrong they reject it, and you start again with the right amount.",
+      "waiting": "Waiting for them to confirm",
+      "handedTo": "handed to {{name}}",
+      "rejected": "Rejected"
     },
     "pickups": {
       "title": "Cash picked up by supervisors",
@@ -13505,6 +13518,44 @@
     "paymentDate": "Payment date",
     "createdDate": "Created",
     "openedDate": "Opened"
+  },
+  "receivedCash": {
+    "title": "Cash received from cashiers",
+    "help": "Cash leaves a cashier only when it is handed to a receiver. It stays with that person until they record the bank deposit.",
+    "waitingTitle": "Waiting for you",
+    "waitingLine": "{{name}} handed you {{amount}}.",
+    "confirm": "I received {{amount}}",
+    "rejectHint": "Count it first. If the amount is wrong, reject it and ask the cashier to start again with the right amount.",
+    "youHold": "You hold, not yet deposited",
+    "recordDeposit": "Record bank deposit",
+    "amount": "Amount",
+    "date": "Date",
+    "reference": "Bank account or slip number",
+    "amountRequired": "Enter the amount deposited, more than zero.",
+    "referenceRequired": "Say where it was deposited: the bank account or the slip number.",
+    "deposited": "Deposit recorded.",
+    "confirmed": "Confirmed. That cash is now with you.",
+    "rejected": "Rejected. Nothing moved.",
+    "failed": "That could not be saved.",
+    "depositsTitle": "Your latest deposits",
+    "everyoneTitle": "Cash not yet deposited, by person",
+    "never": "Never",
+    "columns": {
+      "person": "Person",
+      "holding": "Holds",
+      "waiting": "Waiting for them to confirm",
+      "lastDeposit": "Last deposit"
+    }
+  },
+  "cashierReceivers": {
+    "title": "Who receives the cash of {{name}}",
+    "namedNote": "Only these people, and the company's admin, can take cash from this cashier. The cashier can also hand cash over to one of them.",
+    "noneNote": "Nobody is named yet, so any supervisor can take cash from this cashier. Name the people who should receive it.",
+    "anySupervisor": "Any supervisor",
+    "noCandidates": "There is nobody else who can receive cash. A receiver has to be a supervisor or an admin.",
+    "save": "Save receivers",
+    "saved": "Receivers saved.",
+    "failed": "The receivers could not be saved."
   },
   "cashierLimit": {
     "title": "Cash limit of {{name}}",

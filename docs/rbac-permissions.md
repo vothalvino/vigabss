@@ -224,6 +224,19 @@ supervisor who recorded it cancels it while it waits
 (`POST /pickups/:id/cancel`). `GET /rules` and `GET /opening` are read by
 anyone who uses the cashier.
 
+Receivers and deposits (migration 071): `.approve` names the people who
+receive one person's cash (`PUT /staff/:userId/receivers`, candidates from
+`GET /receiver-candidates`; never for the caller's own cashier, except by the
+organization's admin). Once a cashier has receivers, a pickup from it by
+anyone else answers 403 `NOT_A_RECEIVER`; the organization's admin always
+may. `.create` hands cash over from the caller's own open session to one of
+their receivers (`POST /sessions/:id/hand-overs`), and the receiver confirms
+or cancels it: `/pickups/:id/confirm` and `/cancel` accept any cashier
+permission and check who the caller is. Anyone with a cashier permission
+reads what they received (`GET /received`) and records a bank deposit of cash
+they hold (`POST /deposits`); `.approve` reads what every receiver holds
+(`GET /receivers`).
+
 The cash limit and its strict switch are per person (migration 043):
 `.approve` sets one person's (`PUT /staff/:userId/limit`) or puts them back on
 the organization's (`DELETE`), never their own except the organization's admin

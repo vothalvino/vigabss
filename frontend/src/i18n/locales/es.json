@@ -2906,6 +2906,8 @@
     "pendingPickup_one": "Un supervisor registró un retiro de {{amount}} que espera tu confirmación.",
     "pendingPickup_other": "Los supervisores registraron {{count}} retiros, {{amount}} en total, que esperan tu confirmación.",
     "confirmIt": "Confirmar",
+    "handOverWaiting_one": "Una caja te entregó {{amount}} y espera tu confirmación.",
+    "handOverWaiting_other": "Te entregaron efectivo {{count}} veces, {{amount}} en total, y esperan tu confirmación.",
     "othersOverLimit_one": "{{count}} caja supera el límite de efectivo: {{names}}.",
     "othersOverLimit_other": "{{count}} cajas superan el límite de efectivo: {{names}}.",
     "openedDifferent_one": "{{count}} caja se abrió con un monto distinto al del último corte: {{names}}.",
@@ -2994,6 +2996,17 @@
       "failed": "No se pudo abrir la caja.",
       "shown": "Abrió con:",
       "shownDiffers": "el último corte fue de {{amount}}"
+    },
+    "handOver": {
+      "start": "Entregar efectivo",
+      "amount": "Monto entregado",
+      "receiver": "Quién lo recibe",
+      "choose": "Elige una persona",
+      "receiverRequired": "Elige quién recibe el efectivo.",
+      "hint": "El efectivo sale de tu caja cuando esa persona confirma que lo recibió. Si dice que el monto está mal lo rechaza, y vuelves a empezar con el monto correcto.",
+      "waiting": "Espera su confirmación",
+      "handedTo": "entregado a {{name}}",
+      "rejected": "Rechazado"
     },
     "pickups": {
       "title": "Retiros de efectivo por supervisores",
@@ -13499,6 +13512,44 @@
     "paymentDate": "Fecha de pago",
     "createdDate": "Creado",
     "openedDate": "Abierta"
+  },
+  "receivedCash": {
+    "title": "Efectivo recibido de las cajas",
+    "help": "El efectivo sale de una caja solo cuando se entrega a un receptor. Se queda con esa persona hasta que registra el depósito bancario.",
+    "waitingTitle": "Esperan tu confirmación",
+    "waitingLine": "{{name}} te entregó {{amount}}.",
+    "confirm": "Recibí {{amount}}",
+    "rejectHint": "Cuéntalo primero. Si el monto está mal, recházalo y pide a quien atiende la caja que empiece de nuevo con el monto correcto.",
+    "youHold": "Tienes, sin depositar",
+    "recordDeposit": "Registrar depósito bancario",
+    "amount": "Monto",
+    "date": "Fecha",
+    "reference": "Cuenta bancaria o número de ficha",
+    "amountRequired": "Escribe el monto depositado, mayor que cero.",
+    "referenceRequired": "Indica dónde se depositó: la cuenta bancaria o el número de ficha.",
+    "deposited": "Depósito registrado.",
+    "confirmed": "Confirmado. Ese efectivo ahora está contigo.",
+    "rejected": "Rechazado. No se movió nada.",
+    "failed": "No se pudo guardar.",
+    "depositsTitle": "Tus últimos depósitos",
+    "everyoneTitle": "Efectivo sin depositar, por persona",
+    "never": "Nunca",
+    "columns": {
+      "person": "Persona",
+      "holding": "Tiene",
+      "waiting": "Espera su confirmación",
+      "lastDeposit": "Último depósito"
+    }
+  },
+  "cashierReceivers": {
+    "title": "Quién recibe el efectivo de {{name}}",
+    "namedNote": "Solo estas personas, y el administrador de la empresa, pueden retirar efectivo de esta caja. Quien atiende la caja también puede entregarles efectivo.",
+    "noneNote": "Aún no hay nadie asignado, así que cualquier supervisor puede retirar efectivo de esta caja. Asigna a quienes deben recibirlo.",
+    "anySupervisor": "Cualquier supervisor",
+    "noCandidates": "No hay nadie más que pueda recibir efectivo. Un receptor debe ser supervisor o administrador.",
+    "save": "Guardar receptores",
+    "saved": "Receptores guardados.",
+    "failed": "No se pudieron guardar los receptores."
   },
   "cashierLimit": {
     "title": "Límite de efectivo de {{name}}",

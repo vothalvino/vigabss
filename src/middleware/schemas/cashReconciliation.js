@@ -41,7 +41,28 @@ const userLimitSchema = {
   pickup_strict: { type: 'boolean' },
 };
 
+// The cashier's owner hands cash to one of their receivers.
+const handOverSchema = {
+  amount: { type: 'number', required: true, min: 0.01, max: 9999999999.99 },
+  receiver_user_id: { type: 'integer', required: true, min: 1 },
+  note: { type: 'string', max: 500 },
+};
+
+// The people named to receive one person's cash (an empty list = any supervisor).
+const receiversSchema = {
+  receiver_user_ids: { type: 'array', required: true },
+};
+
+// A receiver records that cash they hold went to the bank.
+const depositSchema = {
+  amount: { type: 'number', required: true, min: 0.01, max: 9999999999.99 },
+  deposited_on: { type: 'string', required: true, min: 10, max: 10 },
+  reference: { type: 'string', required: true, min: 1, max: 200 },
+  note: { type: 'string', max: 500 },
+};
+
 module.exports = {
+  handOverSchema, receiversSchema, depositSchema,
   openSessionSchema, closeSessionSchema, approveSessionSchema, disputeSessionSchema,
   pickupSchema, pickupRulesSchema, userLimitSchema,
 };

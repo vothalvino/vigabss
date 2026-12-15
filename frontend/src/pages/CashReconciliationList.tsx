@@ -28,7 +28,8 @@ import { CashierReviewDialog, type CashierDecision } from '@/pages/cashier/Cashi
 import { CashierOpenDialog } from '@/pages/cashier/CashierOpenDialog';
 import { CashierPickupsRow } from '@/pages/cashier/CashierPickups';
 import { CashierRulesBox } from '@/pages/cashier/CashierRulesBox';
-import { CASHIER_ATTENTION_KEY, CASHIER_STAFF_KEY, MY_CASHIER_KEY } from '@/components/cashierReminderData';
+import { CASHIER_ATTENTION_KEY, CASHIER_STAFF_KEY, MY_CASHIER_KEY, useMyCashier } from '@/components/cashierReminderData';
+import { ReceivedCashBox } from '@/pages/cashier/ReceivedCashBox';
 import { styles } from './crudStyles';
 import {
   extractApiError,
@@ -296,6 +297,8 @@ export function CashierSessionsTable({ sessions, onChanged }: { sessions: Reconc
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const canUpdate = can(user, 'cash_reconciliation.update');
   const canApprove = can(user, 'cash_reconciliation.approve');
+  // The people named to receive this person's own cash.
+  const myReceivers = useMyCashier().data?.receivers ?? [];
 
   // A count that did not match waits here for a supervisor's decision.
   const [review, setReview] = useState<{ id: number; decision: CashierDecision; variance: string | null } | null>(null);
@@ -402,6 +405,7 @@ export function CashierSessionsTable({ sessions, onChanged }: { sessions: Reconc
                             colSpan={COLS.length}
                             userId={user?.id ?? null}
                             canTake={canApprove && (Number(session.agent_user_id) !== Number(user?.id) || user?.role === 'admin')}
+                            receivers={Number(session.agent_user_id) === Number(user?.id) ? myReceivers : []}
                           />
                         )}
                         {expandedId === session.id && (
@@ -485,6 +489,7 @@ export function CashReconciliationList() {
       </div>
 
       <CashierRulesBox canEdit={canApprove} />
+      <ReceivedCashBox supervisor={canApprove} />
 
       <div style={styles.tableCard}>
         {isLoading ? (

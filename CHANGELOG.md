@@ -5,6 +5,12 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A cashier's cash goes to named receivers, and is followed to the bank.** Any supervisor could take a pickup from any cashier, only a supervisor could start one, and nothing recorded what happened to the cash afterwards.
+  - **Receivers.** A supervisor names, on a person's cashier page, who receives that person's cash. Once anyone is named, only those people and the company's admin can take a pickup from that cashier. A cashier with nobody named works as before.
+  - **Hand-overs started by the cashier.** A person with receivers can hand cash over from their open cashier: they type the amount and pick the receiver, and it leaves the drawer once the receiver confirms. A receiver who disagrees with the amount rejects it and the cashier starts again; nobody edits the amount. Pickups a supervisor records still work, confirmed by the cashier's owner.
+  - **Bank deposits.** Confirmed cash stays with the person who received it until they record a bank deposit (amount, date, and the account or slip number), never for more than they hold. The Cashier page shows each receiver what they hold and their latest deposits, and shows supervisors the cash not yet deposited, by person.
+  - A reminder bar tells a receiver when a hand-over is waiting for them. Migration 071 adds the receivers, the deposits and who started each pickup.
+
 ## 0.1.0-alpha.83 — 2026-12-15
 
 - **Schedules and tax rates are entered in plain terms.** Forms that asked for a cron expression (Scheduled Tasks, Config Backup Schedules, scheduled reports) now ask "How often": every hour, day, week or month, with a time. Lists show the schedule in words, such as "Every day at 02:00". An unusual schedule stays editable under "Custom". Tax Rates, Tax Rules and the quote form take the rate as a percentage (16) in place of a decimal (0.16). What is stored is unchanged.

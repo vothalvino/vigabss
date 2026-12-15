@@ -554,7 +554,11 @@ describe('cash pickups', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'routes', 'cashReconciliation.js'), 'utf8');
     expect(src).toMatch(/router\.post\('\/sessions\/:id\/pickups', requirePermission\('cash_reconciliation\.approve'\)/);
     expect(src).toMatch(/router\.put\('\/rules', requirePermission\('cash_reconciliation\.approve'\)/);
-    expect(src).toMatch(/router\.post\('\/pickups\/:id\/confirm', requirePermission\('cash_reconciliation\.create'\)/);
+    // The service checks who confirms: the owner, or the receiver of a hand-over.
+    expect(src).toMatch(/router\.post\('\/pickups\/:id\/confirm', requirePermission\(\.\.\.ANY_CASHIER_PERMISSION\)/);
+    expect(src).toMatch(/router\.post\('\/sessions\/:id\/hand-overs', requirePermission\('cash_reconciliation\.create'\)/);
+    expect(src).toMatch(/router\.put\('\/staff\/:userId\/receivers', requirePermission\('cash_reconciliation\.approve'\)/);
+    expect(src).toMatch(/router\.get\('\/receivers', requirePermission\('cash_reconciliation\.approve'\)/);
     expect(src).toMatch(/router\.get\('\/opening', requirePermission\('cash_reconciliation\.create'\)/);
   });
 });

@@ -1278,6 +1278,7 @@ CREATE TABLE IF NOT EXISTS cash_reconciliation_pickups (
     status          ENUM('pending','confirmed','cancelled') NOT NULL DEFAULT 'pending'
                         COMMENT 'pending = recorded by the supervisor, waiting for the owner; confirmed = counts; cancelled = never happened',
     taken_by        BIGINT UNSIGNED NOT NULL COMMENT 'Supervisor who took the cash',
+    started_by      BIGINT UNSIGNED NULL     COMMENT 'Who recorded the pickup: NULL = the person who took it; the cashier''s owner when they started the hand-over, which the receiver then confirms (migration 071)',
     confirmed_by    BIGINT UNSIGNED NULL     COMMENT 'The cashier''s owner who confirmed it (the taker when an admin takes from their own)',
     confirmed_at    DATETIME        NULL,
     cancelled_by    BIGINT UNSIGNED NULL,
@@ -1289,6 +1290,7 @@ CREATE TABLE IF NOT EXISTS cash_reconciliation_pickups (
     PRIMARY KEY (id),
     KEY idx_cash_recon_pickups_session (session_id, status),
     KEY idx_cash_recon_pickups_org (organization_id),
+    KEY idx_cash_recon_pickups_taken_by (organization_id, taken_by, status),
     CONSTRAINT fk_cash_recon_pickups_session FOREIGN KEY (session_id)
         REFERENCES cash_reconciliation_sessions (id) ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_cash_recon_pickups_org FOREIGN KEY (organization_id)
@@ -1323,6 +1325,58 @@ CREATE TABLE IF NOT EXISTS cashier_user_limits (
     CONSTRAINT chk_cashier_user_limits_threshold CHECK (pickup_threshold >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='The cash limit of one person''s cashier (migration 043)';
+
+-- ---------------------------------------------------------------------------
+-- Table: cashier_receivers (migration 071)
+-- Purpose: the people named to receive the cash of one person's cashier.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cashier_receivers (
+    id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    organization_id  BIGINT UNSIGNED NOT NULL COMMENT 'Owning tenant organisation',
+    cashier_user_id  BIGINT UNSIGNED NOT NULL COMMENT 'The person whose cashier it is',
+    receiver_user_id BIGINT UNSIGNED NOT NULL COMMENT 'A person named to receive that cashier''s cash',
+    created_by       BIGINT UNSIGNED NULL,
+    created_at       TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_cashier_receivers (organization_id, cashier_user_id, receiver_user_id),
+    KEY idx_cashier_receivers_cashier (cashier_user_id),
+    KEY idx_cashier_receivers_receiver (receiver_user_id),
+    CONSTRAINT fk_cashier_receivers_org FOREIGN KEY (organization_id)
+        REFERENCES organizations (id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_cashier_receivers_cashier FOREIGN KEY (cashier_user_id)
+        REFERENCES users (id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_cashier_receivers_receiver FOREIGN KEY (receiver_user_id)
+        REFERENCES users (id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_cashier_receivers_created_by FOREIGN KEY (created_by)
+        REFERENCES users (id) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='The people named to receive the cash of one person''s cashier (migration 071)';
+
+-- ---------------------------------------------------------------------------
+-- Table: cash_deposits (migration 071)
+-- Purpose: bank deposits of cash picked up from cashiers.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cash_deposits (
+    id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    organization_id  BIGINT UNSIGNED NOT NULL COMMENT 'Owning tenant organisation',
+    receiver_user_id BIGINT UNSIGNED NOT NULL COMMENT 'The person who held the cash and deposited it',
+    amount           DECIMAL(12,2)   NOT NULL,
+    deposited_on     DATE            NOT NULL COMMENT 'The day it went to the bank',
+    reference        VARCHAR(200)    NOT NULL COMMENT 'Bank account, slip or reference number',
+    note             VARCHAR(500)    NULL,
+    created_at       TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+    KEY idx_cash_deposits_receiver (organization_id, receiver_user_id),
+    KEY idx_cash_deposits_user (receiver_user_id),
+    CONSTRAINT fk_cash_deposits_org FOREIGN KEY (organization_id)
+        REFERENCES organizations (id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_cash_deposits_receiver FOREIGN KEY (receiver_user_id)
+        REFERENCES users (id) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT chk_cash_deposits_amount CHECK (amount > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='Bank deposits of cash picked up from cashiers (migration 071)';
 
 -- ---------------------------------------------------------------------------
 -- Tables: bank_accounts, cash_safe_movements (migration 037)

@@ -2906,6 +2906,8 @@
     "pendingPickup_one": "Um supervisor registrou uma retirada de {{amount}} que aguarda a sua confirmação.",
     "pendingPickup_other": "Supervisores registraram {{count}} retiradas, {{amount}} no total, que aguardam a sua confirmação.",
     "confirmIt": "Confirmar",
+    "handOverWaiting_one": "Um caixa entregou {{amount}} a você e aguarda sua confirmação.",
+    "handOverWaiting_other": "Entregaram dinheiro a você {{count}} vezes, {{amount}} no total, e aguardam sua confirmação.",
     "othersOverLimit_one": "{{count}} caixa está acima do limite de dinheiro: {{names}}.",
     "othersOverLimit_other": "{{count}} caixas estão acima do limite de dinheiro: {{names}}.",
     "openedDifferent_one": "{{count}} caixa foi aberto com um valor diferente do último fechamento: {{names}}.",
@@ -2994,6 +2996,17 @@
       "failed": "Não foi possível abrir o caixa.",
       "shown": "Abriu com:",
       "shownDiffers": "o último fechamento foi de {{amount}}"
+    },
+    "handOver": {
+      "start": "Entregar dinheiro",
+      "amount": "Valor entregue",
+      "receiver": "Quem recebe",
+      "choose": "Escolha uma pessoa",
+      "receiverRequired": "Escolha quem recebe o dinheiro.",
+      "hint": "O dinheiro sai do seu caixa quando essa pessoa confirma que recebeu. Se ela disser que o valor está errado, ela rejeita, e você recomeça com o valor certo.",
+      "waiting": "Aguardando a confirmação dela",
+      "handedTo": "entregue a {{name}}",
+      "rejected": "Rejeitado"
     },
     "pickups": {
       "title": "Retiradas de dinheiro por supervisores",
@@ -13499,6 +13512,44 @@
     "paymentDate": "Data do pagamento",
     "createdDate": "Criado",
     "openedDate": "Aberto"
+  },
+  "receivedCash": {
+    "title": "Dinheiro recebido dos caixas",
+    "help": "O dinheiro sai de um caixa só quando é entregue a um recebedor. Fica com essa pessoa até ela registrar o depósito bancário.",
+    "waitingTitle": "Aguardando você",
+    "waitingLine": "{{name}} entregou {{amount}} a você.",
+    "confirm": "Recebi {{amount}}",
+    "rejectHint": "Conte primeiro. Se o valor estiver errado, rejeite e peça ao caixa para recomeçar com o valor certo.",
+    "youHold": "Você tem, ainda não depositado",
+    "recordDeposit": "Registrar depósito bancário",
+    "amount": "Valor",
+    "date": "Data",
+    "reference": "Conta bancária ou número do comprovante",
+    "amountRequired": "Informe o valor depositado, maior que zero.",
+    "referenceRequired": "Diga onde foi depositado: a conta bancária ou o número do comprovante.",
+    "deposited": "Depósito registrado.",
+    "confirmed": "Confirmado. Esse dinheiro agora está com você.",
+    "rejected": "Rejeitado. Nada foi movido.",
+    "failed": "Não foi possível salvar.",
+    "depositsTitle": "Seus últimos depósitos",
+    "everyoneTitle": "Dinheiro ainda não depositado, por pessoa",
+    "never": "Nunca",
+    "columns": {
+      "person": "Pessoa",
+      "holding": "Tem",
+      "waiting": "Aguardando a confirmação dela",
+      "lastDeposit": "Último depósito"
+    }
+  },
+  "cashierReceivers": {
+    "title": "Quem recebe o dinheiro de {{name}}",
+    "namedNote": "Só estas pessoas, e o administrador da empresa, podem retirar dinheiro deste caixa. Quem opera o caixa também pode entregar dinheiro a uma delas.",
+    "noneNote": "Ninguém foi indicado ainda, então qualquer supervisor pode retirar dinheiro deste caixa. Indique quem deve recebê-lo.",
+    "anySupervisor": "Qualquer supervisor",
+    "noCandidates": "Não há mais ninguém que possa receber dinheiro. Um recebedor precisa ser supervisor ou administrador.",
+    "save": "Salvar recebedores",
+    "saved": "Recebedores salvos.",
+    "failed": "Não foi possível salvar os recebedores."
   },
   "cashierLimit": {
     "title": "Limite de dinheiro de {{name}}",

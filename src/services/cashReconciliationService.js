@@ -277,7 +277,7 @@ async function closeSession(sessionId, orgId, countedTotal) {
     );
     const pickups = Object.fromEntries((pickupRows || []).map((r) => [r.status, r]));
     if (pickups.pending && Number(pickups.pending.n) > 0) {
-      throw new ValidationError('A cash pickup is waiting for your confirmation; confirm or cancel it before closing');
+      throw new ValidationError('A cash pickup is still waiting to be confirmed; confirm or cancel it before closing');
     }
     const pickupsTotal = round2(pickups.confirmed ? pickups.confirmed.total : 0);
     // What the drawer should hold: the cash stays in it between shifts.
@@ -396,6 +396,19 @@ async function myOpenSession(orgId, userId) {
   const { pickupThreshold, pickupStrict } = await limitFor(orgId, userId, orgRules);
   const state = await drawer(orgId, session);
   const minutes = Number(session.minutes_open) || 0;
+  // Pending pickups split by who has to confirm: this person (a supervisor
+  // recorded it) or the receiver (this person started the hand-over).
+  const [[mineToConfirm]] = await db.query(
+    `SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS total
+       FROM cash_reconciliation_pickups
+      WHERE organization_id = ? AND session_id = ? AND status = 'pending'
+        AND (started_by IS NULL OR started_by <> ?)`,
+    [orgId, session.id, userId],
+  );
+  const toConfirm = Number(mineToConfirm?.n) || 0;
+  const toConfirmTotal = round2(mineToConfirm?.total || 0);
+  const receiverIds = await assignedReceiverIds(orgId, userId);
+  const receiverNames = await staffNames(receiverIds);
   return {
     id: Number(session.id),
     opened_at: session.opened_at,
@@ -405,8 +418,13 @@ async function myOpenSession(orgId, userId) {
     opening_total: state.opening,
     collected_total: state.collected,
     pickups_total: state.handedIn,
-    pending_pickups: state.pending,
-    pending_pickups_total: state.pendingTotal,
+    pending_pickups: toConfirm,
+    pending_pickups_total: toConfirmTotal,
+    // Hand-overs this person started that wait for the receiver.
+    pending_handovers: Math.max(0, state.pending - toConfirm),
+    pending_handovers_total: round2(state.pendingTotal - toConfirmTotal),
+    // The people named to receive this person's cash.
+    receivers: receiverIds.map((id) => ({ user_id: id, name: receiverNames.get(id) || null })),
     max_open_hours: maxOpenHours,
     overdue: minutes >= maxOpenHours * 60,
     pickup_threshold: pickupThreshold,
@@ -642,8 +660,12 @@ async function staffDetail(orgId, userId, { full = false } = {}) {
   const orgRules = await rules(orgId);
   const { maxOpenHours } = orgRules;
   const { pickupThreshold, pickupStrict } = await limitFor(orgId, userId, orgRules);
+  const receiverIds = await assignedReceiverIds(orgId, userId);
+  const receiverNames = await staffNames(receiverIds);
   return {
     person,
+    // The people named to receive this person's cash; none = any supervisor.
+    receivers: receiverIds.map((id) => ({ user_id: id, name: receiverNames.get(id) || null })),
     scope: full ? 'full' : 'supervisor',
     rules: {
       max_open_hours: maxOpenHours, pickup_threshold: pickupThreshold, pickup_strict: pickupStrict,
@@ -747,6 +769,15 @@ async function pickupById(orgId, pickupId, exec = db.query.bind(db)) {
   return rows[0] || null;
 }
 
+/** The ids of the people named to receive this person's cash; empty = any supervisor may. */
+async function assignedReceiverIds(orgId, cashierUserId, exec = db.query.bind(db)) {
+  const [rows] = await exec(
+    'SELECT receiver_user_id FROM cashier_receivers WHERE organization_id = ? AND cashier_user_id = ?',
+    [orgId, cashierUserId],
+  );
+  return (rows || []).map((r) => Number(r.receiver_user_id));
+}
+
 /**
  * A supervisor takes cash out of someone's open cashier. It waits for the
  * cashier's owner to confirm it, and counts only then. Nobody takes cash out
@@ -766,6 +797,14 @@ async function createPickup(orgId, sessionId, taker, amount, note) {
     if (own && taker.role !== 'admin') {
       throw new AppError('You cannot pick up cash from your own cashier; another supervisor has to.', 403, 'OWN_CASHIER');
     }
+    // Once a cashier has receivers named, only they take its cash. The
+    // company's admin always can, so cash is never stuck.
+    if (taker.role !== 'admin') {
+      const receivers = await assignedReceiverIds(orgId, session.agent_user_id, exec);
+      if (receivers.length && !receivers.includes(Number(taker.id))) {
+        throw new AppError('This cashier hands its cash to the people named as its receivers, and you are not one of them.', 403, 'NOT_A_RECEIVER');
+      }
+    }
     const state = await drawer(orgId, session, exec);
     const available = round2(state.cashOnHand - state.pendingTotal);
     if (toCents(value) > toCents(available)) {
@@ -783,13 +822,55 @@ async function createPickup(orgId, sessionId, taker, amount, note) {
   return pickupById(orgId, id);
 }
 
-/** The cashier's owner confirms that the supervisor took that cash. */
+/**
+ * The cashier's owner hands cash to one of the people named as their
+ * receivers. It waits for that person to confirm they received it, and counts
+ * only then; a receiver who disagrees with the amount rejects it and the
+ * owner starts another.
+ */
+async function startHandOver(orgId, sessionId, ownerId, receiverUserId, amount, note) {
+  const value = round2(amount);
+  if (!Number.isFinite(value) || value <= 0) throw new ValidationError('The amount handed over must be more than zero');
+  const id = await inTransaction(async (exec) => {
+    const session = await openSessionOr404(orgId, sessionId, exec);
+    if (Number(session.agent_user_id) !== Number(ownerId)) throw new NotFoundError('cash_reconciliation_sessions');
+    if (session.status !== 'open') throw new ValidationError('Cash can only be handed over from an open cashier');
+    const receivers = await assignedReceiverIds(orgId, ownerId, exec);
+    if (Number(receiverUserId) === Number(ownerId) || !receivers.includes(Number(receiverUserId))) {
+      throw new ValidationError('Choose one of the people named to receive your cash');
+    }
+    const state = await drawer(orgId, session, exec);
+    const available = round2(state.cashOnHand - state.pendingTotal);
+    if (toCents(value) > toCents(available)) {
+      throw new ValidationError(`Your cashier holds ${available.toFixed(2)}; you cannot hand over more than that`);
+    }
+    const [result] = await exec(
+      `INSERT INTO cash_reconciliation_pickups
+         (organization_id, session_id, amount, status, taken_by, started_by, note)
+       VALUES (?, ?, ?, 'pending', ?, ?, ?)`,
+      [orgId, sessionId, value, receiverUserId, ownerId, String(note || '').trim().slice(0, 500) || null],
+    );
+    return result.insertId;
+  });
+  logger.info({ sessionId, pickupId: id, startedBy: ownerId }, 'Cash hand-over started');
+  return pickupById(orgId, id);
+}
+
+/**
+ * The other person confirms the cash moved: the cashier's owner for a pickup
+ * a supervisor recorded, the receiver for a hand-over the owner started.
+ */
 async function confirmPickup(orgId, pickupId, userId) {
   await inTransaction(async (exec) => {
     const pickup = await pickupById(orgId, pickupId, exec);
     if (!pickup) throw new NotFoundError('cash_reconciliation_pickups');
     const session = await openSessionOr404(orgId, pickup.session_id, exec);
-    if (Number(session.agent_user_id) !== Number(userId)) {
+    const byOwner = pickup.started_by !== null && pickup.started_by !== undefined
+      && Number(pickup.started_by) === Number(session.agent_user_id);
+    if (byOwner && Number(pickup.taken_by) !== Number(userId)) {
+      throw new AppError('Only the person this cash was handed to can confirm it.', 403, 'NOT_YOUR_PICKUP');
+    }
+    if (!byOwner && Number(session.agent_user_id) !== Number(userId)) {
       throw new AppError('Only the owner of the cashier can confirm a pickup from it.', 403, 'NOT_YOUR_CASHIER');
     }
     if (pickup.status !== 'pending') throw new ValidationError('This pickup is no longer waiting for confirmation');
@@ -829,17 +910,18 @@ async function cancelPickup(orgId, pickupId, userId) {
 /** The pickups of a session, newest first, with who took and who confirmed them. */
 async function listPickups(orgId, sessionId) {
   const [rows] = await db.query(
-    `SELECT id, session_id, amount, status, taken_by, confirmed_by, confirmed_at, cancelled_at, note, created_at
+    `SELECT id, session_id, amount, status, taken_by, started_by, confirmed_by, confirmed_at, cancelled_by, cancelled_at, note, created_at
        FROM cash_reconciliation_pickups
       WHERE organization_id = ? AND session_id = ?
       ORDER BY id DESC`,
     [orgId, sessionId],
   );
-  const names = await staffNames((rows || []).flatMap((r) => [r.taken_by, r.confirmed_by]));
+  const names = await staffNames((rows || []).flatMap((r) => [r.taken_by, r.confirmed_by, r.started_by]));
   return (rows || []).map((r) => ({
     ...r,
     amount: round2(r.amount),
     taken_by_name: names.get(Number(r.taken_by)) || null,
+    started_by_name: r.started_by === null || r.started_by === undefined ? null : names.get(Number(r.started_by)) || null,
     confirmed_by_name: r.confirmed_by === null || r.confirmed_by === undefined ? null : names.get(Number(r.confirmed_by)) || null,
   }));
 }
@@ -887,6 +969,7 @@ module.exports = {
   staffDetail,
   openSession, closeSession, approveSession, disputeSession, getSessionDetail,
   myOpenSession, attention, assertMayTakeCash, assertRequestMayTakeCash, rules, setPickupRules, matches, addStaffNames,
-  openingExpectation, drawer, createPickup, confirmPickup, cancelPickup, listPickups,
+  openingExpectation, drawer, createPickup, startHandOver, confirmPickup, cancelPickup, listPickups,
+  assignedReceiverIds, inTransaction, round2, toCents,
   staffNames, limitsFor, limitFor, setUserLimit, clearUserLimit,
 };
