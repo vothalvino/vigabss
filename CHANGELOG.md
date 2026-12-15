@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Dashboard: outages and alarms, and a way into network monitoring.** The dashboard gains an "Ongoing Outages" tile with the count of active alarms, for people who may see network monitoring; before, an outage could not be seen from the home page. The Devices Online tile now opens network monitoring (the device list for someone who may not open monitoring), and each device name in the dashboard's table opens that device when the viewer may open devices.
+
 - **Billing Disputes and Refund Requests show staff by name.** The "opened by" and "requested by" columns showed the staff member as a bare number; they now show the name. The lists return `opened_by_name` and `requested_by_name`.
 
 ## 0.1.0-alpha.81 — 2026-12-14
