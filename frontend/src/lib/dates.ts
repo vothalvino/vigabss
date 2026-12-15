@@ -67,3 +67,38 @@ export function localToday(now: Date = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }
+
+/**
+ * A moment (created_at, logged at) with its time to the second, in the
+ * browser's time zone, followed by that zone's short name: "15 dic 2026,
+ * 11:25:31 GMT-6". The API stores and sends moments in UTC.
+ */
+export function formatDateTime(value: string | number | Date | null | undefined, locale = 'es-MX'): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const parsed = parse(value);
+  if (!parsed) return '—';
+  return parsed.date.toLocaleString(locale, {
+    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+    timeZoneName: 'short',
+  });
+}
+
+/** The short name of the browser's time zone now, such as "GMT-6" or "CST". */
+export function localZoneName(locale = 'es-MX', now: Date = new Date()): string {
+  const part = new Intl.DateTimeFormat(locale, { timeZoneName: 'short' }).formatToParts(now).find((p) => p.type === 'timeZoneName');
+  return part ? part.value : '';
+}
+
+/**
+ * The UTC moments that bound a local calendar day, as 'YYYY-MM-DD HH:MM:SS':
+ * what a "from"/"to" day filter sends for a column stored in UTC. The end is
+ * the day's last second, so a "to" day includes that whole day.
+ */
+export function localDayBoundsUtc(day: string): { start: string; end: string } | null {
+  if (!DATE_ONLY.test(day)) return null;
+  const start = new Date(`${day}T00:00:00`);
+  const end = new Date(`${day}T23:59:59`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
+  const sql = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ');
+  return { start: sql(start), end: sql(end) };
+}

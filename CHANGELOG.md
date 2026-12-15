@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Audit Logs show the time of each entry, not only its day.** The list showed day, month and year. It now shows the time to the second in the reader's own time zone, and the column heading names that zone. Entries are still stored in UTC. The "from" and "to" filters now mean the reader's own days, and the "to" day is included whole; before, they were UTC days and the "to" day itself was left out.
+
 ## 0.1.0-alpha.83 — 2026-12-15
 
 - **Schedules and tax rates are entered in plain terms.** Forms that asked for a cron expression (Scheduled Tasks, Config Backup Schedules, scheduled reports) now ask "How often": every hour, day, week or month, with a time. Lists show the schedule in words, such as "Every day at 02:00". An unusual schedule stays editable under "Custom". Tax Rates, Tax Rules and the quote form take the rate as a percentage (16) in place of a decimal (0.16). What is stored is unchanged.

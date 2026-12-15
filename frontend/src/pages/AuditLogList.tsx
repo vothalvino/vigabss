@@ -17,7 +17,8 @@ import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
-import { styles, fmtDate } from './crudStyles';
+import { styles } from './crudStyles';
+import { formatDateTime, localDayBoundsUtc, localZoneName } from '@/lib/dates';
 import { RecordLink } from '@/components/RecordLink';
 import { useClientNames } from '@/api/clientNames';
 
@@ -134,8 +135,12 @@ async function fetchAuditLogs(page: number, filters: Filters, scope: Scope): Pro
   if (filters.action.startsWith(CATEGORY_PREFIX)) query.category = filters.action.slice(CATEGORY_PREFIX.length);
   else if (filters.action) query.action = filters.action;
   if (filters.user_id) query.user_id = filters.user_id;
-  if (filters.date_from) query.date_from = filters.date_from;
-  if (filters.date_to) query.date_to = filters.date_to;
+  // Entries are stored in UTC; the days picked are the reader's own days,
+  // and the "to" day is included whole.
+  const from = localDayBoundsUtc(filters.date_from);
+  const to = localDayBoundsUtc(filters.date_to);
+  if (from) query.date_from = from.start;
+  if (to) query.date_to = to.end;
   const res = await api.GET('/audit-logs', { params: { query: query } });
   if (res.error) throw new Error('Failed to load audit logs');
   return res.data as unknown as AuditLogsResponse;
@@ -353,7 +358,7 @@ export function AuditLogList() {
               <table style={styles.table}>
                 <thead>
                   <tr>
-                    {['Time', 'User', 'Action', 'Entity', 'Record', 'Summary', 'IP'].map(
+                    {[`Time (${localZoneName()})`, 'User', 'Action', 'Entity', 'Record', 'Summary', 'IP'].map(
                       h => <th key={h} style={styles.th}>{h}</th>,
                     )}
                   </tr>
@@ -361,7 +366,7 @@ export function AuditLogList() {
                 <tbody>
                   {logs.map(l => (
                     <tr key={l.id} style={styles.tr}>
-                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{fmtDate(l.created_at)}</td>
+                      <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{formatDateTime(l.created_at)}</td>
                       <td style={styles.td}>{l.user_id != null ? (l.user_name || `#${l.user_id}`) : 'System'}</td>
                       <td style={styles.td}>
                         <ActionBadge action={l.action} category={categoryOfAction.get(l.action) ?? 'other'} label={actionLabel(l.action)} />
