@@ -9854,10 +9854,14 @@
       "raquo2": "»"
     },
     "followUpReminderList": {
+      "ticket": "Ticket",
+      "assignedTo": "Assigned to",
+      "noTicket": "No ticket",
+      "pickClientFirst": "Choose the client first",
+      "noOpenTickets": "This client has no open tickets.",
       "title": "Title *",
       "due": "Due *",
       "priority": "Priority",
-      "ticketId": "Ticket ID",
       "notes": "Notes",
       "cancel": "Cancel",
       "followUpReminders": "Follow-up Reminders",
