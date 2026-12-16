@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **`semver` updated to 7.8.6**, which fixes a denial-of-service flaw in how it reads version ranges (CVE-2026-137201). Older copies brought in by other libraries now use the same version.
+
 - **Short and over, added up per cashier.** Each close is still reviewed on its own, but nothing showed the running picture: a cashier short one day and over the next left two separate records. A person's cashier page now shows what their counts came out short by, over by, the net, and how many counts differed, for this month and since their first cashier. Supervisors see the same figures added up for every cashier at the bottom of the Cashier page. Short and over are kept apart so that two large differences in opposite directions cannot cancel out of sight. The figures include opening counts that differed from the last close, and a difference that was reviewed and approved still counts.
 
 ## 0.1.0-alpha.85 — 2026-12-15
