@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.87 — 2026-12-16
+
 - **Customers' routers can be managed from VigaBSS, through GenieACS.** VigaBSS now runs GenieACS, the widely used open-source TR-069 server, beside itself. New installs include it, and an update adds it to existing servers with a password it generates.
   - **Connecting a router.** CPE Management has a new Connection tab with the address, user name and password to type into the router's TR-069 page. Each company has its own login, and a router that checks in with it appears in that company's device list by itself. Showing the password is recorded in the audit log.
   - **On the router's page.** Whether it is online, its model and version, and its Wi-Fi networks, with buttons to change the Wi-Fi name or password, reboot it, or install a firmware version from the list. A router that can be reached gets the change at once, any other at its next check-in, within five minutes. Each change shows as waiting, done, or failed with the reason.
@@ -14,6 +16,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
   - Migration 072 adds the router login and the links to GenieACS.
 
 - **A firmware campaign can be limited to chosen routers.** Naming the routers was always refused.
+
+- **`nodemailer` updated to 10.6.7**, which fixes two flaws that could deliver an email to the wrong address when the recipient was written in a misleading way (GHSA-2rr7-3r8j-j22f, GHSA-7j7x-qp4q-rwj3).
 
 ## 0.1.0-alpha.86 — 2026-12-16
 
