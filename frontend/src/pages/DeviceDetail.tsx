@@ -13,7 +13,10 @@ import { useTranslation } from 'react-i18next';
 import { LoadError, loadErrorText } from '@/api/errors';
 import { api, authedFetch } from '@/api/client';
 import { unwrapData } from '@/api/envelope';
+import { useAuth } from '@/auth/AuthContext';
+import { can } from '@/auth/permissions';
 import { ClientPicker } from '@/components/ClientPicker';
+import { RouterPanel } from '@/components/RouterPanel';
 import { extractApiError } from '@/components/ClientFormModal';
 import { fmtPct, fmtSignal, fmtLatency, fmtUptimeTicks } from './snmpMetrics/format';
 import { DeviceFormModal, type Site as DeviceSite, type Device as EditableDevice } from './DeviceMap';
@@ -509,6 +512,7 @@ function RfThresholdsTab({ deviceId }: { deviceId: number }) {
 export function DeviceDetail() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [snmpAllReadingsOpen, setSnmpAllReadingsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -596,6 +600,21 @@ export function DeviceDetail() {
       qc.invalidateQueries({ queryKey: ['device-linked-client'] });
     },
     onError: (err: unknown) => setClientError(err instanceof Error ? err.message : t('deviceDetail.clientAssign.saveFailed')),
+  });
+
+  // The customer's router this device record stands for, when it is one that
+  // checks in by itself. Without cpe_devices.view there is no router section.
+  const { data: routerUnit } = useQuery({
+    queryKey: ['device-router-unit', id],
+    queryFn: async () => {
+      const res = await api.GET('/cpe-management/devices', {
+        params: { query: { device_id: Number(id), limit: 1 } },
+      });
+      if ((res as { error?: unknown }).error) return null;
+      return (res.data as { data?: { id: number; last_inform_at: string | null }[] } | undefined)?.data?.[0] ?? null;
+    },
+    enabled: Boolean(id) && can(user, 'cpe_devices.view'),
+    retry: false,
   });
 
   const { data: snmpMetrics } = useQuery({
@@ -869,6 +888,12 @@ export function DeviceDetail() {
             {device.last_poll_error && (
               <div style={styles.overviewError}>
                 <strong>{t('deviceDetail.fields.lastPollError')}:</strong> {device.last_poll_error}
+              </div>
+            )}
+            {routerUnit && (
+              <div style={{ marginTop: 20 }}>
+                <h3 style={{ margin: '0 0 8px' }}>{t('routerPanel.title')}</h3>
+                <RouterPanel cpeId={routerUnit.id} />
               </div>
             )}
           </div>

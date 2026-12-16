@@ -148,7 +148,10 @@ server, and drains them on shutdown.
   with intentionally different liveness/readiness depth.
 - `/metrics` exposes Prometheus metrics outside the versioned API router.
 - `/acs/cwmp` is the text/XML TR-069 endpoint and intentionally sits outside
-  the JSON API/authentication surface. It authenticates every CWMP message
+  the JSON API/authentication surface. Who answers it depends on
+  `TR069_SERVER`: `genieacs` in `docker-compose.prod.yml` (see "Customer
+  routers (GenieACS)"), or the built-in server described here, which is parked
+  there and still used by development, tests and the Helm chart. It authenticates every CWMP message
   itself (HTTP Basic: the CPE's own credentials, or `ACS_USERNAME`/
   `ACS_PASSWORD` for first contact by a CPE with none), never resolves a device
   by serial+OUI without that, has its own per-IP limiter, and reads its body
@@ -1796,7 +1799,8 @@ deployment artifacts. Do not weaken a check or test to make a change pass.
 
 - `docker-compose.yml` is the main development topology.
 - `docker-compose.prod.yml` includes MySQL primary/read-replica services, Redis,
-  the app, an isolated WireGuard helper, Nginx, Certbot, and optional ChromaDB;
+  the app, an isolated WireGuard helper, GenieACS with its MongoDB, Nginx,
+  Certbot, and optional ChromaDB;
   `docker-compose.host-nginx.yml` supports a host-managed proxy.
 - `docker-compose.test.yml` and `docker-compose.e2e.yml` provide database and
   full-flow test environments; `docker-compose.build.yml` supports image builds.
@@ -2054,6 +2058,49 @@ client looks the same to nginx and to the app.
   sets are emptied and a client reaches the site as before (this is what
   happens with a host nginx or an nginx that has not loaded the new config).
 
+
+### Customer routers (GenieACS)
+
+GenieACS speaks TR-069 to customers' routers. It is the unmodified npm release
+(AGPL-3.0, its licence kept beside it) in the app image under `/opt/genieacs`,
+with libraries pinned by `genieacs/package-lock.json`, run as the `genieacs`
+service by `genieacs/start.js`. Only its `cwmp` and `nbi` programs run.
+
+- **Neither program asks for a login; loopback is what protects them.** The
+  service shares the app's network namespace and binds 127.0.0.1. Never publish
+  or proxy ports 7547 and 7557 directly. Sharing the namespace is also how it
+  reaches routers through the WireGuard hub to wake them.
+- **Every router message passes the app first**
+  (`src/services/genieAcsProxyService.js`). An Inform must carry the
+  organization's router login (`cpe_acs_logins`, one per organization, shown on
+  CPE Management → Connection). The login decides the organization; a serial
+  that belongs to another organization is refused. The session cookie GenieACS
+  sets identifies the rest of the session.
+- **`cpe_tasks` stays the one queue** (`genieAcsTaskService.js`). A router's
+  queued tasks are handed to GenieACS just before its Inform is passed on, and
+  settled when its session ends. Anything new that changes a router creates a
+  `cpe_tasks` row; it never calls GenieACS itself. `CpeTask.create` also asks
+  the router to check in at once; bulk inserts do not.
+- GenieACS skips a parameter the router lacks without an error, so settling
+  checks that each one exists and is writable and fails the task otherwise.
+- Firmware downloads carry a placeholder address that the app replaces with
+  the real one as the message passes; the router's own DownloadResponse and
+  TransferComplete settle them.
+- Only profiles the organization made apply to a new router by themselves. The
+  global example profiles do not: the router may already be in use.
+- **MongoDB holds nothing that has to be backed up.** Logins, firmware and
+  tasks are in MySQL; what GenieACS knows comes back as routers check in. A
+  standby does not run either service; they start when it becomes the main
+  server. Below 3 GB of memory `compute_sizing` turns both off, and
+  `/acs/cwmp` answers 503.
+- A container in another's network namespace is left behind when that one
+  restarts, so `start.js` exits after two minutes without the app (Docker then
+  starts it in the new namespace) and the deploy agent starts it, and the
+  WireGuard helper, if Docker gave up.
+
+A release that needs a new password on existing servers adds it to
+`GENERATED_SECRET_KEYS` in `redeploy.sh`: it is generated once when absent and
+never changed.
 
 ### Service allowances follow the machine
 

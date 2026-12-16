@@ -72,6 +72,7 @@ curl -fsSL https://raw.githubusercontent.com/vothalvino/vigabss/main/install.sh 
 | `DB_ROOT_PASSWORD` | *(auto-generated)* | MySQL root password |
 | `MYSQL_REPL_PASSWORD` | *(auto-generated)* | MySQL replication password |
 | `REDIS_PASSWORD` | *(auto-generated)* | Redis password |
+| `GENIEACS_DB_PASSWORD` | *(auto-generated)* | Password of the GenieACS database; an update generates it on servers installed before GenieACS was included |
 | `JWT_SECRET` | *(auto-generated)* | JWT signing secret (64 chars) |
 | `ENCRYPTION_KEY` | *(auto-generated)* | AES-256 key for secrets at rest |
 | `WG_LISTEN_PORT` | *(random high port)* | NAS WireGuard UDP port on a fresh install |
@@ -371,9 +372,15 @@ a multiple of 128 MB (the step MySQL sizes it in).
 | Server | Main database (buffer pool) | Replica | App | Redis |
 |---|---|---|---|---|
 | 2 GB, 1 CPU | 640 MB (128 MB) | 384 MB | 320 MB | 115 MB |
-| 4 GB, 4 CPUs | 1.3 GB (384 MB) | 650 MB | 650 MB | 260 MB |
-| 8 GB, 4 CPUs | 2.7 GB (1.3 GB) | 1.3 GB | 1.3 GB | 537 MB |
-| 16 GB, 8 CPUs | 5.4 GB (3.1 GB) | 2.7 GB | 2.7 GB | 1.1 GB |
+| 4 GB, 4 CPUs | 1.1 GB (256 MB) | 574 MB | 574 MB | 229 MB |
+| 8 GB, 4 CPUs | 2.5 GB (1.1 GB) | 1.2 GB | 1.2 GB | 496 MB |
+| 16 GB, 8 CPUs | 5.2 GB (3 GB) | 2.6 GB | 2.6 GB | 1 GB |
+
+GenieACS, which manages customers' routers, and its database get 384 MB each,
+or 512 MB each from 7 GB up, and half of that comes off the memory divided
+above. A server with less than 3 GB has no room for them and runs without
+router management. Its database also needs a processor with AVX, which some
+virtual machines hide; the processor type `host` in the hypervisor shows it.
 
 The values are written at the end of `.env.prod`, between two marker lines that
 are rewritten on every deploy. To set them yourself, add `VIGABSS_SIZING=manual`

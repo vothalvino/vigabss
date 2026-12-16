@@ -133,7 +133,7 @@ test('a TransferComplete in the session is recorded and answered with TransferCo
 describe('reapStuckTasks', () => {
   test('fails tasks left in_progress and settles a waiting Wi-Fi request', async () => {
     db.query.mockImplementation(async (sql) => {
-      if (/^SELECT id, task_type, parameters, organization_id FROM cpe_tasks/.test(sql.trim())) {
+      if (/^SELECT id, task_type, parameters, organization_id, acs_task_id FROM cpe_tasks/.test(sql.trim())) {
         return [[{ id: 41, task_type: 'set_parameter_values' }, { id: 42, task_type: 'reboot' }]];
       }
       // No download is waiting for its confirmation.

@@ -126,8 +126,8 @@ All generated credentials are saved to `/opt/vigabss/.env.prod` (mode `600`).
 ```
 vigabss/
 ├── database/                # Database schema and migrations
-│   ├── schema.sql           # Combined schema (all 412 tables + column additions)
-│   └── migrations/          # Numbered migrations (001 is the first-release baseline; latest: 071)
+│   ├── schema.sql           # Combined schema (all 413 tables + column additions)
+│   └── migrations/          # Numbered migrations (001 is the first-release baseline; latest: 072)
 ├── src/                     # Express API, services, middleware, scripts, and workers
 │   ├── app.js               # Express app setup
 │   ├── server.js            # HTTP server entry point
@@ -1160,7 +1160,8 @@ Settings and behaviour an operator needs to know, in one place:
 - **Backups before migrations.** `redeploy`, the GUI Update button and installer reruns dump every database with a pending migration into `storage/backups/pre-migration-<timestamp>/` before migrating, keep the newest `PRE_MIGRATION_BACKUP_KEEP` sets (3), and stop without migrating if a dump fails. `PRE_MIGRATION_BACKUP=0` skips it. Leave room in the storage volume for a full dump.
 - **Replicas.** Each scheduled task runs once per tick across all processes. More than one replica needs `REDIS_URL` (the Helm chart refuses to render without it); `SCHEDULER_ENABLED=false` keeps a process out of cron.
 - **Metrics.** In production `/metrics` and `GET /health?detail=true` answer 404 unless the request carries `Authorization: Bearer <METRICS_TOKEN>`; nginx does not proxy `/metrics`, so scrape the app on the private network (docs/deployment.md).
-- **TR-069 ACS.** Every CWMP message authenticates with HTTP Basic. CPEs without their own credentials use the ACS-wide `ACS_USERNAME` / `ACS_PASSWORD`; auto-registration is capped per source IP (`ACS_AUTO_REGISTRATIONS_PER_HOUR`, default 30).
+- **Customer routers (TR-069).** `docker-compose.prod.yml` runs [GenieACS](https://github.com/genieacs/genieacs) (AGPL-3.0, unmodified, included in the image) beside the app. The address and login to type into a router are on **CPE Management → Connection**. The built-in server below is parked there and answers only with `TR069_SERVER=builtin`.
+- **Built-in TR-069 ACS.** Every CWMP message authenticates with HTTP Basic. CPEs without their own credentials use the ACS-wide `ACS_USERNAME` / `ACS_PASSWORD`; auto-registration is capped per source IP (`ACS_AUTO_REGISTRATIONS_PER_HOUR`, default 30).
 - **RADIUS.** Suspending, terminating or cancelling a subscriber removes their `radcheck`/`radreply`/`radusergroup` rows for external FreeRADIUS. `Mikrotik-Rate-Limit` and queue limits are sent upload-first (rx/tx from the router's side); a hand-typed `rate_limit_override` is sent as written.
 - **CFDI amounts.** Amounts are written at the precision they were computed with, and a document whose amounts fall outside the Anexo 20 limits is refused before it reaches the PAC, naming the line and the allowed range.
 - **Deploys.** `install.sh` and `redeploy` follow the newest release unless `VIGABSS_CHANNEL=main` is set in `.env.prod` (CHANGELOG.md). `redeploy` verifies the image signature with cosign and starts the image by digest (`VIGABSS_VERIFY_SIGNATURE`, docs/deployment.md), and pins every third-party image by version and digest. Uploads up to 25 MB pass nginx and the Kubernetes ingress.

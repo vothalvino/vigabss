@@ -45,6 +45,19 @@ RUN pnpm install --frozen-lockfile
 
 COPY . .
 
+# ── GenieACS (TR-069 for customer routers) ────────────────────────────────────
+# The unmodified release from npm, checked against its published hash and run
+# as a separate service (docker-compose.prod.yml → genieacs). Licence
+# AGPL-3.0: LICENSE stays next to it; source https://github.com/genieacs/genieacs.
+# Its libraries are installed one directory up from genieacs/package-lock.json,
+# because the lock inside the release pins versions with published flaws.
+FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS genieacs
+WORKDIR /opt/genieacs
+COPY genieacs/ ./
+RUN npm ci --omit=dev --omit=optional --ignore-scripts --no-audit --no-fund \
+  && node fetch-release.js \
+  && rm -rf fetch-release.js package-lock.json
+
 # ── Stage 2: production API server ────────────────────────────────────────────
 FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 
@@ -101,6 +114,8 @@ COPY . .
 
 # Copy the compiled React SPA into the location the Express server expects
 COPY --from=frontend-build /app/frontend/dist ./frontend/dist
+
+COPY --from=genieacs /opt/genieacs /opt/genieacs
 
 # Uploads land in /app/storage, which production mounts as a named Docker volume.
 # Docker initialises a named volume from the image's mountpoint, so the directory

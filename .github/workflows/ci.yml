@@ -1840,6 +1840,7 @@ jobs:
           DB_ROOT_PASSWORD=ci-root-password
           MYSQL_REPL_PASSWORD=ci-repl-password
           REDIS_PASSWORD=ci"pass\word-42
+          GENIEACS_DB_PASSWORD=ci-genieacs-password
           EOF
 
       - name: Start only the redis service
@@ -1914,6 +1915,16 @@ jobs:
             fi
           done
           echo "no command/entrypoint/healthcheck config carries the password"
+
+      # Its first start creates the only user. Starting it from this file is
+      # what shows that the user, the password and the healthcheck fit together.
+      - name: The GenieACS database starts, and refuses a client without a login
+        run: |
+          $COMPOSE up -d --wait --wait-timeout 120 genieacs-db || { $COMPOSE logs genieacs-db; exit 1; }
+          if $COMPOSE exec -T genieacs-db mongosh --quiet genieacs --eval 'db.devices.countDocuments()'; then
+            echo "::error::the GenieACS database answers without a login"
+            exit 1
+          fi
 
       - name: Tear down
         if: always()

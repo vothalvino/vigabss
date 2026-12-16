@@ -117,7 +117,7 @@ describe('redeploy.sh on a standby', () => {
       expect(at).toBeGreaterThan(start);
       expect(at).toBeLessThan(end);
     }
-    expect(redeploy).toMatch(/if \(\( STANDBY_MODE \)\); then\n[^\n]*\n {2}dc up -d --scale db-replica=0\nelse\n {2}dc up -d\nfi/);
+    expect(redeploy).toMatch(/if \(\( STANDBY_MODE \)\); then\n[^\n]*\n {2}dc up -d --scale db-replica=0 --scale genieacs=0 --scale genieacs-db=0\nelse\n {2}dc up -d\nfi/);
   });
 });
 

@@ -59,8 +59,8 @@ async function targetDevices(campaign, version, orgId) {
   const explicit = parseIds(campaign.target_device_ids);
   if (explicit && explicit.length) {
     const [rows] = await db.query(
-      'SELECT id FROM cpe_devices WHERE id IN (?) AND organization_id = ? AND deleted_at IS NULL',
-      [explicit, orgId],
+      `SELECT id FROM cpe_devices WHERE id IN (${explicit.map(() => '?').join(', ')}) AND organization_id = ? AND deleted_at IS NULL`,
+      [...explicit, orgId],
     );
     if (rows.length !== explicit.length) throw new ValidationError('target_device_ids lists CPEs that are not this organization\'s');
     return rows.map(r => r.id);

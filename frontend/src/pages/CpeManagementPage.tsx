@@ -20,6 +20,9 @@ import { useTabParam } from '@/lib/useTabParam';
 import { CpeProfilesPage } from './CpeProfilesPage';
 import { CpeDiagnosticsPage } from './CpeDiagnosticsPage';
 import { CpeInventoryPage } from './CpeInventoryPage';
+import { RouterPanel } from '@/components/RouterPanel';
+import { RouterConnectionPanel } from '@/components/RouterConnectionPanel';
+import { Modal } from '@/components/ui';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -121,6 +124,7 @@ function DevicesTab() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
+  const [opened, setOpened] = useState<CpeDevice | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState({ serial_number: '', oui: '', manufacturer: '', model_name: '' });
   const [createError, setCreateError] = useState('');
@@ -213,6 +217,9 @@ function DevicesTab() {
                     {d.last_inform_at ? new Date(d.last_inform_at).toLocaleString() : '—'}
                   </td>
                   <td style={styles.td}>
+                    <button style={{ ...styles.btnSecondary, marginRight: 8 }} onClick={() => setOpened(d)}>
+                      {t('cpeManagement.devices.open')}
+                    </button>
                     <button
                       style={styles.btnDanger}
                       onClick={() => { if (confirm('Delete this CPE device?')) deleteMut.mutate(d.id); }}
@@ -238,6 +245,10 @@ function DevicesTab() {
           </button>
         </div>
       )}
+
+      <Modal open={opened !== null} title={t('routerPanel.title')} onClose={() => setOpened(null)}>
+        {opened && <RouterPanel cpeId={opened.id} />}
+      </Modal>
 
       {showCreate && (
         <div style={modalStyles.backdrop}>
@@ -581,6 +592,7 @@ function CampaignsTab() {
 // tabs, for whoever could open the old page.
 const TAB_PERMISSIONS = {
   devices: ['cpe_devices.view'],
+  connection: ['cpe_devices.view'],
   firmware: ['cpe_firmware_versions.view'],
   campaigns: ['cpe_firmware_campaigns.view'],
   profiles: ['cpe_profiles.view'],
@@ -611,6 +623,7 @@ export function CpeManagementPage() {
       </div>
 
       {tab === 'devices' && <DevicesTab />}
+      {tab === 'connection' && <RouterConnectionPanel />}
       {tab === 'firmware' && <FirmwareTab />}
       {tab === 'campaigns' && <CampaignsTab />}
       {tab === 'profiles' && <CpeProfilesPage />}

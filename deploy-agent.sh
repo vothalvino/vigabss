@@ -246,6 +246,15 @@ sql "INSERT INTO deploy_agent_status (id, last_seen_at, agent_version, hostname)
   exit 0   # exit 0: a stopped stack is not an agent failure worth alerting on
 }
 
+# genieacs and wireguard-helper live in the app's network. Docker gives up on
+# such a container when the app happens to be down at the moment it restarts
+# (a reboot, a crash), and nothing else would start it again.
+STOPPED="$(dc ps --status exited --services 2>/dev/null | grep -x -e genieacs -e wireguard-helper || true)"
+if [[ -n "$STOPPED" ]]; then
+  # shellcheck disable=SC2086
+  dc start $STOPPED >/dev/null 2>&1 && echo "deploy-agent: started $(tr '\n' ' ' <<<"$STOPPED")" || true
+fi
+
 # ── Sweep stale requests ─────────────────────────────────────────────────────
 # A row left 'running' by a run that was killed (TimeoutStartSec, a reboot, an
 # OOM kill) or could not write its result is declared failed rather than

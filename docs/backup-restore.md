@@ -83,6 +83,14 @@ drop the `-f`/`--env-file` flags.)
 
 ---
 
+### What is not in the backup
+
+The GenieACS database (customer routers) is left out on purpose. The router
+login, firmware list and pending changes are in MySQL and are backed up; what
+GenieACS itself keeps comes back as each router checks in.
+
+---
+
 ## Manual Backup
 
 ### Full Database Dump

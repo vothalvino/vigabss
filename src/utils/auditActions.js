@@ -25,6 +25,7 @@ const EXACT = Object.freeze({
   create: 'records',
   update: 'records',
   partial_update: 'records',
+  reveal: 'security',
   delete: 'records',
   soft_delete: 'records',
   restore: 'records',

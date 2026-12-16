@@ -364,7 +364,7 @@ main() {
       return 1
     fi
     # The standby is itself the copy; it runs no replica of its own.
-    dc up -d --scale db-replica=0 || { echo "standby-agent: the remaining services did not start; trying again on the next run" >&2; return 1; }
+    dc up -d --scale db-replica=0 --scale genieacs=0 --scale genieacs-db=0 || { echo "standby-agent: the remaining services did not start; trying again on the next run" >&2; return 1; }
     rm -f -- "$become_marker"
     echo "standby-agent: this server is now a standby of $(env_value STANDBY_MAIN_URL)"
   }

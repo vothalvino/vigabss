@@ -5,6 +5,16 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Customers' routers can be managed from VigaBSS, through GenieACS.** VigaBSS now runs GenieACS, the widely used open-source TR-069 server, beside itself. New installs include it, and an update adds it to existing servers with a password it generates.
+  - **Connecting a router.** CPE Management has a new Connection tab with the address, user name and password to type into the router's TR-069 page. Each company has its own login, and a router that checks in with it appears in that company's device list by itself. Showing the password is recorded in the audit log.
+  - **On the router's page.** Whether it is online, its model and version, and its Wi-Fi networks, with buttons to change the Wi-Fi name or password, reboot it, or install a firmware version from the list. A router that can be reached gets the change at once, any other at its next check-in, within five minutes. Each change shows as waiting, done, or failed with the reason.
+  - **What already used router tasks works through it too:** Wi-Fi password changes from the portal and WhatsApp (now for every band, wherever the router keeps its password), firmware campaigns and profiles. Only profiles a company made itself are applied to a new router by themselves; the example profiles that ship with VigaBSS no longer are.
+  - The TR-069 server built into VigaBSS stays in the code but is switched off where GenieACS runs.
+  - GenieACS and its database use up to 768 MB on a 4 GB server; the other services are sized to make room. A server with less than 3 GB runs without them.
+  - Migration 072 adds the router login and the links to GenieACS.
+
+- **A firmware campaign can be limited to chosen routers.** Naming the routers was always refused.
+
 ## 0.1.0-alpha.86 — 2026-12-16
 
 - **`semver` updated to 7.8.6**, which fixes a denial-of-service flaw in how it reads version ranges (CVE-2026-137201). Older copies brought in by other libraries now use the same version.

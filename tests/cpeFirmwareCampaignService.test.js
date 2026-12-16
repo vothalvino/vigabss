@@ -55,7 +55,7 @@ describe('launch', () => {
     fixture({ campaign: { ...scheduled, target_device_ids: '[71,99]' }, devices: [{ id: 71 }] });
     await expect(svc.startCampaign(5, ORG)).rejects.toMatchObject({ statusCode: 422 });
     const [, params] = db.query.mock.calls.find(([sql]) => /FROM cpe_devices/.test(sql));
-    expect(params).toEqual([[71, 99], ORG]);
+    expect(params).toEqual([71, 99, ORG]);
     expect(db.getConnection).not.toHaveBeenCalled();
   });
 

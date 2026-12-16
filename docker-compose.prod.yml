@@ -59,6 +59,7 @@ volumes:
   nginx_certs:
   certbot_www:
   chroma_data:
+  genieacs_db_data:  # what customer routers report to GenieACS; rebuilt from their check-ins
 
 # ── Services ──────────────────────────────────────────────────────────────────
 services:
@@ -290,11 +291,15 @@ services:
     environment:
       NODE_ENV:   production
       # .env.prod also holds the MySQL root and replication secrets, which only
-      # db-primary and db-replica need. Blank them for the app so a compromise
+      # db-primary and db-replica need, and GenieACS's. Blank them for the app so a compromise
       # of the app process does not hand over root on the database (OPS-09).
       DB_ROOT_PASSWORD:    ''
       MYSQL_REPL_USER:     ''
       MYSQL_REPL_PASSWORD: ''
+      GENIEACS_DB_PASSWORD: ''
+      # GenieACS (below) manages customer routers; the app's own TR-069 server
+      # is parked. Every message still passes through the app's /acs/cwmp.
+      TR069_SERVER: genieacs
       DB_HOST:    db-primary
       DB_PORT:    3306
       # Keep the application aligned with the database container even when an
@@ -416,6 +421,81 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    logging: *default-logging
+
+  # ── GenieACS: TR-069 management of customer routers ───────────────────────
+  # The unmodified GenieACS release the VigaBSS image carries in /opt/genieacs
+  # (AGPL-3.0, https://github.com/genieacs/genieacs), run as its own service.
+  # It shares the app's network, so it reaches routers through the WireGuard
+  # hub, and listens on loopback there: only the app can talk to it. Routers
+  # reach it through the app's /acs/cwmp, which checks their login first.
+  genieacs:
+    image: ${VIGABSS_IMAGE:-ghcr.io/vothalvino/vigabss:latest}
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    network_mode: service:app
+    depends_on:
+      app:
+        condition: service_started
+      genieacs-db:
+        condition: service_healthy
+    # 0 on a server too small for it (redeploy.sh sizes the services).
+    scale: ${VIGABSS_GENIEACS_REPLICAS:-1}
+    command: ['node', '/opt/genieacs/start.js']
+    environment:
+      NODE_ENV: production
+      GENIEACS_DB_HOST: genieacs-db
+      GENIEACS_DB_PASSWORD: ${GENIEACS_DB_PASSWORD:?GENIEACS_DB_PASSWORD is required - run sudo redeploy, which generates it}
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    healthcheck:
+      test: ['CMD', 'node', '/opt/genieacs/start.js', '--health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          cpus: '${VIGABSS_GENIEACS_CPUS:-1}'
+          memory: ${VIGABSS_GENIEACS_MEMORY:-512M}
+        reservations:
+          memory: 128M
+    logging: *default-logging
+
+  # GenieACS's own database. It holds what routers report; everything VigaBSS
+  # decides (logins, settings, firmware files) is in MySQL and app storage, so
+  # it is rebuilt from the routers' next check-ins if it is ever lost.
+  genieacs-db:
+    image: mongo:7.0.50-jammy@sha256:6906055e7ba07510fd90079afd6e7e77b353e8dc0b8a5d13954a9eae1a71a8b9
+    restart: unless-stopped
+    networks:
+      - backend
+    scale: ${VIGABSS_GENIEACS_REPLICAS:-1}
+    command: ['mongod', '--wiredTigerCacheSizeGB', '0.25', '--quiet']
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: genieacs
+      MONGO_INITDB_ROOT_PASSWORD: ${GENIEACS_DB_PASSWORD:?GENIEACS_DB_PASSWORD is required - run sudo redeploy, which generates it}
+    volumes:
+      - genieacs_db_data:/data/db
+    healthcheck:
+      # No credentials: ping answers without signing in.
+      test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.adminCommand({ ping: 1 }).ok || quit(1)']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: '${VIGABSS_GENIEACS_DB_CPUS:-1}'
+          memory: ${VIGABSS_GENIEACS_DB_MEMORY:-512M}
+        reservations:
+          memory: 128M
     logging: *default-logging
 
   # ── Nginx reverse proxy ───────────────────────────────────────────────────

@@ -12811,6 +12811,7 @@ CREATE TABLE IF NOT EXISTS cpe_devices (
     model_name          VARCHAR(100)    NULL,
     acs_username        VARCHAR(100)    NULL,
     acs_password_hash   VARCHAR(255)    NULL,
+    acs_device_id       VARCHAR(255)    NULL COMMENT 'The router''s id inside GenieACS, set at its first check-in (migration 072)',
     device_id           BIGINT UNSIGNED NULL COMMENT 'FK to devices table (indoor_cpe/outdoor_cpe types)',
     contract_id         BIGINT UNSIGNED NULL,
     inventory_item_id   BIGINT UNSIGNED NULL COMMENT 'Which inventory_items catalog product this serial IS — set when the unit is created from a PO receive or manual registration (migration 391)',
@@ -12875,6 +12876,19 @@ CREATE TABLE IF NOT EXISTS cpe_parameters (
     CONSTRAINT fk_cpe_parameters_org FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='TR-069 parameter tree per CPE (§8.1)';
 
+CREATE TABLE IF NOT EXISTS cpe_acs_logins (
+    id                  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    organization_id     BIGINT UNSIGNED NOT NULL,
+    username            VARCHAR(64)     NOT NULL COMMENT 'Typed into the router; unique over the whole installation',
+    password_encrypted  TEXT            NOT NULL COMMENT 'AES-256-GCM (utils/encryption.js)',
+    created_at          TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at          TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_cpe_acs_logins_org (organization_id),
+    UNIQUE KEY uq_cpe_acs_logins_username (username),
+    CONSTRAINT fk_cpe_acs_logins_org FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='The login an organization''s routers use to check in over TR-069 (migration 072)';
+
 CREATE TABLE IF NOT EXISTS cpe_tasks (
     id                  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     organization_id     BIGINT UNSIGNED NULL,
@@ -12885,6 +12899,7 @@ CREATE TABLE IF NOT EXISTS cpe_tasks (
     priority            TINYINT UNSIGNED NOT NULL DEFAULT 5 COMMENT '1=highest 10=lowest',
     result              JSON            NULL,
     error_message       TEXT            NULL,
+    acs_task_id         VARCHAR(64)     NULL COMMENT 'The GenieACS task that carries out this one (migration 072)',
     created_by          BIGINT UNSIGNED NULL,
     queued_at           DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
     started_at          DATETIME        NULL,
