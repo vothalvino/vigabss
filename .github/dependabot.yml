@@ -35,6 +35,19 @@ updates:
         dependency-type: development
         update-types: [minor, patch]
 
+  # The libraries of the GenieACS service (genieacs/package.json). GenieACS
+  # itself is upgraded by hand, see genieacs/fetch-release.js.
+  - package-ecosystem: npm
+    directory: /genieacs
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      genieacs:
+        patterns: ["*"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

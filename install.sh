@@ -20,6 +20,7 @@
 #   DB_ROOT_PASSWORD    MySQL root password          (auto-generated if omitted)
 #   MYSQL_REPL_PASSWORD MySQL replication password   (auto-generated if omitted)
 #   REDIS_PASSWORD      Redis password               (auto-generated if omitted)
+#   GENIEACS_DB_PASSWORD  Router-management database (auto-generated if omitted)
 #   JWT_SECRET          JWT signing secret           (auto-generated if omitted)
 #   ENCRYPTION_KEY      AES-256 key for at-rest secrets (auto-generated if omitted)
 #   WG_LISTEN_PORT      NAS WireGuard UDP port (random high port if omitted)
@@ -816,6 +817,7 @@ echo ""
 : "${DB_ROOT_PASSWORD:=$(gen_pass)}"
 : "${MYSQL_REPL_PASSWORD:=$(gen_pass)}"
 : "${REDIS_PASSWORD:=$(gen_pass)}"
+: "${GENIEACS_DB_PASSWORD:=$(gen_pass)}"
 : "${JWT_SECRET:=$(gen_secret)}"
 : "${ENCRYPTION_KEY:=$(openssl rand -hex 32)}"
 # ENCRYPTION_KEY uses hex (not base64) because the app expects a 64-char hex
@@ -925,6 +927,11 @@ if [[ "$REUSE_EXISTING_ENV" == "1" ]]; then
   if [[ -n "$_REQUESTED_CHANNEL" ]]; then
     set_env_value "$ENV_FILE" VIGABSS_CHANNEL "$VIGABSS_CHANNEL"
   fi
+  # A file written before GenieACS was part of VigaBSS has no password for it,
+  # and Compose refuses to start without one.
+  if [[ -z "$(get_env_value "$ENV_FILE" GENIEACS_DB_PASSWORD 2>/dev/null || true)" ]]; then
+    set_env_value "$ENV_FILE" GENIEACS_DB_PASSWORD "$GENIEACS_DB_PASSWORD"
+  fi
   log "Existing .env.prod preserved."
 else
   # Restrictive before the first byte is written. If the process is interrupted
@@ -974,6 +981,10 @@ MYSQL_REPL_PASSWORD=${MYSQL_REPL_PASSWORD}
 REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379
 REDIS_PASSWORD=${REDIS_PASSWORD}
 REDIS_MAXMEMORY=256mb
+
+# ---- GenieACS (TR-069 management of customer routers) ------------------------
+# Password of its own database. Generated once; do not change it.
+GENIEACS_DB_PASSWORD=${GENIEACS_DB_PASSWORD}
 
 # ---- JWT / Sessions ----------------------------------------------------------
 JWT_SECRET=${JWT_SECRET}
@@ -1494,7 +1505,7 @@ if [[ "$STANDBY_INSTALL" == "1" ]]; then
   fi
   # No local replica on a standby: the standby is itself the copy.
   info "Starting the remaining services..."
-  $COMPOSE up -d --scale db-replica=0
+  $COMPOSE up -d --scale db-replica=0 --scale genieacs=0 --scale genieacs-db=0
   if [[ "$USE_HOST_NGINX" != "1" ]]; then
     $COMPOSE up -d --no-deps --force-recreate nginx
   fi

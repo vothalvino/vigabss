@@ -121,6 +121,11 @@ router.get('/devices', requirePermission('cpe_devices.view'), async (req, res, n
       params.push(req.query.contract_id);
     }
 
+    if (req.query.device_id) {
+      conditions.push('d.device_id = ?');
+      params.push(req.query.device_id);
+    }
+
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
     const [rows] = await db.query(
       `SELECT d.*, i.name AS item_name, i.sku AS item_sku, c.name AS subscriber_name

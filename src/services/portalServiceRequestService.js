@@ -344,17 +344,20 @@ async function queueWifiPasswordCpeTask({ organizationId, contractId, newPasswor
   if (!contractId || !newPassword) return { queued: false };
   // Only a CPE in the request's own organization may receive the new PSK.
   const [cpeRows] = await db.query(
-    `SELECT id, organization_id FROM cpe_devices
+    `SELECT id, organization_id, acs_device_id FROM cpe_devices
      WHERE contract_id = ? AND organization_id <=> ? AND deleted_at IS NULL LIMIT 1`,
     [contractId, organizationId],
   );
   if (!cpeRows[0]) return { queued: false };
   const CpeTask = require('../models/CpeTask');
+  // Where this router keeps its Wi-Fi passwords, every band it has on; the
+  // usual place when the router has not said.
+  const known = await require('./routerControlService').wifiPasswordParameters(cpeRows[0], newPassword);
   const task = await CpeTask.create({
     organization_id: cpeRows[0].organization_id,
     cpe_device_id: cpeRows[0].id,
     task_type: 'set_parameter_values',
-    parameters: JSON.stringify([
+    parameters: JSON.stringify(known || [
       {
         name: 'InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.PreSharedKey.1.PreSharedKey',
         value: newPassword,

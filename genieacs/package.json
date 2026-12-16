@@ -1,0 +1,23 @@
+{
+  "name": "vigabss-genieacs-dependencies",
+  "version": "1.2.16",
+  "private": true,
+  "description": "The libraries GenieACS 1.2.16 needs, pinned by package-lock.json at patched versions. GenieACS itself is downloaded unmodified by the Dockerfile.",
+  "dependencies": {
+    "@breejs/later": "^4.2.0",
+    "@koa/bodyparser": "^5.1.2",
+    "@koa/router": "^13.1.1",
+    "bson": "^4.7.2",
+    "espresso-iisojs": "^1.0.8",
+    "iconv-lite": "^0.6.3",
+    "ipaddr.js": "^2.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "koa": "^2.16.4",
+    "koa-compress": "^5.2.1",
+    "koa-jwt": "^4.0.3",
+    "koa-send": "^5.0.1",
+    "mongodb": "^4.16.0",
+    "parsimmon": "^1.18.1",
+    "seedrandom": "^3.0.5"
+  }
+}

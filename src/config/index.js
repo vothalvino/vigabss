@@ -146,6 +146,12 @@ const config = {
   // device that has no credentials of its own yet — with this ACS-wide
   // credential. Without it, unknown CPEs cannot auto-register.
   acs: {
+    // Who speaks TR-069 to the routers: 'genieacs' (the service
+    // docker-compose.prod.yml runs beside the app) or 'builtin', the server in
+    // services/acsService.js, which the Helm chart and development still use.
+    server: process.env.TR069_SERVER === 'genieacs' ? 'genieacs' : 'builtin',
+    genieCwmpUrl: process.env.GENIEACS_CWMP_URL || 'http://127.0.0.1:7547/',
+    genieNbiUrl: process.env.GENIEACS_NBI_URL || 'http://127.0.0.1:7557/',
     username: process.env.ACS_USERNAME || '',
     password: process.env.ACS_PASSWORD || '',
     autoRegistrationsPerHour: parseIntEnv('ACS_AUTO_REGISTRATIONS_PER_HOUR', 30),

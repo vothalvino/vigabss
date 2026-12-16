@@ -302,3 +302,37 @@ describe('it can only withdraw a suggestion, never a decision', () => {
     expect(() => retire(path.join(dir, 'absent.env'))).not.toThrow();
   });
 });
+
+// ---------------------------------------------------------------------------
+// Passwords a new service needs on a server installed before it
+// ---------------------------------------------------------------------------
+describe('generate_managed_secrets', () => {
+  const run = file => execFileSync('bash', ['-c',
+    'set -euo pipefail; VIGABSS_LIB_ONLY=1 source "$1"; generate_managed_secrets "$2"', 'bash', SCRIPT, file], { encoding: 'utf8' });
+  const file = (text) => { const f = path.join(dir, 'secrets.env'); fs.writeFileSync(f, text, { mode: 0o600 }); return f; };
+  const password = f => /^GENIEACS_DB_PASSWORD=(.*)$/m.exec(fs.readFileSync(f, 'utf8'))[1];
+
+  it('adds a random password once, never prints it, and keeps the file private', () => {
+    const f = file('DB_PASSWORD=s3cret');
+    const out = run(f);
+    expect(password(f)).toMatch(/^[0-9a-f]{48}$/);
+    expect(out).not.toContain(password(f));
+    expect(fs.readFileSync(f, 'utf8').startsWith('DB_PASSWORD=s3cret\n')).toBe(true);
+    expect(fs.statSync(f).mode & 0o777).toBe(0o600);
+    const once = fs.readFileSync(f, 'utf8');
+    run(f);
+    expect(fs.readFileSync(f, 'utf8')).toBe(once);
+  });
+
+  it('never replaces a password that is already there', () => {
+    const f = file('GENIEACS_DB_PASSWORD=mine\n');
+    run(f);
+    expect(fs.readFileSync(f, 'utf8')).toBe('GENIEACS_DB_PASSWORD=mine\n');
+  });
+
+  it('fills in a key that was left empty', () => {
+    const f = file('GENIEACS_DB_PASSWORD=\n');
+    run(f);
+    expect(fs.readFileSync(f, 'utf8').trim().split('\n').pop()).toMatch(/^GENIEACS_DB_PASSWORD=[0-9a-f]{48}$/);
+  });
+});

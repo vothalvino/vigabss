@@ -35,7 +35,8 @@ function sizing(memMb, cpus) {
   return out;
 }
 const MEMORY = ['VIGABSS_DB_PRIMARY_MEMORY', 'VIGABSS_DB_REPLICA_MEMORY', 'VIGABSS_APP_MEMORY', 'VIGABSS_REDIS_MEMORY'];
-const total = (s) => MEMORY.reduce((sum, key) => sum + s[key], 0);
+const GENIEACS = ['VIGABSS_GENIEACS_MEMORY', 'VIGABSS_GENIEACS_DB_MEMORY'];
+const total = (s) => [...MEMORY, ...(s.VIGABSS_GENIEACS_REPLICAS ? GENIEACS : [])].reduce((sum, key) => sum + s[key], 0);
 
 const MACHINES = [[1960, 1], [1960, 2], [3828, 4], [7900, 4], [16000, 8], [32000, 16], [64000, 32], [128000, 64]];
 
@@ -90,6 +91,11 @@ test('the 4 GB server it was tuned on gets no less than the fixed allowances it 
   expect(s.DB_POOL_SIZE).toBe(20);
 });
 
+test('GenieACS stays off on a server too small for it', () => {
+  expect(sizing(1960, 2).VIGABSS_GENIEACS_REPLICAS).toBe(0);
+  expect(sizing(3828, 4).VIGABSS_GENIEACS_REPLICAS).toBe(1);
+});
+
 test('what a big machine cannot use in the app and Redis goes to the main database', () => {
   const s = sizing(128000, 64);
   expect(s.VIGABSS_APP_MEMORY).toBe(4096);
@@ -110,7 +116,7 @@ test('the block is appended, the operator\'s lines are untouched and the file ke
   apply(file);
   const after = fs.readFileSync(file, 'utf8');
   expect(after.startsWith(SECRETS)).toBe(true);
-  expect(after).toMatch(/# >>> vigabss sizing >>>\n[\s\S]*VIGABSS_DB_PRIMARY_MEMORY=1301M\n[\s\S]*# <<< vigabss sizing <<<\n$/);
+  expect(after).toMatch(/# >>> vigabss sizing >>>\n[\s\S]*VIGABSS_DB_PRIMARY_MEMORY=1148M\n[\s\S]*# <<< vigabss sizing <<<\n$/);
   expect(fs.statSync(file).mode & 0o777).toBe(0o600);
   expect(backups()).toHaveLength(1);
   expect(fs.readdirSync(dir).filter(f => f.includes('.sizing.'))).toEqual([]);
@@ -132,7 +138,7 @@ test('a resized machine replaces the block: one block, new values', () => {
   const after = fs.readFileSync(file, 'utf8');
   expect(after.match(/# >>> vigabss sizing >>>/g)).toHaveLength(1);
   expect(after.match(/^VIGABSS_DB_PRIMARY_MEMORY=/gm)).toHaveLength(1);
-  expect(after).toContain('VIGABSS_DB_PRIMARY_MEMORY=5440M');
+  expect(after).toContain('VIGABSS_DB_PRIMARY_MEMORY=5235M');
   expect(after.startsWith(SECRETS)).toBe(true);
 });
 
@@ -150,8 +156,8 @@ test('the installer\'s own REDIS_MAXMEMORY=256mb is not a choice: Redis is sized
   const file = envFile(`${SECRETS}REDIS_MAXMEMORY=256mb\n`);
   apply(file, 16000, 8);
   const after = fs.readFileSync(file, 'utf8');
-  expect(after).toContain('VIGABSS_REDIS_MEMORY=1088M');
-  expect(after).toContain('VIGABSS_REDIS_MAXMEMORY=544mb');
+  expect(after).toContain('VIGABSS_REDIS_MEMORY=1047M');
+  expect(after).toContain('VIGABSS_REDIS_MAXMEMORY=523mb');
 });
 
 test('a Redis cache size the operator chose keeps Redis exactly as it was', () => {
@@ -165,7 +171,7 @@ test('a Redis cache size the operator chose keeps Redis exactly as it was', () =
 test('VIGABSS_SIZING=manual leaves the file exactly as it is', () => {
   const file = envFile(SECRETS);
   apply(file);
-  const pinned = `VIGABSS_SIZING=manual\n${fs.readFileSync(file, 'utf8').replace('=1301M', '=2000M')}`;
+  const pinned = `VIGABSS_SIZING=manual\n${fs.readFileSync(file, 'utf8').replace('=1148M', '=2000M')}`;
   fs.writeFileSync(file, pinned);
   expect(apply(file, 16000, 8)).toMatch(/manual/);
   expect(fs.readFileSync(file, 'utf8')).toBe(pinned);

@@ -52482,6 +52482,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "device_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -52744,6 +52752,329 @@
         "responses": {
           "201": {
             "description": "CpeTask",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cpe-management/devices/{id}/router": {
+      "get": {
+        "tags": [
+          "CPE Management"
+        ],
+        "summary": "What a customer's router last reported: online, version, Wi-Fi networks, matching firmware and recent changes",
+        "operationId": "getRouterStatus",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RouterStatus",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cpe-management/devices/{id}/router/wifi": {
+      "put": {
+        "tags": [
+          "CPE Management"
+        ],
+        "summary": "Change the name or password of a router's Wi-Fi networks (applied at its next check-in)",
+        "operationId": "changeRouterWifi",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "routerControls_changeRouterWifi",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "CpeTask",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The router never checked in, or the router service is not answering",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cpe-management/devices/{id}/router/reboot": {
+      "post": {
+        "tags": [
+          "CPE Management"
+        ],
+        "summary": "Restart a router",
+        "operationId": "rebootRouter",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "CpeTask",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The router never checked in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cpe-management/devices/{id}/router/firmware": {
+      "post": {
+        "tags": [
+          "CPE Management"
+        ],
+        "summary": "Install a firmware version on one router",
+        "operationId": "updateRouterFirmware",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "routerControls_updateRouterFirmware",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "CpeTask",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Firmware for another model, or an update already under way",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cpe-management/router-connection": {
+      "get": {
+        "tags": [
+          "CPE Management"
+        ],
+        "summary": "The address and user name routers check in with, and whether the router service runs",
+        "operationId": "getRouterConnection",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RouterConnection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cpe-management/router-connection/password": {
+      "post": {
+        "tags": [
+          "CPE Management"
+        ],
+        "summary": "Show the password routers check in with (recorded in the audit log)",
+        "operationId": "revealRouterPassword",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RouterConnectionPassword",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cpe-management/router-connection/new-password": {
+      "post": {
+        "tags": [
+          "CPE Management"
+        ],
+        "summary": "Replace the password routers check in with",
+        "operationId": "changeRouterPassword",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RouterConnectionPassword",
             "content": {
               "application/json": {
                 "schema": {
@@ -96869,7 +97200,7 @@
             "minimum": 1
           },
           "target_device_ids": {
-            "type": "object"
+            "type": "string"
           },
           "scheduled_at": {
             "type": "string",
@@ -96910,7 +97241,7 @@
             "minimum": 1
           },
           "target_device_ids": {
-            "type": "object"
+            "type": "string"
           },
           "scheduled_at": {
             "type": "string",
@@ -109629,6 +109960,35 @@
         },
         "required": [
           "permission_ids"
+        ]
+      },
+      "routerControls_changeRouterWifi": {
+        "type": "object",
+        "properties": {
+          "keys": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "keys"
+        ]
+      },
+      "routerControls_updateRouterFirmware": {
+        "type": "object",
+        "properties": {
+          "firmware_version_id": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "firmware_version_id"
         ]
       },
       "satCatalogs_catalogSearch": {

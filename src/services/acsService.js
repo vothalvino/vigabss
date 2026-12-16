@@ -25,6 +25,7 @@ const cpeDiagnosticsService = require('./cpeDiagnosticsService');
 const cpeSessionLogService = require('./cpeSessionLogService');
 const cpeInventoryService = require('./cpeInventoryService');
 const cacheService = require('./cacheService');
+const genie = require('./genieAcsClient');
 const logger = require('../utils/logger').child({ service: 'acsService' });
 
 // ---------------------------------------------------------------------------
@@ -188,7 +189,7 @@ async function dispatchNextOrEnd(res, cpeDevice, remoteIp) {
  */
 async function reapStuckTasks(organizationId, { olderThanMinutes = 30 } = {}) {
   const [stuck] = await db.query(
-    `SELECT id, task_type, parameters, organization_id FROM cpe_tasks
+    `SELECT id, task_type, parameters, organization_id, acs_task_id FROM cpe_tasks
       WHERE organization_id <=> ? AND status = 'in_progress'
         AND started_at < (NOW() - INTERVAL ? MINUTE)`,
     [organizationId, olderThanMinutes],
@@ -200,6 +201,8 @@ async function reapStuckTasks(organizationId, { olderThanMinutes = 30 } = {}) {
         WHERE id = ? AND status = 'in_progress'`,
       [task.id],
     );
+    // Reported as failed, so it must not run when the router comes back.
+    if (r.affectedRows === 1 && task.acs_task_id) await genie.deleteTask(task.acs_task_id).catch(() => {});
     if (r.affectedRows === 1 && task.task_type === 'set_parameter_values') {
       await require('./portalServiceRequestService').settleWifiRequestForTask(task.id, false, 'No response from the CPE');
     }
@@ -515,6 +518,9 @@ async function handleCwmpRequest(req, res) {
 }
 
 module.exports = {
+  parseBasicAuth,
+  challenge,
+  takeAutoRegistration,
   handleCwmpRequest,
   reapStuckTasks,
   verifyAcsCredentials,

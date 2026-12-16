@@ -6,6 +6,7 @@ graphify-out/
 
 # npm lockfiles superseded by pnpm-lock.yaml
 package-lock.json
+!genieacs/package-lock.json
 
 # Environment
 .env

@@ -2401,7 +2401,7 @@ function generateSpec() {
             pageParam(),
             { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 200, default: 25 } },
             ...['status', 'manufacturer', 'model_name', 'lifecycle_state', 'serial_number'].map(name => ({ name, in: 'query', required: false, schema: { type: 'string' } })),
-            ...['inventory_item_id', 'subscriber_id', 'contract_id'].map(name => ({ name, in: 'query', required: false, schema: { type: 'integer' } })),
+            ...['inventory_item_id', 'subscriber_id', 'contract_id', 'device_id'].map(name => ({ name, in: 'query', required: false, schema: { type: 'integer' } })),
           ],
           responses: r200('CpeDevice[]'),
         },
@@ -2418,6 +2418,27 @@ function generateSpec() {
       '/cpe-management/devices/{id}/tasks': {
         get: { tags: ['CPE Management'], summary: 'List pending/completed tasks for a device', operationId: 'listCpeTasks', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: r200('CpeTask[]') },
         post: { tags: ['CPE Management'], summary: 'Queue a task for a device (e.g. GetParameterValues, Reboot)', operationId: 'createCpeTask', security: [{ bearerAuth: [] }], parameters: [idParam()], requestBody: jsonBody('cpeTasks_createCpeTask'), responses: r201('CpeTask') },
+      },
+      '/cpe-management/devices/{id}/router': {
+        get: { tags: ['CPE Management'], summary: 'What a customer\'s router last reported: online, version, Wi-Fi networks, matching firmware and recent changes', operationId: 'getRouterStatus', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: r200('RouterStatus') },
+      },
+      '/cpe-management/devices/{id}/router/wifi': {
+        put: { tags: ['CPE Management'], summary: 'Change the name or password of a router\'s Wi-Fi networks (applied at its next check-in)', operationId: 'changeRouterWifi', security: [{ bearerAuth: [] }], parameters: [idParam()], requestBody: jsonBody('routerControls_changeRouterWifi'), responses: { ...r202('CpeTask'), 409: errorResponse('The router never checked in, or the router service is not answering') } },
+      },
+      '/cpe-management/devices/{id}/router/reboot': {
+        post: { tags: ['CPE Management'], summary: 'Restart a router', operationId: 'rebootRouter', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: { ...r202('CpeTask'), 409: errorResponse('The router never checked in') } },
+      },
+      '/cpe-management/devices/{id}/router/firmware': {
+        post: { tags: ['CPE Management'], summary: 'Install a firmware version on one router', operationId: 'updateRouterFirmware', security: [{ bearerAuth: [] }], parameters: [idParam()], requestBody: jsonBody('routerControls_updateRouterFirmware'), responses: { ...r202('CpeTask'), 409: errorResponse('Firmware for another model, or an update already under way') } },
+      },
+      '/cpe-management/router-connection': {
+        get: { tags: ['CPE Management'], summary: 'The address and user name routers check in with, and whether the router service runs', operationId: 'getRouterConnection', security: [{ bearerAuth: [] }], responses: r200('RouterConnection') },
+      },
+      '/cpe-management/router-connection/password': {
+        post: { tags: ['CPE Management'], summary: 'Show the password routers check in with (recorded in the audit log)', operationId: 'revealRouterPassword', security: [{ bearerAuth: [] }], responses: r200('RouterConnectionPassword') },
+      },
+      '/cpe-management/router-connection/new-password': {
+        post: { tags: ['CPE Management'], summary: 'Replace the password routers check in with', operationId: 'changeRouterPassword', security: [{ bearerAuth: [] }], responses: r200('RouterConnectionPassword') },
       },
       '/cpe-management/devices/batch-parameter-push': {
         post: { tags: ['CPE Management'], summary: 'Push SetParameterValues tasks to multiple devices', operationId: 'batchParameterPush', security: [{ bearerAuth: [] }], requestBody: jsonBody('cpeBatchPush'), responses: r200('BatchPushResult') },

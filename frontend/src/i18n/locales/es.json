@@ -4571,11 +4571,65 @@
     "confirmDelete": "¿Eliminar este registro?",
     "notes": "Notas"
   },
+  "routerPanel": {
+    "title": "Router",
+    "notManaged": "Este router todavía no se ha reportado. Escriba en él la dirección y el acceso de Gestión de CPE → Conexión.",
+    "online": "En línea",
+    "offline": "Sin conexión",
+    "lastSeen": "Visto por última vez {{when}}",
+    "serviceDown": "El servicio de routers no responde. Los cambios esperan hasta que vuelva.",
+    "version": "Versión {{version}}",
+    "wifi": "Wi-Fi",
+    "noWifi": "El router todavía no ha informado sus redes Wi-Fi.",
+    "unnamed": "Sin nombre",
+    "off": "apagada",
+    "changeWifi": "Cambiar Wi-Fi",
+    "reboot": "Reiniciar",
+    "updateFirmware": "Actualizar firmware",
+    "install": "Instalar",
+    "recent": "Cambios recientes",
+    "networks": "Redes a cambiar",
+    "newName": "Nombre nuevo",
+    "leaveEmpty": "Déjelo vacío para conservar el actual.",
+    "newPassword": "Contraseña nueva",
+    "passwordHint": "De 8 a 63 caracteres, sin acentos. Déjela vacía para conservar la actual.",
+    "wifiWarning": "Todos los equipos de la casa tendrán que conectarse de nuevo con los datos nuevos.",
+    "rebootWarning": "El cliente se queda sin internet uno o dos minutos mientras el router reinicia.",
+    "firmwareVersion": "Versión a instalar",
+    "firmwareWarning": "El cliente se queda sin internet mientras el router la instala, normalmente unos minutos. El router no debe apagarse mientras tanto.",
+    "task": {
+      "reboot": "Reinicio",
+      "factory_reset": "Restablecer de fábrica",
+      "set_parameter_values": "Cambio de Wi-Fi o ajustes",
+      "download": "Actualización de firmware"
+    },
+    "status": {
+      "queued": "Esperando al router",
+      "in_progress": "Aplicándose",
+      "awaiting_transfer": "Instalándose",
+      "done": "Hecho",
+      "failed": "Falló"
+    }
+  },
+  "routerConnection": {
+    "title": "Conexión de routers",
+    "running": "Servicio de routers funcionando",
+    "stopped": "Servicio de routers detenido",
+    "stoppedHelp": "Por ahora los routers no pueden reportarse ni recibir cambios. El servicio necesita un servidor con al menos 3 GB de memoria.",
+    "help": "Escriba estos datos en la página TR-069 (también llamada CWMP o ACS) del router del cliente. Después aparece solo en la lista de equipos.",
+    "url": "Dirección",
+    "username": "Usuario",
+    "password": "Contraseña",
+    "show": "Mostrar",
+    "replace": "Contraseña nueva",
+    "replaceWarning": "Los routers configurados con la contraseña actual dejan de reportarse hasta que se escriba en ellos la nueva."
+  },
   "cpeManagement": {
     "title": "Gestión de CPE",
     "subtitle": "Equipos CPE por TR-069: registra equipos, actualiza firmware en campañas, define perfiles de aprovisionamiento, ejecuta diagnósticos y sigue cada equipo del almacén al reemplazo.",
     "tabs": {
       "devices": "Dispositivos CPE",
+      "connection": "Conexión",
       "firmware": "Firmware",
       "campaigns": "Campañas",
       "profiles": "Perfiles",
@@ -4583,6 +4637,7 @@
       "lifecycle": "Ciclo de vida"
     },
     "devices": {
+      "open": "Abrir",
       "title": "Dispositivos CPE",
       "newDevice": "Registrar Dispositivo",
       "createTitle": "Registrar Dispositivo CPE",
@@ -8737,6 +8792,7 @@
       "create": "Creado",
       "update": "Actualizado",
       "partial_update": "Actualizado en parte",
+      "reveal": "Mostrado",
       "delete": "Eliminado",
       "soft_delete": "Archivado",
       "restore": "Restaurado",

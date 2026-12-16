@@ -4571,11 +4571,65 @@
     "confirmDelete": "Delete this record?",
     "notes": "Notes"
   },
+  "routerPanel": {
+    "title": "Router",
+    "notManaged": "This router has not checked in yet. Type the address and login from CPE Management → Connection into it.",
+    "online": "Online",
+    "offline": "Offline",
+    "lastSeen": "Last seen {{when}}",
+    "serviceDown": "The router service is not answering. Changes wait until it is back.",
+    "version": "Version {{version}}",
+    "wifi": "Wi-Fi",
+    "noWifi": "The router has not reported its Wi-Fi networks yet.",
+    "unnamed": "No name",
+    "off": "off",
+    "changeWifi": "Change Wi-Fi",
+    "reboot": "Reboot",
+    "updateFirmware": "Update firmware",
+    "install": "Install",
+    "recent": "Recent changes",
+    "networks": "Networks to change",
+    "newName": "New name",
+    "leaveEmpty": "Leave empty to keep the current one.",
+    "newPassword": "New password",
+    "passwordHint": "8 to 63 characters, without accents. Leave empty to keep the current one.",
+    "wifiWarning": "Every device in the house has to be connected again with the new details.",
+    "rebootWarning": "The customer loses internet for a minute or two while the router restarts.",
+    "firmwareVersion": "Version to install",
+    "firmwareWarning": "The customer loses internet while the router installs it, usually a few minutes. The router must not be switched off meanwhile.",
+    "task": {
+      "reboot": "Reboot",
+      "factory_reset": "Factory reset",
+      "set_parameter_values": "Wi-Fi or settings change",
+      "download": "Firmware update"
+    },
+    "status": {
+      "queued": "Waiting for the router",
+      "in_progress": "Being applied",
+      "awaiting_transfer": "Installing",
+      "done": "Done",
+      "failed": "Failed"
+    }
+  },
+  "routerConnection": {
+    "title": "Router connection",
+    "running": "Router service running",
+    "stopped": "Router service stopped",
+    "stoppedHelp": "Routers cannot check in or receive changes right now. The service needs a server with at least 3 GB of memory.",
+    "help": "Type these into the TR-069 (also called CWMP or ACS) page of a customer's router. It then appears in the device list by itself.",
+    "url": "Address",
+    "username": "User name",
+    "password": "Password",
+    "show": "Show",
+    "replace": "New password",
+    "replaceWarning": "Every router set up with the current password stops checking in until the new one is typed into it."
+  },
   "cpeManagement": {
     "title": "CPE Management",
     "subtitle": "CPE devices over TR-069: register devices, upgrade firmware in campaigns, set provisioning profiles, run diagnostics, and follow each device from stock to swap.",
     "tabs": {
       "devices": "CPE Devices",
+      "connection": "Connection",
       "firmware": "Firmware",
       "campaigns": "Campaigns",
       "profiles": "Profiles",
@@ -4583,6 +4637,7 @@
       "lifecycle": "Lifecycle"
     },
     "devices": {
+      "open": "Open",
       "title": "CPE Devices",
       "newDevice": "Register Device",
       "createTitle": "Register CPE Device",
@@ -8743,6 +8798,7 @@
       "create": "Created",
       "update": "Updated",
       "partial_update": "Partly updated",
+      "reveal": "Revealed",
       "delete": "Deleted",
       "soft_delete": "Archived",
       "restore": "Restored",

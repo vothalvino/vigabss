@@ -4571,11 +4571,65 @@
     "confirmDelete": "Excluir este registro?",
     "notes": "Observações"
   },
+  "routerPanel": {
+    "title": "Roteador",
+    "notManaged": "Este roteador ainda não se conectou. Digite nele o endereço e o acesso de Gestão de CPE → Conexão.",
+    "online": "Online",
+    "offline": "Offline",
+    "lastSeen": "Visto pela última vez {{when}}",
+    "serviceDown": "O serviço de roteadores não responde. As alterações aguardam até ele voltar.",
+    "version": "Versão {{version}}",
+    "wifi": "Wi-Fi",
+    "noWifi": "O roteador ainda não informou suas redes Wi-Fi.",
+    "unnamed": "Sem nome",
+    "off": "desligada",
+    "changeWifi": "Alterar Wi-Fi",
+    "reboot": "Reiniciar",
+    "updateFirmware": "Atualizar firmware",
+    "install": "Instalar",
+    "recent": "Alterações recentes",
+    "networks": "Redes a alterar",
+    "newName": "Novo nome",
+    "leaveEmpty": "Deixe vazio para manter o atual.",
+    "newPassword": "Nova senha",
+    "passwordHint": "De 8 a 63 caracteres, sem acentos. Deixe vazia para manter a atual.",
+    "wifiWarning": "Todos os aparelhos da casa terão que se conectar de novo com os novos dados.",
+    "rebootWarning": "O cliente fica sem internet por um ou dois minutos enquanto o roteador reinicia.",
+    "firmwareVersion": "Versão a instalar",
+    "firmwareWarning": "O cliente fica sem internet enquanto o roteador instala, normalmente alguns minutos. O roteador não pode ser desligado nesse tempo.",
+    "task": {
+      "reboot": "Reinício",
+      "factory_reset": "Restauração de fábrica",
+      "set_parameter_values": "Alteração de Wi-Fi ou ajustes",
+      "download": "Atualização de firmware"
+    },
+    "status": {
+      "queued": "Aguardando o roteador",
+      "in_progress": "Sendo aplicada",
+      "awaiting_transfer": "Instalando",
+      "done": "Concluída",
+      "failed": "Falhou"
+    }
+  },
+  "routerConnection": {
+    "title": "Conexão dos roteadores",
+    "running": "Serviço de roteadores funcionando",
+    "stopped": "Serviço de roteadores parado",
+    "stoppedHelp": "No momento os roteadores não conseguem se conectar nem receber alterações. O serviço precisa de um servidor com pelo menos 3 GB de memória.",
+    "help": "Digite estes dados na página TR-069 (também chamada CWMP ou ACS) do roteador do cliente. Depois ele aparece sozinho na lista de equipamentos.",
+    "url": "Endereço",
+    "username": "Usuário",
+    "password": "Senha",
+    "show": "Mostrar",
+    "replace": "Nova senha",
+    "replaceWarning": "Os roteadores configurados com a senha atual param de se conectar até que a nova seja digitada neles."
+  },
   "cpeManagement": {
     "title": "Gerenciamento de CPE",
     "subtitle": "Equipamentos CPE por TR-069: registre equipamentos, atualize firmware em campanhas, defina perfis de provisionamento, execute diagnósticos e acompanhe cada equipamento do estoque à troca.",
     "tabs": {
       "devices": "Dispositivos CPE",
+      "connection": "Conexão",
       "firmware": "Firmware",
       "campaigns": "Campanhas",
       "profiles": "Perfis",
@@ -4583,6 +4637,7 @@
       "lifecycle": "Ciclo de vida"
     },
     "devices": {
+      "open": "Abrir",
       "title": "Dispositivos CPE",
       "newDevice": "Registrar Dispositivo",
       "createTitle": "Registrar Dispositivo CPE",
@@ -8737,6 +8792,7 @@
       "create": "Criado",
       "update": "Atualizado",
       "partial_update": "Atualizado em parte",
+      "reveal": "Mostrado",
       "delete": "Excluído",
       "soft_delete": "Arquivado",
       "restore": "Restaurado",

@@ -8,7 +8,7 @@ const createCpeFirmwareCampaign = {
   target_manufacturer: { type: 'string', max: 100 },
   target_model: { type: 'string', max: 100 },
   target_profile_id: { type: 'number', min: 1 },
-  target_device_ids: { type: 'object' },
+  target_device_ids: { type: 'array' },
   scheduled_at: { type: 'string', max: 30 },
   notes: { type: 'string', max: 10000 },
 };
@@ -19,7 +19,7 @@ const updateCpeFirmwareCampaign = {
   target_manufacturer: { type: 'string', max: 100 },
   target_model: { type: 'string', max: 100 },
   target_profile_id: { type: 'number', min: 1 },
-  target_device_ids: { type: 'object' },
+  target_device_ids: { type: 'array' },
   // No status: start and cancel have their own routes (NET-26).
   scheduled_at: { type: 'string', max: 30 },
   notes: { type: 'string', max: 10000 },

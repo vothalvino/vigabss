@@ -212,6 +212,41 @@ MANAGED_ENV_RETIRE=(
   # (none currently)
 )
 
+# Secrets this script may GENERATE into an existing .env.prod.
+#
+# A release that adds a service with its own password has to reach servers
+# installed before it. Each key here gets a random value ONCE, when the file
+# has no value for it; a value already there is never read or changed.
+#
+# Format: KEY|one-line explanation written into the file as a comment.
+GENERATED_SECRET_KEYS=(
+  "GENIEACS_DB_PASSWORD|Password of the GenieACS (router management) database. Generated once; do not change it."
+)
+
+generate_managed_secrets() {
+  local env_file="$1" entry key comment value backed_up=0
+  [[ -f "$env_file" ]] || return 0
+  for entry in "${GENERATED_SECRET_KEYS[@]}"; do
+    key="${entry%%|*}"; comment="${entry#*|}"
+    if grep -qE "^[[:space:]]*(export[[:space:]]+)?${key}[[:space:]]*=[[:space:]]*[^[:space:]#]" "$env_file"; then
+      continue
+    fi
+    if [[ ! -w "$env_file" ]]; then
+      echo "error: cannot write $env_file to add ${key}" >&2
+      return 1
+    fi
+    value="$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
+    [[ "${#value}" -eq 48 ]] || { echo "error: could not generate ${key}" >&2; return 1; }
+    if (( ! backed_up )); then
+      cp -p "$env_file" "${env_file}.bak-$(date +%Y%m%d-%H%M%S)"
+      backed_up=1
+    fi
+    [[ -z "$(tail -c1 "$env_file")" ]] || printf '\n' >>"$env_file"
+    printf '\n# %s\n%s=%s\n' "$comment" "$key" "$value" >>"$env_file"
+    echo "    + generated ${key}"
+  done
+}
+
 # Append any managed setting the operator's .env.prod does not already mention.
 #
 # Rules that make this safe to run against a live secrets file:
@@ -736,12 +771,22 @@ sizing_buffer_pool() {
 compute_sizing() {
   local mem="$1" cpus="$2" with_replica="${3:-1}"
   local reserve usable primary replica app redis spare half quarter pool_size redis_cpus
+  local genie=0 genie_db=0 genie_replicas=0
 
   (( cpus >= 1 )) || cpus=1
   # The operating system, Docker, nginx, certbot and the page cache.
   reserve="$(sizing_max 512 $(( mem * 15 / 100 )))"
   usable=$(( mem - reserve ))
   (( usable > 0 )) || usable=0
+
+  # GenieACS and its database. A server below 3 GB has no room for them, so
+  # they stay off there. The shares below leave an eighth unassigned, which
+  # covers the rest of what is not taken off here.
+  if (( mem >= 3000 )); then
+    genie=384; genie_db=384; genie_replicas=1
+    if (( mem >= 7000 )); then genie=512; genie_db=512; fi
+    [[ "$with_replica" == "0" ]] || usable=$(( usable - genie ))
+  fi
 
   primary="$(sizing_max 640 $(( usable * 40 / 100 )))"
   replica="$(sizing_max 384 $(( usable * 20 / 100 )))"
@@ -778,6 +823,11 @@ VIGABSS_APP_CPUS=${quarter}
 VIGABSS_REDIS_MEMORY=${redis}M
 VIGABSS_REDIS_CPUS=${redis_cpus}
 VIGABSS_REDIS_MAXMEMORY=$(( redis / 2 ))mb
+VIGABSS_GENIEACS_REPLICAS=${genie_replicas}
+VIGABSS_GENIEACS_MEMORY=$(sizing_max 256 "$genie")M
+VIGABSS_GENIEACS_CPUS=1
+VIGABSS_GENIEACS_DB_MEMORY=$(sizing_max 384 "$genie_db")M
+VIGABSS_GENIEACS_DB_CPUS=1
 DB_POOL_SIZE=${pool_size}
 SIZING
 }
@@ -897,6 +947,10 @@ if [[ "$REDEPLOY_REEXEC" != "1" \
 fi
 
 resolve_host_nginx_mode
+
+# Before the first Compose command: Compose refuses a file whose required
+# passwords are missing.
+generate_managed_secrets "$ENV_FILE" || exit 1
 
 echo "==> Sizing the services to this server"
 apply_sizing "$ENV_FILE"
@@ -1240,7 +1294,7 @@ fi  # not a standby
 echo "==> Starting containers"
 if (( STANDBY_MODE )); then
   # The standby is itself the copy; it runs no replica of its own.
-  dc up -d --scale db-replica=0
+  dc up -d --scale db-replica=0 --scale genieacs=0 --scale genieacs-db=0
 else
   dc up -d
 fi

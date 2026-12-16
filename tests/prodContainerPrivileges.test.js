@@ -53,6 +53,27 @@ describe('production container least privilege', () => {
     }
   });
 
+  test('GenieACS runs unprivileged, unpublished, and with only its own database password', () => {
+    const genie = base.services.genieacs;
+    const db = base.services['genieacs-db'];
+    expect(genie).not.toHaveProperty('user');
+    expect(genie.cap_drop).toEqual(['ALL']);
+    expect(genie).not.toHaveProperty('cap_add');
+    expect(genie.read_only).toBe(true);
+    expect(genie.network_mode).toBe('service:app');
+    expect(genie).not.toHaveProperty('ports');
+    expect(genie).not.toHaveProperty('env_file');
+    expect(Object.keys(genie.environment).sort()).toEqual(['GENIEACS_DB_HOST', 'GENIEACS_DB_PASSWORD', 'NODE_ENV']);
+    expect(db).not.toHaveProperty('ports');
+    expect(db.networks).toEqual(['backend']);
+    expect(base.services.app.environment.GENIEACS_DB_PASSWORD).toBe('');
+    expect(base.services.app.environment.TR069_SERVER).toBe('genieacs');
+    // Its API asks nobody for a login: every part listens on loopback only.
+    const start = fs.readFileSync(path.join(ROOT, 'genieacs/start.js'), 'utf8');
+    expect(start).toContain("const LOOPBACK = '127.0.0.1';");
+    expect(start).toContain('env[`GENIEACS_${key}_INTERFACE`] = LOOPBACK;');
+  });
+
   test('MySQL and Redis remain internal and are never published on the host', () => {
     expect(base.networks.backend.internal).toBe(true);
     for (const serviceName of ['db-primary', 'db-replica', 'redis']) {

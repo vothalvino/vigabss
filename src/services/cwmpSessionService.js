@@ -219,12 +219,17 @@ async function processTaskResponse(task, responsePayload) {
  * @param {number|null} orgId
  */
 async function applyZeroTouchProvisioning(cpeDevice, orgId) {
-  // Find a matching profile: org-scoped first, then global, matched on manufacturer
+  // Find a matching profile: org-scoped first, then global, matched on manufacturer.
+  // The global ones are the examples every install ships with: they set a
+  // network name and the WAN mode. A router that checks in with GenieACS may
+  // already be at work in a customer's house, so only a profile the
+  // organization made itself is applied without anyone asking.
+  const ownOnly = require('./genieAcsClient').enabled();
   const [profiles] = await db.query(
     `SELECT * FROM cpe_profiles
      WHERE deleted_at IS NULL
        AND status = 'active'
-       AND (organization_id = ? OR organization_id IS NULL)
+       AND ${ownOnly ? 'organization_id = ?' : '(organization_id = ? OR organization_id IS NULL)'}
        AND (manufacturer = ? OR manufacturer IS NULL)
      ORDER BY organization_id IS NULL ASC, manufacturer IS NULL ASC
      LIMIT 1`,

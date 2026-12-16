@@ -173,6 +173,7 @@ const oltManagementRoutes = require('./routes/oltManagement');
 const onuManagementRoutes = require('./routes/onuManagement');
 const fiberPlantRoutes = require('./routes/fiberPlantManagement');
 const cpeManagementRoutes = require('./routes/cpeManagement');
+const routerControlsRoutes = require('./routes/routerControls');
 const cpeProfileRoutes = require('./routes/cpeProfiles');
 const wirelessManagementRoutes = require('./routes/wirelessManagement');
 const qualityClassRoutes = require('./routes/qualityClasses');
@@ -665,12 +666,23 @@ app.get('/health/ready', async (_req, res) => {
 // ACS (CWMP/TR-069) endpoint — OUTSIDE authenticated /api/v1 surface
 // CPEs send text/xml. The body is read only as bounded text; other content
 // types answer 415 (NET-05). Every message must authenticate (NET-04).
+// With TR069_SERVER=genieacs the message is passed on to GenieACS after that
+// check, as the bytes the CPE sent; otherwise the built-in server answers it.
 // ---------------------------------------------------------------------------
-app.post('/acs/cwmp',
-  acsLimiter,
-  acsService.requireCwmpContentType,
-  express.text({ type: acsService.isCwmpBody, limit: config.acs?.maxBody || '512kb' }),
-  acsService.handleCwmpRequest);
+const acsBody = { type: acsService.isCwmpBody, limit: config.acs?.maxBody || '512kb' };
+if (config.acs?.server === 'genieacs') {
+  app.post('/acs/cwmp',
+    acsLimiter,
+    acsService.requireCwmpContentType,
+    express.raw(acsBody),
+    require('./services/genieAcsProxyService').handleCwmpRequest);
+} else {
+  app.post('/acs/cwmp',
+    acsLimiter,
+    acsService.requireCwmpContentType,
+    express.text(acsBody),
+    acsService.handleCwmpRequest);
+}
 
 // ---------------------------------------------------------------------------
 // API routes — build a single v1 router, mount at /api and /api/v1
@@ -851,6 +863,7 @@ v1.use('/olt-management', oltManagementRoutes);
 v1.use('/onu-management', onuManagementRoutes);
 v1.use('/fiber-plant', fiberPlantRoutes);
 v1.use('/cpe-management', cpeManagementRoutes);
+v1.use('/cpe-management', routerControlsRoutes);
 v1.use('/cpe-profiles', cpeProfileRoutes);
 v1.use('/wireless', wirelessManagementRoutes);
 v1.use('/quality-classes', qualityClassRoutes);

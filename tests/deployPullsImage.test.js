@@ -278,7 +278,7 @@ describe('the installer does not compile on the target box', () => {
     expect(reuseBlock).toContain('get_env_value "$ENV_FILE" JWT_ALGORITHM');
     expect(install).toContain('Existing .env.prod preserved.');
     const setters = install.split('\n').filter(l => /^\s*set_env_value\s/.test(l));
-    expect(setters.some(line => /DB_PASSWORD|DB_ROOT_PASSWORD|ENCRYPTION_KEY/.test(line))).toBe(false);
+    expect(setters.some(line => /\b(DB_PASSWORD|DB_ROOT_PASSWORD|ENCRYPTION_KEY)\b/.test(line))).toBe(false);
     expect(setters).toContain('    set_env_value "$ENV_FILE" JWT_SECRET "$JWT_SECRET" before-jwt-repair');
   });
 
