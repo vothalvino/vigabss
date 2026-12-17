@@ -5,6 +5,10 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.88 — 2026-12-16
+
+- **GenieACS uses a newer text-decoding library.** `iconv-lite` goes from 0.6.3 to 0.7.3; GenieACS itself is unchanged.
+
 ## 0.1.0-alpha.87 — 2026-12-16
 
 - **Customers' routers can be managed from VigaBSS, through GenieACS.** VigaBSS now runs GenieACS, the widely used open-source TR-069 server, beside itself. New installs include it, and an update adds it to existing servers with a password it generates.
