@@ -19,6 +19,7 @@ const SRC = resolve(__dirname, '..');
 // Non-modal popovers: they do not block the page, so focus is not trapped.
 const POPOVERS: Record<string, string> = {
   'components/NotificationBell.tsx': 'the notifications dropdown',
+  'components/WarningCenter.tsx': 'the warnings dropdown',
 };
 
 function tsxFiles(dir: string, out: string[] = []): string[] {

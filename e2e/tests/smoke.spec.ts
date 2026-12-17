@@ -233,7 +233,8 @@ test('full operator workflow smoke test', async ({ page, request }) => {
   await page.goto('/cash-reconciliation');
   await expect(page.getByRole('heading', { name: /^cashier$/i })).toBeVisible({ timeout: 15_000 });
   // A retry of this test finds the cashier its first attempt opened.
-  const alreadyOpen = await page.getByTestId('my-cashier-bar').isVisible({ timeout: 3_000 }).catch(() => false);
+  const alreadyOpen = await page.getByTestId('warning-my-cashier')
+    .waitFor({ state: 'attached', timeout: 3_000 }).then(() => true, () => false);
   if (!alreadyOpen) {
     await page.getByRole('button', { name: /open my cashier/i }).click();
     const cashierDialog = page.getByRole('dialog', { name: /open cashier/i });
@@ -241,8 +242,12 @@ test('full operator workflow smoke test', async ({ page, request }) => {
     await cashierDialog.getByRole('button', { name: /^open cashier$/i }).click();
     await expect(cashierDialog).not.toBeVisible({ timeout: 15_000 });
   }
-  // The reminder that a cashier is open shows on every page from now on.
-  await expect(page.getByTestId('my-cashier-bar')).toBeVisible({ timeout: 15_000 });
+  // The reminder that a cashier is open is under the warning icon on every page
+  // from now on.
+  await page.getByRole('button', { name: /^\d+ warnings?/i }).click({ timeout: 15_000 });
+  await expect(page.getByTestId('warning-my-cashier')).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('warning-my-cashier')).toBeHidden();
 
   // -------------------------------------------------------------------------
   // Step 6 — Payments → Record Payment for our test client

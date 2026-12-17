@@ -18,8 +18,9 @@ vi.mock('../cashierReminderData', () => ({
 const open = (over: Partial<MyCashier> = {}): MyCashier => ({
   id: 7, opened_at: '2026-11-25T15:02:00Z', hours_open: 3, expected_total: 3450, max_open_hours: 16, overdue: false, ...over,
 });
-const mockApiGet = vi.fn();
-vi.mock('@/api/client', () => ({ api: { GET: (...args: unknown[]) => mockApiGet(...args) }, authedFetch: vi.fn() }));
+const mockApiFetch = vi.fn();
+vi.mock('@/api/apiFetch', () => ({ apiFetch: (...args: unknown[]) => mockApiFetch(...args) }));
+vi.mock('@/api/client', () => ({ authedFetch: vi.fn() }));
 let user: Record<string, unknown>;
 vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user, refresh: vi.fn() }) }));
 
@@ -35,7 +36,7 @@ describe('WarningCenter', () => {
   beforeEach(() => {
     mine = null; attention = null; received = null;
     user = { id: 1, organization_id: 1, email_verified_at: '2026-01-01T00:00:00.000Z', is_install_operator: false };
-    mockApiGet.mockReset();
+    mockApiFetch.mockReset();
   });
 
   it('shows only the icon and its count until it is pressed, and closes again', () => {
@@ -62,7 +63,7 @@ describe('WarningCenter', () => {
 
   it('warns the install operator while admin IP protection is off', async () => {
     user.is_install_operator = true;
-    mockApiGet.mockResolvedValue({ data: { data: { enabled: false, source: 'none' } } });
+    mockApiFetch.mockResolvedValue({ data: { enabled: false, source: 'none' } });
     mount();
     fireEvent.click(await screen.findByRole('button', { name: '1 warning' }));
     expect(screen.getByTestId('warning-admin-ip-allowlist')).toHaveTextContent(/not been activated/i);
@@ -71,15 +72,15 @@ describe('WarningCenter', () => {
 
   it('has nothing to show once that protection is on', async () => {
     user.is_install_operator = true;
-    mockApiGet.mockResolvedValue({ data: { data: { enabled: true, source: 'database' } } });
+    mockApiFetch.mockResolvedValue({ data: { enabled: true, source: 'database' } });
     const { container } = mount();
-    await vi.waitFor(() => expect(mockApiGet).toHaveBeenCalled());
+    await vi.waitFor(() => expect(mockApiFetch).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
   });
 
   it('does not ask about that protection for an organization\'s own administrator', () => {
     const { container } = mount();
-    expect(mockApiGet).not.toHaveBeenCalled();
+    expect(mockApiFetch).not.toHaveBeenCalled();
     expect(container).toBeEmptyDOMElement();
   });
 

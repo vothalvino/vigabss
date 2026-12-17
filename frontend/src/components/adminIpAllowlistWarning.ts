@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
-import { api } from '@/api/client';
+import { apiFetch } from '@/api/apiFetch';
 import type { Warning } from './warningTypes';
 
 interface AdminIpStatus {
@@ -11,12 +11,8 @@ interface AdminIpStatus {
 }
 
 async function fetchStatus(): Promise<AdminIpStatus> {
-  const get = api.GET as unknown as (
-    path: string,
-  ) => Promise<{ data?: unknown; error?: unknown }>;
-  const response = await get('/security-admin/admin-ip-allowlist/status');
-  if (response.error || !response.data) throw new Error('Failed to load admin IP allowlist status');
-  return (response.data as { data: AdminIpStatus }).data;
+  const response = await apiFetch<{ data: AdminIpStatus }>('/security-admin/admin-ip-allowlist/status');
+  return response.data;
 }
 
 export function useAdminIpAllowlistWarnings(): Warning[] {
