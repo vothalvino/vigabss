@@ -1,12 +1,9 @@
 // =============================================================================
-// VigaBSS 5.0 — Email Verification Banner
+// VigaBSS 5.0 — Email verification warning
 // =============================================================================
-// Slim, non-blocking inline bar shown to ANY authenticated user (no permission
-// gate — this is a self-service identity action, not an RBAC-scoped one) while
-// their email_verified_at is null. Unlike DrDrillBanner (a full-screen modal
-// appropriate for an admin-urgent DR compliance issue) this never blocks page
-// content — it renders alongside it, and is dismissible per browser session
-// via the same sessionStorage mechanism DrDrillBanner uses.
+// One entry under the top bar's warning icon, for ANY signed-in user (no
+// permission gate: this is about their own address) while their
+// email_verified_at is null. It stays until the address is verified.
 //
 // Resend uses authedFetch (not the typed `api` client) to match AuthContext's
 // own networking convention for auth-adjacent calls, and because it already
@@ -18,29 +15,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import { authedFetch } from '@/api/client';
-import './EmailVerificationBanner.css';
-
-// ---------------------------------------------------------------------------
-// Dismiss key — unique per session (mirrors DrDrillBanner.tsx)
-// ---------------------------------------------------------------------------
-
-const DISMISS_KEY = 'emailVerifyBannerDismissed';
-
-function isDismissed(): boolean {
-  try {
-    return sessionStorage.getItem(DISMISS_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function setDismissed(): void {
-  try {
-    sessionStorage.setItem(DISMISS_KEY, '1');
-  } catch {
-    // sessionStorage not available (private browsing, etc.) — ignore
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Cooldown durations
@@ -64,20 +38,13 @@ interface ResendResponseBody {
 // Component
 // ---------------------------------------------------------------------------
 
-export function EmailVerificationBanner() {
+export function EmailVerificationWarning() {
   const { user, refresh } = useAuth();
   const { t } = useTranslation();
-  const [dismissed, setDismissedState] = useState(() => isDismissed());
   const [sendState, setSendState] = useState<SendState>('idle');
   const [cooldown, setCooldown] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const cooldownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // If another tab cleared the dismiss flag while this tab was open, pick up
-  // the latest value when the component re-evaluates (same as DrDrillBanner).
-  useEffect(() => {
-    setDismissedState(isDismissed());
-  }, []);
 
   useEffect(
     () => () => {
@@ -86,7 +53,7 @@ export function EmailVerificationBanner() {
     [],
   );
 
-  if (!user || user.email_verified_at || dismissed) return null;
+  if (!user || user.email_verified_at) return null;
 
   const startCooldown = (ms: number) => {
     setCooldown(true);
@@ -114,7 +81,7 @@ export function EmailVerificationBanner() {
       }
       if (body.alreadyVerified) {
         // Verified in another tab/request since we last checked — refresh the
-        // profile so this banner unmounts on the next render.
+        // profile so this warning goes away on the next render.
         await refresh();
         return;
       }
@@ -130,48 +97,24 @@ export function EmailVerificationBanner() {
     void refresh();
   };
 
-  const handleDismiss = () => {
-    setDismissed();
-    setDismissedState(true);
-  };
-
   const busy = sendState === 'sending';
-  const resendDisabled = busy || cooldown;
 
   return (
-    <div role="status" className="email-verification-banner">
-      <span className="email-verification-banner__icon" aria-hidden="true">✉️</span>
-      <span className="email-verification-banner__text">
+    <li className="warning-item warning-item--warning">
+      <span className="warning-item__text" role="status">
         {sendState === 'sent' ? t('emailVerify.sentConfirm') : t('emailVerify.banner')}
       </span>
       {errorMsg && (sendState === 'rateLimited' || sendState === 'error') && (
-        <span className="email-verification-banner__error">{errorMsg}</span>
+        <span className="warning-item__error" role="alert">{errorMsg}</span>
       )}
-      <div className="email-verification-banner__actions">
-        <button
-          type="button"
-          className="email-verification-banner__resend"
-          disabled={resendDisabled}
-          onClick={handleResend}
-        >
+      <div className="warning-item__actions">
+        <button type="button" className="warning-item__action" disabled={busy || cooldown} onClick={handleResend}>
           {busy ? t('emailVerify.sending') : t('emailVerify.resend')}
         </button>
-        <button
-          type="button"
-          className="email-verification-banner__refresh"
-          onClick={handleAlreadyVerified}
-        >
+        <button type="button" className="warning-item__action" onClick={handleAlreadyVerified}>
           {t('emailVerify.alreadyDone')}
         </button>
       </div>
-      <button
-        type="button"
-        className="email-verification-banner__dismiss"
-        onClick={handleDismiss}
-        aria-label={t('emailVerify.dismiss')}
-      >
-        <span aria-hidden="true">✕</span>
-      </button>
-    </div>
+    </li>
   );
 }

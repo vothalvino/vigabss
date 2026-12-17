@@ -1,0 +1,99 @@
+.notif-panel[hidden] {
+  display: none;
+}
+
+/* Two classes deep, so the phone top bar's own button colours do not win. */
+.app-topbar .warning-btn--urgent {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.app-topbar .warning-btn--warning {
+  background: var(--warning-soft);
+  border-color: var(--warning);
+  color: var(--warning);
+}
+.app-topbar .warning-btn--info {
+  background: var(--info-soft);
+  border-color: var(--info);
+  color: var(--info);
+}
+.warning-btn--urgent .notif-badge {
+  background: var(--danger);
+  color: var(--bg-card);
+}
+.warning-btn--warning .notif-badge {
+  background: var(--warning);
+  color: var(--bg-card);
+}
+.warning-btn--info .notif-badge {
+  background: var(--info);
+  color: var(--bg-card);
+}
+
+.warning-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.warning-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  font-size: 0.83rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.warning-item--urgent {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+}
+.warning-item--warning {
+  border-left-color: var(--warning);
+}
+.warning-item--info {
+  border-left-color: var(--info);
+}
+.warning-item__error {
+  color: var(--danger);
+}
+.warning-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.warning-item__action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--link);
+  font-family: var(--font-sans);
+  font-size: 0.83rem;
+  font-weight: 650;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.warning-item__action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (max-width: 768px) {
+  .warning-item__action {
+    min-height: 44px;
+  }
+}
