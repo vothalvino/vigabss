@@ -9,7 +9,7 @@
     "@koa/router": "^13.1.1",
     "bson": "^4.7.2",
     "espresso-iisojs": "^1.0.8",
-    "iconv-lite": "^0.6.3",
+    "iconv-lite": "^0.7.3",
     "ipaddr.js": "^2.3.0",
     "jsonwebtoken": "^9.0.3",
     "koa": "^2.16.4",
