@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.90 — 2026-12-16
+
 - **A Wi-Fi password is always sent to the router.** Setting a password the router had been given before was shown as done without reaching it, even if the router had been reset or its password changed by hand since. Every setting is now compared with what the router itself reports, which also lets a ping or traceroute test be run again on the same router.
 
 - **A router deleted from the list is forgotten by GenieACS too**, so one that comes back does not start from old readings.
