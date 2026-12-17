@@ -42,6 +42,8 @@ const { ValidationError } = require('../utils/errors');
 const cpeDiagnosticsService = require('../services/cpeDiagnosticsService');
 const cwmpSessionService = require('../services/cwmpSessionService');
 const cpeSessionLogService = require('../services/cpeSessionLogService');
+const genie = require('../services/genieAcsClient');
+const logger = require('../utils/logger').child({ service: 'cpeManagement' });
 // §8.4
 const cpeInventoryService = require('../services/cpeInventoryService');
 const cpeFirmwareCampaignService = require('../services/cpeFirmwareCampaignService');
@@ -208,6 +210,11 @@ router.delete('/devices/:id', requirePermission('cpe_devices.delete'), async (re
       });
     }
     await CpeDevice.delete(req.params.id, req.orgId);
+    // GenieACS forgets it too, or a unit that comes back starts from old readings.
+    if (genie.enabled() && existing.acs_device_id) {
+      await genie.deleteDevice(existing.acs_device_id)
+        .catch(err => logger.warn({ err: err.message, cpeDeviceId: existing.id }, 'GenieACS still lists a deleted router'));
+    }
     res.status(204).send();
   } catch (err) { next(err); }
 });
