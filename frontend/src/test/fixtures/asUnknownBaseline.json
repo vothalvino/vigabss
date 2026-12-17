@@ -1,6 +1,5 @@
 {
   "api/clientNames.ts": 1,
-  "components/AdminIpAllowlistBanner.tsx": 1,
   "components/ClientPicker.tsx": 1,
   "components/DrDrillBanner.tsx": 2,
   "components/GenerateQuoteModal.tsx": 1,

@@ -5,13 +5,14 @@
 // dropdown, marks read on click and deep-links via entity_type/entity_id.
 // =============================================================================
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { parseApiError } from '@/api/errors';
+import { useClosablePanel } from './useClosablePanel';
 
 interface NotificationRow {
   id: number;
@@ -96,25 +97,7 @@ export function NotificationBell() {
     onSettled: refresh,
   });
 
-  // Close on an outside mouse/touch/pen press or Escape.
-  useEffect(() => {
-    if (!open) return;
-    function onDocPointerDown(e: PointerEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        bellRef.current?.focus();
-      }
-    }
-    document.addEventListener('pointerdown', onDocPointerDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDocPointerDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  useClosablePanel(open, setOpen, rootRef, bellRef);
 
   function closePanel() {
     setOpen(false);

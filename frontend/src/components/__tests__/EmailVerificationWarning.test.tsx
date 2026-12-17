@@ -1,18 +1,11 @@
 // =============================================================================
-// VigaBSS 5.0 — EmailVerificationBanner component tests
+// VigaBSS 5.0 — EmailVerificationWarning component tests
 // =============================================================================
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import fs from 'node:fs';
-import path from 'node:path';
-import { EmailVerificationBanner } from '../EmailVerificationBanner';
+import { EmailVerificationWarning } from '../EmailVerificationWarning';
 import * as AuthContextModule from '@/auth/AuthContext';
 import type { AuthUser } from '@/auth/AuthContext';
-
-const bannerStyles = fs.readFileSync(
-  path.resolve(__dirname, '../EmailVerificationBanner.css'),
-  'utf8',
-);
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -67,10 +60,9 @@ function mockUseAuth(user: AuthUser | null) {
 // Tests
 // ---------------------------------------------------------------------------
 
-describe('EmailVerificationBanner', () => {
+describe('EmailVerificationWarning', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    sessionStorage.removeItem('emailVerifyBannerDismissed');
     mockRefresh.mockResolvedValue(true);
   });
 
@@ -80,41 +72,22 @@ describe('EmailVerificationBanner', () => {
 
   it('renders nothing when the user has verified their email', () => {
     mockUseAuth(verifiedUser);
-    const { container } = render(<EmailVerificationBanner />);
+    const { container } = render(<EmailVerificationWarning />);
     expect(container).toBeEmptyDOMElement();
   });
 
   it('renders nothing when there is no authenticated user', () => {
     mockUseAuth(null);
-    const { container } = render(<EmailVerificationBanner />);
+    const { container } = render(<EmailVerificationWarning />);
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('renders the banner and resend button when email_verified_at is null', () => {
+  it('renders the warning and resend button when email_verified_at is null', () => {
     mockUseAuth(unverifiedUser);
-    render(<EmailVerificationBanner />);
+    render(<EmailVerificationWarning />);
     expect(screen.getByRole('status')).toBeInTheDocument();
     expect(screen.getByText('Please verify your email address.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Resend verification email' })).toBeInTheDocument();
-  });
-
-  it('keeps the mobile dismiss control independent from wrapping actions', () => {
-    mockUseAuth(unverifiedUser);
-    render(<EmailVerificationBanner />);
-
-    const banner = screen.getByRole('status');
-    const dismiss = screen.getByRole('button', { name: 'Dismiss' });
-    const actions = screen.getByRole('button', { name: 'Resend verification email' }).parentElement;
-
-    expect(banner).toHaveClass('email-verification-banner');
-    expect(actions).toHaveClass('email-verification-banner__actions');
-    expect(dismiss).toHaveClass('email-verification-banner__dismiss');
-    expect(dismiss.parentElement).toBe(banner);
-    expect(actions).not.toContainElement(dismiss);
-    expect(bannerStyles).toMatch(/\.email-verification-banner\s*{[^}]*box-sizing:\s*border-box/s);
-    expect(bannerStyles).toMatch(/\.email-verification-banner__actions\s*{[^}]*flex-wrap:\s*wrap/s);
-    expect(bannerStyles).toMatch(/\.email-verification-banner__dismiss\s*{[^}]*position:\s*absolute/s);
-    expect(bannerStyles).toMatch(/@media\s*\(max-width:\s*480px\)[\s\S]*\.email-verification-banner__dismiss\s*{[^}]*width:\s*44px[^}]*height:\s*44px/s);
   });
 
   it('resend success shows the persistent sent-confirmation state and disables the button until the cooldown elapses', async () => {
@@ -122,7 +95,7 @@ describe('EmailVerificationBanner', () => {
     mockUseAuth(unverifiedUser);
     mockAuthedFetch.mockResolvedValueOnce(jsonResponse(200, { message: 'Verification email sent' }));
 
-    render(<EmailVerificationBanner />);
+    render(<EmailVerificationWarning />);
     fireEvent.click(screen.getByRole('button', { name: 'Resend verification email' }));
 
     await waitFor(() =>
@@ -146,7 +119,7 @@ describe('EmailVerificationBanner', () => {
       }),
     );
 
-    render(<EmailVerificationBanner />);
+    render(<EmailVerificationWarning />);
     fireEvent.click(screen.getByRole('button', { name: 'Resend verification email' }));
 
     await waitFor(() =>
@@ -160,13 +133,13 @@ describe('EmailVerificationBanner', () => {
     expect(screen.getByRole('button', { name: 'Resend verification email' })).not.toBeDisabled();
   });
 
-  it('an alreadyVerified:true response calls refresh() so the banner can unmount', async () => {
+  it('an alreadyVerified:true response calls refresh() so the warning can go away', async () => {
     mockUseAuth(unverifiedUser);
     mockAuthedFetch.mockResolvedValueOnce(
       jsonResponse(200, { message: 'Email already verified', alreadyVerified: true }),
     );
 
-    render(<EmailVerificationBanner />);
+    render(<EmailVerificationWarning />);
     fireEvent.click(screen.getByRole('button', { name: 'Resend verification email' }));
 
     await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
@@ -174,28 +147,16 @@ describe('EmailVerificationBanner', () => {
 
   it('the "I already verified" action calls refresh directly without sending a resend request', async () => {
     mockUseAuth(unverifiedUser);
-    render(<EmailVerificationBanner />);
+    render(<EmailVerificationWarning />);
     fireEvent.click(screen.getByRole('button', { name: 'I already verified — refresh' }));
 
     await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
     expect(mockAuthedFetch).not.toHaveBeenCalled();
   });
 
-  it('dismissing the banner hides it and persists the choice in sessionStorage for the session', () => {
+  it('cannot be dismissed: it stays until the address is verified', () => {
     mockUseAuth(unverifiedUser);
-    const { rerender } = render(<EmailVerificationBanner />);
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
-
-    expect(sessionStorage.getItem('emailVerifyBannerDismissed')).toBe('1');
-
-    rerender(<EmailVerificationBanner />);
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
-  });
-
-  it('does not reappear on remount within the same session after being dismissed', () => {
-    sessionStorage.setItem('emailVerifyBannerDismissed', '1');
-    mockUseAuth(unverifiedUser);
-    const { container } = render(<EmailVerificationBanner />);
-    expect(container).toBeEmptyDOMElement();
+    render(<EmailVerificationWarning />);
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
   });
 });

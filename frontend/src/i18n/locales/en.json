@@ -1250,8 +1250,7 @@
     "sentConfirm": "Verification email sent — check your inbox.",
     "alreadyDone": "I already verified — refresh",
     "rateLimited": "Too many requests — please wait a minute and try again.",
-    "sendFailed": "Couldn't send the verification email. Try again shortly.",
-    "dismiss": "Dismiss"
+    "sendFailed": "Couldn't send the verification email. Try again shortly."
   },
   "portalDashboard": {
     "welcome": "Welcome, {{name}}",
@@ -7637,6 +7636,13 @@
     "billing": "Billing",
     "installation": "Installation",
     "general": "General"
+  },
+  "warnings": {
+    "title": "Warnings",
+    "button_one": "{{count}} warning",
+    "button_other": "{{count}} warnings",
+    "buttonUrgent_one": "{{count}} warning, urgent",
+    "buttonUrgent_other": "{{count}} warnings, at least one urgent"
   },
   "notifications": {
     "title": "Notifications",

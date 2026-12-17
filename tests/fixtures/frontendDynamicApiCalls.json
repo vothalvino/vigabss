@@ -5,7 +5,7 @@
   "frontend/src/api/portalApiFetch.ts": 2,
   "frontend/src/auth/PortalAuthContext.tsx": 1,
   "frontend/src/components/ChangelogPanel.tsx": 1,
-  "frontend/src/components/EmailVerificationBanner.tsx": 1,
+  "frontend/src/components/EmailVerificationWarning.tsx": 1,
   "frontend/src/pages/CfdiList.tsx": 1,
   "frontend/src/pages/ConnectionLogList.tsx": 1,
   "frontend/src/pages/ContractDetail.tsx": 1,

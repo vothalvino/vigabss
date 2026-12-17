@@ -1250,8 +1250,7 @@
     "sentConfirm": "Correo de verificación enviado — revisa tu bandeja de entrada.",
     "alreadyDone": "Ya lo verifiqué — actualizar",
     "rateLimited": "Demasiadas solicitudes — espera un minuto e inténtalo de nuevo.",
-    "sendFailed": "No se pudo enviar el correo de verificación. Inténtalo de nuevo en breve.",
-    "dismiss": "Descartar"
+    "sendFailed": "No se pudo enviar el correo de verificación. Inténtalo de nuevo en breve."
   },
   "portalDashboard": {
     "welcome": "Bienvenido, {{name}}",
@@ -7637,6 +7636,13 @@
     "billing": "Facturación",
     "installation": "Instalación",
     "general": "General"
+  },
+  "warnings": {
+    "title": "Avisos",
+    "button_one": "{{count}} aviso",
+    "button_other": "{{count}} avisos",
+    "buttonUrgent_one": "{{count}} aviso, urgente",
+    "buttonUrgent_other": "{{count}} avisos, al menos uno urgente"
   },
   "notifications": {
     "title": "Notificaciones",

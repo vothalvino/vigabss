@@ -9,10 +9,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/auth/AuthContext';
 import { api } from '@/api/client';
 import { DrDrillBanner } from '@/components/DrDrillBanner';
-import { EmailVerificationBanner } from '@/components/EmailVerificationBanner';
 import { UpdateAvailableDialog } from '@/components/UpdateAvailableDialog';
-import { AdminIpAllowlistBanner } from '@/components/AdminIpAllowlistBanner';
-import { CashierReminder } from '@/components/CashierReminder';
+import { WarningCenter } from '@/components/WarningCenter';
 import { SignOutWithCashierDialog } from '@/components/SignOutWithCashierDialog';
 import { useMyCashier } from '@/components/cashierReminderData';
 import { useDarkMode } from '@/auth/DarkModeContext';
@@ -551,6 +549,7 @@ export function Layout() {
           </div>
           <span className="app-topbar-spacer" />
           {user && activeRoute && myMenu?.can_edit && canSee(user, activeRoute) && <PinButton user={user} route={activeRoute} menu={myMenu} />}
+          <WarningCenter />
           <NotificationBell />
           {user?.organization_id != null && orgs.length > 0 && (
             <span className="app-topbar-org">
@@ -559,10 +558,7 @@ export function Layout() {
           )}
         </header>
         <DrDrillBanner />
-        <EmailVerificationBanner />
         <UpdateAvailableDialog />
-        <AdminIpAllowlistBanner />
-        <CashierReminder />
         {tabbed && activeRoute && <PageTabs tabset={activeTabset} tabs={activeTabs} activePath={activeRoute.path} back={setupBack} />}
         <ErrorBoundary key={location.pathname}>
           <Suspense fallback={<LoadingState />}>
