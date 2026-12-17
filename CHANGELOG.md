@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.89 — 2026-12-16
+
 - **Warnings sit behind one icon.** The strips across the top of every page (email not verified, admin IP protection off, cashier reminders) took up much of a phone's screen. They are now a small icon with a count in the top bar, on every staff page; pressing it lists each warning with what fixes it. The icon is red while a cashier has been open too long. A warning stays until the problem is solved, so the email one can no longer be dismissed.
 
 ## 0.1.0-alpha.88 — 2026-12-16
