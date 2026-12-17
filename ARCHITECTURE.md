@@ -2081,6 +2081,9 @@ service by `genieacs/start.js`. Only its `cwmp` and `nbi` programs run.
   settled when its session ends. Anything new that changes a router creates a
   `cpe_tasks` row; it never calls GenieACS itself. `CpeTask.create` also asks
   the router to check in at once; bulk inserts do not.
+- GenieACS skips a value it remembers as already set, though the router
+  may have been reset or changed by hand. Settings are therefore sent as a
+  `provisions` task that reads each one from the router before setting it.
 - GenieACS skips a parameter the router lacks without an error, so settling
   checks that each one exists and is writable and fails the task otherwise.
 - Firmware downloads carry a placeholder address that the app replaces with

@@ -71,6 +71,20 @@ function toGenieTask(task) {
   }
 }
 
+/**
+ * The same task as it is sent. GenieACS leaves out a setting it remembers as
+ * already right, but the router may have been reset or changed by hand since,
+ * and most never report a Wi-Fi password back. So each setting is read from
+ * the router first, in the same task, and compared with that.
+ */
+function readThenSet(translated) {
+  if (translated.name !== 'setParameterValues') return translated;
+  return {
+    name: 'provisions',
+    provisions: translated.parameterValues.flatMap(([name, value]) => [['refresh', name], ['value', name, value]]),
+  };
+}
+
 async function fail(task, message) {
   const [r] = await db.query(
     "UPDATE cpe_tasks SET status = 'failed', error_message = ?, completed_at = NOW() WHERE id = ? AND organization_id <=> ? AND status IN ('queued','in_progress','awaiting_transfer')",
@@ -102,7 +116,7 @@ async function submitQueued(cpe) {
       [task.id, cpe.organization_id]);
     if (Number(claim.affectedRows) !== 1) continue;
     try {
-      const acsTaskId = await genie.addTask(cpe.acs_device_id, translated);
+      const acsTaskId = await genie.addTask(cpe.acs_device_id, readThenSet(translated));
       await db.query('UPDATE cpe_tasks SET acs_task_id = ? WHERE id = ? AND organization_id <=> ?', [acsTaskId, task.id, cpe.organization_id]);
       sent += 1;
     } catch (err) {

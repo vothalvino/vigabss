@@ -35,11 +35,13 @@ test('the device id is the one GenieACS makes', () => {
   expect(genie.deviceIdOf({ oui: '00AABB', productClass: '', serialNumber: 'SN1' })).toBe('00AABB-SN1');
 });
 
-test('a queued task is handed over once and remembers its GenieACS id', async () => {
+test('a queued change is handed over once, read from the router before it is set', async () => {
   rows = [setTask];
   genie.addTask.mockResolvedValue('abc');
   expect(await tasks.submitQueued(CPE)).toBe(1);
-  expect(genie.addTask).toHaveBeenCalledWith(CPE.acs_device_id, { name: 'setParameterValues', parameterValues: [[SSID, 'Casa', 'xsd:string']] });
+  expect(genie.addTask).toHaveBeenCalledWith(CPE.acs_device_id, {
+    name: 'provisions', provisions: [['refresh', SSID], ['value', SSID, 'Casa']],
+  });
   expect(db.query).toHaveBeenCalledWith(expect.stringContaining('acs_task_id = ?'), ['abc', 1, 7]);
 });
 

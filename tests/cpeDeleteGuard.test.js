@@ -20,8 +20,13 @@ jest.mock('../src/middleware/rbac', () => ({
   requirePermission: () => (_req, _res, next) => next(),
 }));
 
+jest.mock('../src/services/genieAcsClient', () => ({
+  ...jest.requireActual('../src/services/genieAcsClient'), enabled: jest.fn(() => false), deleteDevice: jest.fn(),
+}));
+
 const request = require('supertest');
 const db = require('../src/config/database');
+const genie = require('../src/services/genieAcsClient');
 const app = require('../src/app');
 
 let unit;
@@ -53,4 +58,15 @@ test('an untracked, uninstalled unit (e.g. auto-registered by TR-069) can be del
   const res = await request(app).delete('/api/v1/cpe-management/devices/7');
   expect(res.status).toBe(204);
   expect(deletes()).toHaveLength(1);
+});
+
+test('GenieACS forgets a deleted router, and being unable to does not stop the delete', async () => {
+  unit = { id: 7, organization_id: 1, lifecycle_state: 'in_stock', inventory_item_id: null, acs_device_id: '00AABB-SN1' };
+  genie.enabled.mockReturnValue(true);
+  genie.deleteDevice.mockRejectedValue(new genie.GenieAcsError('GenieACS did not answer'));
+  const res = await request(app).delete('/api/v1/cpe-management/devices/7');
+  expect(res.status).toBe(204);
+  expect(genie.deleteDevice).toHaveBeenCalledWith('00AABB-SN1');
+  expect(deletes()).toHaveLength(1);
+  genie.enabled.mockReturnValue(false);
 });

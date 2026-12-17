@@ -5,6 +5,10 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A Wi-Fi password is always sent to the router.** Setting a password the router had been given before was shown as done without reaching it, even if the router had been reset or its password changed by hand since. Every setting is now compared with what the router itself reports, which also lets a ping or traceroute test be run again on the same router.
+
+- **A router deleted from the list is forgotten by GenieACS too**, so one that comes back does not start from old readings.
+
 ## 0.1.0-alpha.89 — 2026-12-16
 
 - **Warnings sit behind one icon.** The strips across the top of every page (email not verified, admin IP protection off, cashier reminders) took up much of a phone's screen. They are now a small icon with a count in the top bar, on every staff page; pressing it lists each warning with what fixes it. The icon is red while a cashier has been open too long. A warning stays until the problem is solved, so the email one can no longer be dismissed.
