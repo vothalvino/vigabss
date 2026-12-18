@@ -7637,6 +7637,43 @@
     "installation": "Instalación",
     "general": "General"
   },
+  "manualSpeedTest": {
+    "open": "Capturar el resultado a mano",
+    "hint": "Úselo solo cuando no se pueda usar la línea de prueba. El servicio se puede activar de todos modos. Se avisa a los administradores y uno de ellos revisa el resultado.",
+    "download": "Bajada (Mbps)",
+    "upload": "Subida (Mbps)",
+    "latency": "Latencia (ms, opcional)",
+    "reason": "¿Por qué no se usó la línea de prueba?",
+    "screenshot": "Captura de pantalla de la prueba (opcional)",
+    "save": "Guardar resultado manual",
+    "saving": "Guardando…",
+    "needBoth": "Escriba las velocidades de bajada y de subida.",
+    "needReason": "Indique por qué no se usó la línea de prueba.",
+    "failed": "No se pudo guardar el resultado.",
+    "note": {
+      "pending": "Capturado a mano. En espera de revisión.",
+      "approved": "Capturado a mano y aprobado.",
+      "rejected": "Capturado a mano y no aceptado. Se pidió una prueba medida."
+    },
+    "warning": {
+      "waiting_one": "{{count}} prueba de velocidad de instalación se capturó a mano y espera revisión.",
+      "waiting_other": "{{count}} pruebas de velocidad de instalación se capturaron a mano y esperan revisión.",
+      "retest_one": "{{count}} prueba de velocidad manual no se aceptó y espera su prueba medida.",
+      "retest_other": "{{count}} pruebas de velocidad manuales no se aceptaron y esperan su prueba medida.",
+      "review": "Revisar"
+    },
+    "review": {
+      "title": "Pruebas de velocidad capturadas a mano",
+      "hint": "Estos resultados de instalación se capturaron sin la línea de prueba. Basta con una aprobación.",
+      "result": "{{down}} Mbps de bajada, {{up}} Mbps de subida",
+      "reason": "Motivo: {{reason}}",
+      "by": "Capturado por {{name}}",
+      "screenshot": "Ver captura de pantalla",
+      "approve": "Aprobar",
+      "reject": "Pedir una prueba medida",
+      "rejected": "No aceptado. La orden de trabajo #{{id}} para una prueba medida está abierta."
+    }
+  },
   "warnings": {
     "title": "Avisos",
     "button_one": "{{count}} aviso",
@@ -8865,6 +8902,9 @@
       "sign_remote": "Firmado a distancia",
       "signing_link_create": "Enlace de firma creado",
       "signing_link_revoke": "Enlace de firma revocado",
+      "commissioning_test_manual": "Prueba de velocidad capturada a mano",
+      "manual_speed_test_approve": "Prueba de velocidad manual aprobada",
+      "manual_speed_test_reject": "Prueba de velocidad manual no aceptada",
       "commissioning_test_record": "Prueba de puesta en marcha registrada",
       "test_window_start": "Ventana de prueba iniciada",
       "test_window_end": "Ventana de prueba terminada",

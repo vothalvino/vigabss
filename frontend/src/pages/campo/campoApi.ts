@@ -269,6 +269,9 @@ export interface InstallSpeedTest {
   download_mbps: string | number;
   upload_mbps: string | number;
   tested_at: string;
+  /** 'manual': typed in without the test line; it waits for a review. */
+  entry_method?: 'measured' | 'manual';
+  review_status?: 'pending' | 'approved' | 'rejected' | null;
 }
 
 /** Where a new installation stands. `applies` is false for any other visit. */

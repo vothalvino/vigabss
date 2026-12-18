@@ -60,7 +60,7 @@ async function status(workOrderId, { orgId, userId, can }) {
   const mine = wo.assigned_to !== null && Number(wo.assigned_to) === Number(userId);
 
   const [speedTests] = await db.query(
-    `SELECT id, download_mbps, upload_mbps, latency_ms, tested_at
+    `SELECT id, download_mbps, upload_mbps, latency_ms, tested_at, entry_method, review_status
        FROM speed_tests
       WHERE work_order_id = ? AND contract_id = ? AND organization_id = ?
         AND test_source = 'technician' AND tested_at >= ?

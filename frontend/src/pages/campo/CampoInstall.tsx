@@ -16,6 +16,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SignDocumentModal } from '@/components/SignDocumentModal';
+import { ManualSpeedNote, ManualSpeedTest } from '@/components/ManualSpeedTest';
 import { Chip, errorText, mutedText, sectionTitle } from '../punto/puntoUi';
 import {
   activateService, campoKeys, installKeys, isConnectionError, saveSpeedTest, switchTestLine,
@@ -214,6 +215,7 @@ export function InstallSteps({ jobId, install }: { jobId: number; install: Insta
               {t('campo.steps.test.result', { down: Number(install.speed_test.download_mbps), up: Number(install.speed_test.upload_mbps) })}
             </p>
           )}
+          <ManualSpeedNote entryMethod={install.speed_test?.entry_method} reviewStatus={install.speed_test?.review_status} />
           {!completed && !can.test && !tested && <p style={mutedText}>{t('campo.steps.test.notYours')}</p>}
           {!completed && can.test && systemLine && contract.test_window === 'closed' && !install.speed_test && (
             <>
@@ -221,6 +223,7 @@ export function InstallSteps({ jobId, install }: { jobId: number; install: Insta
               <button type="button" className="punto-btn-secondary" disabled={busy} onClick={() => { void run(() => switchTestLine(jobId, 'start')); }}>
                 {t('campo.steps.test.turnOn')}
               </button>
+              <ManualSpeedTest field workOrderId={jobId} onSaved={refresh} />
             </>
           )}
           {!completed && can.test && systemLine && contract.test_window === 'open' && (

@@ -7637,6 +7637,43 @@
     "installation": "Installation",
     "general": "General"
   },
+  "manualSpeedTest": {
+    "open": "Enter the result by hand",
+    "hint": "Use this only when the test line cannot be used. The service can still be activated. Administrators are warned, and one of them reviews the result.",
+    "download": "Download (Mbps)",
+    "upload": "Upload (Mbps)",
+    "latency": "Latency (ms, optional)",
+    "reason": "Why was the test line not used?",
+    "screenshot": "Screenshot of the test (optional)",
+    "save": "Save manual result",
+    "saving": "Saving…",
+    "needBoth": "Enter the download and upload speeds.",
+    "needReason": "Say why the test line was not used.",
+    "failed": "The result could not be saved.",
+    "note": {
+      "pending": "Typed in by hand. Waiting for a review.",
+      "approved": "Typed in by hand and approved.",
+      "rejected": "Typed in by hand and not accepted. A measured test was requested."
+    },
+    "warning": {
+      "waiting_one": "{{count}} installation speed test was typed in by hand and waits for a review.",
+      "waiting_other": "{{count}} installation speed tests were typed in by hand and wait for a review.",
+      "retest_one": "{{count}} manual speed test was not accepted and waits for its measured test.",
+      "retest_other": "{{count}} manual speed tests were not accepted and wait for their measured tests.",
+      "review": "Review"
+    },
+    "review": {
+      "title": "Speed tests typed in by hand",
+      "hint": "These installation results were typed in without the test line. One approval is enough.",
+      "result": "{{down}} Mbps down, {{up}} Mbps up",
+      "reason": "Reason: {{reason}}",
+      "by": "Entered by {{name}}",
+      "screenshot": "View screenshot",
+      "approve": "Approve",
+      "reject": "Ask for a measured test",
+      "rejected": "Not accepted. Work order #{{id}} for a measured test is open."
+    }
+  },
   "warnings": {
     "title": "Warnings",
     "button_one": "{{count}} warning",
@@ -8871,6 +8908,9 @@
       "sign_remote": "Signed remotely",
       "signing_link_create": "Signing link created",
       "signing_link_revoke": "Signing link revoked",
+      "commissioning_test_manual": "Speed test typed in by hand",
+      "manual_speed_test_approve": "Manual speed test approved",
+      "manual_speed_test_reject": "Manual speed test not accepted",
       "commissioning_test_record": "Commissioning test recorded",
       "test_window_start": "Test window started",
       "test_window_end": "Test window ended",

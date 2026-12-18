@@ -51,6 +51,7 @@ const MarkdownView = lazy(() => import('@/components/MarkdownView'));
 import { CONTRACT_DETAIL_QUERY } from './contracts/contractDetailQuery';
 import type { ContractClient, Invoice, Device, ContractAddon } from './contracts/contractDetailTypes';
 import { ContractPanels } from './contracts/ContractPanels';
+import { ManualSpeedNote, ManualSpeedTest } from '@/components/ManualSpeedTest';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -1005,7 +1006,7 @@ interface ActivationSpeedTest {
   packet_loss_pct?: number | string | null;
   server_location?: string | null;
   notes?: string | null;
-  tested_at?: string | null;
+  tested_at?: string | null; entry_method?: string | null; review_status?: string | null;
 }
 
 interface ContractActivationState {
@@ -1358,10 +1359,7 @@ function ActivationCard({ contractId, isMxOrg, canEdit, canStartInstallation, ca
           t('contractActivation.speedFailed'),
         );
       }
-      // Static/dual lines do not have a RADIUS account, so there is no safe
-      // system-controlled test window to toggle. The dedicated commissioning
-      // command still verifies the assigned technician and derives every
-      // ownership field from the linked installation work order.
+      // Static/dual lines have no RADIUS account, so no test window to toggle.
       return postActivationState(
         `${API_BASE}/work-orders/${workOrder.id}/commissioning-test`,
         body,
@@ -1751,8 +1749,10 @@ function ActivationCard({ contractId, isMxOrg, canEdit, canStartInstallation, ca
                       : t('contractActivation.lineClosedAfterTest')
                     : t('contractActivation.recordManualOff')}
                 </div>
+                <ManualSpeedNote entryMethod={state.speed_test?.entry_method} reviewStatus={state.speed_test?.review_status} />
               </div>
             )}
+            {workOrder && systemControlledLine && !windowTracked && !cleanupPending && !speedTestRecorded && canRecordSpeed && workOrderReadyForTest && <ManualSpeedTest workOrderId={workOrder.id} onSaved={refreshActivation} />}
 
             {((systemControlledLine && windowOpen) || (!systemControlledLine && workOrderReadyForTest)) && canRecordSpeed && (
               <div style={activationStyles.formGrid}>

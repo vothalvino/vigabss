@@ -3037,6 +3037,10 @@ function generateSpec() {
       '/work-orders/{id}/test-window/end': { post: { tags: ['Work Orders'], summary: 'Close the install test window: disable the account again and disconnect the session', operationId: 'endTestWindow', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: testWindowEndResponse() } },
       '/work-orders/{id}/test-window/complete': { post: { tags: ['Work Orders'], summary: 'Record the technician speed-test result and atomically switch the pending contract line off until permanent activation', operationId: 'completeTestWindow', security: [{ bearerAuth: [] }], parameters: [idParam()], requestBody: commissioningMeasurementBody(), responses: { ...commissioningResultResponse(true), 422: { description: 'The installation visit or bounded test window is not eligible' } } } },
       '/work-orders/{id}/commissioning-test': { post: { tags: ['Work Orders'], summary: 'Record work-order-bound technician speed evidence for a pending static/dual line while connectivity remains offline', operationId: 'recordOfflineCommissioningTest', security: [{ bearerAuth: [] }], parameters: [idParam()], requestBody: commissioningMeasurementBody(), responses: { ...commissioningResultResponse(false), 422: { description: 'The assigned installation visit or contract type is not eligible' } } } },
+      '/work-orders/{id}/commissioning-test/manual': { post: { tags: ['Work Orders'], summary: 'Record a PPPoE installation speed test typed in without the test line; it needs a reason and waits for a review', operationId: 'recordManualCommissioningTest', security: [{ bearerAuth: [] }], parameters: [idParam()], requestBody: manualCommissioningBody(), responses: { ...commissioningResultResponse(false), 422: { description: 'The installation visit is not eligible, or the test line is still on' } } } },
+      '/speed-tests/manual-reviews': { get: { tags: ['Speed Tests'], summary: 'Installation speed tests typed in by hand that still need a review', operationId: 'listManualSpeedTestReviews', security: [{ bearerAuth: [] }], responses: { 200: { description: 'The manual results waiting for a decision, and the rejected ones whose measured test is not done yet' } } } },
+      '/speed-tests/{id}/manual-review/approve': { post: { tags: ['Speed Tests'], summary: 'Approve a speed test typed in by hand; one approval settles it', operationId: 'approveManualSpeedTest', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: { 200: { description: 'Approved' }, 404: { description: 'No manual speed test with this id' }, 422: { description: 'Already approved' } } } },
+      '/speed-tests/{id}/manual-review/reject': { post: { tags: ['Speed Tests'], summary: 'Reject a speed test typed in by hand and open a work order for a measured test', operationId: 'rejectManualSpeedTest', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: { 200: { description: 'Rejected; the work order was opened' }, 404: { description: 'No manual speed test with this id' }, 422: { description: 'Already reviewed' } } } },
       '/work-orders/{id}/restore': {
         post: { tags: ['Work Orders'], summary: 'Restore a soft-deleted work order', operationId: 'restoreWorkOrder', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: r200('WorkOrder') },
       },
@@ -5071,6 +5075,13 @@ function commissioningMeasurementBody() {
     speedMeasurementSchema(),
     'Technician-measured throughput and optional quality details',
   );
+}
+function manualCommissioningBody() {
+  const schema = speedMeasurementSchema();
+  schema.required = [...schema.required, 'reason'];
+  schema.properties.reason = { type: 'string', minLength: 5, maxLength: 500 };
+  schema.properties.attachment_id = { type: 'integer', minimum: 1, description: 'A screenshot already uploaded to this work order' };
+  return typedJsonBody(schema, 'The result typed in by hand, why, and an optional screenshot');
 }
 function activationBillingBody() {
   return typedJsonBody({

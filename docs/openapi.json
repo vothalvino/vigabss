@@ -62262,6 +62262,243 @@
         }
       }
     },
+    "/work-orders/{id}/commissioning-test/manual": {
+      "post": {
+        "tags": [
+          "Work Orders"
+        ],
+        "summary": "Record a PPPoE installation speed test typed in without the test line; it needs a reason and waits for a review",
+        "operationId": "recordManualCommissioningTest",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The result typed in by hand, why, and an optional screenshot",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "download_mbps",
+                  "upload_mbps",
+                  "reason"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "download_mbps": {
+                    "type": "number",
+                    "minimum": 0.001
+                  },
+                  "upload_mbps": {
+                    "type": "number",
+                    "minimum": 0.001
+                  },
+                  "latency_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "jitter_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "packet_loss_pct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "server_location": {
+                    "type": "string",
+                    "maxLength": 150
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 5000
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 500
+                  },
+                  "attachment_id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "A screenshot already uploaded to this work order"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded speed test; static/non-RADIUS line remains manually controlled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "speed_test"
+                      ],
+                      "additionalProperties": true,
+                      "properties": {
+                        "speed_test": {
+                          "type": "object",
+                          "additionalProperties": true
+                        },
+                        "closed": {
+                          "type": "boolean"
+                        },
+                        "recorded": {
+                          "type": "boolean"
+                        },
+                        "line_state": {
+                          "type": "string",
+                          "enum": [
+                            "offline"
+                          ]
+                        },
+                        "nas_disabled": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "nas_disable_warning": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "disconnect_confirmed": {
+                          "type": "boolean"
+                        },
+                        "disconnect_warning": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The installation visit is not eligible, or the test line is still on"
+          }
+        }
+      }
+    },
+    "/speed-tests/manual-reviews": {
+      "get": {
+        "tags": [
+          "Speed Tests"
+        ],
+        "summary": "Installation speed tests typed in by hand that still need a review",
+        "operationId": "listManualSpeedTestReviews",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The manual results waiting for a decision, and the rejected ones whose measured test is not done yet"
+          }
+        }
+      }
+    },
+    "/speed-tests/{id}/manual-review/approve": {
+      "post": {
+        "tags": [
+          "Speed Tests"
+        ],
+        "summary": "Approve a speed test typed in by hand; one approval settles it",
+        "operationId": "approveManualSpeedTest",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Approved"
+          },
+          "404": {
+            "description": "No manual speed test with this id"
+          },
+          "422": {
+            "description": "Already approved"
+          }
+        }
+      }
+    },
+    "/speed-tests/{id}/manual-review/reject": {
+      "post": {
+        "tags": [
+          "Speed Tests"
+        ],
+        "summary": "Reject a speed test typed in by hand and open a work order for a measured test",
+        "operationId": "rejectManualSpeedTest",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rejected; the work order was opened"
+          },
+          "404": {
+            "description": "No manual speed test with this id"
+          },
+          "422": {
+            "description": "Already reviewed"
+          }
+        }
+      }
+    },
     "/work-orders/{id}/restore": {
       "post": {
         "tags": [
@@ -115560,6 +115797,54 @@
         "required": [
           "download_mbps",
           "upload_mbps"
+        ]
+      },
+      "workOrders_manualCommissioningTest": {
+        "type": "object",
+        "properties": {
+          "download_mbps": {
+            "type": "number",
+            "minimum": 0.001
+          },
+          "upload_mbps": {
+            "type": "number",
+            "minimum": 0.001
+          },
+          "latency_ms": {
+            "type": "number",
+            "minimum": 0
+          },
+          "jitter_ms": {
+            "type": "number",
+            "minimum": 0
+          },
+          "packet_loss_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "server_location": {
+            "type": "string",
+            "maximum": 150
+          },
+          "notes": {
+            "type": "string",
+            "maximum": 5000
+          },
+          "reason": {
+            "type": "string",
+            "minimum": 5,
+            "maximum": 500
+          },
+          "attachment_id": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "download_mbps",
+          "upload_mbps",
+          "reason"
         ]
       },
       "Invoice": {
