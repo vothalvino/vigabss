@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.91 — 2026-12-18
+
 - **An installation's speed test can be typed in by hand.** The speed test step of a new installation, on the contract page and in field mode, has a second option beside the test line: the technician types the download and upload speeds with a short reason and can add a screenshot of the test. It is for PPPoE services, with the test line off.
   - **The service is not held back.** A result typed in by hand counts as the installation's speed test, so the visit can be completed and the service activated right away. The result is marked as manual and stays flagged.
   - **Administrators are warned in red.** Everyone who may review speed tests (the new permission `speed_tests.approve`, given to admin and manager) sees a red warning under the top bar's warning icon, and the results to review at the top of the Speed Tests page with the reason, who entered it and the screenshot.
