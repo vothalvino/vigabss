@@ -686,13 +686,14 @@ async function lockEligibleWorkOrder(conn, workOrderId, orgId) {
   return rows[0];
 }
 
-async function insertCommissioningSpeed(conn, row, measurement, orgId) {
+async function insertCommissioningSpeed(conn, row, measurement, orgId, manual = null) {
   const [insert] = await conn.query(
     `INSERT INTO speed_tests
        (organization_id, client_id, contract_id, work_order_id, test_source,
         server_location, download_mbps, upload_mbps, latency_ms, jitter_ms,
-        packet_loss_pct, notes, tested_at)
-     VALUES (?, ?, ?, ?, 'technician', ?, ?, ?, ?, ?, ?, ?, NOW())`,
+        packet_loss_pct, notes, entry_method, manual_reason, manual_entered_by,
+        manual_attachment_id, review_status, tested_at)
+     VALUES (?, ?, ?, ?, 'technician', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
     [
       orgId,
       row.client_id,
@@ -705,6 +706,11 @@ async function insertCommissioningSpeed(conn, row, measurement, orgId) {
       measurement.jitter_ms ?? null,
       measurement.packet_loss_pct ?? null,
       measurement.notes ?? null,
+      manual ? 'manual' : 'measured',
+      manual ? manual.reason : null,
+      manual ? manual.enteredBy : null,
+      manual ? manual.attachmentId : null,
+      manual ? 'pending' : null,
     ],
   );
   const [freshRows] = await conn.query(
@@ -795,6 +801,54 @@ async function recordOfflineCommissioningTest(workOrderId, measurement, {
   } finally {
     conn.release();
   }
+  return { speed_test: speedTest, recorded: true, line_state: 'offline' };
+}
+
+/**
+ * A PPPoE installation result typed in without the test line. It counts as
+ * the installation's speed test, so the service can be activated, and it
+ * waits for a review (manualSpeedTestService). The test line must be off.
+ */
+async function recordManualCommissioningTest(workOrderId, body, {
+  orgId, performedBy = null, isAdmin = false,
+} = {}) {
+  const { reason, attachment_id: attachmentId = null, ...measurement } = body;
+  const conn = await db.getConnection();
+  let speedTest;
+  try {
+    await conn.beginTransaction();
+    const row = await lockEligibleWorkOrder(conn, workOrderId, orgId);
+    assertEligibleWorkOrder(row, { performedBy, isAdmin });
+    await assertArrivalAuthorization(row, conn);
+    if (row.contract_status !== 'pending') {
+      throw new ValidationError('A speed test may only be recorded while the contract is pending');
+    }
+    if (!PPPOE_TYPES.has(row.connection_type)) {
+      throw new ValidationError('This line has no test line to skip — record its speed test the usual way');
+    }
+    if (row.test_window_open || Number(row.test_window_cleanup_pending) === 1) {
+      throw new ValidationError('Turn the test line off before typing a result in by hand');
+    }
+    if (attachmentId !== null) {
+      const [files] = await conn.query(
+        `SELECT id FROM work_order_attachments
+          WHERE id = ? AND work_order_id = ? AND organization_id = ?`,
+        [attachmentId, row.work_order_id, orgId],
+      );
+      if (!files[0]) throw new ValidationError('The screenshot does not belong to this work order');
+    }
+    await advanceWorkOrderInProgress(conn, row);
+    speedTest = await insertCommissioningSpeed(conn, row, measurement, orgId, {
+      reason, enteredBy: performedBy, attachmentId,
+    });
+    await conn.commit();
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+  logger.info({ workOrderId, speedTestId: speedTest.id }, 'Speed test typed in by hand; waiting for review');
   return { speed_test: speedTest, recorded: true, line_state: 'offline' };
 }
 
@@ -929,6 +983,7 @@ module.exports = {
   endWindow,
   completeWindow,
   recordOfflineCommissioningTest,
+  recordManualCommissioningTest,
   cleanupMarkedWindow,
   finalizeMarkedCleanup,
   releaseCleanupMarker,

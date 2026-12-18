@@ -8005,6 +8005,14 @@ CREATE TABLE IF NOT EXISTS speed_tests (
     packet_loss_pct  DECIMAL(5, 2)      NULL                      COMMENT 'Packet loss percentage (0.00–100.00)',
     ip_address       VARCHAR(45)        NULL                      COMMENT 'Public IP address observed during the test (IPv4 or IPv6)',
     notes            TEXT               NULL                      COMMENT 'Free-text observations or technician comments',
+    entry_method     ENUM('measured','manual') NOT NULL DEFAULT 'measured' COMMENT 'manual = an installation result typed in without the test line; it waits for a review (migration 073)',
+    manual_reason    VARCHAR(500)       NULL                      COMMENT 'Why the result was typed in by hand',
+    manual_entered_by BIGINT UNSIGNED   NULL                      COMMENT 'Who typed the result in',
+    manual_attachment_id BIGINT UNSIGNED NULL                     COMMENT 'work_order_attachments.id of the screenshot, when one was added',
+    review_status    ENUM('pending','approved','rejected') NULL   COMMENT 'Review of a manual result; NULL for a measured one',
+    reviewed_by      BIGINT UNSIGNED    NULL                      COMMENT 'Who approved or rejected it',
+    reviewed_at      DATETIME           NULL,
+    review_work_order_id BIGINT UNSIGNED NULL                     COMMENT 'work_orders.id opened for a measured test when the result was rejected',
     tested_at        TIMESTAMP          NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'When the test measurement was taken; defaults to insert time for live-recorded tests',
     created_at       TIMESTAMP          NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted_at      DATETIME        DEFAULT NULL,
@@ -8018,6 +8026,11 @@ CREATE TABLE IF NOT EXISTS speed_tests (
     KEY idx_speed_tests_tested_at (tested_at),
     KEY idx_speed_tests_test_source (test_source),
     KEY idx_speed_tests_deleted_at (deleted_at),
+    KEY idx_speed_tests_review (organization_id, review_status),
+    CONSTRAINT fk_speed_tests_manual_entered_by FOREIGN KEY (manual_entered_by)
+        REFERENCES users (id) ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_speed_tests_reviewed_by FOREIGN KEY (reviewed_by)
+        REFERENCES users (id) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_speed_tests_client FOREIGN KEY (client_id)
         REFERENCES clients (id) ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT fk_speed_tests_contract FOREIGN KEY (contract_id)

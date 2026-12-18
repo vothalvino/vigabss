@@ -193,7 +193,7 @@ async function latestTechnicianSpeedTest(contractId, workOrderId, startedAt, run
   const [rows] = await run(
     `SELECT id, contract_id, client_id, work_order_id, device_id, test_source, server_location,
             download_mbps, upload_mbps, latency_ms, jitter_ms, packet_loss_pct,
-            ip_address, notes, tested_at
+            ip_address, notes, tested_at, entry_method, review_status
        FROM speed_tests
       WHERE contract_id = ? AND work_order_id = ?
         AND test_source = 'technician' AND tested_at >= ?

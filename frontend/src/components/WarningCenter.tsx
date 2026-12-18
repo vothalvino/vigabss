@@ -14,6 +14,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { useAdminIpAllowlistWarnings } from './adminIpAllowlistWarning';
 import { useCashierWarnings } from './cashierWarnings';
 import { EmailVerificationWarning } from './EmailVerificationWarning';
+import { useManualSpeedTestWarnings } from './manualSpeedTestWarnings';
 import { useClosablePanel } from './useClosablePanel';
 import type { WarningLevel } from './warningTypes';
 import './WarningCenter.css';
@@ -30,9 +31,10 @@ export function WarningCenter() {
 
   const cashier = useCashierWarnings();
   const allowlist = useAdminIpAllowlistWarnings();
+  const manualSpeed = useManualSpeedTestWarnings();
   const emailUnverified = Boolean(user) && !user?.email_verified_at;
 
-  const warnings = [...cashier, ...allowlist]
+  const warnings = [...cashier, ...manualSpeed, ...allowlist]
     .sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
   const count = warnings.length + (emailUnverified ? 1 : 0);
   const levels: WarningLevel[] = [...warnings.map(w => w.level), ...(emailUnverified ? ['warning' as const] : [])];

@@ -89,6 +89,14 @@ const completeTestWindow = {
   notes: { type: 'string', required: false, max: 5000 },
 };
 
+// The same measurement typed in without the test line: it needs a reason and
+// may point at a screenshot already uploaded to this work order.
+const manualCommissioningTest = {
+  ...completeTestWindow,
+  reason: { type: 'string', required: true, min: 5, max: 500 },
+  attachment_id: { type: 'number', required: false, min: 1 },
+};
+
 module.exports = {
-  createWorkOrder, updateWorkOrder, patchWorkOrder, completeTestWindow,
+  createWorkOrder, updateWorkOrder, patchWorkOrder, completeTestWindow, manualCommissioningTest,
 };

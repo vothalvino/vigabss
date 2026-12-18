@@ -13,6 +13,8 @@ const { createSpeedTest, updateSpeedTest } = require('../middleware/schemas/spee
 const db = require('../config/database');
 const { rejectOrgReassignment } = require('../middleware/rejectOrgReassignment');
 const { ValidationError } = require('../utils/errors');
+const auditLog = require('../services/auditLog');
+const manualSpeedTestService = require('../services/manualSpeedTestService');
 
 const router = Router();
 const ctrl = crudController(SpeedTest);
@@ -56,6 +58,28 @@ router.get('/', requirePermission('speed_tests.view'), async (req, res, next) =>
     });
   } catch (err) { next(err); }
 });
+
+// Speed tests typed in by hand at an installation that still need a look
+// (migration 073). One reviewer settles each for everyone.
+router.get('/manual-reviews', requirePermission('speed_tests.approve'), async (req, res, next) => {
+  try {
+    res.json({ data: await manualSpeedTestService.listOpen(req.orgId) });
+  } catch (err) { next(err); }
+});
+
+for (const decision of ['approve', 'reject']) {
+  router.post(`/:id/manual-review/${decision}`, requirePermission('speed_tests.approve'), async (req, res, next) => {
+    try {
+      const result = await manualSpeedTestService[decision](req.params.id, { orgId: req.orgId, userId: req.user?.id ?? null });
+      await auditLog.log({
+        userId: req.user?.id, organizationId: req.orgId,
+        action: `manual_speed_test_${decision}`, tableName: 'speed_tests', recordId: result.id,
+        newValues: result,
+      }).catch(() => {});
+      res.json({ data: result });
+    } catch (err) { next(err); }
+  });
+}
 
 router.get('/:id', requirePermission('speed_tests.view'), async (req, res, next) => {
   try {

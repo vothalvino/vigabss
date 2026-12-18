@@ -73,6 +73,9 @@ const EXACT = Object.freeze({
   sign: 'service',
   sign_remote: 'service',
   commissioning_test_record: 'service',
+  commissioning_test_manual: 'service',
+  manual_speed_test_approve: 'service',
+  manual_speed_test_reject: 'service',
   escalate: 'service',
 
   // Network.

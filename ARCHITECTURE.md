@@ -1528,6 +1528,18 @@ trees for staff and subscriber users:
   reports each step and what the caller may do and enforces nothing: every
   step is still checked where it is saved. Complete stays off until the speed
   test is recorded, the test line is off and no document blocks completion.
+  A PPPoE result can also be typed in without the test line
+  (`POST /work-orders/:id/commissioning-test/manual`, a reason required, a
+  screenshot from the visit's attachments optional; the shared
+  `components/ManualSpeedTest.tsx` on the contract page and in field mode). It
+  is stored as `speed_tests.entry_method = 'manual'` with
+  `review_status = 'pending'` (migration 073) and satisfies the same gates as a
+  measured one, so activation is not held back. Holders of
+  `speed_tests.approve` (admin, manager) see it under the top bar's warning
+  icon and on the Speed Tests page (`GET /speed-tests/manual-reviews`,
+  `manualSpeedTestService`): one approval clears it for everyone; rejecting
+  opens a `maintenance` work order for a measured test, and the result stays
+  listed until that work order is completed or someone approves it after all.
   Activation from the phone uses `installations.activate` (migration 067;
   admin, manager, technician): it completes a `new_install` order only for the
   technician assigned to its newest installation visit, where

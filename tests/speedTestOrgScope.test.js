@@ -217,7 +217,7 @@ describe('POST /speed-tests works at all', () => {
     );
     const table = schema.slice(
       schema.indexOf('CREATE TABLE IF NOT EXISTS speed_tests'),
-      schema.indexOf('CREATE TABLE IF NOT EXISTS speed_tests') + 3000,
+      schema.indexOf('CREATE TABLE IF NOT EXISTS speed_tests') + 5000,
     );
     expect(table).toMatch(/tested_at\s+TIMESTAMP\s+NOT NULL DEFAULT CURRENT_TIMESTAMP/);
   });

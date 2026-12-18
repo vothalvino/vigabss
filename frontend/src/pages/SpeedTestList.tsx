@@ -10,6 +10,7 @@
 
 import { formatDateTime } from '@/lib/dates';
 import { RecordLink } from '@/components/RecordLink';
+import { ManualSpeedReviews } from '@/components/ManualSpeedReviews';
 import { useClientNames } from '@/api/clientNames';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -101,6 +102,8 @@ export function SpeedTestList() {
         <h1 style={styles.pageTitle}>{t('ui.speedTestList.speedTests')}</h1>
         {meta && <span style={styles.countBadge}>{meta.total} {t('ui.speedTestList.total')}</span>}
       </div>
+
+      <ManualSpeedReviews />
 
       <div style={styles.filterRow}>
         <label style={styles.filterLabel}>{t('ui.speedTestList.source')}</label>

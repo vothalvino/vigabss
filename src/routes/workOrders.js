@@ -13,7 +13,7 @@ const portalServiceRequestService = require('../services/portalServiceRequestSer
 const { tagGuard } = require('../middleware/routeGuard');
 const { validate } = require('../middleware/validate');
 const {
-  createWorkOrder, updateWorkOrder, patchWorkOrder, completeTestWindow,
+  createWorkOrder, updateWorkOrder, patchWorkOrder, completeTestWindow, manualCommissioningTest,
 } = require('../middleware/schemas/workOrders');
 const { pickupDisposition } = require('../middleware/schemas/inventorySerials');
 const db = require('../config/database');
@@ -898,6 +898,44 @@ router.post(
           contract_id: result.speed_test.contract_id,
           download_mbps: result.speed_test.download_mbps,
           upload_mbps: result.speed_test.upload_mbps,
+        },
+      }).catch(() => {});
+      res.json({ data: result });
+    } catch (err) { next(err); }
+  },
+);
+
+// POST /work-orders/:id/commissioning-test/manual — a PPPoE result typed in
+// without the test line, with a reason. It lets the installation go on and
+// waits for a review by someone holding speed_tests.approve.
+router.post(
+  '/:id/commissioning-test/manual',
+  requirePermission('work_orders.update'),
+  requirePermission('speed_tests.create'),
+  validate(manualCommissioningTest, { strip: true }),
+  async (req, res, next) => {
+    try {
+      const wo = await resolveInstallWo(req);
+      const testWindowService = require('../services/testWindowService');
+      const result = await testWindowService.recordManualCommissioningTest(
+        req.params.id,
+        req.body,
+        {
+          orgId: req.orgId,
+          performedBy: req.user?.id ?? null,
+          isAdmin: wo.can_supervise_commissioning,
+        },
+      );
+      await auditLog.log({
+        userId: req.user?.id, organizationId: req.orgId,
+        action: 'commissioning_test_manual', tableName: 'speed_tests',
+        recordId: result.speed_test.id,
+        newValues: {
+          work_order_id: Number(req.params.id),
+          contract_id: result.speed_test.contract_id,
+          download_mbps: result.speed_test.download_mbps,
+          upload_mbps: result.speed_test.upload_mbps,
+          reason: result.speed_test.manual_reason,
         },
       }).catch(() => {});
       res.json({ data: result });

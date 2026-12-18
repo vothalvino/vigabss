@@ -1083,6 +1083,53 @@ function wireComplete({
   return { conn, speedTest };
 }
 
+describe('testWindowService.recordManualCommissioningTest', () => {
+  const OFF = { ...LOCKED_WO, test_window_expires_at: null, test_window_open: 0 };
+  const BODY = { ...MEASUREMENT, reason: 'The client router would not start a session' };
+  const ctx = { orgId: 42, performedBy: 2, isAdmin: false };
+
+  it('records a result typed in without the test line and leaves it waiting for a review', async () => {
+    const { conn, speedTest } = wireComplete({ lockedWo: OFF });
+
+    const result = await svc.recordManualCommissioningTest(13, BODY, ctx);
+
+    expect(result).toEqual({ speed_test: speedTest, recorded: true, line_state: 'offline' });
+    const insert = conn.query.mock.calls.find(([sql]) => /INSERT INTO speed_tests/.test(sql));
+    expect(insert[1].slice(0, 4)).toEqual([42, 77, 33, 13]);
+    expect(insert[1].slice(-5)).toEqual(['manual', BODY.reason, 2, null, 'pending']);
+    expect(conn.query.mock.calls.some(([sql]) => /UPDATE radius/.test(sql))).toBe(false);
+  });
+
+  it('keeps a measured result out of the review', async () => {
+    const { conn } = wireComplete();
+    await svc.completeWindow(13, MEASUREMENT, ctx);
+    const insert = conn.query.mock.calls.find(([sql]) => /INSERT INTO speed_tests/.test(sql));
+    expect(insert[1].slice(-5)).toEqual(['measured', null, null, null, null]);
+  });
+
+  it.each([
+    ['while the test line is on', LOCKED_WO, /Turn the test line off/],
+    ['while the line is still being switched off', { ...OFF, test_window_cleanup_pending: 1 }, /Turn the test line off/],
+    ['for a line that has no test line', { ...OFF, connection_type: 'static' }, /no test line to skip/],
+    ['once the contract is active', { ...OFF, contract_status: 'active' }, /while the contract is pending/],
+    ['from a technician the visit is not assigned to', { ...OFF, assigned_to: 9 }, /assigned technician/],
+  ])('refuses %s', async (_name, lockedWo, message) => {
+    const { conn } = wireComplete({ lockedWo });
+    await expect(svc.recordManualCommissioningTest(13, BODY, ctx)).rejects.toThrow(message);
+    expect(conn.rollback).toHaveBeenCalledTimes(1);
+    expect(conn.query.mock.calls.some(([sql]) => /INSERT INTO speed_tests/.test(sql))).toBe(false);
+  });
+
+  it('refuses a screenshot that belongs to another work order', async () => {
+    const { conn } = wireComplete({ lockedWo: OFF });
+    await expect(svc.recordManualCommissioningTest(13, { ...BODY, attachment_id: 900 }, ctx))
+      .rejects.toThrow(/does not belong to this work order/);
+    const lookup = conn.query.mock.calls.find(([sql]) => /FROM work_order_attachments/.test(sql));
+    expect(lookup[1]).toEqual([900, 13, 42]);
+    expect(conn.query.mock.calls.some(([sql]) => /INSERT INTO speed_tests/.test(sql))).toBe(false);
+  });
+});
+
 describe('testWindowService.completeWindow', () => {
   it('forces work-order ownership, records the technician result, and shuts down atomically', async () => {
     const { conn, speedTest } = wireComplete();
@@ -1104,6 +1151,7 @@ describe('testWindowService.completeWindow', () => {
     expect(normalize(insert[0])).toContain("VALUES (?, ?, ?, ?, 'technician'");
     expect(insert[1]).toEqual([
       42, 77, 33, 13, 'Chihuahua', 125.5, 42.25, 8.1, 1.2, 0, 'Ethernet handoff',
+      'measured', null, null, null, null,
     ]);
     expect(conn.query.mock.calls.some(([sql]) => /SET r\.status = 'inactive'/.test(sql))).toBe(true);
     expect(conn.commit).toHaveBeenCalledTimes(1);

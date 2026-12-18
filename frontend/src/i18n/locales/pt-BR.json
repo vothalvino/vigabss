@@ -7637,6 +7637,43 @@
     "installation": "Instalação",
     "general": "Geral"
   },
+  "manualSpeedTest": {
+    "open": "Inserir o resultado manualmente",
+    "hint": "Use apenas quando a linha de teste não puder ser usada. O serviço pode ser ativado mesmo assim. Os administradores são avisados e um deles revisa o resultado.",
+    "download": "Download (Mbps)",
+    "upload": "Upload (Mbps)",
+    "latency": "Latência (ms, opcional)",
+    "reason": "Por que a linha de teste não foi usada?",
+    "screenshot": "Captura de tela do teste (opcional)",
+    "save": "Salvar resultado manual",
+    "saving": "Salvando…",
+    "needBoth": "Informe as velocidades de download e de upload.",
+    "needReason": "Informe por que a linha de teste não foi usada.",
+    "failed": "Não foi possível salvar o resultado.",
+    "note": {
+      "pending": "Inserido manualmente. Aguardando revisão.",
+      "approved": "Inserido manualmente e aprovado.",
+      "rejected": "Inserido manualmente e não aceito. Foi pedido um teste medido."
+    },
+    "warning": {
+      "waiting_one": "{{count}} teste de velocidade de instalação foi inserido manualmente e aguarda revisão.",
+      "waiting_other": "{{count}} testes de velocidade de instalação foram inseridos manualmente e aguardam revisão.",
+      "retest_one": "{{count}} teste de velocidade manual não foi aceito e aguarda o teste medido.",
+      "retest_other": "{{count}} testes de velocidade manuais não foram aceitos e aguardam o teste medido.",
+      "review": "Revisar"
+    },
+    "review": {
+      "title": "Testes de velocidade inseridos manualmente",
+      "hint": "Estes resultados de instalação foram inseridos sem a linha de teste. Uma aprovação é suficiente.",
+      "result": "{{down}} Mbps de download, {{up}} Mbps de upload",
+      "reason": "Motivo: {{reason}}",
+      "by": "Inserido por {{name}}",
+      "screenshot": "Ver captura de tela",
+      "approve": "Aprovar",
+      "reject": "Pedir um teste medido",
+      "rejected": "Não aceito. A ordem de serviço #{{id}} para um teste medido está aberta."
+    }
+  },
   "warnings": {
     "title": "Avisos",
     "button_one": "{{count}} aviso",
@@ -8865,6 +8902,9 @@
       "sign_remote": "Assinado remotamente",
       "signing_link_create": "Link de assinatura criado",
       "signing_link_revoke": "Link de assinatura revogado",
+      "commissioning_test_manual": "Teste de velocidade inserido manualmente",
+      "manual_speed_test_approve": "Teste de velocidade manual aprovado",
+      "manual_speed_test_reject": "Teste de velocidade manual não aceito",
       "commissioning_test_record": "Teste de comissionamento registrado",
       "test_window_start": "Janela de teste iniciada",
       "test_window_end": "Janela de teste encerrada",
