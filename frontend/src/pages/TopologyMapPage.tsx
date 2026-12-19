@@ -10,7 +10,7 @@
 //            dual-homed device list, dependency edge management.
 // =============================================================================
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMutation } from '@/api/useMutation';
@@ -30,6 +30,8 @@ import { IncidentsTab } from './topology/IncidentsTab';
 import { parseApiError } from '@/api/errors';
 import { apiFetch } from '@/api/apiFetch';
 import { NetworkLinksTable } from './topology/NetworkLinksTable';
+import { useNoDevices, DemoDataNote } from '@/lib/networkDemo';
+import { DEMO_CUSTOMERS, DEMO_DUAL_HOMED, DEMO_FIBER, DEMO_IMPACT, DEMO_INFRASTRUCTURE, demoGraph } from './topology/demoNetwork';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -151,15 +153,14 @@ function NetworkTopologyTab() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const qc = useQueryClient();
-  const canPlace = can(user, 'devices.update');
+  const noDevices = useNoDevices();
   const [layer, setLayer] = useState<string>('');
   const [search, setSearch] = useState('');
   const [editMode, setEditMode] = useState(false);
   const [placing, setPlacing] = useState<{ id: number; name: string } | null>(null);
   const [placeErr, setPlaceErr] = useState('');
   // Drawing a link: pick two markers, then say what kind of link it is.
-  const canLink = can(user, 'network_links.create');
-  const canUnlink = can(user, 'network_links.delete');
+
   const [linking, setLinking] = useState<{ a: DeviceNode | null; b: DeviceNode | null } | null>(null);
   const [linkType, setLinkType] = useState('fiber');
   const [linkCapacity, setLinkCapacity] = useState('');
@@ -214,8 +215,14 @@ function NetworkTopologyTab() {
     },
   });
 
-  const nodes = graphData?.nodes ?? [];
-  const edges = graphData?.edges ?? [];
+  // No devices and nothing drawn: the sample network, which cannot be changed.
+  const isDemo = noDevices && !layer && !!graphData && (graphData.nodes ?? []).length === 0;
+  const sample = useMemo(() => (isDemo ? demoGraph() as NetworkGraph : null), [isDemo]);
+  const nodes = (sample ?? graphData)?.nodes ?? [];
+  const edges = (sample ?? graphData)?.edges ?? [];
+  const canPlace = !isDemo && can(user, 'devices.update');
+  const canLink = !isDemo && can(user, 'network_links.create');
+  const canUnlink = !isDemo && can(user, 'network_links.delete');
 
   // Filter nodes by search
   const filteredNodes = search
@@ -240,6 +247,7 @@ function NetworkTopologyTab() {
 
   return (
     <MapPanel title={t('topologyMap.layerLinks')}>
+      {isDemo && <DemoDataNote />}
       <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
         <input
           placeholder={t('topologyMap.searchDevices')}
@@ -332,7 +340,7 @@ function NetworkTopologyTab() {
 
       {isLoading && <p>{t('topologyMap.loading')}</p>}
 
-      <SharedMap center={center} zoom={DEFAULT_ZOOM} bounds={[...nodePos.values()]} located={Boolean(firstGeo)} height={500}>
+      <SharedMap center={center} zoom={isDemo ? 11 : DEFAULT_ZOOM} bounds={[...nodePos.values()]} located={Boolean(firstGeo)} height={500}>
         <PlaceClickCatcher
           enabled={editMode && placing !== null}
           onPick={(lat, lng) => { if (placing) placeMutation.mutate({ id: placing.id, lat, lng }); }}
@@ -407,7 +415,7 @@ function NetworkTopologyTab() {
         <span style={{ color: '#ef4444' }}>&#9632; {t('topologyMap.legendRed')}</span>
         <span style={{ color: '#94a3b8' }}>&#9632; {t('topologyMap.legendGray')}</span>
       </div>
-      {can(user, 'network_links.view') && <NetworkLinksTable />}
+      {!isDemo && can(user, 'network_links.view') && <NetworkLinksTable />}
     </MapPanel>
   );
 }
@@ -419,7 +427,7 @@ function NetworkTopologyTab() {
 function GeographicMapTab() {
   const { t } = useTranslation();
 
-  const { data: customers } = useQuery({
+  const { data: liveCustomers } = useQuery({
     queryKey: ['topology-customers'],
     queryFn: async () => {
       const res = await api.GET('/topology/map/customers', {});
@@ -427,7 +435,7 @@ function GeographicMapTab() {
     },
   });
 
-  const { data: infraData } = useQuery({
+  const { data: liveInfra } = useQuery({
     queryKey: ['topology-infrastructure-pins'],
     queryFn: async () => {
       const res = await api.GET('/topology/map/infrastructure', {});
@@ -435,13 +443,20 @@ function GeographicMapTab() {
     },
   });
 
-  const { data: fiberData } = useQuery({
+  const { data: liveFiber } = useQuery({
     queryKey: ['topology-fiber-routes'],
     queryFn: async () => {
       const res = await api.GET('/topology/map/fiber-routes', {});
       return (res.data as { data: FiberRoute[] })?.data ?? [];
     },
   });
+
+  // No devices, and no customer or site placed yet: the sample network.
+  const isDemo = useNoDevices() && !!liveCustomers && !!liveInfra && liveCustomers.length === 0
+    && (liveInfra.infrastructure ?? []).length === 0 && (liveInfra.sites ?? []).length === 0;
+  const customers: CustomerLocation[] | undefined = isDemo ? DEMO_CUSTOMERS : liveCustomers;
+  const infraData: { infrastructure: InfraPin[]; sites: InfraPin[] } | undefined = isDemo ? DEMO_INFRASTRUCTURE : liveInfra;
+  const fiberData: FiberRoute[] | undefined = isDemo ? DEMO_FIBER : liveFiber;
 
   const infraPins: InfraPin[] = [
     ...(infraData?.infrastructure ?? []),
@@ -462,7 +477,8 @@ function GeographicMapTab() {
 
   return (
     <MapPanel title={t('topologyMap.layerCustomers')}>
-      <SharedMap center={center} zoom={DEFAULT_ZOOM} bounds={places} located={Boolean(firstCustomer || firstInfra)} height={520}>
+      {isDemo && <DemoDataNote />}
+      <SharedMap center={center} zoom={isDemo ? 11 : DEFAULT_ZOOM} bounds={places} located={Boolean(firstCustomer || firstInfra)} height={520}>
 
         {(customers ?? []).map(c => (
           <CircleMarker
@@ -540,21 +556,25 @@ function DependencyTab() {
   const qc = useQueryClient();
   const { user } = useAuth();
   // Only topology.dependency_manage may add edges; others would get a 403.
-  const canManageDependencies = can(user, 'topology.dependency_manage');
   const [deviceId, setDeviceId] = useState('');
   const [analysisType, setAnalysisType] = useState<'impact' | 'cascade'>('impact');
-  const [analysisResult, setAnalysisResult] = useState<ImpactAnalysis | null>(null);
+  const [liveResult, setAnalysisResult] = useState<ImpactAnalysis | null>(null);
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [newEdge, setNewEdge] = useState({ parent_device_id: '', child_device_id: '', dependency_type: 'network' });
   const [edgeMsg, setEdgeMsg] = useState('');
 
-  const { data: dualHomed } = useQuery({
+  const { data: liveDualHomed } = useQuery({
     queryKey: ['topology-dual-homed'],
     queryFn: async () => {
       const res = await api.GET('/topology/map/dual-homed', {});
       return (res.data as { data: Array<DeviceNode & { upstream_link_count?: number }> })?.data ?? [];
     },
   });
+  // No devices: one worked example on the sample network, with nothing to run or add.
+  const isDemo = useNoDevices() && !!liveDualHomed && liveDualHomed.length === 0;
+  const dualHomed: Array<DeviceNode & { upstream_link_count?: number }> | undefined = isDemo ? DEMO_DUAL_HOMED : liveDualHomed;
+  const analysisResult: ImpactAnalysis | null = isDemo ? DEMO_IMPACT : liveResult;
+  const canManageDependencies = !isDemo && can(user, 'topology.dependency_manage');
 
   async function runAnalysis() {
     if (!deviceId) return;
@@ -594,6 +614,8 @@ function DependencyTab() {
   });
 
   return (
+    <>
+    {isDemo && <DemoDataNote />}
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
       <div>
         <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>{t('topologyMap.impactAnalysis')}</h3>
@@ -602,6 +624,7 @@ function DependencyTab() {
             placeholder={t('topologyMap.deviceIdPlaceholder')}
             value={deviceId}
             onChange={e => setDeviceId(e.target.value)}
+            disabled={isDemo}
             style={{ ...styles.input, flex: 1 }}
           />
           <select
@@ -614,7 +637,7 @@ function DependencyTab() {
           </select>
           <button
             onClick={() => { void runAnalysis(); }}
-            disabled={!deviceId || analysisLoading}
+            disabled={isDemo || !deviceId || analysisLoading}
             style={styles.primaryButton}
           >
             {analysisLoading ? t('topologyMap.analyzing') : t('topologyMap.analyze')}
@@ -705,6 +728,7 @@ function DependencyTab() {
           )}
       </div>
     </div>
+    </>
   );
 }
 

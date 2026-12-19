@@ -313,4 +313,14 @@ describe('Network map tab: one map per main NAS', () => {
     fireEvent.change(await screen.findByLabelText('Main NAS'), { target: { value: '10' } });
     expect(screen.queryByRole('button', { name: 'Place on the map' })).toBeNull();
   });
+
+  it('places the sample network on the map, fixed, while the system has no devices', async () => {
+    deviceTotal = 0;
+    apiFetch.mockResolvedValue({ data: { trees: [], unplaced: [], sites: [] } });
+    show(<NetworkMapTab />);
+    expect(await screen.findByRole('note')).toBeInTheDocument();
+    expect(screen.getAllByTestId('marker')).toHaveLength(8);
+    expect(screen.getAllByTestId('line')).toHaveLength(7);
+    expect(screen.queryByText(/To move something/)).toBeNull();
+  });
 });

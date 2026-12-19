@@ -2,6 +2,7 @@
 // (see lib/networkDemo). One small made-up network, the same in every view:
 // a core router, two towers and a fiber cabinet, with one tower running hot
 // and one access point down, so each colour and panel has something to show.
+// On a map it sits in Mexico City.
 import type { FabricData } from './NetworkFabricTab';
 import type { NetworkTree, TreeNode } from './networkTree';
 import type { HealthReport, Verdict } from './linkHealth';
@@ -42,9 +43,21 @@ export function demoFabric(): FabricData {
   };
 }
 
+/** Where each piece of the sample network stands. */
+const PLACE: Record<number, [number, number]> = {
+  [-1]: [19.4326, -99.1332], // core, city centre
+  [-2]: [19.4840, -99.1190], // north tower
+  [-3]: [19.3467, -99.1617], // south tower
+  [-4]: [19.4195, -99.1620], // fiber cabinet
+  [-5]: [19.4975, -99.1305],
+  [-6]: [19.4905, -99.1010],
+  [-7]: [19.3340, -99.1480],
+  [-8]: [19.3395, -99.1820],
+};
+
 const node = (id: number, name: string, type: string, site: string, parent: number | null, children: TreeNode[] = [], extra: Partial<TreeNode> = {}): TreeNode => ({
   id, name, type, status: 'online', ip_address: null, site_id: null, site_name: site,
-  latitude: null, longitude: null, parent_id: parent, children, ...extra,
+  latitude: PLACE[id][0], longitude: PLACE[id][1], parent_id: parent, children, ...extra,
 });
 
 export const DEMO_TREE: NetworkTree = {
@@ -83,3 +96,87 @@ export const DEMO_HEALTH: HealthReport = {
     '-8': { equipment: off, uplink: off },
   },
 };
+
+// --- The Map tab's other two layers -----------------------------------------
+
+/** Links and how full they are. */
+export function demoGraph() {
+  const fabric = demoFabric();
+  return {
+    nodes: fabric.nodes.map(n => ({
+      id: n.id, name: n.name, type: n.type ?? 'other', role: n.role ?? '',
+      status: n.status === 'online' ? 'active' : n.status === 'offline' ? 'down' : n.status,
+      ip_address: null, latitude: PLACE[n.id][0], longitude: PLACE[n.id][1], site_name: n.site_name,
+    })),
+    edges: fabric.edges.map(e => ({ ...e, medium: e.target === -4 ? 'fiber' : 'wireless' })),
+  };
+}
+
+/** Customers around each access point, and the sites that serve them. */
+export const DEMO_CUSTOMERS = [-5, -6, -7, -8, -4].flatMap((ap, group) =>
+  [[0.006, 0.004], [-0.005, 0.007], [0.003, -0.008], [-0.007, -0.004], [0.009, -0.002]].map(([dLat, dLng], i) => ({
+    id: -(group * 5 + i + 1),
+    name: `Sample customer ${group * 5 + i + 1}`,
+    latitude: PLACE[ap][0] + dLat, longitude: PLACE[ap][1] + dLng,
+    address: null, status: ap === -8 ? 'suspended' : 'active',
+  })));
+
+export const DEMO_INFRASTRUCTURE = {
+  infrastructure: [],
+  sites: [
+    { id: -1, name: 'Main Office', type: 'office', latitude: PLACE[-1][0], longitude: PLACE[-1][1], address: null },
+    { id: -2, name: 'North Tower', type: 'tower', latitude: PLACE[-2][0], longitude: PLACE[-2][1], address: null },
+    { id: -3, name: 'South Tower', type: 'tower', latitude: PLACE[-3][0], longitude: PLACE[-3][1], address: null },
+    { id: -4, name: 'Downtown cabinet', type: 'cabinet', latitude: PLACE[-4][0], longitude: PLACE[-4][1], address: null },
+  ],
+};
+
+/** One fiber run, core to cabinet, as [longitude, latitude] pairs. */
+export const DEMO_FIBER = [{
+  id: -1, name: 'Core to Fiber Cabinet', status: 'active', gis_path: null,
+  segments: [{ id: -1, status: 'active', coordinates: [[-99.1332, 19.4326], [-99.1480, 19.4290], [-99.1620, 19.4195]] }],
+}];
+
+// --- Dependency tab ---------------------------------------------------------
+
+const dep = (id: number, name: string, type: string, status: string) => ({
+  id, name, type, role: 'access', status, ip_address: null, latitude: null, longitude: null, site_name: 'South Tower',
+});
+
+/** What stops working if the South Tower does. */
+export const DEMO_IMPACT = {
+  device: dep(-3, 'South Tower', 'ptp', 'active'),
+  impacted: [
+    { ...dep(-7, 'South AP 1', 'ptmp_ap', 'active'), dependency_type: 'network', is_redundant: false },
+    { ...dep(-8, 'South AP 2', 'ptmp_ap', 'down'), dependency_type: 'network', is_redundant: false },
+  ],
+  edge_count: 2,
+};
+
+export const DEMO_DUAL_HOMED = [{ ...dep(-4, 'Fiber Cabinet', 'olt', 'active'), upstream_link_count: 2 }];
+
+// --- Incidents tab ----------------------------------------------------------
+
+export function demoIncidents(status: 'open' | 'resolved') {
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const row = { reopened_count: 0, closed_at: null, closed_by: null, closing_comment: null, customer_message: null, drafts: 0, last_good_at: null };
+  if (status === 'resolved') {
+    return [{
+      ...row, id: -3, device_name: 'North Tower', device_type: 'ptp', site_name: 'North Tower', part: 'equipment' as const,
+      cause_code: 'offline', worst_state: 'off' as const, status: 'resolved' as const, first_seen_at: ago(4320), last_seen_at: ago(4245),
+      evidence: { reasons: [{ code: 'offline' }] }, affected_contracts: 84, reports: 6, closed_at: ago(4240),
+    }];
+  }
+  return [
+    {
+      ...row, id: -1, device_name: 'South AP 2', device_type: 'ptmp_ap', site_name: 'South Tower', part: 'equipment' as const,
+      cause_code: 'offline', worst_state: 'off' as const, status: 'open' as const, first_seen_at: ago(18), last_seen_at: ago(1),
+      evidence: { reasons: [{ code: 'offline' }] }, affected_contracts: 31, reports: 3,
+    },
+    {
+      ...row, id: -2, device_name: 'South Tower', device_type: 'ptp', site_name: 'South Tower', part: 'line' as const,
+      cause_code: 'capacity', worst_state: 'degraded' as const, status: 'open' as const, first_seen_at: ago(64), last_seen_at: ago(2),
+      evidence: { reasons: [{ code: 'capacity', value: 86, limit: 80 }] }, affected_contracts: 88, reports: 1,
+    },
+  ];
+}

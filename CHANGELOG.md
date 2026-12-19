@@ -5,7 +5,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
-- **The network pages of a new system show a sample network.** Until the first device is added, the NOC dashboard, the Network fabric and Tree views of the Topology page and the Outages list show a small made-up network, marked "Demo data", the way the main dashboard shows sample figures until the first client exists. The sample cannot be acted on, and each page switches to the real data as soon as there is any.
+- **The network pages of a new system show a sample network.** Until the first device is added, the NOC dashboard and its daily history, every tab of the Topology page (Network fabric, Tree, Map, Incidents, Dependency), the Outages list and NOC Insights show a small made-up network, marked "Demo data", the way the main dashboard shows sample figures until the first client exists. On the map it sits in Mexico City. The sample cannot be acted on, and each page switches to the real data as soon as there is any.
 
 ## 0.1.0-alpha.91 — 2026-12-18
 

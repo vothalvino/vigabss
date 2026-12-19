@@ -10,6 +10,11 @@ vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, permissi
 vi.mock('@/auth/permissions', () => ({ can: (_u: unknown, p: string) => permissions.includes(p) }));
 const apiFetch = vi.fn();
 vi.mock('@/api/apiFetch', () => ({ apiFetch: (...args: unknown[]) => apiFetch(...args) }));
+// The dashboard summary: how many devices the system has (null = not readable).
+let deviceTotal: number | null = null;
+vi.mock('@/api/client', () => ({
+  api: { GET: async () => ({ data: { data: { devices: deviceTotal === null ? null : { total: deviceTotal } } }, error: undefined }) },
+}));
 
 const incident = (extra = {}) => ({
   id: 7, device_name: 'PtP Cerro', device_type: 'ptp', site_name: 'Torre Norte', part: 'line', cause_code: 'capacity_live', worst_state: 'degraded', status: 'open',
@@ -190,5 +195,15 @@ describe('Incidents', () => {
     list = [];
     show();
     expect(await screen.findByText('No open incidents.')).toBeInTheDocument();
+  });
+
+  it('shows sample incidents, with no details to open, while the system has no devices', async () => {
+    deviceTotal = 0;
+    list = [];
+    show();
+    expect(await screen.findByRole('note')).toBeInTheDocument();
+    expect(screen.getByText('South AP 2')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Details' })).toBeNull();
+    deviceTotal = null;
   });
 });

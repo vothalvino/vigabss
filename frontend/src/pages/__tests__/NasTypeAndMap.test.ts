@@ -56,7 +56,7 @@ describe('drawing links on the topology map', () => {
   });
 
   it('is only offered to someone who may create links, and removal to someone who may delete them', () => {
-    expect(src).toMatch(/const canLink = can\(user, 'network_links\.create'\);/);
+    expect(src).toMatch(/const canLink = !isDemo && can\(user, 'network_links\.create'\);/);
     expect(src).toMatch(/\{canLink && \(/);
     expect(src).toMatch(/\{canUnlink && !linking && !editMode && \(/);
   });
