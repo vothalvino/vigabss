@@ -12,6 +12,7 @@
 // (NocInsightsPage), which renders NocInsightsTab from this file.
 // =============================================================================
 
+import { useNoDevices, DemoDataNote } from '@/lib/networkDemo';
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { localToday } from '@/lib/dates';
@@ -690,9 +691,28 @@ function MetricsTab() {
 // NOC Insights Tab
 // ---------------------------------------------------------------------------
 
+// What the list shows while the system has no devices (see lib/networkDemo):
+// the kind of notes this page writes, about the sample network on Topology.
+function demoInsights(): NocInsight[] {
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const row = { organization_id: 0, alert_id: null };
+  return [
+    { ...row, id: -1, insight_type: 'shift_summary', confidence: 0.9, created_at: ago(12),
+      summary: 'One access point is down at the South Tower with 31 clients affected; the rest of the network is stable.',
+      recommendation: 'Send a technician to South AP 2 and tell the affected clients.' },
+    { ...row, id: -2, insight_type: 'capacity_warning', confidence: 0.82, created_at: ago(64),
+      summary: 'The South Tower backhaul has run above 80% of its 500 Mbps every evening this week.',
+      recommendation: 'Plan a larger link or move one access point to the North Tower.' },
+    { ...row, id: -3, insight_type: 'interference', confidence: 0.67, created_at: ago(190),
+      summary: 'North AP 2 shows rising noise on its channel since Tuesday.',
+      recommendation: 'Scan the band and move it to a cleaner channel.' },
+  ];
+}
+
 export function NocInsightsTab() {
   const { t } = useTranslation();
-  const [insights, setInsights] = useState<NocInsight[]>([]);
+  const [liveInsights, setInsights] = useState<NocInsight[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [running, setRunning] = useState('');
   const [error, setError] = useState('');
@@ -704,6 +724,7 @@ export function NocInsightsTab() {
     try {
       const data = await apiFetch<{ data: NocInsight[] }>('/noc-ai/insights');
       setInsights(data.data);
+      setLoaded(true);
     } catch (e) {
       setError(String(e));
     } finally {
@@ -733,6 +754,11 @@ export function NocInsightsTab() {
     if (!alertId.trim()) return;
     runAction('alert-explain', { alertId: Number(alertId) });
   };
+
+  // No devices and nothing written yet: sample notes. The buttons stay, as
+  // asking for a real one is how the sample is replaced.
+  const isDemo = useNoDevices() && loaded && liveInsights.length === 0;
+  const insights = isDemo ? demoInsights() : liveInsights;
 
   return (
     <div>
@@ -779,6 +805,7 @@ export function NocInsightsTab() {
       </div>
 
       {error && <div style={{ color: 'var(--danger)', marginBottom: 8 }}>{error}</div>}
+      {isDemo && <DemoDataNote />}
 
       {loading ? (
         <div style={{ color: 'var(--text-muted)' }}>...</div>

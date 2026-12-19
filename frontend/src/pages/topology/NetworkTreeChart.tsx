@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { typeKey, type TreeNode } from './networkTree';
-import { HEALTH_COLOR, HEALTH_QUERY_KEY, HEALTH_REFRESH_MS, fetchHealth, verdictText, type HealthState, type Verdict } from './linkHealth';
+import { HEALTH_COLOR, HEALTH_QUERY_KEY, HEALTH_REFRESH_MS, fetchHealth, verdictText, type HealthReport, type HealthState, type Verdict } from './linkHealth';
 import { BOX, edgePath, layout, openByDefault, type Placed } from './treeChart';
 
 const UNKNOWN: Verdict = { state: 'unknown', reasons: [] };
@@ -24,12 +24,13 @@ const onKey = (run: () => void) => (e: React.KeyboardEvent) => {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); run(); }
 };
 
-export function NetworkTreeChart({ trees }: { trees: TreeNode[] }) {
+export function NetworkTreeChart({ trees, sampleHealth }: { trees: TreeNode[]; sampleHealth?: HealthReport }) {
   const { t } = useTranslation();
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const [selected, setSelected] = useState<string | null>(null);
   const [zoom, setZoom] = useState(3);
-  const { data: health } = useQuery({ queryKey: HEALTH_QUERY_KEY, queryFn: fetchHealth, refetchInterval: HEALTH_REFRESH_MS });
+  const { data: liveHealth } = useQuery({ queryKey: HEALTH_QUERY_KEY, queryFn: fetchHealth, refetchInterval: HEALTH_REFRESH_MS });
+  const health = sampleHealth ?? liveHealth;
   const equipmentOf = (node: TreeNode): Verdict => health?.nodes?.[String(node.id)]?.equipment ?? UNKNOWN;
   const lineOf = (node: TreeNode): Verdict => health?.nodes?.[String(node.id)]?.uplink ?? UNKNOWN;
   const troubled = (node: TreeNode) => wrong(equipmentOf(node)) || wrong(lineOf(node));

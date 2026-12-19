@@ -10507,6 +10507,9 @@
       "noPopTelemetryYetUtilization": "Aún no hay telemetría de POP: el uso aparece cuando los sitios reportan estadísticas de enlace.",
       "networkDevices": "Dispositivos de red"
     },
+    "networkDemo": {
+      "note": "Datos de ejemplo: esta página muestra tu propia red cuando agregas el primer equipo."
+    },
     "operationsConsole": {
       "operationsOverview": "Resumen de operaciones",
       "networkOperationsAutoRefresh30s": "Operaciones de red · actualización cada 30 s",

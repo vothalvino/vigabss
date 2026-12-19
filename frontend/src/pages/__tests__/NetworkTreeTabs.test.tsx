@@ -13,6 +13,11 @@ vi.mock('@/auth/permissions', () => ({ can: (_u: unknown, p: string) => permissi
 
 const apiFetch = vi.fn();
 vi.mock('@/api/apiFetch', () => ({ apiFetch: (...args: unknown[]) => apiFetch(...args) }));
+// The dashboard summary: how many devices the system has (null = not readable).
+let deviceTotal: number | null = null;
+vi.mock('@/api/client', () => ({
+  api: { GET: async () => ({ data: { data: { devices: deviceTotal === null ? null : { total: deviceTotal } } }, error: undefined }) },
+}));
 vi.mock('@/components/MapTiles', () => ({ MapTiles: () => null }));
 
 let mapClick: ((e: { latlng: { lat: number; lng: number } }) => void) | null = null;
@@ -53,6 +58,7 @@ function show(ui: React.ReactElement) {
 
 beforeEach(() => {
   permissions = ['devices.update'];
+  deviceTotal = null;
   apiFetch.mockReset();
   health = { checked_at: '2026-01-01T00:00:00Z', limits: {}, nodes: {} };
   apiFetch.mockImplementation(async (path: string, init?: RequestInit) => {
@@ -124,6 +130,24 @@ describe('Tree tab', () => {
     await screen.findByText('Battery');
     expect(screen.queryByRole('button', { name: 'Place under…' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Make main NAS' })).toBeNull();
+  });
+
+  it('draws the sample network, with nothing to change, while the system has no devices', async () => {
+    deviceTotal = 0;
+    apiFetch.mockResolvedValue({ data: { trees: [], unplaced: [], sites: [] } });
+    show(<NetworkTreeTab />);
+    expect(await screen.findByRole('note')).toBeInTheDocument();
+    expect(screen.getByText('South Tower')).toBeInTheDocument();
+    expect(screen.queryByText(/No NAS is marked as main yet/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Move…' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /main NAS/ })).toBeNull();
+  });
+
+  it('keeps the real tree once anything is in it, even with no devices', async () => {
+    deviceTotal = 0;
+    show(<NetworkTreeTab />);
+    await screen.findByText('Battery');
+    expect(screen.queryByRole('note')).toBeNull();
   });
 
   it('says how to start when no NAS is main', async () => {
@@ -288,5 +312,15 @@ describe('Network map tab: one map per main NAS', () => {
     show(<NetworkMapTab />);
     fireEvent.change(await screen.findByLabelText('Main NAS'), { target: { value: '10' } });
     expect(screen.queryByRole('button', { name: 'Place on the map' })).toBeNull();
+  });
+
+  it('places the sample network on the map, fixed, while the system has no devices', async () => {
+    deviceTotal = 0;
+    apiFetch.mockResolvedValue({ data: { trees: [], unplaced: [], sites: [] } });
+    show(<NetworkMapTab />);
+    expect(await screen.findByRole('note')).toBeInTheDocument();
+    expect(screen.getAllByTestId('marker')).toHaveLength(8);
+    expect(screen.getAllByTestId('line')).toHaveLength(7);
+    expect(screen.queryByText(/To move something/)).toBeNull();
   });
 });

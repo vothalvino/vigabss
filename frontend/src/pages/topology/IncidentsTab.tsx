@@ -17,6 +17,8 @@ import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { styles } from '../crudStyles';
 import { HEALTH_COLOR, reasonText, type Reason, type TopClient } from './linkHealth';
+import { useNoDevices, DemoDataNote } from '@/lib/networkDemo';
+import { demoIncidents } from './demoNetwork';
 
 interface Incident {
   id: number;
@@ -199,14 +201,18 @@ export function IncidentsTab() {
   const canAct = can(user, 'devices.update');
   const [status, setStatus] = useState<'open' | 'resolved'>('open');
   const [openId, setOpenId] = useState<number | null>(null);
-  const { data, isLoading, isError } = useQuery({
+  const { data: live, isLoading, isError } = useQuery({
     queryKey: [...LIST_KEY, status],
     queryFn: async () => (await apiFetch<{ data: Incident[] }>(`/network-incidents?status=${status}`)).data,
     refetchInterval: 60_000,
   });
+  // No devices and nothing on the board: sample incidents, with no details to open.
+  const isDemo = useNoDevices() && !!live && live.length === 0;
+  const data: Incident[] | undefined = isDemo ? demoIncidents(status) : live;
 
   return (
     <div>
+      {isDemo && <DemoDataNote />}
       <p style={{ marginTop: 0, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>{t('incidentsBoard.intro')}</p>
       <div role="group" aria-label={t('incidentsBoard.show')} style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
         {(['open', 'resolved'] as const).map(s => (
@@ -227,9 +233,9 @@ export function IncidentsTab() {
                 {t(`incidentsBoard.part.${incident.part}`)}{incident.site_name ? ` · ${incident.site_name}` : ''}
               </span>
               {incident.drafts > 0 && <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--warning)' }}>{t('incidentsBoard.draftsWaiting', { count: incident.drafts })}</span>}
-              <button type="button" aria-expanded={openId === incident.id} onClick={() => setOpenId(cur => (cur === incident.id ? null : incident.id))} style={{ marginLeft: 'auto', cursor: 'pointer' }}>
+              {!isDemo && <button type="button" aria-expanded={openId === incident.id} onClick={() => setOpenId(cur => (cur === incident.id ? null : incident.id))} style={{ marginLeft: 'auto', cursor: 'pointer' }}>
                 {openId === incident.id ? t('incidentsBoard.hide') : t('incidentsBoard.details')}
-              </button>
+              </button>}
             </div>
             <div style={{ fontSize: '0.88rem', marginTop: 2 }}>
               {t(`linkHealth.states.${incident.worst_state}`)}: {incident.evidence.reasons.map(r => reasonText(t, r)).join('; ') || incident.cause_code}
@@ -240,7 +246,7 @@ export function IncidentsTab() {
               {incident.reopened_count > 0 ? ` · ${t('incidentsBoard.reopened', { count: incident.reopened_count })}` : ''}
               {incident.status === 'open' && incident.last_good_at && new Date(incident.last_good_at) > new Date(incident.last_seen_at) ? ` · ${t('incidentsBoard.fineNow')}` : ''}
             </div>
-            {openId === incident.id && <IncidentDetail id={incident.id} canAct={canAct} />}
+            {!isDemo && openId === incident.id && <IncidentDetail id={incident.id} canAct={canAct} />}
           </li>
         ))}
       </ul>

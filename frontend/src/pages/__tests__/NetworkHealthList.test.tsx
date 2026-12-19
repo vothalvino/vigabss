@@ -71,4 +71,16 @@ describe('NetworkHealthList page', () => {
     renderList();
     await waitFor(() => expect(screen.getByText(/No network health snapshots found/)).toBeInTheDocument());
   });
+
+  it('shows sample days, marked as sample data, while the system has no devices', async () => {
+    mockApiGet.mockImplementation((path: string) => {
+      if (path === '/dashboard/summary') return Promise.resolve({ data: { data: { devices: { total: 0 } } }, error: undefined });
+      if (path === '/network-health')
+        return Promise.resolve({ data: { data: [], meta: { total: 0, page: 1, limit: 50 } }, error: undefined });
+      return Promise.resolve({ data: { data: [] }, error: undefined });
+    });
+    renderList();
+    expect(await screen.findByRole('note')).toBeInTheDocument();
+    expect(screen.getAllByText('South Tower').length).toBe(3);
+  });
 });

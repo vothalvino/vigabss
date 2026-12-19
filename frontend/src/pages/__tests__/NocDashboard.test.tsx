@@ -66,4 +66,30 @@ describe('NocDashboard', () => {
     renderDash();
     await waitFor(() => expect(screen.getByText('3')).toBeInTheDocument());
   });
+
+  // A new system: the dashboard summary says there are no devices at all.
+  describe('with no devices yet', () => {
+    const empty = (summary: unknown) => mockApiGet.mockImplementation((path: string) => {
+      if (path === '/dashboard/summary') return envelope(summary);
+      if (path === '/noc/health') return envelope({ devices: { total_devices: 0, up: 0, down: 0, warning: 0 }, active_alerts: [] });
+      if (path === '/noc/sla-compliance') return envelope({ total: 0, compliant: 0, non_compliant: 0, compliance_pct: 0 });
+      return envelope([]);
+    });
+
+    it('shows the sample board, marked as sample data', async () => {
+      empty({ devices: { total: 0, monitored: 0 } });
+      renderDash();
+      await waitFor(() => expect(screen.getByRole('note')).toBeInTheDocument());
+      expect(screen.getByText('South AP 2 is not answering')).toBeInTheDocument();
+      expect(screen.getByText('91.7%')).toBeInTheDocument();
+    });
+
+    it('stays empty when the summary cannot be read', async () => {
+      empty({ devices: null });
+      renderDash();
+      await waitFor(() => expect(screen.getByText('0.0%')).toBeInTheDocument());
+      expect(screen.queryByRole('note')).not.toBeInTheDocument();
+      expect(screen.queryByText('South AP 2 is not answering')).not.toBeInTheDocument();
+    });
+  });
 });

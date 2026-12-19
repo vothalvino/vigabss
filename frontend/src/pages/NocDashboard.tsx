@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { styles } from './crudStyles';
+import { useNoDevices, DemoDataNote } from '@/lib/networkDemo';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -112,6 +113,27 @@ async function fetchSlaCompliance(): Promise<SlaCompliance> {
 }
 
 // ---------------------------------------------------------------------------
+// Sample board — what the six panels show while the system has no devices
+// (see lib/networkDemo). It matches the sample network on the Topology page.
+// ---------------------------------------------------------------------------
+
+const DEMO_NOC = {
+  health: { devices: { total_devices: 8, up: 6, down: 1, warning: 1 }, active_alerts: [] } as NetworkHealth,
+  alarms: { data: [{ severity: 'critical', count: 1 }, { severity: 'high', count: 2 }, { severity: 'medium', count: 4 }] } as AlarmSummary,
+  outages: { data: [
+    { id: -1, title: 'South AP 2 is not answering', severity: 'critical', started_at: null, affected_clients_count: 31 },
+    { id: -2, title: 'Fiber Cabinet maintenance window', severity: 'low', started_at: null, affected_clients_count: 0 },
+  ] } as OutagesResponse,
+  queue: { data: [{ status: 'open', count: 5 }, { status: 'in_progress', count: 3 }, { status: 'waiting_on_client', count: 2 }] } as TicketQueueResponse,
+  events: { data: [
+    { id: -1, event_type: 'device_down', detail: 'South AP 2 stopped answering', occurred_at: '' },
+    { id: -2, event_type: 'threshold', detail: 'South Tower backhaul at 86% of capacity', occurred_at: '' },
+    { id: -3, event_type: 'maintenance', detail: 'Fiber Cabinet set to maintenance', occurred_at: '' },
+  ] } as EventsResponse,
+  sla: { total: 12, compliant: 11, non_compliant: 1, compliance_pct: 91.7 } as SlaCompliance,
+};
+
+// ---------------------------------------------------------------------------
 // Panel component
 // ---------------------------------------------------------------------------
 
@@ -180,12 +202,23 @@ function SeverityBadge({ severity }: { severity: string }) {
 export function NocDashboard() {
   const { t } = useTranslation();
 
-  const healthQ = useQuery({ queryKey: ['noc', 'health'], queryFn: fetchHealth });
-  const alarmsQ = useQuery({ queryKey: ['noc', 'alarms'], queryFn: fetchAlarms });
-  const outagesQ = useQuery({ queryKey: ['noc', 'outages'], queryFn: fetchOutages });
-  const queueQ = useQuery({ queryKey: ['noc', 'ticketQueue'], queryFn: fetchTicketQueue });
-  const eventsQ = useQuery({ queryKey: ['noc', 'events'], queryFn: fetchEvents });
-  const slaQ = useQuery({ queryKey: ['noc', 'slaCompliance'], queryFn: fetchSlaCompliance });
+  const liveHealthQ = useQuery({ queryKey: ['noc', 'health'], queryFn: fetchHealth });
+  const liveAlarmsQ = useQuery({ queryKey: ['noc', 'alarms'], queryFn: fetchAlarms });
+  const liveOutagesQ = useQuery({ queryKey: ['noc', 'outages'], queryFn: fetchOutages });
+  const liveQueueQ = useQuery({ queryKey: ['noc', 'ticketQueue'], queryFn: fetchTicketQueue });
+  const liveEventsQ = useQuery({ queryKey: ['noc', 'events'], queryFn: fetchEvents });
+  const liveSlaQ = useQuery({ queryKey: ['noc', 'slaCompliance'], queryFn: fetchSlaCompliance });
+
+  // No devices anywhere and none on the board: every panel shows the sample.
+  const noDevices = useNoDevices();
+  const isDemo = noDevices && liveHealthQ.data?.devices.total_devices === 0;
+  const sample = <T,>(data: T) => ({ data, isLoading: false, error: null });
+  const healthQ = isDemo ? sample(DEMO_NOC.health) : liveHealthQ;
+  const alarmsQ = isDemo ? sample(DEMO_NOC.alarms) : liveAlarmsQ;
+  const outagesQ = isDemo ? sample(DEMO_NOC.outages) : liveOutagesQ;
+  const queueQ = isDemo ? sample(DEMO_NOC.queue) : liveQueueQ;
+  const eventsQ = isDemo ? sample(DEMO_NOC.events) : liveEventsQ;
+  const slaQ = isDemo ? sample(DEMO_NOC.sla) : liveSlaQ;
 
   const gridStyle: React.CSSProperties = {
     display: 'grid',
@@ -198,6 +231,7 @@ export function NocDashboard() {
       <div style={styles.header}>
         <h1 style={styles.pageTitle}>{t('noc.title')}</h1>
       </div>
+      {isDemo && <DemoDataNote />}
 
       <div style={gridStyle}>
         {/* Panel 1: Network Health */}

@@ -19,6 +19,8 @@ import { styles } from '../crudStyles';
 import { TREE_QUERY_KEY, fetchTree, flatten, typeKey, type NodeId, type TreeNode } from './networkTree';
 import { HEALTH_COLOR, HEALTH_QUERY_KEY, HEALTH_REFRESH_MS, fetchHealth, verdictText, type HealthState } from './linkHealth';
 import { HealthLegend } from './LinkHealthPanels';
+import { useNoDevices, DemoDataNote } from '@/lib/networkDemo';
+import { DEMO_HEALTH, DEMO_TREE } from './demoNetwork';
 
 const FALLBACK_CENTER: [number, number] = [19.4326, -99.1332];
 
@@ -31,12 +33,17 @@ export function NetworkMapTab() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const qc = useQueryClient();
-  const canPlace = can(user, 'devices.update');
+  const noDevices = useNoDevices();
   const [chosen, setChosen] = useState<string>('');
   const [placing, setPlacing] = useState<TreeNode | null>(null);
 
-  const { data, isLoading, isError } = useQuery({ queryKey: TREE_QUERY_KEY, queryFn: fetchTree });
-  const { data: health } = useQuery({ queryKey: HEALTH_QUERY_KEY, queryFn: fetchHealth, refetchInterval: HEALTH_REFRESH_MS });
+  const { data: liveData, isLoading, isError } = useQuery({ queryKey: TREE_QUERY_KEY, queryFn: fetchTree });
+  const { data: liveHealth } = useQuery({ queryKey: HEALTH_QUERY_KEY, queryFn: fetchHealth, refetchInterval: HEALTH_REFRESH_MS });
+  // No devices and an empty tree: the sample network, which cannot be moved.
+  const isDemo = noDevices && !!liveData && liveData.trees.length === 0 && liveData.unplaced.length === 0;
+  const data = isDemo ? DEMO_TREE : liveData;
+  const health = isDemo ? DEMO_HEALTH : liveHealth;
+  const canPlace = !isDemo && can(user, 'devices.update');
   const equipmentState = (node: TreeNode): HealthState => health?.nodes?.[String(node.id)]?.equipment.state ?? 'unknown';
   const lineState = (node: TreeNode): HealthState => health?.nodes?.[String(node.id)]?.uplink?.state ?? 'unknown';
   const placeMutation = useMutation({
@@ -62,6 +69,7 @@ export function NetworkMapTab() {
 
   return (
     <MapPanel title={t('topologyMap.layerTree')}>
+      {isDemo && <DemoDataNote />}
       <p style={{ marginTop: 0, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>{t('networkMap.intro')}</p>
       {data.trees.length > 1 && (
         <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', marginBottom: 12 }}>
@@ -89,7 +97,7 @@ export function NetworkMapTab() {
             viewKey={String(main.id)}
             bounds={points}
             center={start ?? FALLBACK_CENTER}
-            zoom={start ? 15 : 5}
+            zoom={isDemo ? 11 : start ? 15 : 5}
             located={start !== null}
             height={520}
           >

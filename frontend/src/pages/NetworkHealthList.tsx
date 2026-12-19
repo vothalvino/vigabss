@@ -10,6 +10,7 @@
 
 import { RecordLink } from '@/components/RecordLink';
 import { useState } from 'react';
+import { useNoDevices, DemoDataNote } from '@/lib/networkDemo';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { styles, fmtDate } from './crudStyles';
@@ -39,6 +40,27 @@ interface NetworkHealthResponse {
 }
 
 const DEFAULT_PAGE_SIZE = 50;
+
+// What the history shows while the system has no devices (see lib/networkDemo):
+// the last three days of the sample network on the Topology page.
+const DEMO_DEVICES: Array<[string, number, number, number, number]> = [
+  // name, uptime %, latency ms, Mbps in, downtime minutes
+  ['Core Router', 100, 2, 412, 0],
+  ['North Tower', 99.95, 4, 168, 1],
+  ['South Tower', 99.2, 9, 231, 12],
+  ['South AP 2', 96.4, 14, 38, 52],
+];
+function demoSnapshots(): Array<NetworkHealthSnapshot & { device_name: string }> {
+  return [1, 2, 3].flatMap(daysAgo => DEMO_DEVICES.map(([name, uptime, latency, mbps, down], i) => ({
+    id: (4 - daysAgo) * 4 - i,
+    device_id: null, device_name: name, network_link_id: null,
+    snapshot_date: new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10),
+    uptime_pct: daysAgo === 1 ? uptime : Math.min(100, uptime + 0.3),
+    avg_latency_ms: latency, max_latency_ms: latency * 4,
+    avg_throughput_in_mbps: mbps, avg_throughput_out_mbps: Math.round(mbps / 6),
+    packet_loss_pct: uptime < 99 ? 1.2 : 0, total_downtime_minutes: daysAgo === 1 ? down : Math.round(down / 3),
+  })));
+}
 
 // ---------------------------------------------------------------------------
 // Fetch helper
@@ -99,7 +121,9 @@ export function NetworkHealthList() {
     queryFn: () => fetchNetworkHealth(page),
   });
 
-  const snapshots = snapshotsQ.data?.data ?? [];
+  // No devices and no day recorded yet: show the sample days.
+  const isDemo = useNoDevices() && snapshotsQ.data?.meta?.total === 0;
+  const snapshots: Array<NetworkHealthSnapshot & { device_name?: string }> = isDemo ? demoSnapshots() : snapshotsQ.data?.data ?? [];
   // Names for the devices on this page; someone who may not view devices gets
   // none and sees the numbers as plain text.
   const deviceNamesQ = useQuery({
@@ -114,7 +138,7 @@ export function NetworkHealthList() {
     },
   });
   const deviceNames = new Map((deviceNamesQ.data ?? []).map(d => [d.id, d.name]));
-  const meta = snapshotsQ.data?.meta;
+  const meta = isDemo ? undefined : snapshotsQ.data?.meta;
   const totalPages = meta?.totalPages ?? (meta ? Math.max(1, Math.ceil(meta.total / meta.limit)) : 1);
 
   return (
@@ -124,6 +148,7 @@ export function NetworkHealthList() {
         {meta && <span style={styles.countBadge}>{meta.total} {t('ui.networkHealthList.total')}</span>}
       </div>
 
+      {isDemo && <DemoDataNote />}
       <div style={styles.tableCard}>
         {snapshotsQ.isLoading ? (
           <p style={styles.msg}>{t('ui.networkHealthList.loading')}</p>
@@ -148,7 +173,7 @@ export function NetworkHealthList() {
                       <td style={styles.td}>#{s.id}</td>
                       <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>{s.snapshot_date ? fmtDate(s.snapshot_date) : '—'}</td>
                       <td style={styles.td}>
-                        <RecordLink kind="device" id={s.device_id} name={s.device_id != null ? deviceNames.get(s.device_id) : null} />
+                        {s.device_name ?? <RecordLink kind="device" id={s.device_id} name={s.device_id != null ? deviceNames.get(s.device_id) : null} />}
                       </td>
                       <td style={styles.td}>{s.network_link_id != null ? `#${s.network_link_id}` : '—'}</td>
                       <td style={styles.td}><UptimeBadge value={s.uptime_pct} /></td>
