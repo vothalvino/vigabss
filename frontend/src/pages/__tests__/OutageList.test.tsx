@@ -60,4 +60,13 @@ describe('OutageList page', () => {
     renderList();
     await waitFor(() => expect(screen.getByText(/No outages found/)).toBeInTheDocument());
   });
+
+  it('lists sample outages, marked as sample data, while the system has no devices', async () => {
+    mockApiGet.mockImplementation((path: string) => Promise.resolve(path === '/dashboard/summary'
+      ? { data: { data: { devices: { total: 0 } } }, error: undefined }
+      : { data: { data: [], meta: { total: 0, page: 1, limit: 50 } }, error: undefined }));
+    renderList();
+    expect(await screen.findByRole('note')).toBeInTheDocument();
+    expect(screen.getByText('South AP 2 is not answering')).toBeInTheDocument();
+  });
 });

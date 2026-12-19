@@ -9,6 +9,7 @@
 
 import { formatDateTime } from '@/lib/dates';
 import { useState } from 'react';
+import { useNoDevices, DemoDataNote } from '@/lib/networkDemo';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { styles } from './crudStyles';
@@ -38,6 +39,18 @@ interface OutageResponse {
 }
 
 const DEFAULT_PAGE_SIZE = 50;
+
+// What the list shows while the system has no devices (see lib/networkDemo):
+// the outages of the sample network on the Topology page.
+function demoOutages(): Outage[] {
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const row = { site_id: null, device_id: null, description: null };
+  return [
+    { ...row, id: 3, outage_type: 'unplanned', title: 'South AP 2 is not answering', severity: 'critical', started_at: ago(18), resolved_at: null, affected_clients_count: 31, status: 'ongoing' },
+    { ...row, id: 2, outage_type: 'planned', title: 'Fiber Cabinet maintenance window', severity: 'low', started_at: ago(95), resolved_at: null, affected_clients_count: 0, status: 'ongoing' },
+    { ...row, id: 1, outage_type: 'unplanned', title: 'North Tower power failure', severity: 'high', started_at: ago(4320), resolved_at: ago(4245), affected_clients_count: 84, status: 'resolved' },
+  ];
+}
 const STATUS_FILTER_OPTIONS = ['', 'ongoing', 'resolved', 'post_mortem'];
 
 // ---------------------------------------------------------------------------
@@ -123,8 +136,11 @@ export function OutageList() {
     setPage(1);
   }
 
-  const outages = outagesQ.data?.data ?? [];
-  const meta = outagesQ.data?.meta;
+  // No devices and no outage ever recorded: show the sample ones.
+  const noDevices = useNoDevices();
+  const isDemo = noDevices && !statusFilter && outagesQ.data?.meta?.total === 0;
+  const outages = isDemo ? demoOutages() : outagesQ.data?.data ?? [];
+  const meta = isDemo ? undefined : outagesQ.data?.meta;
   const totalPages = meta?.totalPages ?? (meta ? Math.max(1, Math.ceil(meta.total / meta.limit)) : 1);
 
   return (
@@ -152,6 +168,7 @@ export function OutageList() {
         )}
       </div>
 
+      {isDemo && <DemoDataNote />}
       <div style={styles.tableCard}>
         {outagesQ.isLoading ? (
           <p style={styles.msg}>{t('ui.outageList.loading')}</p>

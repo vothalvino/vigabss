@@ -277,6 +277,17 @@ describe('TopologyMapPage (§13)', () => {
     );
   });
 
+  it('fabric draws the sample network, without actions, while the system has no devices', async () => {
+    mockApiGet.mockImplementation((path: string) => Promise.resolve({
+      data: { data: path === '/dashboard/summary' ? { devices: { total: 0 } } : { nodes: [], edges: [], incidents: [] } },
+      error: undefined,
+    }));
+    renderPage();
+    expect(await screen.findByRole('note')).toBeInTheDocument();
+    expect(screen.getAllByText(/South AP 2/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /^reboot$/i })).not.toBeInTheDocument();
+  });
+
   it('fabric reboot surfaces an honest failure on 422 (never a fake success)', async () => {
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     // openapi-fetch resolves (does not throw) on non-2xx: { error, response }.

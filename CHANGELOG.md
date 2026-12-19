@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **The network pages of a new system show a sample network.** Until the first device is added, the NOC dashboard, the Network fabric and Tree views of the Topology page and the Outages list show a small made-up network, marked "Demo data", the way the main dashboard shows sample figures until the first client exists. The sample cannot be acted on, and each page switches to the real data as soon as there is any.
+
 ## 0.1.0-alpha.91 — 2026-12-18
 
 - **An installation's speed test can be typed in by hand.** The speed test step of a new installation, on the contract page and in field mode, has a second option beside the test line: the technician types the download and upload speeds with a short reason and can add a screenshot of the test. It is for PPPoE services, with the test line off.

@@ -10513,6 +10513,9 @@
       "noPopTelemetryYetUtilization": "No POP telemetry yet — utilization appears once sites report uplink stats.",
       "networkDevices": "Network Devices"
     },
+    "networkDemo": {
+      "note": "Sample data — this page switches to your own network once the first device is added."
+    },
     "operationsConsole": {
       "operationsOverview": "Operations Overview",
       "networkOperationsAutoRefresh30s": "Network operations · auto-refresh 30s",

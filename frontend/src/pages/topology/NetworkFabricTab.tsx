@@ -17,6 +17,8 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
+import { useNoDevices, DemoDataNote } from '@/lib/networkDemo';
+import { demoFabric } from './demoNetwork';
 import './fabric.css';
 
 // ---------------------------------------------------------------------------
@@ -64,7 +66,7 @@ interface Incident {
   started_at: string;
 }
 
-interface FabricData {
+export interface FabricData {
   nodes: FabricNode[];
   edges: FabricEdge[];
   incidents: Incident[];
@@ -184,9 +186,14 @@ export function NetworkFabricTab() {
     refetchInterval: 30_000,
   });
 
-  const nodes = useMemo(() => data?.nodes ?? [], [data]);
-  const edges = data?.edges ?? [];
-  const incidents = useMemo(() => data?.incidents ?? [], [data]);
+  // A system with no devices yet draws the sample network, with nothing to act on.
+  const noDevices = useNoDevices();
+  const isDemo = noDevices && !!data && (data.nodes ?? []).length === 0;
+  const sample = useMemo(() => (isDemo ? demoFabric() : null), [isDemo]);
+  const shown = sample ?? data;
+  const nodes = useMemo(() => shown?.nodes ?? [], [shown]);
+  const edges = shown?.edges ?? [];
+  const incidents = useMemo(() => shown?.incidents ?? [], [shown]);
   const { pos, vbH } = useLayout(nodes);
 
   // Device ids with an active incident → outage halo.
@@ -254,6 +261,8 @@ export function NetworkFabricTab() {
   if (nodes.length === 0) return <p style={{ color: 'var(--text-muted)' }}>{t('topologyMap.fabric.empty')}</p>;
 
   return (
+    <>
+    {isDemo && <DemoDataNote />}
     <div style={cs.wrap}>
       {/* Map canvas */}
       <div style={cs.canvas}>
@@ -388,7 +397,7 @@ export function NetworkFabricTab() {
                 <TextMetric label={t('topologyMap.fabric.metrics.firmware')} value={selected.metrics.firmware ?? '—'} />
               </div>
 
-              <div style={cs.actions}>
+              {!isDemo && <div style={cs.actions}>
                 <button onClick={() => { void doReboot(); }} disabled={actionBusy} style={{ ...cs.actionBtn, ...cs.actionPrimary }}>
                   {t('topologyMap.fabric.actions.reboot')}
                 </button>
@@ -400,13 +409,14 @@ export function NetworkFabricTab() {
                     ? t('topologyMap.fabric.actions.unmaintenance')
                     : t('topologyMap.fabric.actions.maintenance')}
                 </button>
-              </div>
+              </div>}
               {actionMsg && <p style={cs.actionMsg}>{actionMsg}</p>}
             </div>
           </div>
         )}
       </div>
     </div>
+    </>
   );
 }
 

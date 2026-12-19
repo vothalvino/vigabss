@@ -18,6 +18,8 @@ import { TREE_QUERY_KEY, branchIds, fetchTree, flatten, typeKey, type NodeId, ty
 import { HEALTH_COLOR, HEALTH_QUERY_KEY, HEALTH_REFRESH_MS, fetchHealth, verdictText, type Verdict } from './linkHealth';
 import { HealthLegend, HealthLimits, UplinkForm } from './LinkHealthPanels';
 import { NetworkTreeChart } from './NetworkTreeChart';
+import { useNoDevices, DemoDataNote } from '@/lib/networkDemo';
+import { DEMO_HEALTH, DEMO_TREE } from './demoNetwork';
 
 const UNKNOWN: Verdict = { state: 'unknown', reasons: [] };
 type View = 'list' | 'chart';
@@ -36,7 +38,7 @@ export function NetworkTreeTab() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const qc = useQueryClient();
-  const canEdit = can(user, 'devices.update');
+  const noDevices = useNoDevices();
   const [network, setNetwork] = useState<string>('');
   const [moving, setMoving] = useState<NodeId | null>(null);
   const [target, setTarget] = useState<string>('');
@@ -47,9 +49,15 @@ export function NetworkTreeTab() {
     try { window.localStorage.setItem(VIEW_KEY, next); } catch { /* the choice just is not kept */ }
   };
 
-  const { data, isLoading, isError } = useQuery({ queryKey: TREE_QUERY_KEY, queryFn: fetchTree });
+  const { data: liveData, isLoading, isError } = useQuery({ queryKey: TREE_QUERY_KEY, queryFn: fetchTree });
   // Colours are a second, slower-changing read: the tree shows without them.
-  const { data: health } = useQuery({ queryKey: HEALTH_QUERY_KEY, queryFn: fetchHealth, refetchInterval: HEALTH_REFRESH_MS });
+  const { data: liveHealth } = useQuery({ queryKey: HEALTH_QUERY_KEY, queryFn: fetchHealth, refetchInterval: HEALTH_REFRESH_MS });
+  // A system with no devices and nothing in its tree shows the sample network,
+  // which cannot be moved or marked.
+  const isDemo = noDevices && !!liveData && liveData.trees.length === 0 && liveData.unplaced.length === 0;
+  const data = isDemo ? DEMO_TREE : liveData;
+  const health = isDemo ? DEMO_HEALTH : liveHealth;
+  const canEdit = !isDemo && can(user, 'devices.update');
   const equipmentOf = (node: TreeNode): Verdict => health?.nodes?.[String(node.id)]?.equipment ?? UNKNOWN;
   const lineOf = (node: TreeNode): Verdict => health?.nodes?.[String(node.id)]?.uplink ?? UNKNOWN;
   const done = () => { setMoving(null); setTarget(''); void qc.invalidateQueries({ queryKey: TREE_QUERY_KEY }); };
@@ -182,6 +190,7 @@ export function NetworkTreeTab() {
 
   return (
     <div>
+      {isDemo && <DemoDataNote />}
       <p style={{ marginTop: 0, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>{t('networkTree.intro')}</p>
       <div role="group" aria-label={t('networkTree.view')} style={{ display: 'inline-flex', gap: 6, marginBottom: 10 }}>
         {(['list', 'chart'] as const).map(option => (
@@ -209,7 +218,7 @@ export function NetworkTreeTab() {
 
       {data.trees.length === 0 && <p>{t('networkTree.noMain')}</p>}
 
-      {view === 'chart' && <NetworkTreeChart trees={shown} />}
+      {view === 'chart' && <NetworkTreeChart trees={shown} sampleHealth={isDemo ? DEMO_HEALTH : undefined} />}
       {view === 'list' && shown.map(tree => (
         <section key={String(tree.id)} aria-label={tree.name} style={{ marginBottom: 18, padding: 12, border: '1px solid var(--border-color, #e2e8f0)', borderRadius: 8 }}>
           <div style={{ paddingBottom: 4 }}>{row(tree, true)}</div>
