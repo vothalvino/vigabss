@@ -114387,6 +114387,9 @@
           "group_id": {
             "type": "number"
           },
+          "extra_group_ids": {
+            "type": "string"
+          },
           "organization_ids": {
             "type": "string"
           },
@@ -114444,6 +114447,9 @@
           "group_id": {
             "type": "number"
           },
+          "extra_group_ids": {
+            "type": "string"
+          },
           "organization_ids": {
             "type": "string"
           },
@@ -114494,6 +114500,9 @@
           },
           "group_id": {
             "type": "number"
+          },
+          "extra_group_ids": {
+            "type": "string"
           },
           "organization_ids": {
             "type": "string"

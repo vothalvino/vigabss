@@ -19,6 +19,10 @@
 
 All roles are flagged `is_system = TRUE` and cannot be deleted through the UI.
 
+### More than one group
+
+A user has one main group and can hold additional groups (migration 076, `user_extra_groups`). The permissions add up: the person can do whatever any of their groups allows, and no group takes a permission away. Only an administrator can set them, with `extra_group_ids` on the user. The main group still decides what kind of account it is, so `super_admin`, `carrier`, `collector` and `reseller_admin` can only be a main group, and a user in one of them has no additional groups.
+
 ## Permission Slugs
 
 | Module | Permission Slug | Description |

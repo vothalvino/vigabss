@@ -30,7 +30,8 @@ describe('User.getPermissions — group path (migration 378)', () => {
     expect(perms).toEqual(['quotes.view', 'quotes.create']);
     expect(db.query).toHaveBeenCalledTimes(2);
     expect(db.query.mock.calls[0][0]).toMatch(/g\.id = u\.group_id/);
-    expect(db.query.mock.calls[1][1]).toEqual([7]);
+    // The main group, then the person (for the extra groups they hold).
+    expect(db.query.mock.calls[1][1]).toEqual([7, 5]);
   });
 
   test('an EMPTY group is authoritative — returns [] without falling back to legacy grants', async () => {

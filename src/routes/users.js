@@ -100,8 +100,53 @@ function sessionBoundChange(old, updated) {
   return SESSION_BOUND_FIELDS.some(f => String(old[f] ?? '') !== String(updated[f] ?? ''));
 }
 
+/**
+ * Check the extra groups this request leaves the account with, against the
+ * main group it leaves it with. Runs BEFORE the write, so a main group that
+ * cannot have extras (a carrier, a collection point's login) or an extra that
+ * cannot be one is refused with nothing changed. The cleaned list is kept on
+ * the request for saveExtraGroups; undefined means "not sent, leave as is".
+ */
+async function checkExtraGroupsFor(req, mainGroupId, existingUserId = null) {
+  const sent = req.body?.extra_group_ids;
+  if (Array.isArray(sent)) {
+    req._extraGroupIds = await User.checkExtraGroups(sent, mainGroupId);
+    return;
+  }
+  req._extraGroupIds = undefined;
+  // Only the main group changed: what the account already holds must still fit.
+  if (existingUserId && req.body?.group_id !== undefined && req.body?.group_id !== null) {
+    await User.checkExtraGroups(await User.getExtraGroupIds(existingUserId), mainGroupId);
+  }
+}
+
+/** Store the checked list. Returns true when the account's extra groups changed. */
+async function saveExtraGroups(user, req) {
+  if (req._extraGroupIds === undefined) return false;
+  const changed = await User.setExtraGroups(user.id, req._extraGroupIds, req.user?.id ?? null);
+  user.extra_group_ids = req._extraGroupIds;
+  if (changed) {
+    await auditLog.log({
+      userId: req.user?.id,
+      organizationId: req.orgId,
+      action: 'update',
+      tableName: 'user_extra_groups',
+      recordId: user.id,
+      newValues: { extra_group_ids: req._extraGroupIds },
+    });
+  }
+  return changed;
+}
+
+async function afterUserCreate(user, req) {
+  await saveExtraGroups(user, req);
+  await syncUserOrgAccess(user, req);
+}
+
 async function afterUserUpdate(user, req) {
-  if (sessionBoundChange(req._userBeforeUpdate, user)) await revokeUserSessions(user.id);
+  // What an account may do changed, so its sessions end (SEC-10).
+  const extrasChanged = await saveExtraGroups(user, req);
+  if (extrasChanged || sessionBoundChange(req._userBeforeUpdate, user)) await revokeUserSessions(user.id);
   await syncUserOrgAccess(user, req);
 }
 
@@ -130,6 +175,7 @@ const ctrl = crudController(User, {
     // Resolve the group_id ↔ legacy-role mirror on the incoming body (throws
     // 422 for a missing/deleted group or one without a kind).
     await User.resolveGroupMirror(req.body);
+    await checkExtraGroupsFor(req, req.body.group_id ?? old.group_id, old.id);
     // Last-admin lockout guard: refuse demoting or deactivating the org's
     // final active admin-kind user.
     const demotes = old.role === 'admin' && req.body.role && req.body.role !== 'admin';
@@ -139,7 +185,14 @@ const ctrl = crudController(User, {
       throw new ValidationError('Cannot demote or deactivate the last administrator of the organization');
     }
   },
-  afterCreate: syncUserOrgAccess,
+  beforeCreate: async (req) => {
+    // The same mirror the model applies on insert, resolved early so the extra
+    // groups are checked against the main group the account will really get.
+    const probe = { group_id: req.body?.group_id, role: req.body?.role };
+    await User.resolveGroupMirror(probe);
+    await checkExtraGroupsFor(req, probe.group_id ?? null);
+  },
+  afterCreate: afterUserCreate,
   afterUpdate: afterUserUpdate,
 });
 
@@ -209,6 +262,8 @@ router.patch('/:id/group',
       const data = { group_id: req.body.group_id };
       await User.resolveGroupMirror(data); // validates the group, derives the role mirror
       await assertCarrierNotResellerBound(target, data.group_id);
+      // The extra groups the archived account still holds must fit its new main group.
+      await User.checkExtraGroups(await User.getExtraGroupIds(target.id), data.group_id);
 
       const db = require('../config/database');
       // Re-assert deleted_at IS NOT NULL in the WRITE (not just the earlier

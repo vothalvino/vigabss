@@ -2080,6 +2080,10 @@
     "crossOrgBadgeTitle": "This install operator or super administrator automatically has access to every organization.",
     "automaticOrgAccess": "Organization access is automatic for install operators and system super administrators. No manual organization assignment is needed.",
     "remoteAccountActionDisabledTitle": "Switch to this user's home organization to manage the account.",
+    "extraGroups": {
+      "label": "Additional groups",
+      "hint": "Optional. The person gets everything these groups allow, on top of the main group."
+    },
     "newUserModal": {
       "group": "Group",
       "orgAccess": "Organization Access *",

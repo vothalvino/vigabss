@@ -136,6 +136,7 @@ describe('PATCH /users/:id/group — reassign an archived user without restoring
       .mockResolvedValueOnce([[ARCHIVED]])                               // route findByIdIncludingDeleted
       .mockResolvedValueOnce([[{ id: 4, name: 'technician', kind: 'technician' }]]) // resolveGroupMirror
       .mockResolvedValueOnce([[{ name: 'technician', is_system: 1 }]])   // not the carrier group (no binding lookup)
+      .mockResolvedValueOnce([[]])                                       // the extra groups it holds (none)
       .mockResolvedValueOnce([{ affectedRows: 1 }])                      // UPDATE users (archived-only, affectedRows checked)
       .mockResolvedValueOnce([{ affectedRows: 1 }])                      // refreshMembershipRoles
       .mockResolvedValueOnce([[{ ...ARCHIVED, group_id: 4, role: 'technician' }]]); // final fetch
@@ -145,10 +146,10 @@ describe('PATCH /users/:id/group — reassign an archived user without restoring
     expect(res.status).toBe(200);
     expect(res.body.data.group_id).toBe(4);
     expect(res.body.data.role).toBe('technician');
-    const updateCall = db.query.mock.calls[5];
+    const updateCall = db.query.mock.calls[6];
     expect(updateCall[0]).toMatch(/UPDATE users SET group_id = \?, role = \? WHERE id = \? AND deleted_at IS NOT NULL/);
     expect(updateCall[1]).toEqual([4, 'technician', 9]);
-    const membershipCall = db.query.mock.calls[6];
+    const membershipCall = db.query.mock.calls[7];
     expect(membershipCall[0]).toMatch(/UPDATE organization_users SET role/);
   });
 
@@ -158,6 +159,7 @@ describe('PATCH /users/:id/group — reassign an archived user without restoring
       .mockResolvedValueOnce([[ARCHIVED]])                               // findByIdIncludingDeleted (still archived)
       .mockResolvedValueOnce([[{ id: 4, name: 'technician', kind: 'technician' }]]) // resolveGroupMirror
       .mockResolvedValueOnce([[{ name: 'technician', is_system: 1 }]])   // not the carrier group
+      .mockResolvedValueOnce([[]])                                       // the extra groups it holds (none)
       .mockResolvedValueOnce([{ affectedRows: 0 }]);                     // UPDATE ... AND deleted_at IS NOT NULL → restored mid-flight
     const res = await request(app).patch('/api/v1/users/9/group').send({ group_id: 4 });
     expect(res.status).toBe(404);

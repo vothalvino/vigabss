@@ -41,6 +41,20 @@ const ORGANIZATION_VISIBLE_USER_SQL = `(
   OR ${GLOBAL_IDENTITY_SQL}
 )`;
 
+// The groups a person holds on top of users.group_id (migration 076), as a
+// JSON array of roles.id. Groups that were removed since are left out.
+const EXTRA_GROUP_IDS_SQL = `(
+  SELECT JSON_ARRAYAGG(extra_link.role_id)
+    FROM user_extra_groups extra_link
+    JOIN roles extra_role ON extra_role.id = extra_link.role_id AND extra_role.deleted_at IS NULL
+   WHERE extra_link.user_id = u.id
+)`;
+
+// Groups that make an account a different kind of login. Each is fenced to its
+// own app or carries install-wide authority, so none can be held as an extra
+// group, and an account whose main group is one of them holds no extras.
+const SINGLE_ONLY_GROUPS = new Set(['super_admin', 'carrier', 'collector', 'reseller_admin']);
+
 class User extends BaseModel {
   static get tableName() { return 'users'; }
 
@@ -97,7 +111,8 @@ class User extends BaseModel {
     const safeLimit = Math.max(1, Number.parseInt(limit, 10) || 50);
     const safeOffset = Math.max(0, Number.parseInt(offset, 10) || 0);
     const sql = `
-      SELECT u.*, ${GLOBAL_IDENTITY_SQL} AS has_global_organization_access
+      SELECT u.*, ${GLOBAL_IDENTITY_SQL} AS has_global_organization_access,
+             ${EXTRA_GROUP_IDS_SQL} AS extra_group_ids
         FROM users u
        WHERE ${conditions.join(' AND ')}
        ORDER BY u.\`${safeOrderBy}\` ${order === 'DESC' ? 'DESC' : 'ASC'}
@@ -153,6 +168,97 @@ class User extends BaseModel {
       const user = await super.create(data);
       await User.syncOrgMembership(user);
       return user;
+    });
+  }
+
+  /** roles.id of the groups a person holds on top of their main one. */
+  static async getExtraGroupIds(userId) {
+    return runInPrimaryContext(async () => {
+      const db = require('../config/database');
+      const [rows] = await db.query(
+        `SELECT xg.role_id
+           FROM user_extra_groups xg
+           JOIN roles xr ON xr.id = xg.role_id AND xr.deleted_at IS NULL
+          WHERE xg.user_id = ?
+          ORDER BY xg.role_id`,
+        [userId],
+      );
+      return rows.map(r => Number(r.role_id));
+    });
+  }
+
+  /**
+   * Check a list of extra groups against the main group it will sit beside and
+   * return it cleaned: whole numbers, no repeats, the main group left out.
+   * Extra groups only add permissions, so the rules are about which accounts
+   * may have any at all:
+   *   - every id is a live group with a kind;
+   *   - none is a single-only group (super_admin, carrier, collector,
+   *     reseller_admin): those logins are fenced by being their only group;
+   *   - an account whose MAIN group is single-only holds no extras.
+   * Throws ValidationError otherwise.
+   */
+  static async checkExtraGroups(ids, mainGroupId) {
+    const { ValidationError } = require('../utils/errors');
+    if (!Array.isArray(ids)) throw new ValidationError('extra_group_ids must be a list of user group ids');
+    const wanted = [];
+    for (const raw of ids) {
+      const id = Number(raw);
+      if (!Number.isInteger(id) || id < 1) throw new ValidationError('extra_group_ids must be a list of user group ids');
+      if (id !== Number(mainGroupId) && !wanted.includes(id)) wanted.push(id);
+    }
+    if (wanted.length === 0) return wanted;
+    if (wanted.length > 20) throw new ValidationError('A user can hold at most 20 additional groups');
+    return runInPrimaryContext(async () => {
+      const db = require('../config/database');
+      const lookup = mainGroupId ? [...wanted, Number(mainGroupId)] : wanted;
+      const [rows] = await db.query(
+        `SELECT id, name, kind, is_system FROM roles WHERE id IN (${lookup.map(() => '?').join(', ')}) AND deleted_at IS NULL`,
+        lookup,
+      );
+      const byId = new Map(rows.map(r => [Number(r.id), r]));
+      const singleOnly = g => Number(g.is_system) === 1 && SINGLE_ONLY_GROUPS.has(g.name);
+      const main = mainGroupId ? byId.get(Number(mainGroupId)) : null;
+      if (main && singleOnly(main)) {
+        throw new ValidationError(`A user in the "${main.name}" group cannot hold additional groups`);
+      }
+      for (const id of wanted) {
+        const group = byId.get(id);
+        if (!group) throw new ValidationError('extra_group_ids references a user group that does not exist');
+        if (!group.kind) throw new ValidationError(`User group "${group.name}" has no kind — set its base persona before assigning it`);
+        if (singleOnly(group)) {
+          throw new ValidationError(`The "${group.name}" group can only be a user's main group`);
+        }
+      }
+      return wanted;
+    });
+  }
+
+  /**
+   * Replace a person's extra groups with `ids` (already checked by
+   * checkExtraGroups). Returns true when the set changed.
+   */
+  static async setExtraGroups(userId, ids, actorId = null) {
+    return runInPrimaryContext(async () => {
+      const db = require('../config/database');
+      const [rows] = await db.query('SELECT role_id FROM user_extra_groups WHERE user_id = ?', [userId]);
+      const before = rows.map(r => Number(r.role_id)).sort((a, b) => a - b);
+      const after = [...ids].sort((a, b) => a - b);
+      if (before.length === after.length && before.every((id, i) => id === after[i])) return false;
+      const gone = before.filter(id => !after.includes(id));
+      if (gone.length > 0) {
+        await db.query(
+          `DELETE FROM user_extra_groups WHERE user_id = ? AND role_id IN (${gone.map(() => '?').join(', ')})`,
+          [userId, ...gone],
+        );
+      }
+      for (const id of after.filter(x => !before.includes(x))) {
+        await db.query(
+          'INSERT IGNORE INTO user_extra_groups (user_id, role_id, created_by) VALUES (?, ?, ?)',
+          [userId, id, actorId],
+        );
+      }
+      return true;
     });
   }
 
@@ -288,7 +394,13 @@ class User extends BaseModel {
         FROM role_permissions rp
         JOIN permissions p ON p.id = rp.permission_id
         WHERE rp.role_id = ?
-      `, [groupUser.group_id]);
+           OR rp.role_id IN (
+             SELECT xg.role_id
+               FROM user_extra_groups xg
+               JOIN roles xr ON xr.id = xg.role_id AND xr.deleted_at IS NULL
+              WHERE xg.user_id = ?
+           )
+      `, [groupUser.group_id, userId]);
       return groupPerms.map(r => r.slug);
     }
 
@@ -353,7 +465,13 @@ class User extends BaseModel {
         SELECT 1 FROM roles g
         JOIN role_permissions rpg ON rpg.role_id = g.id
         JOIN permissions pg ON pg.id = rpg.permission_id
-        WHERE g.id = u.group_id
+        WHERE (
+            g.id = u.group_id
+            OR (
+              g.id IN (SELECT xg.role_id FROM user_extra_groups xg WHERE xg.user_id = u.id)
+              AND EXISTS (SELECT 1 FROM roles gm WHERE gm.id = u.group_id AND gm.deleted_at IS NULL)
+            )
+          )
           AND g.deleted_at IS NULL
           AND pg.name = ?
       )

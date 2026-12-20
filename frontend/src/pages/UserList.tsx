@@ -24,6 +24,7 @@
 
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ExtraGroupsPicker, groupLabel, groupsById, sameIds } from './users/ExtraGroups';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { authedFetch, tokenStore } from '@/api/client';
@@ -43,6 +44,7 @@ interface User {
   email: string;
   role: string;
   group_id: number | null;
+  extra_group_ids?: number[] | null;
   phone: string | null;
   status: string;
   totp_enabled: boolean | number;
@@ -153,6 +155,7 @@ interface CreateUserBody {
   email: string;
   password: string;
   group_id: number;
+  extra_group_ids?: number[];
   organization_ids?: number[];
   phone?: string;
   status?: string;
@@ -181,6 +184,7 @@ interface UpdateUserBody {
   last_name?: string;
   email?: string;
   group_id?: number;
+  extra_group_ids?: number[];
   organization_ids?: number[];
   phone?: string | null;
   status?: string;
@@ -309,20 +313,6 @@ function sortGroups(groups: Group[], keepId?: number | null): Group[] {
       if (aSys !== bSys) return aSys - bSys;
       return a.name.localeCompare(b.name);
     });
-}
-
-function groupsById(groups: Group[]): Map<number, string> {
-  return new Map(groups.map(g => [g.id, g.name]));
-}
-
-// Resolve the table's Group cell: prefer the group name, but fall back to the
-// raw `role` mirror text if the id is unknown (e.g. group deleted, or the
-// groups list hasn't loaded yet).
-function groupLabel(user: User, names: Map<number, string>): string {
-  if (user.group_id !== null && names.has(user.group_id)) {
-    return names.get(user.group_id) as string;
-  }
-  return user.role;
 }
 
 function roleBg(role: string): { bg: string; color: string } {
@@ -459,6 +449,7 @@ function NewUserModal({ onClose, onCreated, groups, organizations, currentOrgId,
     status: 'active',
   });
   const [groupId, setGroupId] = useState<number | null>(null);
+  const [extraIds, setExtraIds] = useState<number[]>([]);
   const [orgIds, setOrgIds] = useState<Set<number>>(() => new Set(currentOrgId ? [currentOrgId] : []));
   const [err, setErr] = useState('');
   const usesAutomaticOrganizationAccess = isSystemSuperAdminGroup(groups, groupId);
@@ -489,6 +480,7 @@ function NewUserModal({ onClose, onCreated, groups, organizations, currentOrgId,
         group_id: Number(groupId),
         status: form.status,
       };
+      if (extraIds.length > 0) body.extra_group_ids = extraIds.filter(id => id !== groupId);
       if (showOrganizationSelector) body.organization_ids = Array.from(orgIds);
       if (form.phone.trim()) body.phone = form.phone.trim();
       return createUser(body);
@@ -552,6 +544,7 @@ function NewUserModal({ onClose, onCreated, groups, organizations, currentOrgId,
           </div>
         </div>
 
+        <ExtraGroupsPicker groups={groups} mainGroupId={groupId} selected={extraIds} onChange={setExtraIds} />
         <label style={labelStyle}>{t('ui.userList.phone')}</label>
         <input style={inputStyle} value={form.phone} onChange={set('phone')} placeholder={t('ui.userList.t525512345678Optional')} />
 
@@ -602,6 +595,7 @@ function EditUserModal({ user, onClose, onSaved, groups, organizations, canManag
     status: user.status,
   });
   const [groupId, setGroupId] = useState<number | null>(user.group_id);
+  const [extraIds, setExtraIds] = useState<number[]>(user.extra_group_ids ?? []);
   const [orgIds, setOrgIds] = useState<Set<number> | null>(null);
   const [err, setErr] = useState('');
   const usesAutomaticOrganizationAccess = Boolean(user.has_global_organization_access)
@@ -636,6 +630,8 @@ function EditUserModal({ user, onClose, onSaved, groups, organizations, canManag
       if (form.last_name.trim() !== user.last_name) body.last_name = form.last_name.trim() || user.last_name;
       if (form.email.trim() !== user.email) body.email = form.email.trim() || user.email;
       if (groupId !== null && groupId !== user.group_id) body.group_id = groupId;
+      const extras = extraIds.filter(id => id !== groupId);
+      if (!sameIds(extras, user.extra_group_ids ?? [])) body.extra_group_ids = extras;
       if (form.status !== user.status) body.status = form.status;
       const trimmedPhone = form.phone.trim();
       const origPhone = user.phone ?? '';
@@ -717,6 +713,7 @@ function EditUserModal({ user, onClose, onSaved, groups, organizations, canManag
           </div>
         </div>
 
+        <ExtraGroupsPicker groups={groups} mainGroupId={groupId} selected={extraIds} onChange={setExtraIds} />
         <label style={labelStyle}>{t('ui.userList.phone')}</label>
         <input style={inputStyle} value={form.phone} onChange={set('phone')} placeholder={t('ui.userList.t525512345678Optional')} />
 
