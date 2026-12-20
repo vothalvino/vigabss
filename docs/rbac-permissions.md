@@ -14,6 +14,8 @@
 | **technician** | Field / NOC tech — devices, jobs, network, inventory | Network + jobs + inventory |
 | **readonly** | Read-only observer — view all resources, cannot modify | All `*.view` and `*.export` |
 | **manager** | Runs the operation (migration 010) | Every admin permission except settings, staff users and groups, security and integrations (see "The Manager group") |
+| **support_lead** | Runs the support team | Everything support holds, plus generating and exporting reports and removing ticket attachments |
+| **technician_lead** | Runs the field team | Everything technician holds, plus opening and removing work orders and their attachments and materials, starting installations, reports, and reviewing speed tests typed in by hand |
 
 All roles are flagged `is_system = TRUE` and cannot be deleted through the UI.
 
