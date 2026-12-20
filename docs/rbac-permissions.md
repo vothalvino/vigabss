@@ -101,7 +101,7 @@ All roles are flagged `is_system = TRUE` and cannot be deleted through the UI.
 | `tickets.create` | ✓ | | ✓ | | |
 | `tickets.update` | ✓ | | ✓ | | |
 | `tickets.delete` | ✓ | | ✓ | | |
-| `devices.view` | ✓ | | | ✓ | ✓ |
+| `devices.view` | ✓ | | ✓ | ✓ | ✓ |
 | `devices.create` | ✓ | | | ✓ | |
 | `devices.update` | ✓ | | | ✓ | |
 | `devices.delete` | ✓ | | | ✓ | |
