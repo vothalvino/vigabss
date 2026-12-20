@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.94 — 2026-12-19
+
 - **A person can hold more than one user group.** The user form has an "Additional groups" list under the main group. The person can do everything any of their groups allows, so someone can be both Support lead and Technician lead. Additional groups only add permissions and never take one away. The Users list shows them after the main group. Carrier, collector, reseller and super administrator logins stay single: they cannot be an additional group or have any. Changing a person's additional groups signs them out, as changing the main group does.
 
 ## 0.1.0-alpha.93 — 2026-12-19
