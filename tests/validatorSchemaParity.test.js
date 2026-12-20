@@ -49,6 +49,9 @@ const VIRTUAL = {
   'users.js:createUser.organization_ids': 'written to organization_users',
   'users.js:updateUser.organization_ids': 'written to organization_users',
   'users.js:patchUser.organization_ids': 'written to organization_users',
+  'users.js:createUser.extra_group_ids': 'written to user_extra_groups',
+  'users.js:updateUser.extra_group_ids': 'written to user_extra_groups',
+  'users.js:patchUser.extra_group_ids': 'written to user_extra_groups',
 };
 
 const SEALED = ['_encrypted', '_enc', '_hash'];

@@ -37,7 +37,7 @@ const {
 const db = require('../config/database');
 const { runInPrimaryContext } = require('../utils/primaryContext');
 
-const ALWAYS_PRIVILEGED = ['role', 'group_id', 'organization_ids'];
+const ALWAYS_PRIVILEGED = ['role', 'group_id', 'extra_group_ids', 'organization_ids'];
 const UPDATE_ONLY_PRIVILEGED = ['password', 'email', 'status'];
 
 async function restrictRoleAssignment(req, _res, next) {

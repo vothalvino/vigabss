@@ -798,6 +798,12 @@ token scopes, then resolves the principal:
 2. For ordinary users, a live `users.group_id` is authoritative when that user
    may access the organization. An empty group permission set is a deliberate
    deny-all and must not fall through.
+   The groups in `user_extra_groups` (migration 076) are read with it: their
+   permissions are added to the main group's and never remove one. They count
+   only on this path, beside a live main group. `users.group_id` alone still
+   decides what kind of account it is, so `super_admin`, `carrier`, `collector`
+   and `reseller_admin` can only be a main group, and an account whose main
+   group is one of them holds no extra groups.
 3. Without an authoritative group, an active `organization_users` membership
    role resolves through `roles` and `role_permissions`.
 4. Legacy `users.role` is a compatibility fallback only for a user homed in the

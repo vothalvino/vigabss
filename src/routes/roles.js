@@ -212,6 +212,8 @@ router.delete('/:id', requirePermission('roles.manage'), requireGlobalPrincipal,
       ));
     }
 
+    // Nobody keeps a removed group as an extra one (migration 076).
+    await db.query('DELETE FROM user_extra_groups WHERE role_id = ?', [req.params.id]);
     await db.query('UPDATE roles SET deleted_at = NOW() WHERE id = ? AND deleted_at IS NULL', [req.params.id]);
     res.status(204).end();
   } catch (err) {

@@ -27,6 +27,9 @@ const REVIEWED = {
   'User.findByEmail': 'users are install-wide identities (sign-in)',
   'User.refreshMembershipRoles': 'users are install-wide identities',
   'User.getOrganizations': 'users are install-wide identities',
+  'User.getExtraGroupIds': 'users and their groups are install-wide identities',
+  'User.checkExtraGroups': 'user groups are install-wide; routes check the actor\'s authority',
+  'User.setExtraGroups': 'sets an install-wide identity\'s extra groups; routes check the actor\'s authority',
   'User.setUserOrganizations': 'sets an install-wide identity\'s memberships; routes check the actor\'s authority',
 };
 

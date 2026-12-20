@@ -34,6 +34,13 @@ function sanitizeUser(user) {
   if (!user || typeof user !== 'object') return user;
   const safe = { ...user };
   for (const field of SENSITIVE_USER_FIELDS) delete safe[field];
+  // The list query returns the extra groups as JSON, or NULL when there are
+  // none; callers always get a list of numbers.
+  if ('extra_group_ids' in safe) {
+    let ids = safe.extra_group_ids;
+    if (typeof ids === 'string') { try { ids = JSON.parse(ids); } catch { ids = []; } }
+    safe.extra_group_ids = Array.isArray(ids) ? ids.map(Number).filter(Number.isInteger) : [];
+  }
   return safe;
 }
 

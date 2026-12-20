@@ -11,6 +11,8 @@ const createUser = {
   role: { type: 'string', enum: ['admin', 'billing', 'support', 'technician', 'readonly'] },
   // The user group (roles.id) whose permission set governs this staff account.
   group_id: { type: 'number' },
+  // Groups held on top of group_id; their permissions add up (migration 076).
+  extra_group_ids: { type: 'array' },
   // Organizations this staff account may access (organization_users sync).
   organization_ids: { type: 'array' },
   phone: { type: 'string', max: 30 },
@@ -24,6 +26,8 @@ const updateUser = {
   password: { type: 'string', min: 8, max: 128 },
   role: { type: 'string', enum: ['admin', 'billing', 'support', 'technician', 'readonly'] },
   group_id: { type: 'number' },
+  // Groups held on top of group_id; their permissions add up (migration 076).
+  extra_group_ids: { type: 'array' },
   organization_ids: { type: 'array' },
   phone: { type: 'string', max: 30 },
   status: { type: 'string', enum: ['active', 'inactive'] },

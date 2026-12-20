@@ -2080,6 +2080,10 @@
     "crossOrgBadgeTitle": "Este operador de instalação ou superadministrador tem acesso automático a todas as organizações.",
     "automaticOrgAccess": "O acesso às organizações é automático para operadores de instalação e superadministradores do sistema. Nenhuma atribuição manual é necessária.",
     "remoteAccountActionDisabledTitle": "Mude para a organização principal deste usuário para gerenciar a conta.",
+    "extraGroups": {
+      "label": "Grupos adicionais",
+      "hint": "Opcional. A pessoa recebe tudo o que estes grupos permitem, além do grupo principal."
+    },
     "newUserModal": {
       "group": "Grupo",
       "orgAccess": "Acesso a organizações *",

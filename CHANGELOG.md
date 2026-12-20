@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A person can hold more than one user group.** The user form has an "Additional groups" list under the main group. The person can do everything any of their groups allows, so someone can be both Support lead and Technician lead. Additional groups only add permissions and never take one away. The Users list shows them after the main group. Carrier, collector, reseller and super administrator logins stay single: they cannot be an additional group or have any. Changing a person's additional groups signs them out, as changing the main group does.
+
 ## 0.1.0-alpha.93 — 2026-12-19
 
 - **Two new built-in groups: Support lead and Technician lead.** A Support lead can do everything support can, and also generate and export reports and remove ticket attachments. A Technician lead can do everything a technician can, and also open and remove work orders, start installations, use reports, and review installation speed tests that were typed in by hand. Both can see devices. Every permission on them is an ordinary one that can be unticked on the group.
