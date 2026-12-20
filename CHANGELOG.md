@@ -5,6 +5,10 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Two new built-in groups: Support lead and Technician lead.** A Support lead can do everything support can, and also generate and export reports and remove ticket attachments. A Technician lead can do everything a technician can, and also open and remove work orders, start installations, use reports, and review installation speed tests that were typed in by hand. Both can see devices. Every permission on them is an ordinary one that can be unticked on the group.
+
+- **Support and NOC operators can see devices.** Both roles could open the NOC dashboard, the topology and the outage list but not the device list or a device's page. They now hold the permission to see devices by default, so they can look at the equipment behind a customer's service, and so a new system shows them the sample network on the monitoring pages. It is an ordinary permission on the role and can be unticked.
+
 ## 0.1.0-alpha.92 — 2026-12-19
 
 - **The network pages of a new system show a sample network.** Until the first device is added, the NOC dashboard and its daily history, every tab of the Topology page (Network fabric, Tree, Map, Incidents, Dependency), the Outages list and NOC Insights show a small made-up network, marked "Demo data", the way the main dashboard shows sample figures until the first client exists. On the map it sits in Mexico City. The sample cannot be acted on, and each page switches to the real data as soon as there is any.
