@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A scheduled report's schedule can be at most 100 characters.** A very long one could use up the server's memory. The package that reads schedules (`cron-parser`) is also updated to 5.10, which fixes the same problem (CVE-2026-137058). Saved schedules keep working, including ones that name a value twice, such as `1-5,5`. A rare schedule that sets both a day of the month and several weekdays may now run on a listed day that was skipped before.
+
 ## 0.1.0-alpha.94 — 2026-12-19
 
 - **A person can hold more than one user group.** The user form has an "Additional groups" list under the main group. The person can do everything any of their groups allows, so someone can be both Support lead and Technician lead. Additional groups only add permissions and never take one away. The Users list shows them after the main group. Carrier, collector, reseller and super administrator logins stay single: they cannot be an additional group or have any. Changing a person's additional groups signs them out, as changing the main group does.
