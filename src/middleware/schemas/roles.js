@@ -31,4 +31,17 @@ const setPermissions = {
   permission_ids: { type: 'array', required: true },
 };
 
-module.exports = { createRole, updateRole, assignPermission, setPermissions };
+// The simple editor (PUT /:id/simple): a level per area and the switches.
+// The route checks the keys and values against services/permissionAreas.js.
+const setSimple = {
+  areas: { type: 'object', required: true },
+  switches: { type: 'object' },
+};
+
+// Copy a group (POST /:id/copy).
+const copyRole = {
+  name: { type: 'string', required: true, min: 1, max: 50 },
+  description: { type: 'string', max: 255 },
+};
+
+module.exports = { createRole, updateRole, assignPermission, setPermissions, setSimple, copyRole };

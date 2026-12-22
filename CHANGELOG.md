@@ -5,6 +5,16 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **A simple way to set what a user group can do.** Settings → User groups → Permissions now opens one table: twelve areas (clients, billing, cashier, tickets, work orders, devices, network security, monitoring, inventory, reports, resellers, settings), each set to No access, See or Manage. Five switches cover the sensitive actions that Manage never includes by itself: delete records, export data, approve and review, restart equipment, and the audit log. The detailed permission-by-permission screen is still there behind "Advanced"; a row changed there shows as "Custom" and is left alone unless a level is picked for it.
+- **Copy a group.** A Copy button makes a new group with the same permissions, so a built-in group can be personalized without changing the original.
+- **Built-in groups have plain names and clean levels.** They are shown as Owner, Manager, Office, Support, Support lead, Technician, Technician lead, Network and Read only. Seven of them were rebuilt on the areas, which changes what they can do:
+  - **Office** (the billing group) is one group for front desk and billing. It now manages clients, contracts and tickets as well as invoices, payments and cashier. It no longer deletes invoices or payments, approves expenses, processes refunds, or sets up payment gateways and invoice stamping.
+  - **Support and Support lead** can restart a customer's equipment, and see every device and monitoring page. Support no longer creates clients or starts installations; it still logs calls, corrects a client's details and opens work orders.
+  - **Technician and Technician lead** see no invoices, payments, balances or cashier. Technician no longer deletes devices or network records; Technician lead does.
+  - **Network** (the NOC operator group) manages all devices, network security and monitoring.
+  - **Read only** sees everything except settings and no longer sees the audit log.
+- **Audit log access is given per person.** The Auditor group is now "Audit log access": add it to someone as an additional group to let them read who changed what. People who were in Auditor become Read only with that access added: they keep the audit log and gain the rest of what Read only sees, and lose the look at security settings and the group list that Auditor had.
+- **Upgrade note.** Migration 077 replaces the permission lists of Office, Support, Support lead, Technician, Technician lead, Network, Read only and Auditor. Changes an install made to those groups by hand are overwritten. Owner, Manager, the reseller, collector and carrier logins, and groups an install created are not touched.
 - **A scheduled report's schedule can be at most 100 characters.** A very long one could use up the server's memory. The package that reads schedules (`cron-parser`) is also updated to 5.10, which fixes the same problem (CVE-2026-137058). Saved schedules keep working, including ones that name a value twice, such as `1-5,5`. A rare schedule that sets both a day of the month and several weekdays may now run on a listed day that was skipped before.
 
 ## 0.1.0-alpha.94 — 2026-12-19

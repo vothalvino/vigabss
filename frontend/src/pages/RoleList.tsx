@@ -33,6 +33,8 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { styles, modalStyles, RequiredMark } from './crudStyles';
+import { groupName } from './users/ExtraGroups';
+import { SimpleGroupModal, CopyGroupModal } from './roles/SimpleGroupEditor';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -91,6 +93,8 @@ const KIND_COLORS: Record<string, { bg: string; color: string }> = {
 };
 
 const CRUD_ACTIONS = new Set(['view', 'create', 'update', 'delete']);
+// Fenced logins are not staff roles: no simple view, no copy.
+const FENCED_GROUPS = new Set(['reseller_admin', 'collector', 'carrier']);
 
 // ---------------------------------------------------------------------------
 // Fetch / mutate helpers
@@ -682,6 +686,8 @@ export function RoleList() {
   const [showNew, setShowNew] = useState(false);
   const [editRole, setEditRole] = useState<Role | null>(null);
   const [permRole, setPermRole] = useState<Role | null>(null);
+  const [simpleRole, setSimpleRole] = useState<Role | null>(null);
+  const [copyRole, setCopyRole] = useState<Role | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
   const rolesQ = useQuery({
@@ -744,7 +750,12 @@ export function RoleList() {
                   {roles.map(r => (
                     <tr key={r.id} style={styles.tr}>
                       <td style={styles.td}>#{r.id}</td>
-                      <td style={{ ...styles.td, fontWeight: 500 }}>{r.name}</td>
+                      <td style={{ ...styles.td, fontWeight: 500 }}>
+                        {groupName(r, t)}
+                        {groupName(r, t) !== r.name && (
+                          <div style={{ fontSize: '0.72rem', fontWeight: 400, color: 'var(--text-muted)' }}>{r.name}</div>
+                        )}
+                      </td>
                       <td style={styles.td}><KindBadge kind={r.kind} /></td>
                       <td style={styles.td}>{r.description ?? '—'}</td>
                       <td style={styles.td}>{r.is_system ? <SystemBadge /> : '—'}</td>
@@ -752,9 +763,14 @@ export function RoleList() {
                         <button style={styles.actionBtn} onClick={() => setEditRole(r)} title={t('userGroups.action.editTitle')}>
                           ✏️ {t('common.edit')}
                         </button>
-                        <button style={styles.actionBtn} onClick={() => setPermRole(r)} title={t('userGroups.action.permissionsTitle')}>
+                        <button style={styles.actionBtn} onClick={() => setSimpleRole(r)} title={t('userGroups.action.permissionsTitle')}>
                           🔐 {t('userGroups.action.permissions')}
                         </button>
+                        {r.kind !== 'admin' && !FENCED_GROUPS.has(r.name) && (
+                          <button style={styles.actionBtn} onClick={() => setCopyRole(r)} title={t('userGroups.action.copyTitle')}>
+                            📄 {t('userGroups.action.copy')}
+                          </button>
+                        )}
                         {!r.is_system && (
                           <button
                             style={{ ...styles.actionBtn, color: 'var(--danger)' }}
@@ -796,8 +812,18 @@ export function RoleList() {
       {editRole && (
         <GroupModal role={editRole} groups={roles} onClose={() => setEditRole(null)} onSaved={invalidate} />
       )}
+      {simpleRole && (
+        <SimpleGroupModal
+          role={simpleRole}
+          onClose={() => setSimpleRole(null)}
+          onAdvanced={() => { setPermRole(simpleRole); setSimpleRole(null); }}
+        />
+      )}
       {permRole && (
         <PermissionMatrixModal role={permRole} onClose={() => setPermRole(null)} />
+      )}
+      {copyRole && (
+        <CopyGroupModal role={copyRole} onClose={() => setCopyRole(null)} onCopied={invalidate} />
       )}
 
       {deleteId !== null && (

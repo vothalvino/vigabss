@@ -804,6 +804,11 @@ token scopes, then resolves the principal:
    decides what kind of account it is, so `super_admin`, `carrier`, `collector`
    and `reseller_admin` can only be a main group, and an account whose main
    group is one of them holds no extra groups.
+   What a group holds is still only its `role_permissions` rows. The simple
+   editor (No access / See / Manage per area, plus switches) is a way of
+   writing and reading those rows: `src/services/permissionAreas.js` maps
+   every permission to an area and level, and a test fails when a new
+   permission prefix is not mapped. Nothing consults areas at request time.
 3. Without an authoritative group, an active `organization_users` membership
    role resolves through `roles` and `role_permissions`.
 4. Legacy `users.role` is a compatibility fallback only for a user homed in the

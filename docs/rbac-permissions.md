@@ -9,15 +9,52 @@
 | Role | Description | Scope |
 |------|-------------|-------|
 | **admin** | Full system access — all resources and settings | All permissions |
-| **billing** | Billing module — invoices, payments, plans, subscriptions | Billing + read-only clients/contracts |
-| **support** | Support access — clients, tickets, communications | Clients + tickets + read-only contracts |
-| **technician** | Field / NOC tech — devices, jobs, network, inventory | Network + jobs + inventory |
-| **readonly** | Read-only observer — view all resources, cannot modify | All `*.view` and `*.export` |
+| **billing** (shown as Office) | Front desk and billing in one group | Manage clients, billing, cashier, tickets and reports; see work orders, devices and monitoring; export |
+| **support** | Answers customers | Manage tickets; see clients, billing, cashier, work orders, devices and monitoring; restart equipment |
+| **technician** | Installs and repairs | Manage work orders, devices, monitoring and inventory; see clients, tickets and network security; restart equipment. No billing or cashier |
+| **readonly** (Read only) | Looks, never changes | See everything except Settings; export. No audit log |
 | **manager** | Runs the operation (migration 010) | Every admin permission except settings, staff users and groups, security and integrations (see "The Manager group") |
-| **support_lead** | Runs the support team | Everything support holds, plus generating and exporting reports and removing ticket attachments |
-| **technician_lead** | Runs the field team | Everything technician holds, plus opening and removing work orders and their attachments and materials, starting installations, reports, and reviewing speed tests typed in by hand |
+| **support_lead** | Runs the support team | Everything support holds, plus reports and the delete and export switches |
+| **technician_lead** | Runs the field team | Everything technician holds, plus reports and the delete, export and approve switches |
+| **noc_operator** (Network) | Runs the network | Manage devices, network security and monitoring; see clients, tickets and work orders; restart equipment |
+| **auditor** (Audit log access) | The audit log and nothing else | Given to a person as an additional group beside their main one |
 
 All roles are flagged `is_system = TRUE` and cannot be deleted through the UI.
+
+### Areas and the simple editor
+
+Settings → User groups → Permissions opens a simple view: one row per area with **No access / See / Manage**, and five switches for the sensitive actions that "Manage" never includes on its own. `src/services/permissionAreas.js` is the single source for it.
+
+| Area | Covers |
+|------|--------|
+| Clients and contracts | Clients, contracts, leads, quotes, service plans, documents, messages to customers |
+| Billing and payments | Invoices, payments, credit notes, taxes, expenses |
+| Cashier | Cash drawer sessions |
+| Tickets and support | Tickets, conversations, billing disputes, knowledge base |
+| Work orders and installs | Work orders, installations, jobs, speed tests |
+| Devices and network | Devices, customer equipment, IP addressing, RADIUS, QoS, wireless, fiber |
+| Network security | Firewall rules, DDoS protection, blackhole routes, DNS blocklists, equipment security scans |
+| Monitoring | NOC, map, topology, alerts, outages, maintenance windows |
+| Inventory | Stock, assets, purchase orders, suppliers, returns |
+| Reports | Reports, dashboards, regulatory filings |
+| Resellers and collection points | Resellers, collectors, carriers, cash bags, statements |
+| Settings and users | Organization settings, users and groups, integrations, security |
+
+| Switch | Gives |
+|--------|-------|
+| Delete records | Every `*.delete` in the areas set to Manage |
+| Export data | Every export in the areas set to See or Manage |
+| Approve and review | Every approve, review and process action in the areas set to Manage |
+| Restart equipment | `devices.reboot` |
+| Audit log | `audit_logs.view` |
+
+- **Each permission has one area and one level.** It is decided by the first part of the slug, with a short list of exceptions. A permission whose prefix is not listed has no area, and `tests/permissionAreas.test.js` fails until it is added.
+- **Areas bring along what they need.** See on Monitoring includes the device list; Manage on Tickets includes logging calls and correcting a client's details. These are listed in `EXTRAS`.
+- **Custom rows.** A group edited in the detailed view may match no level on a row. That row shows as "Custom" and is saved unchanged unless a level is picked.
+- **Advanced.** The detailed, permission-by-permission editor is still there behind "Advanced".
+- **Copy.** A group can be copied into a new one with the same permissions (`POST /roles/{id}/copy`), to personalize it without changing the built-in one.
+- **Not covered.** The administrator groups and the fenced logins (reseller, collector, carrier) have no simple view. Passkey and point-of-sale app permissions are never touched by a save.
+- **Built-in groups.** Migration 077 set the eight built-in staff groups in the table above to their simple choice (`PRESETS`). An install may change them afterwards; nothing re-applies a preset.
 
 ### More than one group
 

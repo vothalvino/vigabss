@@ -2130,6 +2130,121 @@
     }
   },
   "userGroups": {
+    "builtIn": {
+      "admin": "Propietario",
+      "super_admin": "Superadministrador",
+      "manager": "Gerente",
+      "billing": "Oficina",
+      "support": "Soporte",
+      "support_lead": "Líder de soporte",
+      "technician": "Técnico",
+      "technician_lead": "Líder de técnicos",
+      "noc_operator": "Red",
+      "readonly": "Solo lectura",
+      "auditor": "Acceso a la bitácora de auditoría",
+      "reseller_admin": "Revendedor",
+      "collector": "Cobrador",
+      "carrier": "Transportista"
+    },
+    "copy": {
+      "title": "Copiar {{name}}",
+      "hint": "Crea un grupo nuevo con los mismos permisos, que después puede cambiar. El grupo integrado queda como está.",
+      "nameLabel": "Nombre del grupo nuevo",
+      "submit": "Copiar",
+      "failed": "No se pudo copiar el grupo."
+    },
+    "simple": {
+      "title": "Permisos: {{name}}",
+      "ariaLabel": "Permisos de {{name}}",
+      "loadError": "No se pudieron cargar los permisos.",
+      "saveError": "No se pudieron guardar los permisos.",
+      "notAvailable": "Este grupo no tiene vista simple. Use Avanzado para ver sus permisos uno por uno.",
+      "readOnly": "Los grupos aplican en todas las organizaciones. Solo un administrador de la instalación puede cambiarlos.",
+      "area": "Área",
+      "level": {
+        "none": "Sin acceso",
+        "see": "Ver",
+        "manage": "Gestionar"
+      },
+      "customRow": "Personalizado: definido uno por uno en Avanzado. Queda como está a menos que elija un nivel.",
+      "switchesHeading": "Acciones sensibles",
+      "switchesHint": "\"Gestionar\" nunca las incluye por sí solo.",
+      "switchPartly": "(Hoy está activado en parte.)",
+      "advanced": "Avanzado",
+      "save": "Guardar",
+      "areas": {
+        "clients": {
+          "name": "Clientes y contratos",
+          "hint": "Clientes, contratos, prospectos, cotizaciones, planes de servicio, documentos y mensajes a clientes"
+        },
+        "billing": {
+          "name": "Facturación y pagos",
+          "hint": "Facturas, pagos, notas de crédito, impuestos, gastos"
+        },
+        "cashier": {
+          "name": "Caja",
+          "hint": "Abrir, contar y cerrar una caja"
+        },
+        "tickets": {
+          "name": "Tickets y soporte",
+          "hint": "Tickets, conversaciones, aclaraciones de cobro y la base de conocimiento"
+        },
+        "work_orders": {
+          "name": "Órdenes de trabajo e instalaciones",
+          "hint": "Órdenes de trabajo, instalaciones, trabajos y pruebas de velocidad"
+        },
+        "devices": {
+          "name": "Equipos y red",
+          "hint": "Routers, antenas, equipos del cliente, direcciones IP, RADIUS y perfiles de velocidad"
+        },
+        "network_security": {
+          "name": "Seguridad de red",
+          "hint": "Reglas de firewall, protección contra ataques, rutas bloqueadas y listas de bloqueo DNS"
+        },
+        "monitoring": {
+          "name": "Monitoreo",
+          "hint": "NOC, mapa, topología, alertas, fallas y ventanas de mantenimiento"
+        },
+        "inventory": {
+          "name": "Inventario",
+          "hint": "Existencias, activos, órdenes de compra, proveedores y devoluciones"
+        },
+        "reports": {
+          "name": "Reportes",
+          "hint": "Reportes, tableros y trámites regulatorios"
+        },
+        "resellers": {
+          "name": "Revendedores y puntos de cobro",
+          "hint": "Revendedores, cobradores, transportistas, bolsas de efectivo y estados de cuenta"
+        },
+        "settings": {
+          "name": "Configuración y usuarios",
+          "hint": "Configuración de la organización, usuarios y grupos, integraciones y seguridad"
+        }
+      },
+      "switches": {
+        "delete": {
+          "name": "Eliminar registros",
+          "hint": "Eliminar registros, incluidos pagos y facturas, en cada área en Gestionar."
+        },
+        "export": {
+          "name": "Exportar datos",
+          "hint": "Descargar listas como archivos en cada área que el grupo puede ver."
+        },
+        "approve": {
+          "name": "Aprobar y revisar",
+          "hint": "Aprobar cortes de caja, gastos, reembolsos y pruebas de velocidad capturadas a mano en cada área en Gestionar."
+        },
+        "restart": {
+          "name": "Reiniciar equipos",
+          "hint": "Reiniciar un equipo desde su página."
+        },
+        "audit_log": {
+          "name": "Bitácora de auditoría",
+          "hint": "Ver quién cambió qué."
+        }
+      }
+    },
     "pageTitle": "Grupos de usuarios",
     "newGroup": "+ Nuevo grupo",
     "totalBadge": "{{count}} en total",
@@ -2151,7 +2266,9 @@
       "permissions": "Permisos",
       "editTitle": "Editar este grupo",
       "permissionsTitle": "Gestionar permisos",
-      "deleteTitle": "Eliminar este grupo"
+      "deleteTitle": "Eliminar este grupo",
+      "copy": "Copiar",
+      "copyTitle": "Copiar este grupo para hacer su propia versión"
     },
     "empty": "No se encontraron grupos de usuarios.",
     "loadError": "Error al cargar los grupos.",

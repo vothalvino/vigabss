@@ -24,7 +24,7 @@
 
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ExtraGroupsPicker, groupLabel, groupsById, sameIds } from './users/ExtraGroups';
+import { ExtraGroupsPicker, groupLabel, groupName, groupsById, sameIds } from './users/ExtraGroups';
 import { useMutation } from '@/api/useMutation';
 import { useTranslation } from 'react-i18next';
 import { authedFetch, tokenStore } from '@/api/client';
@@ -533,7 +533,7 @@ function NewUserModal({ onClose, onCreated, groups, organizations, currentOrgId,
               onChange={e => setGroupId(e.target.value ? Number(e.target.value) : null)}
             >
               {groupId === null && <option value="">{t('common.loading')}</option>}
-              {sortGroups(groups).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+              {sortGroups(groups).map(g => <option key={g.id} value={g.id}>{groupName(g, t)}</option>)}
             </select>
           </div>
           <div>
@@ -702,7 +702,7 @@ function EditUserModal({ user, onClose, onSaved, groups, organizations, canManag
               onChange={e => setGroupId(e.target.value ? Number(e.target.value) : null)}
             >
               {groupId === null && <option value="">{t('userList.editUserModal.selectGroupPlaceholder')}</option>}
-              {sortGroups(groups).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+              {sortGroups(groups).map(g => <option key={g.id} value={g.id}>{groupName(g, t)}</option>)}
             </select>
           </div>
           <div>
@@ -861,7 +861,7 @@ function EditArchivedGroupModal({ targetUser, groups, onClose, onSaved }: EditAr
           onChange={e => setGroupId(e.target.value ? Number(e.target.value) : null)}
         >
           {groupId === null && <option value="">{t('userList.editUserModal.selectGroupPlaceholder')}</option>}
-          {sortGroups(groups, groupId).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+          {sortGroups(groups, groupId).map(g => <option key={g.id} value={g.id}>{groupName(g, t)}</option>)}
         </select>
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: '1rem' }}>
@@ -1310,7 +1310,7 @@ export function UserList() {
   const groups = (groupsQuery.data ?? []).filter(group =>
     canManageOrgAccess || !(group.is_system && group.name === 'super_admin'));
   const organizations = organizationsQuery.data ?? [];
-  const groupNames = groupsById(groups);
+  const groupNames = groupsById(groups, t);
 
   const users = data?.data ?? [];
   const meta = data?.meta;
@@ -1408,7 +1408,7 @@ export function UserList() {
       <div style={{ display: 'flex', gap: 8, marginBottom: '1rem', flexWrap: 'wrap' }}>
         <select aria-label={t('userList.filterGroup')} style={filterSelect} value={groupFilter} onChange={handleFilterChange(setGroupFilter)}>
           <option value="">{t('userList.allGroups')}</option>
-          {sortGroups(groups).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+          {sortGroups(groups).map(g => <option key={g.id} value={g.id}>{groupName(g, t)}</option>)}
         </select>
         <select aria-label={t('userList.filterStatus')} style={filterSelect} value={statusFilter} onChange={handleFilterChange(setStatusFilter)}>
           <option value="">{t('userList.allStatuses')}</option>

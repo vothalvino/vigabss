@@ -125,7 +125,9 @@ function rowFor(name: string): HTMLElement {
 }
 
 async function openPermissionsFor(name: string) {
+  // Permissions opens the simple view; the matrix is behind "Advanced".
   fireEvent.click(within(rowFor(name)).getByTitle('Manage permissions'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Advanced' }));
   return screen.findByRole('dialog', { name: new RegExp(`Permissions for ${name}`, 'i') });
 }
 

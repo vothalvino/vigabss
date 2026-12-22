@@ -29,7 +29,8 @@ function consumers(table, ownFiles) {
   const own = new Set(ownFiles.map(f => path.join(ROOT, f)));
   return walk(path.join(ROOT, 'src'))
     .filter(f => !own.has(f))
-    .filter(f => !/src\/(models\/ownedForeignKeys\.json|utils\/openapi\.js|scripts\/)/.test(f))
+    // permissionAreas.js only names permission prefixes for the group editor.
+    .filter(f => !/src\/(models\/ownedForeignKeys\.json|utils\/openapi\.js|services\/permissionAreas\.js|scripts\/)/.test(f))
     .filter(f => new RegExp(`\\b${table}\\b`).test(fs.readFileSync(f, 'utf8')))
     .map(f => path.relative(ROOT, f));
 }
