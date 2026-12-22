@@ -68,6 +68,7 @@
       "follow-redirects": "^1.16.1",
       "@fastify/busboy": "^3.2.1",
       "exceljs>uuid": "^11.1.1",
+      "bullmq>cron-parser": "~5.10.7",
       "semver@7": "^7.8.6"
     },
     "onlyBuiltDependencies": [
@@ -85,7 +86,7 @@
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
-    "cron-parser": "4.9.0",
+    "cron-parser": "~5.10.7",
     "csrf": "^3.1.0",
     "dotenv": "^17.4.1",
     "exceljs": "^4.4.0",

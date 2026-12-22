@@ -15,6 +15,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
   - **Read only** sees everything except settings and no longer sees the audit log.
 - **Audit log access is given per person.** The Auditor group is now "Audit log access": add it to someone as an additional group to let them read who changed what. People who were in Auditor become Read only with that access added: they keep the audit log and gain the rest of what Read only sees, and lose the look at security settings and the group list that Auditor had.
 - **Upgrade note.** Migration 077 replaces the permission lists of Office, Support, Support lead, Technician, Technician lead, Network, Read only and Auditor. Changes an install made to those groups by hand are overwritten. Owner, Manager, the reseller, collector and carrier logins, and groups an install created are not touched.
+- **A scheduled report's schedule can be at most 100 characters.** A very long one could use up the server's memory. The package that reads schedules (`cron-parser`) is also updated to 5.10, which fixes the same problem (CVE-2026-137058). Saved schedules keep working, including ones that name a value twice, such as `1-5,5`. A rare schedule that sets both a day of the month and several weekdays may now run on a listed day that was skipped before.
 
 ## 0.1.0-alpha.94 — 2026-12-19
 
