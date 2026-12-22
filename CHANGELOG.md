@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.95 — 2026-12-22
+
 - **A simple way to set what a user group can do.** Settings → User groups → Permissions now opens one table: twelve areas (clients, billing, cashier, tickets, work orders, devices, network security, monitoring, inventory, reports, resellers, settings), each set to No access, See or Manage. Five switches cover the sensitive actions that Manage never includes by itself: delete records, export data, approve and review, restart equipment, and the audit log. The detailed permission-by-permission screen is still there behind "Advanced"; a row changed there shows as "Custom" and is left alone unless a level is picked for it.
 - **Copy a group.** A Copy button makes a new group with the same permissions, so a built-in group can be personalized without changing the original.
 - **Built-in groups have plain names and clean levels.** They are shown as Owner, Manager, Office, Support, Support lead, Technician, Technician lead, Network and Read only. Seven of them were rebuilt on the areas, which changes what they can do:
