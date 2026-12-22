@@ -481,3 +481,102 @@ describe('permission-list edits share one policy (SEC-18)', () => {
     }));
   });
 });
+
+// ---------------------------------------------------------------------------
+// The simple editor: one level per area (services/permissionAreas.js)
+// ---------------------------------------------------------------------------
+describe('simple view of a group', () => {
+  const CATALOGUE = [
+    { id: 1, slug: 'clients.view' }, { id: 2, slug: 'clients.create' }, { id: 3, slug: 'clients.delete' },
+    { id: 4, slug: 'plans.view' }, { id: 5, slug: 'users.view' }, { id: 6, slug: 'devices.reboot' },
+    { id: 7, slug: 'audit_logs.view' }, { id: 8, slug: 'webauthn.view' },
+  ];
+
+  test('GET describes the held permissions as levels and switches', async () => {
+    mockQuery
+      .mockResolvedValueOnce([[CUSTOM_BILLING_ROLE]])
+      .mockResolvedValueOnce([[{ id: 1, slug: 'clients.view' }, { id: 4, slug: 'plans.view' }, { id: 6, slug: 'devices.reboot' }]])
+      .mockResolvedValueOnce([CATALOGUE]);
+    const res = await request(app).get('/api/v1/roles/5/simple');
+    expect(res.status).toBe(200);
+    expect(res.body.data.available).toBe(true);
+    expect(res.body.data.areas.clients).toBe('see');
+    expect(res.body.data.areas.billing).toBe('none');
+    expect(res.body.data.switches).toMatchObject({ restart: true, audit_log: false, delete: false });
+    expect(res.body.data.area_order).toContain('settings');
+  });
+
+  test('GET says the admin group has no simple view', async () => {
+    mockQuery.mockResolvedValueOnce([[SYSTEM_ADMIN_ROLE]]);
+    const res = await request(app).get('/api/v1/roles/1/simple');
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ available: false, areas: null });
+  });
+
+  test('PUT turns the choice into the permission list, keeps passkeys, and audits it', async () => {
+    mockQuery
+      .mockResolvedValueOnce([[CUSTOM_BILLING_ROLE]])
+      .mockResolvedValueOnce([[{ id: 3, slug: 'clients.delete' }, { id: 8, slug: 'webauthn.view' }]]) // current
+      .mockResolvedValueOnce([CATALOGUE])
+      .mockResolvedValueOnce([{ affectedRows: 2 }]) // DELETE
+      .mockResolvedValueOnce([{ affectedRows: 5 }]) // INSERT
+      .mockResolvedValueOnce([[
+        { id: 7, slug: 'audit_logs.view' }, { id: 2, slug: 'clients.create' }, { id: 1, slug: 'clients.view' },
+        { id: 4, slug: 'plans.view' }, { id: 5, slug: 'users.view' }, { id: 8, slug: 'webauthn.view' },
+      ]]);
+    const res = await request(app)
+      .put('/api/v1/roles/5/simple')
+      .send({ areas: { clients: 'manage' }, switches: { delete: false, audit_log: true } });
+    expect(res.status).toBe(200);
+    const [insertSql, insertParams] = mockQuery.mock.calls[4];
+    expect(insertSql).toMatch(/INSERT INTO role_permissions/);
+    // Manage without the delete switch: no clients.delete. users.view comes
+    // along; the passkey grant is carried over.
+    expect(insertParams.filter((_, i) => i % 2 === 1).sort((a, b) => a - b)).toEqual([1, 2, 4, 5, 7, 8]);
+    expect(res.body.data.areas.clients).toBe('manage');
+    expect(require('../src/services/auditLog').log).toHaveBeenCalledWith(expect.objectContaining({
+      action: 'update_permissions', tableName: 'roles', recordId: 5,
+    }));
+  });
+
+  test('PUT refuses an unknown area, an unknown level and the admin group', async () => {
+    mockQuery.mockResolvedValueOnce([[CUSTOM_BILLING_ROLE]]);
+    expect((await request(app).put('/api/v1/roles/5/simple').send({ areas: { payroll: 'see' } })).status).toBe(422);
+    mockQuery.mockResolvedValueOnce([[CUSTOM_BILLING_ROLE]]);
+    expect((await request(app).put('/api/v1/roles/5/simple').send({ areas: { clients: 'all' } })).status).toBe(422);
+    mockQuery.mockResolvedValueOnce([[SYSTEM_ADMIN_ROLE]]);
+    expect((await request(app).put('/api/v1/roles/1/simple').send({ areas: { clients: 'see' } })).status).toBe(403);
+  });
+
+  test('PUT needs an installation-wide administrator', async () => {
+    mockUser.hasGlobalOrganizationAccess = false;
+    const res = await request(app).put('/api/v1/roles/5/simple').send({ areas: { clients: 'see' } });
+    expect(res.status).toBe(403);
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/v1/roles/:id/copy', () => {
+  test('makes a non-system group with the same persona and permissions', async () => {
+    mockQuery
+      .mockResolvedValueOnce([[{ ...CUSTOM_BILLING_ROLE, id: 3, name: 'support', kind: 'support', is_system: 1 }]])
+      .mockResolvedValueOnce([[]])                       // name free
+      .mockResolvedValueOnce([{ insertId: 40 }])         // INSERT roles
+      .mockResolvedValueOnce([{ affectedRows: 2 }])      // copy grants
+      .mockResolvedValueOnce([[{ id: 1, slug: 'clients.view' }, { id: 9, slug: 'tickets.view' }]])
+      .mockResolvedValueOnce([[{ id: 40, name: 'Night support', kind: 'support', is_system: 0 }]]);
+    const res = await request(app).post('/api/v1/roles/3/copy').send({ name: 'Night support' });
+    expect(res.status).toBe(201);
+    expect(res.body.data).toMatchObject({ id: 40, is_system: 0 });
+    expect(mockQuery.mock.calls[2][1]).toEqual(['Night support', CUSTOM_BILLING_ROLE.description, 'support']);
+    expect(mockQuery.mock.calls[3][0]).toMatch(/INSERT INTO role_permissions[\s\S]*SELECT \?, permission_id FROM role_permissions WHERE role_id = \?/);
+    expect(mockQuery.mock.calls[3][1]).toEqual([40, 3]);
+  });
+
+  test('refuses a name already in use and the admin group', async () => {
+    mockQuery.mockResolvedValueOnce([[CUSTOM_BILLING_ROLE]]).mockResolvedValueOnce([[{ id: 9 }]]);
+    expect((await request(app).post('/api/v1/roles/5/copy').send({ name: 'support' })).status).toBe(422);
+    mockQuery.mockResolvedValueOnce([[SYSTEM_ADMIN_ROLE]]);
+    expect((await request(app).post('/api/v1/roles/1/copy').send({ name: 'Admin two' })).status).toBe(403);
+  });
+});

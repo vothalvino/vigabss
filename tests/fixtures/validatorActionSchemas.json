@@ -58,6 +58,7 @@
   "regulatoryCompliance.js:resolveDsarRequest",
   "roles.js:assignPermission",
   "roles.js:setPermissions",
+  "roles.js:setSimple",
   "routerControls.js:changeRouterWifi",
   "routerControls.js:updateRouterFirmware",
   "satCatalogs.js:catalogSearch",

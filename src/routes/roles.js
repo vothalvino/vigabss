@@ -8,7 +8,8 @@ const { orgScope } = require('../middleware/orgScope');
 const { requirePermission } = require('../middleware/rbac');
 const { runInPrimaryContext } = require('../utils/primaryContext');
 const { validate } = require('../middleware/validate');
-const { createRole, updateRole, assignPermission, setPermissions } = require('../middleware/schemas/roles');
+const { createRole, updateRole, assignPermission, setPermissions, setSimple, copyRole } = require('../middleware/schemas/roles');
+const permissionAreas = require('../services/permissionAreas');
 const db = require('../config/database');
 const { ForbiddenError, ValidationError } = require('../utils/errors');
 const auditLog = require('../services/auditLog');
@@ -66,7 +67,8 @@ router.get('/permissions', requirePermission('roles.view'), async (_req, res, ne
     const [rows] = await db.query(
       'SELECT id, name AS slug, description, module FROM permissions ORDER BY module, name',
     );
-    res.json({ data: rows });
+    // Where each one sits in the simple editor (null area: not mapped yet).
+    res.json({ data: rows.map((row) => ({ ...row, ...(permissionAreas.classify(row.slug) || { area: null, level: null }) })) });
   } catch (err) {
     next(err);
   }
@@ -246,6 +248,29 @@ async function rolePermissionRows(roleId) {
   return rows;
 }
 
+// Transactional replace: a mid-flight failure of DELETE-then-INSERT would
+// otherwise leave the group with ZERO permissions — and an empty live
+// group is authoritative (getPermissions), instantly locking out every
+// member while the response reports an error the caller may just retry.
+async function replacePermissions(roleId, permissionIds) {
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+    await conn.execute('DELETE FROM role_permissions WHERE role_id = ?', [roleId]);
+    if (permissionIds.length > 0) {
+      const placeholders = permissionIds.map(() => '(?, ?)').join(', ');
+      const params = permissionIds.flatMap(id => [roleId, id]);
+      await conn.execute(`INSERT INTO role_permissions (role_id, permission_id) VALUES ${placeholders}`, params);
+    }
+    await conn.commit();
+  } catch (txErr) {
+    await conn.rollback();
+    throw txErr;
+  } finally {
+    conn.release();
+  }
+}
+
 function auditPermissionChange(req, role, oldSlugs, newSlugs) {
   return auditLog.log({
     userId: req.user?.id,
@@ -318,30 +343,131 @@ router.put('/:id/permissions', requirePermission('roles.manage'), requireGlobalP
        WHERE rp.role_id = ?`,
       [req.params.id],
     );
-    // Transactional replace: a mid-flight failure of DELETE-then-INSERT would
-    // otherwise leave the group with ZERO permissions — and an empty live
-    // group is authoritative (getPermissions), instantly locking out every
-    // member while the response reports an error the caller may just retry.
-    const conn = await db.getConnection();
-    try {
-      await conn.beginTransaction();
-      await conn.execute('DELETE FROM role_permissions WHERE role_id = ?', [req.params.id]);
-      if (requestedIds.length > 0) {
-        const placeholders = requestedIds.map(() => '(?, ?)').join(', ');
-        const params = requestedIds.flatMap(id => [req.params.id, id]);
-        await conn.execute(`INSERT INTO role_permissions (role_id, permission_id) VALUES ${placeholders}`, params);
-      }
-      await conn.commit();
-    } catch (txErr) {
-      await conn.rollback();
-      throw txErr;
-    } finally {
-      conn.release();
-    }
+    await replacePermissions(req.params.id, requestedIds);
 
     const rows = await rolePermissionRows(role.id);
     await auditPermissionChange(req, role, currentRows.map(r => r.slug).sort(), rows.map(r => r.slug));
     res.json({ data: rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// The simple editor: one level per area plus the sensitive switches
+// (services/permissionAreas.js). It reads and writes the same permission
+// list as the detailed editor above; nothing else is stored.
+// ---------------------------------------------------------------------------
+
+// Groups the simple editor does not describe: admin-kind groups ignore their
+// list (RBAC bypass), and the fenced logins are not staff roles.
+const NOT_SIMPLE = new Set(['admin', 'super_admin', 'reseller_admin', 'collector', 'carrier']);
+
+function simpleAvailable(role) {
+  return !(role.is_system && NOT_SIMPLE.has(role.name)) && role.kind !== 'admin';
+}
+
+async function catalogueRows() {
+  const [rows] = await db.query('SELECT id, name AS slug FROM permissions ORDER BY name');
+  return rows;
+}
+
+router.get('/:id/simple', requirePermission('roles.view'), async (req, res, next) => {
+  try {
+    const role = await loadPermissionEditableRole(req);
+    if (!role) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Role not found' } });
+    }
+    const layout = { area_order: permissionAreas.AREAS, switch_order: permissionAreas.SWITCHES };
+    if (!simpleAvailable(role)) {
+      return res.json({ data: { available: false, ...layout, areas: null, switches: null } });
+    }
+    const held = (await rolePermissionRows(role.id)).map(r => r.slug);
+    const catalogue = (await catalogueRows()).map(r => r.slug);
+    res.json({ data: { available: true, ...layout, ...permissionAreas.describe(held, catalogue) } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/:id/simple', requirePermission('roles.manage'), requireGlobalPrincipal, validate(setSimple), async (req, res, next) => {
+  try {
+    const role = await loadPermissionEditableRole(req);
+    if (!role) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Role not found' } });
+    }
+    if (!simpleAvailable(role)) {
+      return next(new ForbiddenError('This group cannot be edited in the simple view'));
+    }
+    const areas = req.body.areas || {};
+    const switches = req.body.switches || {};
+    for (const [area, level] of Object.entries(areas)) {
+      if (!permissionAreas.AREAS.includes(area)) return next(new ValidationError(`Unknown area: ${area}`));
+      if (!['none', 'see', 'manage', 'custom'].includes(level)) return next(new ValidationError(`Unknown level for ${area}: ${level}`));
+    }
+    for (const [key, value] of Object.entries(switches)) {
+      if (!permissionAreas.SWITCHES.includes(key)) return next(new ValidationError(`Unknown switch: ${key}`));
+      if (value !== true && value !== false && value !== null) return next(new ValidationError(`Switch ${key} must be true, false or null`));
+    }
+
+    const current = await rolePermissionRows(role.id);
+    const catalogue = await catalogueRows();
+    const idBySlug = new Map(catalogue.map(r => [r.slug, r.id]));
+    const wanted = permissionAreas.expand({ areas, switches }, catalogue.map(r => r.slug), current.map(r => r.slug));
+    await replacePermissions(role.id, wanted.map(slug => idBySlug.get(slug)));
+
+    const rows = await rolePermissionRows(role.id);
+    await auditPermissionChange(req, role, current.map(r => r.slug).sort(), rows.map(r => r.slug));
+    res.json({
+      data: {
+        available: true,
+        area_order: permissionAreas.AREAS,
+        switch_order: permissionAreas.SWITCHES,
+        ...permissionAreas.describe(rows.map(r => r.slug), catalogue.map(r => r.slug)),
+        permission_count: rows.length,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Copy a group to personalize it: a new, non-system group with the same
+// persona and the same permission list. Built-in groups stay as shipped.
+router.post('/:id/copy', requirePermission('roles.manage'), requireGlobalPrincipal, validate(copyRole), async (req, res, next) => {
+  try {
+    const role = await loadPermissionEditableRole(req);
+    if (!role) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Role not found' } });
+    }
+    if (!simpleAvailable(role)) {
+      return next(new ForbiddenError('This group cannot be copied'));
+    }
+    const name = String(req.body.name || '').trim();
+    const [taken] = await db.query('SELECT id FROM roles WHERE name = ? AND deleted_at IS NULL', [name]);
+    if (taken[0]) {
+      return next(new ValidationError('A group with that name already exists'));
+    }
+    const description = req.body.description !== undefined ? req.body.description : role.description;
+    const [result] = await db.query(
+      'INSERT INTO roles (name, description, kind) VALUES (?, ?, ?)',
+      [name, description, role.kind],
+    );
+    await db.query(
+      'INSERT INTO role_permissions (role_id, permission_id) SELECT ?, permission_id FROM role_permissions WHERE role_id = ?',
+      [result.insertId, role.id],
+    );
+    const rows = await rolePermissionRows(result.insertId);
+    await auditLog.log({
+      userId: req.user?.id,
+      organizationId: req.orgId,
+      action: 'create',
+      tableName: 'roles',
+      recordId: result.insertId,
+      newValues: { name, kind: role.kind, copied_from: role.name, permissions: rows.length },
+    });
+    const [created] = await db.query('SELECT * FROM roles WHERE id = ?', [result.insertId]);
+    res.status(201).json({ data: created[0] });
   } catch (err) {
     next(err);
   }

@@ -11,8 +11,18 @@ interface GroupedUser { group_id: number | null; role: string; extra_group_ids?:
 const SINGLE_ONLY = new Set(['super_admin', 'carrier', 'collector', 'reseller_admin']);
 const isSingleOnly = (g: PickableGroup | undefined) => Boolean(g && g.is_system && SINGLE_ONLY.has(g.name));
 
-export function groupsById(groups: PickableGroup[]): Map<number, string> {
-  return new Map(groups.map(g => [g.id, g.name]));
+type Translate = (key: string, options?: { defaultValue?: string }) => string;
+
+// What a group is called on screen. The built-in groups keep their internal
+// names (permission checks find them by name) and are shown by a friendly
+// one: billing is "Office", noc_operator is "Network". A group an install
+// made itself shows the name it was given.
+export function groupName(g: { name: string; is_system?: boolean | number }, t: Translate): string {
+  return g.is_system ? t(`userGroups.builtIn.${g.name}`, { defaultValue: g.name }) : g.name;
+}
+
+export function groupsById(groups: PickableGroup[], t?: Translate): Map<number, string> {
+  return new Map(groups.map(g => [g.id, t ? groupName(g, t) : g.name]));
 }
 
 // The table's Group cell: the main group's name (the raw `role` text when the
@@ -41,7 +51,8 @@ export function ExtraGroupsPicker({ groups, mainGroupId, selected, onChange }: P
   if (isSingleOnly(main)) return null;
   const choices = groups
     .filter(g => g.id !== mainGroupId && g.kind != null && !isSingleOnly(g))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .map(g => ({ ...g, label: groupName(g, t as Translate) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
   if (choices.length === 0) return null;
   const toggle = (id: number) => onChange(selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id]);
   return (
@@ -51,7 +62,7 @@ export function ExtraGroupsPicker({ groups, mainGroupId, selected, onChange }: P
         {choices.map(g => (
           <label key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '3px 0', fontSize: '0.85rem' }}>
             <input type="checkbox" checked={selected.includes(g.id)} onChange={() => toggle(g.id)} />
-            {g.name}
+            {g.label}
           </label>
         ))}
       </div>

@@ -176,7 +176,7 @@ describe('UserList page', () => {
     // user1.group_id = 13 → GROUPS_RESPONSE id 13 = "technician". Scope to the
     // row itself — the group filter <select> also has a "technician" option.
     const row = screen.getByText('bob@test.com').closest('tr') as HTMLElement;
-    await waitFor(() => expect(within(row).getByText('technician')).toBeInTheDocument());
+    await waitFor(() => expect(within(row).getByText('Technician')).toBeInTheDocument());
   });
 
   it('labels an automatic cross-org identity and makes its remote-org row view-only', async () => {
@@ -544,7 +544,7 @@ describe('UserList page', () => {
       const row = screen.getByText('alice@test.com').closest('tr') as HTMLElement;
       expect(within(row).getByText('Alice Retired')).toBeInTheDocument();
       // ARCHIVED_USER.group_id = 12 → GROUPS_RESPONSE id 12 = "support".
-      expect(within(row).getByText('support')).toBeInTheDocument();
+      expect(within(row).getByText('Support')).toBeInTheDocument();
       expect(within(row).getByRole('button', { name: 'Restore' })).toBeInTheDocument();
       expect(within(row).getByRole('button', { name: 'Edit group' })).toBeInTheDocument();
 

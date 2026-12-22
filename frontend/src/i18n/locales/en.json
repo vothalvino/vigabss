@@ -2130,6 +2130,121 @@
     }
   },
   "userGroups": {
+    "builtIn": {
+      "admin": "Owner",
+      "super_admin": "Super administrator",
+      "manager": "Manager",
+      "billing": "Office",
+      "support": "Support",
+      "support_lead": "Support lead",
+      "technician": "Technician",
+      "technician_lead": "Technician lead",
+      "noc_operator": "Network",
+      "readonly": "Read only",
+      "auditor": "Audit log access",
+      "reseller_admin": "Reseller",
+      "collector": "Collector",
+      "carrier": "Carrier"
+    },
+    "copy": {
+      "title": "Copy {{name}}",
+      "hint": "Makes a new group with the same permissions, which you can then change. The built-in group stays as it is.",
+      "nameLabel": "Name of the new group",
+      "submit": "Copy",
+      "failed": "Could not copy the group."
+    },
+    "simple": {
+      "title": "Permissions: {{name}}",
+      "ariaLabel": "Permissions of {{name}}",
+      "loadError": "Could not load the permissions.",
+      "saveError": "Could not save the permissions.",
+      "notAvailable": "This group has no simple view. Use Advanced to see its permissions one by one.",
+      "readOnly": "Groups apply in every organization. Only an installation administrator can change them.",
+      "area": "Area",
+      "level": {
+        "none": "No access",
+        "see": "See",
+        "manage": "Manage"
+      },
+      "customRow": "Custom: set one by one in Advanced. It stays as it is unless you pick a level.",
+      "switchesHeading": "Sensitive actions",
+      "switchesHint": "\"Manage\" never includes these on its own.",
+      "switchPartly": "(Partly on today.)",
+      "advanced": "Advanced",
+      "save": "Save",
+      "areas": {
+        "clients": {
+          "name": "Clients and contracts",
+          "hint": "Clients, contracts, leads, quotes, service plans, documents and messages to customers"
+        },
+        "billing": {
+          "name": "Billing and payments",
+          "hint": "Invoices, payments, credit notes, taxes, expenses"
+        },
+        "cashier": {
+          "name": "Cashier",
+          "hint": "Opening, counting and closing a cash drawer"
+        },
+        "tickets": {
+          "name": "Tickets and support",
+          "hint": "Tickets, conversations, billing disputes and the knowledge base"
+        },
+        "work_orders": {
+          "name": "Work orders and installs",
+          "hint": "Work orders, installations, jobs and speed tests"
+        },
+        "devices": {
+          "name": "Devices and network",
+          "hint": "Routers, antennas, customer equipment, IP addresses, RADIUS and speed profiles"
+        },
+        "network_security": {
+          "name": "Network security",
+          "hint": "Firewall rules, attack protection, blocked routes and DNS blocklists"
+        },
+        "monitoring": {
+          "name": "Monitoring",
+          "hint": "NOC, map, topology, alerts, outages and maintenance windows"
+        },
+        "inventory": {
+          "name": "Inventory",
+          "hint": "Stock, assets, purchase orders, suppliers and returns"
+        },
+        "reports": {
+          "name": "Reports",
+          "hint": "Reports, dashboards and regulatory filings"
+        },
+        "resellers": {
+          "name": "Resellers and collection points",
+          "hint": "Resellers, collectors, carriers, cash bags and statements"
+        },
+        "settings": {
+          "name": "Settings and users",
+          "hint": "Organization settings, users and groups, integrations and security"
+        }
+      },
+      "switches": {
+        "delete": {
+          "name": "Delete records",
+          "hint": "Remove records, including payments and invoices, in every area set to Manage."
+        },
+        "export": {
+          "name": "Export data",
+          "hint": "Download lists as files in every area the group can see."
+        },
+        "approve": {
+          "name": "Approve and review",
+          "hint": "Approve cashier counts, expenses, refunds and hand-typed speed tests in every area set to Manage."
+        },
+        "restart": {
+          "name": "Restart equipment",
+          "hint": "Restart a device from its page."
+        },
+        "audit_log": {
+          "name": "Audit log",
+          "hint": "Read who changed what."
+        }
+      }
+    },
     "pageTitle": "User Groups",
     "newGroup": "+ New Group",
     "totalBadge": "{{count}} total",
@@ -2151,7 +2266,9 @@
       "permissions": "Permissions",
       "editTitle": "Edit this group",
       "permissionsTitle": "Manage permissions",
-      "deleteTitle": "Delete this group"
+      "deleteTitle": "Delete this group",
+      "copy": "Copy",
+      "copyTitle": "Copy this group to make your own version"
     },
     "empty": "No user groups found.",
     "loadError": "Failed to load groups.",
