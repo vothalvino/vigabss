@@ -113,7 +113,7 @@ export function SimpleGroupModal({ role, onClose, onAdvanced }: Props) {
             <>
               {readOnly && <p role="note" style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('userGroups.simple.readOnly')}</p>}
               <div style={{ overflowX: 'auto' }}>
-                <table style={styles.table}>
+                <table style={styles.table} className="group-areas">
                   <thead>
                     <tr>
                       <th style={styles.th}>{t('userGroups.simple.area')}</th>

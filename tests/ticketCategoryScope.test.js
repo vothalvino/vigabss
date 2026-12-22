@@ -287,6 +287,16 @@ describe('billing-category exclusion on sideways surfaces', () => {
     expect(db.queryReplica.mock.calls[1][0]).not.toMatch(/t\.category <> 'billing'/);
   });
 
+  test('client activity timeline leaves payments out when the flag is off', async () => {
+    const interactionService = require('../src/services/interactionService');
+    db.queryReplica.mockResolvedValue([[]]);
+    await interactionService.activityTimeline(5, 1, { includePayments: false });
+    await interactionService.activityTimeline(5, 1);
+    const payments = (sql) => sql.slice(sql.indexOf('FROM payments p'), sql.indexOf("SELECT 'email'"));
+    expect(payments(db.queryReplica.mock.calls[0][0])).toMatch(/AND 1 = 0/);
+    expect(payments(db.queryReplica.mock.calls[1][0])).not.toMatch(/AND 1 = 0/);
+  });
+
   test('escalation candidates exclude billing tickets when the flag is off', async () => {
     const interactionService = require('../src/services/interactionService');
     db.queryReplica.mockResolvedValueOnce([[]]);

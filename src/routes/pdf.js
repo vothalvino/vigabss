@@ -102,7 +102,7 @@ router.get('/payments/:id', requirePermission('payments.view'), async (req, res,
  * for an all-time statement.
  */
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-router.get('/clients/:id/ledger', requirePermission('clients.view'), async (req, res, next) => {
+router.get('/clients/:id/ledger', requirePermission('invoices.view'), async (req, res, next) => {
   try {
     const locale = req.query.locale || 'en';
     const from = ISO_DATE.test(req.query.from || '') ? req.query.from : null;

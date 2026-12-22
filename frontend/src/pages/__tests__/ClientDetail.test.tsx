@@ -25,9 +25,11 @@ vi.mock('@/api/client', () => ({
 }));
 
 let mockRole = 'admin';
+// The server-resolved list a real session carries; unset falls back by role.
+let mockPermissions: string[] | undefined;
 let mockOrganizationLocale: 'global' | 'MX' = 'MX';
 vi.mock('@/auth/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 1, role: mockRole, organization_locale: mockOrganizationLocale } }),
+  useAuth: () => ({ user: { id: 1, role: mockRole, permissions: mockPermissions, organization_locale: mockOrganizationLocale } }),
 }));
 
 const client = {
@@ -42,6 +44,7 @@ const client = {
 beforeEach(() => {
   vi.clearAllMocks();
   mockRole = 'admin';
+  mockPermissions = undefined;
   mockOrganizationLocale = 'MX';
   mockGql.mockResolvedValue({ client });
   mockApiGet.mockResolvedValue({ data: { data: [] }, error: undefined });
@@ -78,6 +81,19 @@ describe('ClientDetail page', () => {
     renderDetail();
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Acme Corp' })).toBeInTheDocument());
     expect(screen.queryByText(/not found/i)).not.toBeInTheDocument();
+  });
+
+  it('shows a technician no balance and no invoice, payment or ledger tab', async () => {
+    mockRole = 'technician';
+    mockPermissions = ['clients.view', 'contracts.view', 'quotes.view', 'tickets.view'];
+    renderDetail();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Acme Corp' })).toBeInTheDocument());
+    expect(screen.queryByText(/Settled|Owed by client|Client in credit/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Billing' }));
+    expect(screen.getByRole('button', { name: 'Quotes' })).toHaveAttribute('aria-pressed', 'true');
+    for (const name of ['Invoices', 'Payments', 'Credit Notes', 'Ledger']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
   });
 
   // GQL-10: an MXN debt and a USD credit are shown apart, never summed.
@@ -202,6 +218,7 @@ describe('ClientDetail page', () => {
 
   it('hides credit note write actions for readonly role', async () => {
     mockRole = 'readonly';
+    mockPermissions = ['clients.view', 'invoices.view', 'payments.view', 'credit_notes.view'];
     mockApiGet.mockImplementation((path: string) =>
       path === '/credit-notes'
         ? Promise.resolve({

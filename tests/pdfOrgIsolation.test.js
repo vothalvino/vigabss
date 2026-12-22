@@ -97,7 +97,7 @@ const PDF_ROUTES = [
   ['/api/v1/pdf/quotes/12', 'quotes.view'],
   ['/api/v1/pdf/cfdi/13', 'cfdi_documents.view'],
   ['/api/v1/pdf/payments/14', 'payments.view'],
-  ['/api/v1/pdf/clients/3/ledger', 'clients.view'],
+  ['/api/v1/pdf/clients/3/ledger', 'invoices.view'],
 ];
 const RECEIPT_ROUTES = [
   ['/api/v1/invoices/10/receipt', 'invoices.view'],

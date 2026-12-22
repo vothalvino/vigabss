@@ -1598,6 +1598,27 @@ button:disabled {
   color: var(--text-primary);
   font: inherit;
 }
+/* The simple group editor on a phone: an area's name takes the full width and
+   its three choices sit under it, so "Manage" is never off the screen. */
+@media (max-width: 640px) {
+  .group-areas tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .group-areas th:first-child,
+  .group-areas td:first-child {
+    grid-column: 1 / -1;
+  }
+  .group-areas th:first-child {
+    display: none;
+  }
+  .group-areas thead tr {
+    position: sticky;
+    top: 0;
+    background: var(--bg-card);
+    z-index: 1;
+  }
+}
 @media (max-width: 640px) {
   .page-tabs-strip {
     display: none;

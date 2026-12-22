@@ -133,6 +133,30 @@ describe('SEC-06 — HTTP: nested financial fields follow REST permissions', () 
     expect(c.devices).toEqual([]); // billing has no devices.view
   });
 
+  test('technician sees a client but not its balance or ledger; billing sees both', async () => {
+    const query = '{ clients { id balance balanceCurrency balances { currency balance } ledger { id } } }';
+    asPersona('technician', TECHNICIAN);
+    const tech = await gqlHttp('technician', query);
+    expect(tech.body.errors).toBeUndefined();
+    expect(tech.body.data.clients).toEqual([{ id: '10', balance: null, balanceCurrency: null, balances: [], ledger: [] }]);
+    expect(db.query.mock.calls.some(([sql]) => /client_balance_ledger/.test(String(sql)))).toBe(false);
+
+    asPersona('billing', BILLING);
+    const billing = await gqlHttp('billing', query);
+    expect(billing.body.errors).toBeUndefined();
+    expect(billing.body.data.clients[0].balance).not.toBeNull();
+    expect(db.query.mock.calls.some(([sql]) => /client_balance_ledger/.test(String(sql)))).toBe(true);
+  });
+
+  test('GET /clients/:id/balance-ledger needs invoices.view', async () => {
+    asPersona('technician', TECHNICIAN);
+    const res = await request(app).get('/api/v1/clients/10/balance-ledger').set('Authorization', `Bearer ${tokenFor('technician')}`);
+    expect(res.status).toBe(403);
+    asPersona('billing', BILLING);
+    const ok = await request(app).get('/api/v1/clients/10/balance-ledger').set('Authorization', `Bearer ${tokenFor('billing')}`);
+    expect(ok.status).toBe(200);
+  });
+
   test('Contract.invoices is hidden from a contracts.view-only caller', async () => {
     asPersona('technician', TECHNICIAN);
     const res = await gqlHttp('technician', '{ contract(id: 20) { id invoices { id } client { id } } }');
