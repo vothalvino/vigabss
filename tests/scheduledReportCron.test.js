@@ -69,6 +69,25 @@ describe('nextRunAt', () => {
     }
     expect(() => service.assertValidCron('0 8 * * 1')).not.toThrow();
   });
+
+  // cron-parser 5 refuses these; schedules saved before it may hold them.
+  test.each([
+    ['0 8 * * 1-5,5', '0 8 * * 1-5'],
+    ['0 8 * * 0,7', '0 8 * * 0'],
+    ['0 8 * * 5-7,SUN', '0 8 * * 0,5,6'],
+    ['0,0-30/15 8 1,1 JAN,1 *', '0,15,30 8 1 1 *'],
+    ['0 8 * * *,1', '0 8 * * *'],
+  ])('a value named twice in a list counts once: %s', (repeated, plain) => {
+    expect(() => service.assertValidCron(repeated)).not.toThrow();
+    expect(service.nextRunAt(repeated, from)).toEqual(service.nextRunAt(plain, from));
+  });
+
+  test('an expression longer than its column is refused, however valid its fields are', () => {
+    const minutes = (n) => `${Array(n).fill('0').join(',')} 8 * * 1`;
+    expect(minutes(46)).toHaveLength(99);
+    expect(() => service.assertValidCron(minutes(46))).not.toThrow();
+    expect(() => service.assertValidCron(minutes(47))).toThrow(/cron_expression/);
+  });
 });
 
 const updateOf = () => db.query.mock.calls.find(([sql]) => /UPDATE scheduled_reports/.test(sql));

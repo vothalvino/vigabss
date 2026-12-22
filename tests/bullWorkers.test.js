@@ -689,3 +689,17 @@ describe('queue stats', () => {
     expect(stats.mode).toBe('in-process');
   });
 });
+
+// package.json forces bullmq 5 onto cron-parser 5 (4.x has an unbounded
+// memory advisory). bullmq 5 calls cron-parser 4's parseExpression, which 5
+// does not have, only for its own repeatable jobs. VigaBSS schedules with
+// node-cron, so that code never runs; keep it so until bullmq 6.
+test('no code uses BullMQ repeatable jobs', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const root = path.join(__dirname, '..', 'src');
+  const offenders = fs.readdirSync(root, { recursive: true })
+    .filter((f) => f.endsWith('.js'))
+    .filter((f) => /\brepeat\s*:|upsertJobScheduler|new JobScheduler/.test(fs.readFileSync(path.join(root, f), 'utf8')));
+  expect(offenders).toEqual([]);
+});

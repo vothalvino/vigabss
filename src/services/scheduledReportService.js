@@ -16,8 +16,47 @@ const { escapeHtmlForTemplate: esc } = require('./notificationService');
 const { orgScopeFilter } = require('./organizationFanOut');
 const { parseJsonColumn } = require('../utils/jsonColumn');
 const cron = require('node-cron');
-const cronParser = require('cron-parser');
+const { CronExpressionParser } = require('cron-parser');
 const { NotFoundError, ValidationError } = require('../utils/errors');
+
+const NAMES = {
+  3: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'],
+  4: ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'],
+};
+const FIELD_RANGES = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
+
+/**
+ * cron-parser 5 refuses a list that names a value twice ("1-5,5", "0,7"),
+ * which cron-parser 4 and node-cron accept, so saved schedules may hold one.
+ * Such a list is rewritten without the repeat; every other field, and any
+ * list this does not fully understand, is passed on as written.
+ */
+function withoutRepeats(field, index) {
+  if (!field.includes(',')) return field;
+  const [min, max] = FIELD_RANGES[index];
+  const number = (text) => {
+    const named = (NAMES[index] || []).indexOf(text.toUpperCase());
+    if (named !== -1) return named + (index === 3 ? 1 : 0);
+    return /^\d{1,2}$/.test(text) ? Number(text) : NaN;
+  };
+  const values = [];
+  for (const item of field.split(',')) {
+    const [, range, step = '1'] = /^([^/]+)(?:\/(\d{1,2}))?$/.exec(item) || [];
+    if (!range || Number(step) < 1) return field;
+    const ends = range === '*' ? [min, index === 4 ? 6 : max] : range.split('-').map(number);
+    const [from, to = from] = ends;
+    if (ends.length > 2 || !(from >= min && to <= max && from <= to)) return field;
+    if (ends.length === 1 && item.includes('/')) return field;
+    for (let v = from; v <= to; v += Number(step)) values.push(index === 4 ? v % 7 : v);
+    // A weekday range that ends in 7 always includes Sunday, whatever its step.
+    if (index === 4 && to === 7) values.push(0);
+  }
+  const unique = [...new Set(values)];
+  if (unique.length === values.length) return field;
+  // Every day of the month is "*": it leaves the weekday field to decide.
+  if (index === 2 && unique.length === 31) return '*';
+  return unique.sort((a, b) => a - b).join(',');
+}
 
 /**
  * The next time a schedule's cron_expression fires after `from`, in the
@@ -25,7 +64,9 @@ const { NotFoundError, ValidationError } = require('../utils/errors');
  * whatever the schedule said (ASY-13).
  */
 function nextRunAt(cronExpression, from = new Date()) {
-  return cronParser.parseExpression(cronExpression, { currentDate: from }).next().toDate();
+  const fields = String(cronExpression).trim().split(/\s+/);
+  const expression = fields.length === 5 ? fields.map(withoutRepeats).join(' ') : cronExpression;
+  return CronExpressionParser.parse(expression, { currentDate: from }).next().toDate();
 }
 
 const MAX_RECIPIENTS = 20;
@@ -79,9 +120,14 @@ async function creatorMayStillSchedule(schedule) {
   return User.hasEffectivePermission(creator.id, schedule.organization_id, 'reports.schedule');
 }
 
+// scheduled_reports.cron_expression is VARCHAR(100). Checked before anything
+// parses the text: a parser expands every list item it is given.
+const MAX_CRON_LENGTH = 100;
+
 /** Throws a 422 unless `cronExpression` is a five-field cron the scheduler can run. */
 function assertValidCron(cronExpression) {
   const valid = typeof cronExpression === 'string'
+    && cronExpression.length <= MAX_CRON_LENGTH
     && cronExpression.trim().split(/\s+/).length === 5
     && cron.validate(cronExpression);
   if (valid) {
