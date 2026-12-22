@@ -33,3 +33,20 @@ export const TAB_GROUPS: { id: GroupId; tabs: TabId[] }[] = GROUP_ORDER.map(id =
 export function groupOfTab(tab: TabId) {
   return TAB_GROUPS.find(group => group.id === GROUP_OF[tab]) ?? TAB_GROUPS[0];
 }
+
+// Money tabs need their own permission: a technician sees clients, but no
+// invoices, payments or balances. The server withholds the data either way;
+// without this the tabs would claim the client has none.
+const TAB_PERMISSION: Partial<Record<TabId, string>> = {
+  invoices: 'invoices.view',
+  payments: 'payments.view',
+  creditNotes: 'credit_notes.view',
+  ledger: 'invoices.view',
+};
+
+/** The groups and tabs someone may open; a group left with no tab is dropped. */
+export function visibleTabGroups(allowed: (permission: string) => boolean) {
+  return TAB_GROUPS
+    .map(group => ({ ...group, tabs: group.tabs.filter(tab => { const p = TAB_PERMISSION[tab]; return !p || allowed(p); }) }))
+    .filter(group => group.tabs.length > 0);
+}

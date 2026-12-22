@@ -43,9 +43,11 @@ const SURVEY_SCORE_RANGES = {
  * @param {boolean} [options.includeBillingTickets=true] false for callers
  *        without tickets.view_billing (migration 394) — billing-category
  *        tickets are omitted from the feed
+ * @param {boolean} [options.includePayments=true] false for callers without
+ *        payments.view — payments (and their amounts) are omitted
  * @returns {Promise<{ client_id: number, events: object[] }>}
  */
-async function activityTimeline(clientId, organizationId, { limit = 100, includeBillingTickets = true } = {}) {
+async function activityTimeline(clientId, organizationId, { limit = 100, includeBillingTickets = true, includePayments = true } = {}) {
   const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 100, 1), 500);
 
   // Every branch below carries its own org predicate, because the client id
@@ -85,6 +87,7 @@ async function activityTimeline(clientId, organizationId, { limit = 100, include
       FROM payments p
       WHERE p.client_id = ? AND p.deleted_at IS NULL
         AND (? IS NULL OR p.organization_id = ?)
+        ${includePayments ? '' : 'AND 1 = 0'}
 
       UNION ALL
 

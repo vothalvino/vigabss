@@ -5,6 +5,9 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Technicians no longer see what a client owes.** The client page still showed the account balance, the ledger and payment amounts in the activity list to anyone who could see clients. They now need permission to see billing, and the invoice, payment, credit note and ledger tabs are hidden without it. This also applies to the Network group and to any group with Billing set to No access.
+- **The user-group editor fits a phone.** The Manage column was off the edge of the screen; each area's three choices now sit under its name.
+
 ## 0.1.0-alpha.95 — 2026-12-22
 
 - **A simple way to set what a user group can do.** Settings → User groups → Permissions now opens one table: twelve areas (clients, billing, cashier, tickets, work orders, devices, network security, monitoring, inventory, reports, resellers, settings), each set to No access, See or Manage. Five switches cover the sensitive actions that Manage never includes by itself: delete records, export data, approve and review, restart equipment, and the audit log. The detailed permission-by-permission screen is still there behind "Advanced"; a row changed there shows as "Custom" and is left alone unless a level is picked for it.

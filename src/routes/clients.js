@@ -440,8 +440,9 @@ router.get('/:id/open-invoices', requirePermission('invoices.view'), async (req,
   } catch (err) { next(err); }
 });
 
-// Client balance ledger
-router.get('/:id/balance-ledger', requirePermission('clients.view'), async (req, res, next) => {
+// Client balance ledger: what the client owes is billing data, so seeing the
+// client is not enough (a technician sees clients and no balances).
+router.get('/:id/balance-ledger', requirePermission('invoices.view'), async (req, res, next) => {
   try {
     // running_balance is computed on read: the stored column is left at 0.00 by
     // the amount-based writers (invoice/payment/credit_note/gateway); only the
@@ -480,6 +481,7 @@ router.get('/:id/timeline', requirePermission('clients.view'), async (req, res, 
       limit: req.query.limit,
       // Billing-category tickets are gated by tickets.view_billing (mig 394)
       includeBillingTickets: await userHasPermission(req, 'tickets.view_billing'),
+      includePayments: await userHasPermission(req, 'payments.view'),
     });
     res.json({ data: timeline });
   } catch (err) { next(err); }

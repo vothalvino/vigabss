@@ -8,7 +8,7 @@
 // =============================================================================
 
 import { clientTypeName } from '@/lib/clientTypes';
-import { TAB_GROUPS, groupOfTab, type TabId } from './clients/clientTabs';
+import { groupOfTab, visibleTabGroups, type TabId } from './clients/clientTabs';
 import { ClientQuotesTab } from './clients/ClientQuotesTab';
 import { ClientLabelsBar } from '@/components/ClientLabels';
 import { useState } from 'react';
@@ -1106,7 +1106,9 @@ export function ClientDetail() {
   // credit — NOT the ledger (client.ledger below is history/audit trail
   // only and can be missing entries; see clientBalanceService's module doc).
   // Several currencies are shown one by one, never added (GQL-10).
-  const activeGroup = groupOfTab(activeTab);
+  const tabGroups = visibleTabGroups(p => can(user, p));
+  const activeGroup = tabGroups.find(g => g.id === groupOfTab(activeTab).id) ?? tabGroups[0];
+  const canSeeBalance = can(user, 'invoices.view');
 
   const balanceParts = client.mixedCurrency
     ? (client.balances ?? []).map(b => ({ amount: parseFloat(b.balance), currency: b.currency }))
@@ -1144,8 +1146,8 @@ export function ClientDetail() {
         )}
       </div>
 
-      {/* Account balance — shown prominently */}
-      <div
+      {/* Account balance — shown prominently, to those who may see billing */}
+      {canSeeBalance && <div
         style={{
           display: 'flex', alignItems: 'center', gap: '0.75rem',
           padding: '0.75rem 1rem', margin: '0.75rem 0', borderRadius: 8,
@@ -1171,14 +1173,14 @@ export function ClientDetail() {
         <span style={{ fontSize: '0.85rem', fontWeight: 600, opacity: 0.9 }}>
           {owes ? '⚠ Owed by client' : inCredit ? '✓ Client in credit' : '✓ Settled'}
         </span>
-      </div>
+      </div>}
 
       {/* Info card */}
       <ClientInfoCard client={client} accountGroup={accountGroupName} />
 
       {/* Tabs: four groups, then the tabs of the open group */}
       <div style={styles.tabBar} role="tablist" aria-label={t('clientTabs.groupsLabel')}>
-        {TAB_GROUPS.map(group => (
+        {tabGroups.map(group => (
           <button
             key={group.id}
             type="button"

@@ -58,7 +58,7 @@ const FIELD_PERMISSIONS = {
 // /clients/:id/contracts (contracts.view), /invoices/:id/payments and
 // /payments/:id/allocations (payments.view), /devices (devices.view), and the
 // owning client (clients.view). Fields that stay inside a resource the caller
-// could only reach with its slug (Client.ledger/balance/contacts, Invoice.items,
+// could only reach with its slug (Client.contacts, Invoice.items,
 // Contract.addons, Ticket.comments) need no extra guard.
 //
 // A denied nested field resolves to an empty list / null WITHOUT a GraphQL
@@ -71,6 +71,11 @@ const NESTED_FIELD_PERMISSIONS = {
     invoices: ['invoices.view'],
     payments: ['payments.view'],
     devices: ['devices.view'],
+    // What the client owes: billing data, like GET /clients/:id/balance-ledger.
+    balance: ['invoices.view'],
+    balanceCurrency: ['invoices.view'],
+    balances: ['invoices.view'],
+    ledger: ['invoices.view'],
   },
   Contract: {
     client: ['clients.view'],
