@@ -6,6 +6,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 ## Unreleased
 
 - **The installer says what is using a web port.** It checked only port 80 before starting. It now checks 443 too, and when a container cannot start because a web port is taken, it names the program that holds it instead of stopping on Docker's message.
+- **"What's New" is only for admins.** The bell in the sidebar that lists release notes now shows only to admins, super admins and install operators. Everyone keeps their own notifications.
 - **`axios` updated to 1.22.0**, which fixes CVE-2026-144616. VigaBSS does not use it directly; it comes with the package that builds invoice XML (`saxon-js`).
 
 ## 0.1.0-alpha.96 — 2026-12-23

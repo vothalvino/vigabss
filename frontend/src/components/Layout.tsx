@@ -104,6 +104,10 @@ export function Layout() {
   // memberships for them now, and switch-organization refuses them (j67).
   const hasGlobalOrgAccess = user?.has_global_organization_access === true;
 
+  // "What's New" is for the people who run the system: admins, super admins and
+  // install operators. An exact check, because hasRole lets readonly through.
+  const canSeeWhatsNew = user?.role === 'admin' || user?.is_super_admin === true || user?.is_install_operator === true;
+
   // Accordion state: which sections are open. Persisted per browser; starts
   // fully collapsed (see loadExpanded) unless a stored value says otherwise.
   const location = useLocation();
@@ -516,7 +520,7 @@ export function Layout() {
             >
               <span className="sidebar-accent-dot" />
             </button>
-            <span className="sidebar-changelog"><ChangelogPanel /></span>
+            {canSeeWhatsNew && <span className="sidebar-changelog"><ChangelogPanel /></span>}
           </div>
           {myMenu?.can_edit !== false && (
             <Link to={MY_MENU_PAGE.path} className="sidebar-change-password" onClick={closeSidebar}>

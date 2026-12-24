@@ -170,6 +170,22 @@ describe('Layout — grouped sidebar navigation', () => {
     expect(within(nav).getAllByRole('button', { name: /Clients/ })).toHaveLength(1);
   });
 
+  it.each([
+    ['an admin', makeUser('admin'), true],
+    ['a super admin', { ...makeUser('support'), is_super_admin: true }, true],
+    ['an install operator', { ...makeUser('support'), is_install_operator: true }, true],
+    ['support', makeUser('support'), false],
+    ['a technician', makeUser('technician'), false],
+    ['billing (also Manager)', makeUser('billing'), false],
+    ['read only', makeUser('readonly'), false],
+  ])("What's New bell for %s", (_who, user, shown) => {
+    mockUseAuth(user);
+    renderLayout();
+    expect(screen.queryAllByTestId('changelog-bell')).toHaveLength(shown ? 1 : 0);
+    // The person's own notifications stay for everyone.
+    expect(screen.getAllByRole('button', { name: /^Notifications/ })).toHaveLength(1);
+  });
+
   it('gives support only its sections, all collapsed until the support kit is opened', async () => {
     mockUseAuth(makeUser('support'));
     renderLayout();
