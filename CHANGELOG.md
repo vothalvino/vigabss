@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **"What's New" is only for admins.** The bell in the sidebar that lists release notes now shows only to admins, super admins and install operators. Everyone keeps their own notifications.
+
 ## 0.1.0-alpha.96 — 2026-12-23
 
 - **Technicians no longer see what a client owes.** The client page still showed the account balance, the ledger and payment amounts in the activity list to anyone who could see clients. They now need permission to see billing, and the invoice, payment, credit note and ledger tabs are hidden without it. This also applies to the Network group and to any group with Billing set to No access.
