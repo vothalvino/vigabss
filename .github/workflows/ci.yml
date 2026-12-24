@@ -1512,6 +1512,22 @@ jobs:
           echo "::error::$image was not published within 30 minutes"
           exit 1
 
+      - name: Publish container ports beside the runner's own programs
+        # Some runners have a program of GitHub's own (outbound-proxy) on
+        # 127.0.0.2:443. Docker publishes on every address by default, which
+        # cannot be bound beside it, so the install failed there now and then
+        # ("failed to bind host port 0.0.0.0:443/tcp: address already in use").
+        # Publishing on 127.0.0.1, the address this job checks, leaves that
+        # program alone. Runner only: install.sh is run exactly as shipped.
+        run: |
+          sudo ss -Htlnp '( sport = :80 or sport = :443 )'
+          sudo mkdir -p /etc/docker
+          { sudo cat /etc/docker/daemon.json 2>/dev/null || echo '{}'; } \
+            | jq '."default-network-opts".bridge."com.docker.network.bridge.host_binding_ipv4" = "127.0.0.1"' > daemon.json
+          sudo install -m 0644 daemon.json /etc/docker/daemon.json
+          rm daemon.json
+          sudo systemctl restart docker
+
       - name: install.sh installs and starts VigaBSS
         # Piped into bash, the way the documented one-line install runs it. Run
         # as a file, a command that reads its own input cannot take the rest of
@@ -1523,26 +1539,7 @@ jobs:
             DOMAIN=install.example.com EMAIL=admin@example.com \
             ORG_NAME="Example ISP" ORG_COUNTRY=MX \
             INSTALL_DIR=/opt/vigabss \
-            bash > install-output.txt 2>&1 || {
-              sed -E 's/(Admin password:).*/\1 <hidden>/' install-output.txt
-              # Now and then Docker cannot publish nginx's port on a fresh
-              # runner ("failed to bind host port 0.0.0.0:443/tcp: address
-              # already in use"), though nothing in the stack but nginx uses
-              # it and it is outside the range the kernel gives to outgoing
-              # connections. Say what holds the web ports, then run the
-              # installer once more, as an operator would. Any other failure
-              # fails the job as before.
-              grep -q 'address already in use' install-output.txt || exit 1
-              echo "::warning::The install could not bind a web port; holders are listed in this step. Running the installer again."
-              sudo ss -Htanp '( sport = :80 or sport = :443 )' || true
-              sudo docker ps -a --format '{{.Names}} {{.Status}} {{.Ports}}' || true
-              sleep 15
-              cat install.sh | sudo env STY=ci SKIP_TLS=1 \
-                DOMAIN=install.example.com EMAIL=admin@example.com \
-                ORG_NAME="Example ISP" ORG_COUNTRY=MX \
-                INSTALL_DIR=/opt/vigabss \
-                bash > install-output.txt 2>&1 || { sed -E 's/(Admin password:).*/\1 <hidden>/' install-output.txt; exit 1; }
-            }
+            bash > install-output.txt 2>&1 || { sed -E 's/(Admin password:).*/\1 <hidden>/' install-output.txt; exit 1; }
           sed -E 's/(Admin password:).*/\1 <hidden>/' install-output.txt
           grep -q 'Organization and administrator created' install-output.txt
           grep -q 'YOUR FIRST SIGN-IN' install-output.txt
@@ -1632,7 +1629,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Executed shell-script tests
-        run: pnpm exec jest --ci --testPathPatterns 'tests/(installReloadCron|installPrompts|tlsBootstrapRecovery|tlsRenewalConfig|redeployTopology|redeployEnvSync|redeploySizing|redeployVerifiesSignature|deployRequest|deployPullsImage|hostNginxScope|productionBootstrap|releaseChannel|setupScriptHardening|setupSecrets|secretsInArgv|standbyDemotion|standbyInstall|shellScriptsCi)\.test\.js$'
+        run: pnpm exec jest --ci --testPathPatterns 'tests/(installReloadCron|installPrompts|installWebPorts|tlsBootstrapRecovery|tlsRenewalConfig|redeployTopology|redeployEnvSync|redeploySizing|redeployVerifiesSignature|deployRequest|deployPullsImage|hostNginxScope|productionBootstrap|releaseChannel|setupScriptHardening|setupSecrets|secretsInArgv|standbyDemotion|standbyInstall|shellScriptsCi)\.test\.js$'
 
   helm-lint:
     # Lint and render run everywhere with a read-only token. Releasing (a push
