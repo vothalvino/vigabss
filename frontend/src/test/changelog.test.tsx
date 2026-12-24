@@ -103,6 +103,15 @@ describe('ChangelogPanel', () => {
     expect(screen.queryByTestId('changelog-badge')).not.toBeInTheDocument();
   });
 
+  // The suite runs in a zone behind UTC, where a local rendering shows the day before.
+  it('shows the release date as written, not the day before', async () => {
+    renderPanel();
+    fireEvent.click(screen.getByTestId('changelog-bell'));
+    const [newest] = await screen.findAllByTestId('changelog-entry');
+    expect(newest).toHaveTextContent('1/15/2025');
+    expect(newest).not.toHaveTextContent('1/14/2025');
+  });
+
   it('opens panel when bell button is clicked', async () => {
     renderPanel();
     const btn = screen.getByTestId('changelog-bell');
