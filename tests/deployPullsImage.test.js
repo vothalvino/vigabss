@@ -532,7 +532,7 @@ describe('the installer does not compile on the target box', () => {
     const migrateAt = index(/^\s*(?:if ! )?\$COMPOSE run --rm -T --no-deps -e MIGRATE_ISOLATED_TENANTS=true/);
     // OPS-03: the production bootstrap, not the demo seed.
     const seedAt = index(/^\s*app node src\/scripts\/bootstrap\.js\s*$/);
-    const startAt = index(/^\s*\$COMPOSE up -d\s*$/);
+    const startAt = index(/^\s*\$COMPOSE up -d \|\| containers_failed\s*$/);
     // The last one: a standby install has its own probe earlier and exits there.
     const readyAt = live.findLastIndex(l => l.includes("fetch('http://127.0.0.1:3000/health/ready'"));
 

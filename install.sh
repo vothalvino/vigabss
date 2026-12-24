@@ -123,6 +123,40 @@ info() { echo -e "${BLUE}[i]${RESET} $*"; }
 warn() { echo -e "${YELLOW}[!]${RESET} $*"; }
 die()  { echo -e "${RED}[✗]${RESET} $*" >&2; exit 1; }
 
+# Print "program (address:port)" for whatever listens on a TCP port and is not
+# Docker, or nothing. With a second argument, a program that listens on a
+# loopback address only is left out.
+web_port_holder() {
+  local port="$1" skip_loopback="${2:-}"
+  command -v ss >/dev/null 2>&1 || return 0
+  ss -Htlnp 2>/dev/null | awk -v port="$port" -v skip="$skip_loopback" '
+    $4 !~ (":" port "$") || /docker-proxy/ { next }
+    skip != "" && ($4 ~ /^127\./ || $4 ~ /^\[::1\]/) { next }
+    {
+      name = "unknown program"
+      if (match($0, /\(\("[^"]+"/)) name = substr($0, RSTART + 3, RLENGTH - 4)
+      print name " (" $4 ")"
+      exit
+    }' || true
+}
+
+# The containers did not start. Docker's own message for a taken port ("failed
+# to bind host port") does not say what holds it, so say it here.
+containers_failed() {
+  local port holder
+  if [[ "${USE_HOST_NGINX:-0}" != "1" ]]; then
+    for port in 443 80; do
+      holder="$(web_port_holder "$port")"
+      [[ -n "$holder" ]] || continue
+      die "VigaBSS needs port ${port}, but another program on this server is using it: ${holder}
+  Stop that program or move it to another port, then run the installer again:
+  it continues from here."
+    done
+  fi
+  die "The containers did not start (the reason is above).
+  Check with: $COMPOSE ps -a"
+}
+
 # Host nginx loads its TLS key while `nginx -t` parses the candidate config.
 # On a fresh install those files do not exist until the later ACME/self-signed
 # phase, so create a one-day bootstrap pair first. Never overwrite half of an
@@ -803,6 +837,19 @@ if (( ! HOST_NGINX_TOPOLOGY_PERSISTED )) && [[ "$USE_HOST_NGINX" != "1" ]]; then
   That writes /etc/nginx/conf.d/vigabss.conf (server_name ${DOMAIN}), adds
   /etc/cron.d/vigabss-nginx-reload and reloads nginx; no other host file changes."
     fi
+  fi
+fi
+
+# Port 443 as well, before anything is downloaded or started. A program on a
+# loopback address only is not refused here; if Docker cannot publish the port
+# beside it, containers_failed names it.
+if (( ! HOST_NGINX_TOPOLOGY_PERSISTED )) && [[ "$USE_HOST_NGINX" != "1" ]]; then
+  _port443_owner="$(web_port_holder 443 skip-loopback)"
+  if [[ -n "$_port443_owner" ]]; then
+    die "Port 443 is already in use (not by Docker): $_port443_owner
+  VigaBSS needs it for HTTPS. Stop that program or move it to another port, then
+  run the installer again. If it is this server's own nginx, re-run with
+  USE_HOST_NGINX=1 to put VigaBSS behind it instead."
   fi
 fi
 
@@ -1505,9 +1552,9 @@ if [[ "$STANDBY_INSTALL" == "1" ]]; then
   fi
   # No local replica on a standby: the standby is itself the copy.
   info "Starting the remaining services..."
-  $COMPOSE up -d --scale db-replica=0 --scale genieacs=0 --scale genieacs-db=0
+  $COMPOSE up -d --scale db-replica=0 --scale genieacs=0 --scale genieacs-db=0 || containers_failed
   if [[ "$USE_HOST_NGINX" != "1" ]]; then
-    $COMPOSE up -d --no-deps --force-recreate nginx
+    $COMPOSE up -d --no-deps --force-recreate nginx || containers_failed
   fi
   _STANDBY_READY=0
   for _ in $(seq 1 30); do
@@ -1653,12 +1700,12 @@ fi
 
 # Only now expose the application listeners and reverse proxy.
 info "Starting the complete VigaBSS stack..."
-$COMPOSE up -d
+$COMPOSE up -d || containers_failed
 # `up -d` leaves an unchanged running service alone, so an nginx still running
 # a TLS bootstrap's ACME-only config would survive it (SUP-05). Recreate it so
 # it starts from the production nginx.conf and the certificates now in place.
 if [[ "$USE_HOST_NGINX" != "1" ]]; then
-  $COMPOSE up -d --no-deps --force-recreate nginx
+  $COMPOSE up -d --no-deps --force-recreate nginx || containers_failed
 fi
 log "Containers started."
 
