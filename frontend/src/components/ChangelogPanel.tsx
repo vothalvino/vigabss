@@ -8,6 +8,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '@/lib/dates';
 
 const LS_KEY = 'vigabss_changelog_seen';
 const API_URL = '/api/v1/changelog';
@@ -42,7 +43,7 @@ function setSeenId(id: string): void {
 }
 
 export function ChangelogPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [seenId, setSeenIdState] = useState(getSeenId);
 
@@ -162,7 +163,7 @@ export function ChangelogPanel() {
                 <div key={entry.id} style={styles.entry} data-testid="changelog-entry">
                   <div style={styles.entryMeta}>
                     <span style={styles.entryDate}>
-                      {new Date(entry.date).toLocaleDateString()}
+                      {formatDate(entry.date, {}, i18n.language)}
                     </span>
                     {isEntryNew(entry) ? (
                       <span style={styles.newBadge}>{t('changelog.newBadge')}</span>

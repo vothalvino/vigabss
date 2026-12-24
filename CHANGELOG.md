@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **"What's New" shows the right release date.** West of UTC, such as in Mexico, every release was dated a day early.
+
 ## 0.1.0-alpha.97 — 2026-12-24
 
 - **The installer says what is using a web port.** It checked only port 80 before starting. It now checks 443 too, and when a container cannot start because a web port is taken, it names the program that holds it instead of stopping on Docker's message.
