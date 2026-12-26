@@ -37,44 +37,93 @@ describe('tenantDeviceResolverService', () => {
 
   afterAll(() => { Date.now = realNow; });
 
-  test('fails closed install-wide when any retained isolated database config exists', async () => {
+  // Answers the resolver's four queries from plain rows.
+  function install({ devices = [], assigned = null, isolated = [] }) {
     db.query.mockImplementation(async (sql) => {
-      if (sql.includes('FROM organization_database_configs odc')) {
-        expect(sql).not.toMatch(/JOIN organizations|o\.status|o\.deleted_at/);
-        return [[{ organization_id: 22 }]];
-      }
+      if (sql.includes('FROM devices d')) return [sql.includes('d.ip_address_bin =') ? devices.map(activeDevice) : []];
+      if (sql.includes('FROM address_claims c')) return [assigned ? [{ organization_id: assigned }] : []];
+      if (sql.includes('FROM organization_database_configs odc')) return [isolated.map(organization_id => ({ organization_id }))];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
+  }
+  const router = (id, organization_id, extra = {}) => ({
+    id, organization_id, name: `Router ${id}`, ip_address: '10.0.0.1', ...extra,
+  });
+  const carries = community => device => device.snmp_community === community;
 
-    const result = await resolver.resolveDeviceByIp('10.0.0.2');
-
-    expect(result).toEqual({
-      device: null,
-      matches: 0,
-      ambiguous: false,
-      incomplete: true,
-      reason: 'isolated_tenant_attribution_unsupported',
+  describe('several organizations', () => {
+    test('a device only one organization has is resolved, whatever other organizations exist', async () => {
+      install({ devices: [router(1, 10)] });
+      await expect(resolver.resolveDeviceByIp('10.0.0.1')).resolves.toMatchObject({ device: { id: 1, organization_id: 10 } });
     });
-    expect(db.query.mock.calls.some(([sql]) => sql.includes('FROM devices d'))).toBe(false);
-    expect(db.withTenantContext).not.toHaveBeenCalled();
+
+    test('the same address in two organizations goes to the one whose credential the trap carries', async () => {
+      install({ devices: [router(1, 10, { snmp_community: 'first' }), router(2, 11, { snmp_community: 'second' })] });
+      await expect(resolver.resolveDeviceByIp('10.0.0.1', { accepts: carries('first') }))
+        .resolves.toMatchObject({ device: { id: 1, organization_id: 10 }, ambiguous: false });
+      await expect(resolver.resolveDeviceByIp('10.0.0.1', { accepts: carries('second') }))
+        .resolves.toMatchObject({ device: { id: 2, organization_id: 11 }, ambiguous: false });
+      await expect(resolver.resolveDeviceByIp('10.0.0.1', { accepts: carries('neither') }))
+        .resolves.toMatchObject({ device: null, reason: 'source_credential_mismatch' });
+    });
+
+    test('the same address and the same credential is never guessed', async () => {
+      install({ devices: [router(1, 10, { snmp_community: 'public' }), router(2, 11, { snmp_community: 'public' })] });
+      await expect(resolver.resolveDeviceByIp('10.0.0.1', { accepts: carries('public') }))
+        .resolves.toMatchObject({ device: null, ambiguous: true, reason: 'ambiguous_source_ip' });
+      await expect(resolver.resolveDeviceByIp('10.0.0.1')).resolves.toMatchObject({ device: null, ambiguous: true });
+    });
+
+    test('the organization that holds the address gets its traps', async () => {
+      const devices = [router(1, 10, { snmp_community: 'public' }), router(2, 11, { snmp_community: 'public' })];
+      install({ devices, assigned: 11 });
+      await expect(resolver.resolveDeviceByIp('10.0.0.1', { accepts: carries('public') }))
+        .resolves.toMatchObject({ device: { id: 2, organization_id: 11 } });
+      install({ devices: [devices[0]], assigned: 11 });
+      await expect(resolver.resolveDeviceByIp('10.0.0.1', { accepts: carries('public') }))
+        .resolves.toMatchObject({ device: null, reason: 'source_network_of_other_organization' });
+    });
+
+    test('two live devices of the accepted organization stay ambiguous', async () => {
+      install({ devices: [router(1, 10, { snmp_community: 'a' }), router(2, 10, { snmp_community: 'b' }), router(3, 11, { snmp_community: 'c' })] });
+      await expect(resolver.resolveDeviceByIp('10.0.0.1', { accepts: carries('a') })).resolves.toMatchObject({ device: null, ambiguous: true });
+      await expect(resolver.resolveDeviceByIp('10.0.0.1', { accepts: carries('c') })).resolves.toMatchObject({ device: { id: 3 } });
+    });
+
+    test('a suspended or deleted organization\'s copy of the address does not get in the way', async () => {
+      install({ devices: [
+        router(1, 10),
+        router(2, 11, { organization_status: 'suspended' }),
+        router(3, 12, { organization_deleted_at: '2026-01-01' }),
+        router(4, 13, { device_deleted_at: '2026-01-01' }),
+      ] });
+      await expect(resolver.resolveDeviceByIp('10.0.0.1')).resolves.toMatchObject({ device: { id: 1 } });
+    });
+
+    test('an authenticated trap stays its device\'s when another organization adds the address later', async () => {
+      install({ devices: [router(1, 10, { snmp_community: 'public' }), router(2, 11, { snmp_community: 'public' })] });
+      const expected = { deviceId: 1, organizationId: 10 };
+      await expect(resolver.lockSharedDeviceByIp('10.0.0.1', db.query, { expected })).resolves.toMatchObject({ device: { id: 1 } });
+      await expect(resolver.lockSharedDeviceByIp('10.0.0.1', db.query, { expected: { deviceId: 9, organizationId: 10 } }))
+        .resolves.toMatchObject({ device: null });
+      install({ devices: [router(1, 10), router(2, 11)], assigned: 11 });
+      await expect(resolver.lockSharedDeviceByIp('10.0.0.1', db.query, { expected })).resolves.toMatchObject({ device: null });
+    });
   });
 
-  test('does not attribute even a unique shared device while isolated mode is active', async () => {
-    db.query.mockImplementation(async (sql) => {
-      if (sql.includes('FROM organization_database_configs odc')) {
-        return [[{ organization_id: 22 }]];
-      }
-      throw new Error(`Unexpected SQL: ${sql}`);
+  describe('an organization with its own database', () => {
+    test('its stale rows are never attributed', async () => {
+      install({ devices: [router(1, 22)], isolated: [22] });
+      await expect(resolver.resolveDeviceByIp('10.0.0.1')).resolves.toEqual({
+        device: null, matches: 1, ambiguous: false, incomplete: true, reason: 'isolated_tenant_attribution_unsupported',
+      });
+      expect(db.withTenantContext).not.toHaveBeenCalled();
     });
 
-    await expect(resolver.resolveDeviceByIp('10.0.0.1')).resolves.toEqual({
-      device: null,
-      ambiguous: false,
-      matches: 0,
-      incomplete: true,
-      reason: 'isolated_tenant_attribution_unsupported',
+    test('it does not stop another organization\'s traps', async () => {
+      install({ devices: [router(1, 22), router(2, 10)], isolated: [22] });
+      await expect(resolver.resolveDeviceByIp('10.0.0.1')).resolves.toMatchObject({ device: { id: 2, organization_id: 10 } });
     });
-    expect(db.query.mock.calls.some(([sql]) => sql.includes('FROM devices d'))).toBe(false);
   });
 
   test('rechecks a previously unique IP so a direct-write duplicate immediately fails closed', async () => {
@@ -93,7 +142,7 @@ describe('tenantDeviceResolverService', () => {
         ]];
       }
       if (sql.includes('FROM organization_database_configs odc')) return [[]];
-      if (sql.includes('FROM organizations')) return [[{ id: 10 }]];
+      if (sql.includes('FROM address_claims c')) return [[]];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
 
@@ -130,7 +179,7 @@ describe('tenantDeviceResolverService', () => {
         }]];
       }
       if (sql.includes('FROM organization_database_configs odc')) return [[]];
-      if (sql.includes('FROM organizations')) return [[{ id: 12 }]];
+      if (sql.includes('FROM address_claims c')) return [[]];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
 
@@ -141,47 +190,6 @@ describe('tenantDeviceResolverService', () => {
       incomplete: false,
       reason: 'source_owner_inactive',
     });
-  });
-
-  test('any second retained organization disables attribution even when it is suspended or deleted', async () => {
-    db.query.mockImplementation(async (sql) => {
-      if (sql.includes('FROM organization_database_configs odc')) return [[]];
-      if (sql.includes('FROM organizations')) {
-        expect(sql).toMatch(/ORDER BY id LIMIT 2/);
-        expect(sql).not.toMatch(/status|deleted_at/);
-        return [[{ id: 10 }, { id: 11 }]];
-      }
-      throw new Error(`Unexpected SQL: ${sql}`);
-    });
-
-    await expect(resolver.resolveDeviceByIp('10.0.0.77')).resolves.toEqual({
-      device: null,
-      matches: 0,
-      ambiguous: false,
-      incomplete: true,
-      reason: 'multi_organization_attribution_unsupported',
-    });
-    expect(db.query.mock.calls.some(([sql]) => sql.includes('FROM devices d'))).toBe(false);
-  });
-
-  test('zero retained organizations never attributes or scans a stale shared device row', async () => {
-    db.query.mockImplementation(async (sql) => {
-      if (sql.includes('FROM organization_database_configs odc')) return [[]];
-      if (sql.includes('FROM organizations')) return [[]];
-      if (sql.includes('FROM devices d')) {
-        throw new Error('device rows must not be consulted without an owning organization');
-      }
-      throw new Error(`Unexpected SQL: ${sql}`);
-    });
-
-    await expect(resolver.resolveDeviceByIp('10.0.0.77')).resolves.toEqual({
-      device: null,
-      matches: 0,
-      ambiguous: false,
-      incomplete: false,
-      reason: 'source_ip_not_registered',
-    });
-    expect(db.query.mock.calls.some(([sql]) => sql.includes('FROM devices d'))).toBe(false);
   });
 
   test('uses canonical IPv6 keys for equivalent stored and received spellings', async () => {
@@ -195,7 +203,7 @@ describe('tenantDeviceResolverService', () => {
         })]];
       }
       if (sql.includes('FROM organization_database_configs odc')) return [[]];
-      if (sql.includes('FROM organizations')) return [[{ id: 10 }]];
+      if (sql.includes('FROM address_claims c')) return [[]];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
 
@@ -240,7 +248,7 @@ describe('tenantDeviceResolverService', () => {
         ]]);
       }
       if (sql.includes('FROM organization_database_configs odc')) return Promise.resolve([[]]);
-      if (sql.includes('FROM organizations')) return Promise.resolve([[{ id: 10 }]]);
+      if (sql.includes('FROM address_claims c')) return Promise.resolve([[]]);
       throw new Error(`Unexpected SQL: ${sql}`);
     });
 
@@ -286,7 +294,7 @@ describe('tenantDeviceResolverService', () => {
         })]];
       }
       if (sql.includes('FROM organization_database_configs odc')) return [[]];
-      if (sql.includes('FROM organizations')) return [[{ id: 10 }]];
+      if (sql.includes('FROM address_claims c')) return [[]];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
 
@@ -326,10 +334,9 @@ describe('tenantDeviceResolverService', () => {
         expect(sql).toMatch(/FOR UPDATE\s*$/);
         return [[]];
       }
-      if (sql.includes('FROM organizations')) {
-        expect(sql).toMatch(/ORDER BY id FOR UPDATE\s*$/);
-        expect(sql).not.toMatch(/status|deleted_at/);
-        return [[{ id: 10 }]];
+      if (sql.includes('FROM address_claims c')) {
+        expect(sql).toMatch(/FOR SHARE\s*$/);
+        return [[]];
       }
       throw new Error(`Unexpected locking SQL: ${sql}`);
     });
@@ -359,7 +366,7 @@ describe('tenantDeviceResolverService', () => {
         ]];
       }
       if (sql.includes('FROM organization_database_configs odc')) return [[]];
-      if (sql.includes('FROM organizations')) return [[{ id: 10 }]];
+      if (sql.includes('FROM address_claims c')) return [[]];
       throw new Error(`Unexpected locking SQL: ${sql}`);
     });
 

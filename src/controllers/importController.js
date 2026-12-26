@@ -10,6 +10,7 @@
 const { sealSecret } = require('../utils/sealSecrets');
 const { businessToday } = require('../utils/businessDate');
 const db = require('../config/database');
+const addressRegistry = require('../services/addressRegistryService');
 const billingService = require('../services/billingService');
 const Organization = require('../models/Organization');
 const { requireOrgId } = require('../utils/requireOrgId');
@@ -127,6 +128,24 @@ async function importClients(req, res, next) {
   }
 }
 
+/** One imported device; refused when another organization has its address. */
+function insertDeviceRow(row, orgId) {
+  return addressRegistry.guard({
+    source: 'device',
+    organizationId: orgId,
+    row: { ip_address: row.ip_address },
+    idOf: ([result]) => result.insertId,
+    write: () => db.query(
+      // devices.status is ENUM('online','offline','maintenance') — an imported
+      // device has not been polled yet, so it starts 'offline' (database/schema.sql).
+      `INSERT INTO devices (organization_id, name, ip_address, type, site_id, mac_address, snmp_community, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'offline')`,
+      [orgId, row.name, row.ip_address, row.type || 'router',
+        row.site_id || null, row.mac_address || null, row.snmp_community ? sealSecret(String(row.snmp_community)) : null],
+    ),
+  });
+}
+
 /**
  * POST /api/import/devices
  * Import devices from CSV.
@@ -149,14 +168,7 @@ async function importDevices(req, res, next) {
           errors.push({ row: i + 2, error: 'name and ip_address are required' });
           continue;
         }
-        await db.query(
-          // devices.status is ENUM('online','offline','maintenance') — an imported
-          // device has not been polled yet, so it starts 'offline' (database/schema.sql).
-          `INSERT INTO devices (organization_id, name, ip_address, type, site_id, mac_address, snmp_community, status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 'offline')`,
-          [req.orgId, row.name, row.ip_address, row.type || 'router',
-            row.site_id || null, row.mac_address || null, row.snmp_community ? sealSecret(String(row.snmp_community)) : null],
-        );
+        await insertDeviceRow(row, req.orgId);
         imported++;
       } catch (err) {
         errors.push({ row: i + 2, error: err.message });
@@ -468,14 +480,7 @@ async function importDevicesFile(req, res, next) {
           errors.push({ row: i + 2, error: 'name and ip_address are required' });
           continue;
         }
-        await db.query(
-          // devices.status is ENUM('online','offline','maintenance') — an imported
-          // device has not been polled yet, so it starts 'offline' (database/schema.sql).
-          `INSERT INTO devices (organization_id, name, ip_address, type, site_id, mac_address, snmp_community, status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 'offline')`,
-          [req.orgId, row.name, row.ip_address, row.type || 'router',
-            row.site_id || null, row.mac_address || null, row.snmp_community ? sealSecret(String(row.snmp_community)) : null],
-        );
+        await insertDeviceRow(row, req.orgId);
         imported++;
       } catch (err) {
         errors.push({ row: i + 2, error: err.message });

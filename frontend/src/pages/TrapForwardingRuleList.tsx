@@ -58,7 +58,6 @@ type ForwardingReadinessReason = null
   | 'invalid_bind_ip'
   | 'bind_failed'
   | 'isolated_tenant_attribution_unsupported'
-  | 'multi_organization_attribution_unsupported'
   | 'source_attribution_unavailable'
   | 'feature_disabled';
 
@@ -227,7 +226,6 @@ async function fetchForwardingReadiness(): Promise<ForwardingReadiness> {
     'invalid_bind_ip',
     'bind_failed',
     'isolated_tenant_attribution_unsupported',
-    'multi_organization_attribution_unsupported',
     'source_attribution_unavailable',
     'feature_disabled',
   ];

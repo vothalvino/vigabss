@@ -156,7 +156,7 @@ describe('TrapForwardingRuleList', () => {
     renderPage();
 
     expect(await screen.findByText('Trap forwarding is unavailable')).toBeInTheDocument();
-    expect(screen.getByText(/organization with separated data storage/i)).toBeInTheDocument();
+    expect(screen.getByText(/keeps its data in its own database/i)).toBeInTheDocument();
     expect(screen.getByText(/create and edit rules for later/i)).toBeInTheDocument();
     const row = screen.getByText('All traps to NOC').closest('tr');
     expect(within(row!).getByText('Sending paused')).toBeInTheDocument();
@@ -233,7 +233,6 @@ describe('TrapForwardingRuleList', () => {
   it.each([
     ['source_attribution_unavailable', /cannot safely confirm which organization owns/i],
     ['feature_disabled', /SNMP trap receiving is disabled/i],
-    ['multi_organization_attribution_unsupported', /contains more than one organization/i],
     ['invalid_port', /listener port is invalid/i],
     ['invalid_bind_ip', /listener address is invalid/i],
     ['bind_failed', /could not open the configured trap listener/i],

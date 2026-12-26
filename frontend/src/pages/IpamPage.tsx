@@ -12,6 +12,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { styles } from './crudStyles';
+import { AddressNetworks } from './ipPools/AddressNetworks';
 import { SitePoolsModal } from './ipPools/SitePoolsModal';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
@@ -108,9 +109,9 @@ function PoolAddresses({ poolId }: { poolId: number }) {
   );
 }
 
-const PAGE_TABS = ['overview', 'pools'] as const;
+const PAGE_TABS = ['overview', 'pools', 'networks'] as const;
 type PageTab = typeof PAGE_TABS[number];
-const TAB_PERMISSION: Record<PageTab, string> = { overview: 'ip_pools.utilization', pools: 'ip_pools.view' };
+const TAB_PERMISSION: Record<PageTab, string> = { overview: 'ip_pools.utilization', pools: 'ip_pools.view', networks: 'ip_pools.view' };
 
 const tabBtn = (active: boolean): React.CSSProperties => ({
   padding: '0.4rem 1rem', border: 'none', background: 'transparent', cursor: 'pointer',
@@ -164,6 +165,7 @@ export function IpamPage() {
       )}
     </>
   );
+  if (tab === 'networks') return <div style={styles.page}>{header}<AddressNetworks /></div>;
   if (tab === 'pools') return <div style={styles.page}>{header}<IpPoolList /></div>;
 
   return (

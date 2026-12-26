@@ -928,6 +928,19 @@ function generateSpec() {
       // ---- IP Pools ----
       ...crudPaths('ip-pools', 'IP Pools', 'IpPool'),
       '/ip-pools/site-plan': { post: { tags: ['IP Pools'], summary: 'Create the three IPv6 pools of a site (business, home wireless, home fibre) from its /44', operationId: 'createSiteIpPools', security: [{ bearerAuth: [] }], requestBody: typedJsonBody({ type: 'object', required: ['site_id', 'network'], properties: { site_id: { type: 'integer' }, network: { type: 'string', example: '2001:db8:1000::/44' } } }, 'Site and its /44'), responses: { 201: { description: 'The pools created', content: { 'application/json': { schema: { type: 'object', properties: { data: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, name: { type: 'string' }, network: { type: 'string' }, service_type: { type: 'string' }, access_technology: { type: 'string' } } } } } } } } }, 404: errorResponse('Site not found'), 409: errorResponse('One of the three blocks overlaps an existing pool; nothing was created'), 422: errorResponse('The block is not an IPv6 /44') } } },
+      '/ip-networks': {
+        get: { tags: ['IP Pools'], summary: 'List the networks this organization registered, and its records whose addresses it does not hold', operationId: 'listIpNetworks', security: [{ bearerAuth: [] }], responses: { 200: dataResponse('OwnIpNetworks') } },
+        post: { tags: ['IP Pools'], summary: 'Register a network for this organization. The first organization to register an address has it; the answer never says who has one that is in use', operationId: 'createIpNetwork', security: [{ bearerAuth: [] }], requestBody: typedJsonBody({ $ref: '#/components/schemas/ipNetworks_createIpNetwork' }, 'A network and what it is for'), responses: { 201: dataResponse('IpNetwork'), 409: errorResponse('Already in use, or already in the list'), 422: errorResponse('Not a network that can be registered') } },
+      },
+      '/ip-networks/{id}': {
+        delete: { tags: ['IP Pools'], summary: 'Give back a network this organization registered', operationId: 'deleteIpNetwork', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: { 204: { description: 'Removed' }, 404: errorResponse('Not found') } },
+      },
+      '/ip-networks/all': {
+        get: { tags: ['IP Pools'], summary: 'List every address range and the organization that has it (install operator only)', operationId: 'listAddressRanges', security: [{ bearerAuth: [] }], parameters: [{ name: 'search', in: 'query', schema: { type: 'string', maxLength: 100 }, description: 'An address, a range, a name or an organization' }], responses: { 200: dataResponse('AddressRanges'), 403: errorResponse('Not the install operator') } },
+      },
+      '/ip-networks/{id}/release': {
+        post: { tags: ['IP Pools'], summary: 'Take a range back from the organization that has it. Its records are kept but no longer hold the addresses (install operator only)', operationId: 'releaseAddressRange', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: { 200: { description: 'Released', content: { 'application/json': { schema: { type: 'object', properties: { data: { type: 'object', properties: { cidr: { type: 'string' }, organization_id: { type: 'integer' }, records: { type: 'integer', description: 'Pools, devices, routers and tunnels that no longer hold their addresses' } } } } } } } }, 403: errorResponse('Not the install operator'), 404: errorResponse('Not found'), 409: errorResponse('Part of a larger range, which has to be released instead') } },
+      },
       '/ip-pools/utilization': { get: { tags: ['IP Pools'], summary: 'List utilization for all IP pools in the org', operationId: 'listIpPoolUtilization', security: [{ bearerAuth: [] }], responses: r200('IpPoolUtilization[]') } },
       '/ip-pools/{id}/utilization': { get: { tags: ['IP Pools'], summary: 'Get utilization for a single IP pool', operationId: 'getIpPoolUtilization', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }], responses: r200('IpPoolUtilization') } },
       '/ip-pools/{id}/assign-next': { post: { tags: ['IP Pools'], summary: 'Dynamically assign the next free IP from a pool', operationId: 'assignNextFreeIp', security: [{ bearerAuth: [] }], parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }], requestBody: jsonBody('Assign-next request'), responses: { 201: { description: 'IP assignment created', content: { 'application/json': { schema: { type: 'object' } } } }, ...r200('IpAssignment') } } },
@@ -4009,6 +4022,9 @@ function generateSpec() {
         TrapForwardingDelivery: trapForwardingDeliverySchema(),
         TrapForwardingTestDelivery: trapForwardingTestDeliverySchema(),
         TrapForwardingReadiness: trapForwardingReadinessSchema(),
+        IpNetwork: ipNetworkSchema(),
+        OwnIpNetworks: ownIpNetworksSchema(),
+        AddressRanges: addressRangesSchema(),
         WebhookSafe: webhookSafeSchema(),
         WebhookEditableConfiguration: webhookEditableConfigurationSchema(),
         SnmpTrapMetadata: snmpTrapMetadataSchema(),
@@ -5860,12 +5876,52 @@ function trapForwardingTestDeliverySchema() {
   };
 }
 
+const ADDRESS_SOURCES = ['network', 'pool', 'device', 'nas', 'tunnel'];
+
+function ipNetworkSchema() {
+  return {
+    type: 'object', required: ['id', 'cidr'],
+    properties: { id: { type: 'integer' }, cidr: { type: 'string', example: '10.20.0.0/16' }, name: { type: ['string', 'null'] }, created_at: { type: 'string', format: 'date-time' } },
+  };
+}
+
+function ownIpNetworksSchema() {
+  return {
+    type: 'object', required: ['networks', 'conflicts'],
+    properties: {
+      networks: { type: 'array', items: { $ref: '#/components/schemas/IpNetwork' } },
+      conflicts: {
+        type: 'array', description: 'Records of this organization whose addresses it does not hold: another organization had them first, or the install operator released them',
+        items: {
+          type: 'object', required: ['id', 'cidr', 'source', 'status'],
+          properties: { id: { type: 'integer' }, cidr: { type: 'string' }, source: { type: 'string', enum: ADDRESS_SOURCES }, source_id: { type: ['integer', 'null'] }, status: { type: 'string', enum: ['duplicate', 'released'] } },
+        },
+      },
+    },
+  };
+}
+
+function addressRangesSchema() {
+  const base = {
+    id: { type: 'integer' }, cidr: { type: 'string' }, source: { type: 'string', enum: ADDRESS_SOURCES },
+    organization_id: { type: 'integer' }, organization_name: { type: 'string' },
+  };
+  return {
+    type: 'object', required: ['ranges', 'total', 'duplicates'],
+    properties: {
+      ranges: { type: 'array', description: 'Up to 200 ranges; those inside a larger one of the same organization are left out', items: { type: 'object', required: Object.keys(base), properties: { ...base, name: { type: ['string', 'null'] }, created_at: { type: 'string', format: 'date-time' } } } },
+      total: { type: 'integer' },
+      duplicates: { type: 'array', description: 'Records whose addresses another organization already had', items: { type: 'object', required: Object.keys(base), properties: { ...base, held_by: { type: ['string', 'null'] } } } },
+    },
+  };
+}
+
 function trapForwardingReadinessSchema() {
   return {
     type: 'object', additionalProperties: false, required: ['ready', 'status', 'reason', 'ingest'],
     properties: {
       ready: { type: 'boolean' }, status: { type: 'string', enum: ['ready', 'unavailable'] },
-      reason: { type: ['string', 'null'], enum: ['primary_schema_unavailable', 'listener_not_ready', 'invalid_port', 'invalid_bind_ip', 'bind_failed', 'isolated_tenant_attribution_unsupported', 'multi_organization_attribution_unsupported', 'source_attribution_unavailable', 'feature_disabled', null] },
+      reason: { type: ['string', 'null'], enum: ['primary_schema_unavailable', 'listener_not_ready', 'invalid_port', 'invalid_bind_ip', 'bind_failed', 'isolated_tenant_attribution_unsupported', 'source_attribution_unavailable', 'feature_disabled', null] },
       ingest: {
         oneOf: [{
           type: 'object', additionalProperties: false,

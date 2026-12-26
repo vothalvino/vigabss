@@ -151,7 +151,7 @@ describe('the real net-snmp listener', () => {
     });
     const socket = Object.values(receiver.listener.sockets)[0];
     try { socket.address(); } catch (_) { await once(socket, 'listening'); }
-    db.query.mockResolvedValueOnce([credentialRows]);
+    db.query.mockResolvedValueOnce([credentialRows]).mockResolvedValueOnce([[]]);
     receiverService.applyTrapCredentials(receiver, await receiverService.loadTrapCredentials());
     const next = () => new Promise(resolve => { notify = resolve; });
     return {
@@ -185,7 +185,7 @@ describe('the real net-snmp listener', () => {
       const done = listener.next();
       await sendV2c(listener.port, 'guessed-community');
       await done;
-      expect(db.query).toHaveBeenCalledTimes(1); // the credential load only
+      expect(db.query).toHaveBeenCalledTimes(2); // the credential load only
       expect(authDrops('unknown_community')).toBe(before + 1);
     } finally {
       await listener.close();
@@ -244,12 +244,27 @@ describe('the real net-snmp listener', () => {
     }
   });
 
+  test('the same user name with different keys on two addresses is accepted from each', async () => {
+    const bytes = last => Buffer.from(`00000000000000000000ffff0a0000${last}`, 'hex');
+    const held = [{ id: 1, organization_id: 4, first_ip: bytes('03'), last_ip: bytes('03') }];
+    db.query.mockResolvedValueOnce([[
+      { organization_id: 4, ip_address: '10.0.0.1', snmp_v3_security_name: 'shared', snmp_v3_auth_key_encrypted: 'key-one' },
+      { organization_id: 5, ip_address: '10.0.0.2', snmp_v3_security_name: 'shared', snmp_v3_auth_key_encrypted: 'key-two' },
+      { organization_id: 5, ip_address: '10.0.0.3', snmp_v3_security_name: 'other', snmp_v3_auth_key_encrypted: 'key-three' },
+    ]]).mockResolvedValueOnce([held]);
+    const { bySource } = await receiverService.loadTrapCredentials();
+    expect(bySource.get('10.0.0.1').users).toMatchObject([{ name: 'shared', authKey: 'key-one' }]);
+    expect(bySource.get('10.0.0.2').users).toMatchObject([{ name: 'shared', authKey: 'key-two' }]);
+    // Another organization holds that address.
+    expect(bySource.has('10.0.0.3')).toBe(false);
+  });
+
   test('a USM user name configured with different keys on two devices is not accepted', async () => {
     db.query.mockResolvedValueOnce([[
       { snmp_v3_security_name: 'shared', snmp_v3_auth_protocol: 'sha', snmp_v3_auth_key_encrypted: 'key-one' },
       { snmp_v3_security_name: 'shared', snmp_v3_auth_protocol: 'sha', snmp_v3_auth_key_encrypted: 'key-two' },
       { snmp_v3_security_name: 'solo', snmp_v3_auth_protocol: 'sha', snmp_v3_auth_key_encrypted: 'key-three' },
-    ]]);
+    ]]).mockResolvedValueOnce([[]]);
     const { users } = await receiverService.loadTrapCredentials();
     expect(users.map(u => u.name)).toEqual(['solo']);
   });

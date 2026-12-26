@@ -60,6 +60,9 @@ const SEALED = ['_encrypted', '_enc', '_hash'];
 // because the handler fills them.
 const PATH_PARENT = 'the parent id from the path';
 const SERVER_FILLED = {
+  'ipNetworks.js:createIpNetwork.first_ip': 'worked out from the network',
+  'ipNetworks.js:createIpNetwork.last_ip': 'worked out from the network',
+  'ipNetworks.js:createIpNetwork.source': 'always network: registered by hand',
   'alertEscalations.js:createStep.chain_id': PATH_PARENT,
   'apiTokens.js:createApiToken.user_id': 'the signed-in user',
   'apiTokens.js:createApiToken.token_hash': 'hash of the generated token',

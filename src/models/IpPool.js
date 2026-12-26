@@ -3,8 +3,9 @@
 // =============================================================================
 
 const BaseModel = require('./BaseModel');
+const holdsAddresses = require('./holdsAddresses');
 
-class IpPool extends BaseModel {
+class IpPool extends holdsAddresses(BaseModel, 'pool') {
   static get tableName() { return 'ip_pools'; }
 
   static get fillable() {

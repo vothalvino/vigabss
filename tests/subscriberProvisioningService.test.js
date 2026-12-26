@@ -5,6 +5,10 @@
 // upgrades, and duplicate IP-address prevention.
 // =============================================================================
 
+// Whether another organization has the address needs a real database:
+// tests/integration/db/addressRegistry.test.js.
+jest.mock('../src/services/addressRegistryService', () => ({ assertFree: jest.fn() }));
+
 const { ConflictError } = require('../src/utils/errors');
 const svc = require('../src/services/subscriberProvisioningService');
 

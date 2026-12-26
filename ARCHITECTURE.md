@@ -1341,6 +1341,48 @@ five-minute alert task fans out over active shared-database organizations and
 enters each isolated tenant database explicitly; it must never query rules with
 `organization_id = NULL` and report a false-success no-op.
 
+### An address belongs to one organization
+
+`address_claims` (primary database only, for every organization) says who has
+each address range; `addressRegistryService` is its only writer. The first
+organization to register a range holds it. Ranges of one organization may
+contain each other; held ranges of two organizations never overlap.
+
+- `Device`, `IpPool` and `Nas` extend `holdsAddresses(BaseModel, source)`, which
+  wraps create, update and restore in `guard()`: check, write and register under
+  one advisory lock, or `409 ADDRESS_IN_USE`. A raw `INSERT` or `UPDATE` of an
+  address must call `guard()` itself (see `importController`,
+  `wgProvisioningService.confirmRoutes`). Do not call `guard()` inside
+  `guard()`: the lock is not re-entrant.
+- The refusal never says who has the address.
+- A device with a client or contract is customer equipment and is neither
+  registered nor refused. A customer's fixed address is checked in
+  `assertIpAvailable`, and nobody else can register a range that contains one.
+- `reconcile()` runs at start and with `check_pool_utilization`. It registers
+  records that have no claim, oldest first, and drops claims without a record.
+  It never changes a record: a range someone else holds becomes `duplicate`.
+- The install operator can release a range (`released`). The records inside are
+  kept and stay in use on the network, without holding the addresses.
+- A new kind of record that uses addresses belongs in `SOURCES`.
+
+### SNMP traps: whose trap is it
+
+One receiver takes the traps of every organization.
+`tenantDeviceResolverService` gives a trap to the organization that holds its
+source address. An address nobody holds (customer equipment) can be in several
+organizations; there the trap's own credential decides, and if that does not
+leave exactly one device the trap is dropped, never guessed.
+
+- The receiver gives net-snmp only the sending address's credentials before
+  each datagram (`checkEachSourceAlone`), so one organization's SNMPv3 user
+  name cannot disturb another's.
+- The same decision is made again, with locks, in the transaction that stores
+  the trap. A delivery then checks that the trap is still its device's
+  (`expected`), not that the address is still unique.
+- An organization with an isolated database has no traps: they are stored in
+  the primary. `readinessFor(schema, organizationId)` answers per organization;
+  do not gate the installation on one of them.
+
 ### Device configuration backup and templates
 
 On-demand `POST /device-config-backups/pull` loads the device with

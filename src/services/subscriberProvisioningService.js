@@ -281,6 +281,9 @@ async function assertIpAvailable(runner, { ip, organizationId = null, excludeCon
   if (assignRows.length > 0) {
     throw new ConflictError(`IP address ${ip} is already in use`);
   }
+
+  // 3. Another organization has the range it is in.
+  await require('./addressRegistryService').assertFree({ organizationId, address: ip });
 }
 
 /**

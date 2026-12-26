@@ -222,6 +222,7 @@ const PATH_PARAMS = {
   '/alerts/escalation-chains/:id/steps/:stepId': 'alert_escalation_steps',
   '/billing-disputes/:id/evidence/:evidenceId': 'dispute_evidence',
   '/device-config-backups/diff/:id': 'device_config_backups',
+  '/ip-networks/:id': 'address_claims',
   '/sso/:orgId': 'organizations',
   '/reports/:report': { value: 'aging' },
 };

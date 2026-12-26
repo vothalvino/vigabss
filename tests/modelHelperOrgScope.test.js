@@ -18,7 +18,7 @@ const BASE = ['findById', 'findByIdOrFail', 'findByIdIncludingDeleted', 'findAll
 const REVIEWED = {
   'Invoice.addItem': 'writes an item row the caller built for an invoice it already loaded in its organization',
   'Quote.addItem': 'writes an item row the caller built for a quote it already loaded in its organization',
-  'Nas.createOrRestore': 'the row carries its own organization_id',
+  'Nas.insertOrRevive': 'the row carries its own organization_id',
   'SnmpProfile.getOids': 'profiles can be install-wide; routes check visibility with requireVisibleProfile',
   'SnmpProfile.addOid': 'profiles can be install-wide; routes check visibility with requireVisibleProfile',
   'Ticket.addComment': 'writes a comment row the caller built for a ticket it already loaded in its organization',
@@ -38,7 +38,7 @@ function scopedHelpers() {
   for (const file of fs.readdirSync(MODELS)) {
     if (!file.endsWith('.js') || file === 'BaseModel.js') continue;
     const src = fs.readFileSync(path.join(MODELS, file), 'utf8');
-    const cls = /class (\w+) extends BaseModel/.exec(src);
+    const cls = /class (\w+) extends (?:holdsAddresses\()?BaseModel/.exec(src);
     if (!cls || !/static get hasOrgScope\(\)\s*\{\s*return true;/.test(src)) continue;
     for (const m of src.matchAll(/static async (\w+)\(([^)]*)\)/g)) {
       if (BASE.includes(m[1])) continue;

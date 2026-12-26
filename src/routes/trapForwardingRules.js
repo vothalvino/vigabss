@@ -14,7 +14,7 @@ const trapForwardingService = require('../services/trapForwardingService');
 const db = require('../config/database');
 const { AppError, NotFoundError } = require('../utils/errors');
 const { trapForwardingTestLimiter } = require('../middleware/rateLimit');
-const { checkSchemaReadiness } = require('../services/trapForwardingReadinessService');
+const { checkSchemaReadiness, readinessFor } = require('../services/trapForwardingReadinessService');
 const snmpTrapReceiver = require('../services/snmpTrapReceiver');
 
 const SAFE_LIST_FILTERS = new Set([
@@ -153,17 +153,17 @@ async function markConfigurationReviewed(record, req, exec = db.query) {
   record.configuration_reviewed_at = reviewedAt;
 }
 
-async function requireActivationReadiness(activating, exec = null) {
+async function requireActivationReadiness(activating, organizationId, exec = null) {
   if (!activating) return;
   const schema = await checkSchemaReadiness({ force: true, exec });
   const listener = snmpTrapReceiver.getStatus();
-  let reason = null;
+  let reason;
   if (!schema.primary?.ready) reason = 'primary_schema_unavailable';
   else if (!listener.ready) reason = ['feature_disabled', 'invalid_port', 'invalid_bind_ip', 'bind_failed']
     .includes(listener.reason)
     ? listener.reason
     : 'listener_not_ready';
-  else if (!schema.ready) reason = schema.reason || 'source_attribution_unavailable';
+  else reason = readinessFor(schema, organizationId).reason;
   if (reason) {
     throw new AppError(
       'Trap forwarding cannot be enabled until receiver and source attribution are ready.',
@@ -237,7 +237,7 @@ const ctrl = crudController(TrapForwardingRule, {
   serialize: serializeRule,
   sanitizeAuditValues: sanitizeRuleAuditValues,
   beforeCreate: async (req) => {
-    await requireActivationReadiness(req.body.is_active === undefined || req.body.is_active === true);
+    await requireActivationReadiness(req.body.is_active === undefined || req.body.is_active === true, req.orgId);
     await trapForwardingService.validateRuleInput(req.body, req.orgId);
     req.body.configuration_reviewed_at = new Date().toISOString().slice(0, 19).replace('T', ' ');
   },
@@ -246,7 +246,7 @@ const ctrl = crudController(TrapForwardingRule, {
     const willBeActive = Object.prototype.hasOwnProperty.call(req.body, 'is_active')
       ? Boolean(req.body.is_active)
       : Boolean(existing.is_active);
-    await requireActivationReadiness(!existing.is_active && willBeActive, exec);
+    await requireActivationReadiness(!existing.is_active && willBeActive, req.orgId, exec);
     await trapForwardingService.validateRuleInput(req.body, req.orgId, existing, {
       forceTargetValidation: true,
       exec,
@@ -264,7 +264,7 @@ const ctrl = crudController(TrapForwardingRule, {
     const rule = rows[0];
     if (!rule) throw new NotFoundError('Trap forwarding rule');
     const preflight = assertValidationPreflight(req, rule);
-    await requireActivationReadiness(Boolean(rule.is_active), exec);
+    await requireActivationReadiness(Boolean(rule.is_active), req.orgId, exec);
     await trapForwardingService.validateRuleInput({}, req.orgId, rule, {
       forceTargetValidation: true,
       treatAsActivation: Boolean(rule.is_active),
@@ -384,7 +384,7 @@ router.get('/readiness', requirePermission('trap_forwarding.view'), async (req, 
       .includes(listener.reason)
       ? listener.reason
       : 'listener_not_ready';
-    else if (!schema.ready) reason = schema.reason;
+    else reason = readinessFor(schema, req.orgId).reason;
     const ready = reason === null;
     const usage = schema.primary.ready
       ? await snmpTrapReceiver.getDailyIngestUsage(req.orgId).catch(() => null)

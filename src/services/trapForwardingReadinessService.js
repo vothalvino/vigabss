@@ -7,7 +7,6 @@ const db = require('../config/database');
 const MIGRATION_FILENAME = '001_baseline.sql';
 const CACHE_TTL_MS = 5000;
 const ISOLATED_UNSUPPORTED_REASON = 'isolated_tenant_attribution_unsupported';
-const MULTI_ORGANIZATION_UNSUPPORTED_REASON = 'multi_organization_attribution_unsupported';
 
 let cached = null;
 let cacheExpiresAt = 0;
@@ -76,15 +75,11 @@ async function activeIsolatedOrganizations({ exec = null } = {}) {
   return exec ? run() : inPrimary(run);
 }
 
-async function retainedOrganizationIds({ exec = null } = {}) {
-  const run = async () => {
-    const query = exec || db.query;
-    const [rows] = await query('SELECT id FROM organizations ORDER BY id LIMIT 2');
-    return rows.map(row => Number(row.id)).filter(Number.isSafeInteger);
-  };
-  return exec ? run() : inPrimary(run);
-}
-
+/**
+ * Readiness of the installation. `isolated` lists the organizations that keep
+ * their data in their own database: traps do not work for those, and
+ * `readinessFor` says so; the others are unaffected.
+ */
 async function checkSchemaReadiness({ force = false, exec = null } = {}) {
   const now = Date.now();
   if (!exec && !force && cached && cacheExpiresAt > now) return cached;
@@ -95,10 +90,6 @@ async function checkSchemaReadiness({ force = false, exec = null } = {}) {
   if (primary.ready) {
     try {
       isolated = await activeIsolatedOrganizations({ exec });
-      if (isolated.length) reason = ISOLATED_UNSUPPORTED_REASON;
-      if (!reason && (await retainedOrganizationIds({ exec })).length > 1) {
-        reason = MULTI_ORGANIZATION_UNSUPPORTED_REASON;
-      }
     } catch (_err) {
       reason = 'source_attribution_unavailable';
     }
@@ -122,6 +113,13 @@ async function checkSchemaReadiness({ force = false, exec = null } = {}) {
   return result;
 }
 
+/** One organization's readiness, from the installation's. */
+function readinessFor(schema, organizationId) {
+  if (!schema.ready) return { ready: false, reason: schema.reason || 'source_attribution_unavailable' };
+  const own = (schema.isolated || []).find(entry => Number(entry.organization_id) === Number(organizationId));
+  return own ? { ready: false, reason: ISOLATED_UNSUPPORTED_REASON } : { ready: true, reason: null };
+}
+
 function invalidateSchemaReadinessCache() {
   cached = null;
   cacheExpiresAt = 0;
@@ -130,9 +128,8 @@ function invalidateSchemaReadinessCache() {
 module.exports = {
   MIGRATION_FILENAME,
   ISOLATED_UNSUPPORTED_REASON,
-  MULTI_ORGANIZATION_UNSUPPORTED_REASON,
   checkPrimarySchemaReadiness,
   checkSchemaReadiness,
-  retainedOrganizationIds,
+  readinessFor,
   invalidateSchemaReadinessCache,
 };
