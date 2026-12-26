@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **One faulty device no longer stops monitoring of the others.** A device that kept repeating the same SNMP answer was asked for the next one forever, and no other device was read until it was switched off. Reading that table now ends there.
+
 ## 0.1.0-alpha.98 — 2026-12-26
 
 - **Devices are read as often as they are set to be.** A device set to 1 minute was usually read every 2 minutes, and one set to 5 minutes every 6. Both now keep to their interval. The poller reads devices a little more often than before as a result.

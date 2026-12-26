@@ -739,16 +739,28 @@ function snmpGet(session, oids) {
   });
 }
 
-/** Promisify session.subtree() — walks an OID subtree. */
+/**
+ * Promisify session.subtree() — walks an OID subtree.
+ *
+ * The walk ends when an OID comes back a second time, with the rows read so
+ * far. net-snmp does not check: an agent that keeps giving the same OID was
+ * asked for the next one forever, and one such device held up the polling of
+ * all the others. Rows that are only out of order are kept; some agents do
+ * that.
+ */
 function snmpSubtree(session, oid) {
   return new Promise((resolve, reject) => {
     const results = [];
+    const seen = new Set();
     session.subtree(
       oid,
       (varbinds) => {
         for (const vb of varbinds) {
+          if (seen.has(vb.oid)) return true;
+          seen.add(vb.oid);
           if (!snmp.isVarbindError(vb)) results.push(vb);
         }
+        return false;
       },
       (error) => {
         if (error) return reject(error);
