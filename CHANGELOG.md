@@ -5,6 +5,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **Devices are read as often as they are set to be.** A device set to 1 minute was usually read every 2 minutes, and one set to 5 minutes every 6. Both now keep to their interval. The poller reads devices a little more often than before as a result.
 - **An address belongs to one organization.** On an installation with several organizations, the first to register an address has it, and another that tries to use it is told only that it is already in use. This covers IP pools, devices, routers, the networks behind a router's tunnel and customers' fixed addresses, also for organizations with their own database. Customers' own equipment is not registered, so many customers can still have the same private address. IP addresses has a new Networks tab to register other networks, and there the install operator sees every range and can release one that was registered by mistake. Duplicates from before the update keep working: the older record has the address, and the tab lists the other.
 - **SNMP traps work with more than one organization.** Until now a second organization stopped traps for the whole installation. A trap now goes to the organization that has the address it came from. Traps still do not work for an organization with its own database, but it no longer stops the others.
 - **"What's New" shows the right release date.** West of UTC, such as in Mexico, every release was dated a day early.

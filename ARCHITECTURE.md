@@ -1311,7 +1311,10 @@ Devices are polled through `runWithConcurrency` (`src/utils/concurrency.js`):
 `SNMP_POLL_CONCURRENCY` devices are in flight at once, each in its own slot,
 and a result is recorded as soon as it is known. Do not go back to awaiting
 fixed batches: a batch ends only when its slowest device does, so one device
-that does not answer stalls the rest of the cycle for its timeout. The
+that does not answer stalls the rest of the cycle for its timeout. An
+interval counts from the start of the minute a device was last read
+(`isDue`), because the scheduler ticks on full minutes: counting from when the
+answer arrived skips every other tick of a one-minute device. The
 interval-aware poller applies a config's `timeout_ms` and `retries` to the
 device's session; `bulk_get_enabled` and `max_repetitions` are stored but not
 yet applied.

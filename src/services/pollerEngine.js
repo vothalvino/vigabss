@@ -137,6 +137,21 @@ function sessionOptions(cfg) {
   return opts;
 }
 
+const MINUTE_MS = 60_000;
+// A timer may fire a few milliseconds before its minute.
+const EARLY_TICK_MS = 1000;
+
+// Is a device due at this tick? last_polled_at is when its last poll ended, a
+// little after the minute that poll started on. Counting the interval from
+// there made every device miss its tick by those seconds: a 60 s interval was
+// read every 2 minutes and a 300 s one every 6. Count from the start of that
+// minute, as the scheduler does.
+function isDue(lastPolledAt, intervalSec, now) {
+  if (!lastPolledAt) return true;
+  const lastMinute = Math.floor(new Date(lastPolledAt).getTime() / MINUTE_MS) * MINUTE_MS;
+  return now + EARLY_TICK_MS >= lastMinute + (intervalSec || 300) * 1000;
+}
+
 // The scheduler ticks this every minute (migration 402) and its per-task lock
 // does not cover a prior cycle still mid-flight in this process — a slow SNMP
 // cycle must not stack a second sweep on top of itself.
@@ -169,9 +184,7 @@ async function pollWithConfig() {
     const now = Date.now();
     for (const device of devices) {
       const cfg = await getPollingConfig(device.id);
-      const intervalMs = (cfg.poll_interval_sec || 300) * 1000;
-      const lastPolled = device.last_polled_at ? new Date(device.last_polled_at).getTime() : 0;
-      if (now < lastPolled + intervalMs) {
+      if (!isDue(device.last_polled_at, cfg.poll_interval_sec, now)) {
         skipped++;
         continue;
       }
