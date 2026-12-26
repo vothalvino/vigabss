@@ -169,6 +169,10 @@ async function start() {
     logger.warn({ err }, 'WsHub failed to attach');
   }
 
+  // Who has which address: complete it from the records before it is asked.
+  require('./services/addressRegistryService').reconcile()
+    .catch(err => logger.warn({ err: err.message }, 'Address register could not be completed; it is tried again when an address is saved'));
+
   // Start the SNMP trap receiver (UDP listener for unsolicited device alerts)
   try {
     const trapStatus = await snmpTrapReceiver.start();

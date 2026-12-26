@@ -11,7 +11,7 @@ const mockApiPost = vi.fn();
 const mockApiPut = vi.fn();
 const mockApiDelete = vi.fn();
 const authState = vi.hoisted(() => ({
-  user: { role: 'admin', permissions: ['*'] } as { role: string; permissions: string[]; is_install_operator?: boolean },
+  user: { role: 'admin', permissions: ['*'] } as { role: string; permissions: string[] },
 }));
 
 vi.mock('@/api/client', () => ({
@@ -556,44 +556,5 @@ describe('TrapForwardingRuleList', () => {
 
     await act(async () => { screen.getByRole('button', { name: 'Refresh status' }).click(); });
     await waitFor(() => expect(listCalls).toBe(17));
-  });
-
-  describe('trap networks of the install operator', () => {
-    const organizations = [{ id: 1, name: 'North ISP' }, { id: 2, name: 'South ISP' }];
-    function serve(data: Record<string, unknown>) {
-      mockApiGet.mockImplementation((path: string) => {
-        if (path === '/trap-forwarding-rules') return Promise.resolve(rulesResponse());
-        if (path === '/trap-forwarding-rules/readiness') return Promise.resolve({ data: readinessReady, error: undefined });
-        if (path === '/trap-source-networks') return Promise.resolve({ data: { data }, error: undefined });
-        return Promise.resolve({ data: { data: webhookOptions }, error: undefined });
-      });
-    }
-
-    it('shows the addresses being dropped and gives a network to an organization', async () => {
-      authState.user = { role: 'admin', permissions: ['*'], is_install_operator: true };
-      serve({ networks: [], organizations, clashes: [{ address: '10.0.0.1', organizations }] });
-      const user = userEvent.setup();
-      renderPage();
-
-      expect(await screen.findByText('10.0.0.1: North ISP, South ISP')).toBeInTheDocument();
-      await user.type(screen.getByLabelText('Network'), '10.0.0.0/24');
-      await user.selectOptions(screen.getByLabelText('Organization'), 'South ISP');
-      await user.click(screen.getByRole('button', { name: 'Add' }));
-      expect(mockApiPost).toHaveBeenCalledWith('/trap-source-networks', { body: { cidr: '10.0.0.0/24', organization_id: 2 } });
-    });
-
-    it('stays out of the way with one organization', async () => {
-      authState.user = { role: 'admin', permissions: ['*'], is_install_operator: true };
-      serve({ networks: [], organizations: [organizations[0]], clashes: [] });
-      renderPage();
-      await screen.findByText('All traps to NOC');
-      await waitFor(() => expect(screen.queryByText('Traps when organizations share addresses')).not.toBeInTheDocument());
-    });
-
-    it('is not requested for anyone else', async () => {
-      renderPage();
-      await screen.findByText('All traps to NOC');
-      expect(mockApiGet.mock.calls.some(([path]) => path === '/trap-source-networks')).toBe(false);
-    });
   });
 });

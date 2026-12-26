@@ -3,7 +3,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
-vi.mock('@/api/client', () => ({ api: { GET: vi.fn(), POST: vi.fn() } }));
+vi.mock('@/api/client', () => ({ api: { GET: vi.fn(), POST: vi.fn(), DELETE: vi.fn() } }));
 
 import { api } from '@/api/client';
 import { IpamPage } from '../IpamPage';
@@ -120,5 +120,44 @@ describe('grouping and totals', () => {
 
   it('totals leave inactive pools out', () => {
     expect(summarize(pools)).toEqual({ v4: { pools: 1, assigned: 230, usable: 254 }, v6: { pools: 2, assigned: 14, usable: 2304 }, nearlyFull: 1 });
+  });
+});
+
+describe('Networks tab', () => {
+  const post = api.POST as unknown as ReturnType<typeof vi.fn>;
+  const own = { networks: [{ id: 5, cidr: '10.20.0.0/16', name: 'Towers' }], conflicts: [{ id: 6, cidr: '10.9.0.0/24', source: 'pool', source_id: 3, status: 'duplicate' }] };
+  const all = {
+    ranges: [{ id: 8, cidr: '10.30.0.0/16', source: 'pool', name: null, organization_id: 2, organization_name: 'South ISP' }],
+    total: 1,
+    duplicates: [{ id: 6, cidr: '10.9.0.0/24', source: 'pool', organization_id: 1, organization_name: 'North ISP', held_by: 'South ISP' }],
+  };
+
+  beforeEach(() => {
+    get.mockImplementation((path: string) => Promise.resolve({
+      data: { data: path === '/ip-networks' ? own : path === '/ip-networks/all' ? all : [] }, error: undefined,
+    }));
+  });
+
+  it('registers a network and shows the answer when it is in use', async () => {
+    post.mockResolvedValue({ data: undefined, error: { error: { code: 'ADDRESS_IN_USE', message: '10.30.0.0/16 is already in use' } } });
+    renderPage('/ipam?tab=networks');
+    expect(await screen.findByText('10.20.0.0/16')).toBeInTheDocument();
+    expect(screen.getByText('These addresses are not yours')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Network'), { target: { value: '10.30.0.0/16' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Register' }));
+    expect(await screen.findByText('10.30.0.0/16 is already in use')).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/ip-networks', { body: { cidr: '10.30.0.0/16', name: undefined } });
+    // Who has it is only for the install operator, whose list is not asked for.
+    expect(get.mock.calls.some(([path]) => path === '/ip-networks/all')).toBe(false);
+  });
+
+  it('lets the install operator see every range and release one', async () => {
+    user = { id: 1, role: 'admin', is_install_operator: true };
+    post.mockResolvedValue({ data: { data: {} }, error: undefined });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    renderPage('/ipam?tab=networks');
+    expect(await screen.findByText(/North ISP \(Pool\) uses it; South ISP has it/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Release' }));
+    expect(post).toHaveBeenCalledWith('/ip-networks/{id}/release', { params: { path: { id: 8 } } });
   });
 });

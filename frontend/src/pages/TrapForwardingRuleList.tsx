@@ -13,7 +13,6 @@ import { api } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { ErrorState, LoadingState } from '@/components/FetchStates';
-import { TrapSourceNetworks } from './trapForwarding/TrapSourceNetworks';
 import { modalStyles, RequiredMark, styles } from './crudStyles';
 
 interface TrapForwardingRule {
@@ -760,8 +759,6 @@ export function TrapForwardingRuleList() {
       </div>
 
       {totalPages > 1 && <div style={styles.pagination}><button style={styles.pageBtn} disabled={page <= 1} onClick={() => { resetDeliveryPolling(); setPage(previous => previous - 1); }}>{t('common.prev')}</button><span style={styles.pageInfo}>{t('trap_forwarding_rules.page_of', { page, total: totalPages })}</span><button style={styles.pageBtn} disabled={page >= totalPages} onClick={() => { resetDeliveryPolling(); setPage(previous => previous + 1); }}>{t('common.next')}</button></div>}
-
-      {user?.is_install_operator === true && <TrapSourceNetworks />}
 
       {showForm && <RuleForm initial={{}} {...formProps} onSave={body => createMutation.mutate(body)} onClose={() => { createMutation.reset(); setShowForm(false); }} saving={createMutation.isPending} saveError={createMutation.isError ? t('trap_forwarding_rules.create_error') : null} editMode={false} />}
       {editing && <RuleForm initial={editing} {...formProps} onSave={body => updateMutation.mutate({ id: editing.id, body })} onClose={() => { updateMutation.reset(); setEditing(null); }} saving={updateMutation.isPending} saveError={updateMutation.isError ? t('trap_forwarding_rules.update_error') : null} editMode />}

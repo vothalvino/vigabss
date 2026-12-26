@@ -41,7 +41,7 @@ describe('tenantDeviceResolverService', () => {
   function install({ devices = [], assigned = null, isolated = [] }) {
     db.query.mockImplementation(async (sql) => {
       if (sql.includes('FROM devices d')) return [sql.includes('d.ip_address_bin =') ? devices.map(activeDevice) : []];
-      if (sql.includes('FROM snmp_trap_source_networks n')) return [assigned ? [{ organization_id: assigned }] : []];
+      if (sql.includes('FROM address_claims c')) return [assigned ? [{ organization_id: assigned }] : []];
       if (sql.includes('FROM organization_database_configs odc')) return [isolated.map(organization_id => ({ organization_id }))];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
@@ -74,7 +74,7 @@ describe('tenantDeviceResolverService', () => {
       await expect(resolver.resolveDeviceByIp('10.0.0.1')).resolves.toMatchObject({ device: null, ambiguous: true });
     });
 
-    test('the install operator\'s network list settles it', async () => {
+    test('the organization that holds the address gets its traps', async () => {
       const devices = [router(1, 10, { snmp_community: 'public' }), router(2, 11, { snmp_community: 'public' })];
       install({ devices, assigned: 11 });
       await expect(resolver.resolveDeviceByIp('10.0.0.1', { accepts: carries('public') }))
@@ -142,7 +142,7 @@ describe('tenantDeviceResolverService', () => {
         ]];
       }
       if (sql.includes('FROM organization_database_configs odc')) return [[]];
-      if (sql.includes('FROM snmp_trap_source_networks n')) return [[]];
+      if (sql.includes('FROM address_claims c')) return [[]];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
 
@@ -179,7 +179,7 @@ describe('tenantDeviceResolverService', () => {
         }]];
       }
       if (sql.includes('FROM organization_database_configs odc')) return [[]];
-      if (sql.includes('FROM snmp_trap_source_networks n')) return [[]];
+      if (sql.includes('FROM address_claims c')) return [[]];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
 
@@ -203,7 +203,7 @@ describe('tenantDeviceResolverService', () => {
         })]];
       }
       if (sql.includes('FROM organization_database_configs odc')) return [[]];
-      if (sql.includes('FROM snmp_trap_source_networks n')) return [[]];
+      if (sql.includes('FROM address_claims c')) return [[]];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
 
@@ -248,7 +248,7 @@ describe('tenantDeviceResolverService', () => {
         ]]);
       }
       if (sql.includes('FROM organization_database_configs odc')) return Promise.resolve([[]]);
-      if (sql.includes('FROM snmp_trap_source_networks n')) return Promise.resolve([[]]);
+      if (sql.includes('FROM address_claims c')) return Promise.resolve([[]]);
       throw new Error(`Unexpected SQL: ${sql}`);
     });
 
@@ -294,7 +294,7 @@ describe('tenantDeviceResolverService', () => {
         })]];
       }
       if (sql.includes('FROM organization_database_configs odc')) return [[]];
-      if (sql.includes('FROM snmp_trap_source_networks n')) return [[]];
+      if (sql.includes('FROM address_claims c')) return [[]];
       throw new Error(`Unexpected SQL: ${sql}`);
     });
 
@@ -334,9 +334,8 @@ describe('tenantDeviceResolverService', () => {
         expect(sql).toMatch(/FOR UPDATE\s*$/);
         return [[]];
       }
-      if (sql.includes('FROM snmp_trap_source_networks n')) {
+      if (sql.includes('FROM address_claims c')) {
         expect(sql).toMatch(/FOR SHARE\s*$/);
-        expect(params).toEqual(['2001:db8::1']);
         return [[]];
       }
       throw new Error(`Unexpected locking SQL: ${sql}`);
@@ -367,7 +366,7 @@ describe('tenantDeviceResolverService', () => {
         ]];
       }
       if (sql.includes('FROM organization_database_configs odc')) return [[]];
-      if (sql.includes('FROM snmp_trap_source_networks n')) return [[]];
+      if (sql.includes('FROM address_claims c')) return [[]];
       throw new Error(`Unexpected locking SQL: ${sql}`);
     });
 

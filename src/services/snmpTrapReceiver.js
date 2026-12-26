@@ -349,21 +349,15 @@ function credentialsOf(rows) {
  * the credentials of the devices that have it, so an SNMPv3 user name one
  * organization uses never affects another's. `communities` and `users` are
  * all of them together, for a receiver whose socket cannot be watched.
- * Devices outside the network the install operator gave their address to, and
- * those of organizations with their own database, are left out.
+ * Devices whose address another organization holds, and those of organizations
+ * with their own database, are left out.
  */
 async function loadTrapCredentials() {
   const [rows] = await db.query(
     `SELECT d.organization_id, d.ip_address,
             d.snmp_community, d.snmp_trap_community, d.snmp_v3_security_name,
             d.snmp_v3_auth_protocol, d.snmp_v3_auth_key_encrypted,
-            d.snmp_v3_priv_protocol, d.snmp_v3_priv_key_encrypted,
-            (SELECT n.organization_id
-               FROM snmp_trap_source_networks n
-               JOIN organizations no ON no.id = n.organization_id AND no.deleted_at IS NULL
-              WHERE INET_ATON(d.ip_address) BETWEEN n.first_ip AND n.last_ip
-              ORDER BY n.prefix_length DESC
-              LIMIT 1) AS assigned_organization_id
+            d.snmp_v3_priv_protocol, d.snmp_v3_priv_key_encrypted
        FROM devices d
        JOIN organizations o
          ON o.id = d.organization_id
@@ -374,8 +368,11 @@ async function loadTrapCredentials() {
         AND (d.snmp_community IS NOT NULL OR d.snmp_trap_community IS NOT NULL
              OR d.snmp_v3_auth_key_encrypted IS NOT NULL)`,
   );
-  const usable = rows.filter(row => !row.assigned_organization_id
-    || Number(row.assigned_organization_id) === Number(row.organization_id));
+  const holderOf = await require('./addressRegistryService').loadHolders();
+  const usable = rows.filter((row) => {
+    const holder = holderOf(row.ip_address);
+    return holder === null || holder === Number(row.organization_id);
+  });
   const rowsBySource = new Map();
   for (const row of usable) {
     const address = normalizeIpAddress(row.ip_address);

@@ -3,9 +3,11 @@
 // =============================================================================
 
 const BaseModel = require('./BaseModel');
+const holdsAddresses = require('./holdsAddresses');
 const db = require('../config/database');
+const addressRegistry = require('../services/addressRegistryService');
 
-class Nas extends BaseModel {
+class Nas extends holdsAddresses(BaseModel, 'nas') {
   static get tableName() { return 'nas'; }
 
   static get fillable() {
@@ -39,7 +41,13 @@ class Nas extends BaseModel {
    * one ISP can never restore another's row. `data.organization_id` is injected
    * by crudController.create. Distinct from POST /:id/restore (restore by known id).
    */
-  static async createOrRestore(data) {
+  static createOrRestore(data) {
+    return addressRegistry.guard({
+      source: 'nas', organizationId: data.organization_id, row: data, write: () => this.insertOrRevive(data),
+    });
+  }
+
+  static async insertOrRevive(data) {
     const ip = data.ip_address;
     const orgId = data.organization_id ?? null;
     if (ip && orgId !== null) {
@@ -66,7 +74,8 @@ class Nas extends BaseModel {
         if (result.affectedRows > 0) return this.findById(id, orgId);
       }
     }
-    return super.create(data);
+    // Not super.create: createOrRestore already registers the address.
+    return BaseModel.create.call(this, data);
   }
 }
 

@@ -3,8 +3,9 @@
 // =============================================================================
 
 const BaseModel = require('./BaseModel');
+const holdsAddresses = require('./holdsAddresses');
 
-class Device extends BaseModel {
+class Device extends holdsAddresses(BaseModel, 'device') {
   static get tableName() { return 'devices'; }
 
   static get fillable() {

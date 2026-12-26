@@ -337,6 +337,9 @@ async function dispatchTask(taskName, organizationId) {
       return inEveryDatabase(taskName, organizationId, orgId => radiusService.kickDuplicateSessions(orgId));
     case 'check_pool_utilization': {
       const poolUtilizationService = require('./poolUtilizationService');
+      // The same task keeps the register of who has which address complete.
+      await require('./addressRegistryService').reconcile()
+        .catch(err => logger.warn({ err: err.message }, 'Address register could not be checked'));
       return poolUtilizationService.checkAllPoolUtilization();
     }
     case 'scan_auth_failures': {

@@ -49,32 +49,25 @@ nothing. Only bounded in-process counters record the drop.
 
 ### More than one organization
 
-Organizations edit their own device records and may use the same private
-addresses, so the source address alone never decides whose trap it is:
+An address belongs to one organization: the first to register it (**IP
+addresses → Networks**). Pools, devices, routers and the networks routed
+through a router's tunnel are registered when they are saved, and another
+organization that tries to use one of those addresses is told that it is
+already in use.
 
-1. **One organization has a device with that address.** The trap is checked
-   against that device's credential.
-2. **Several organizations have one.** The trap goes to the organization whose
-   device has the community or SNMPv3 user it carries. Each sender is checked
-   only against the credentials of devices with its own address, so two
-   organizations may use the same SNMPv3 user name with different keys.
-3. **The credential matches in more than one organization.** VigaBSS never
-   guesses: the traps are dropped until the install operator decides, or one
-   organization changes its community.
+- A trap from an address an organization holds goes to that organization, and
+  is checked against its device's credential.
+- Customers' own equipment is not registered, because many customers have the
+  same private address. If devices of several organizations have the address,
+  the trap goes to the one whose community or SNMPv3 user it carries. If that
+  matches in more than one, VigaBSS never guesses: the trap is dropped.
 
-The install operator decides on **Network → Trap Forwarding Rules**, under
-*Traps when organizations share addresses*. It lists the addresses whose traps
-are being dropped, and lets the operator say which organization a network
-belongs to. Traps from a listed network only ever go to that organization, and
-the narrowest network wins. Nobody else sees this list. The same SNMPv3 user
-name with different keys on the *same* address also needs an entry.
+Each sender is checked only against the credentials of devices with its own
+address, so two organizations may use the same SNMPv3 user name with different
+keys. Suspended and deleted organizations receive no traps.
 
-An organization can still stop another's traps by registering the same address
-*and* the same credential. Listing each organization's management networks
-prevents that.
-
-Suspended and deleted organizations receive no traps and do not get in the way
-of the others.
+An organization that registered an address by mistake can remove it. The
+install operator can also release it, on the same page.
 
 ### Organizations with their own database
 
@@ -352,8 +345,8 @@ permission-scoped SNMP Traps page instead.
 - **Trap appears but is not forwarded:** confirm the device source IP maps to
   one active VigaBSS device, the rule is enabled, and all filled match fields
   match the stored type/source/OID.
-- **Two organizations share an address and a credential:** the install operator
-  sees the address on the Trap Forwarding page and must say whose network it is.
+- **The address belongs to another organization:** IP addresses → Networks
+  lists the organization's records whose addresses it does not hold.
 - **The organization has its own database:** traps are not available to it. Do
   not work around this by copying its devices into the shared database.
 - **Needs attention:** the legacy rule has no destination or more than one.

@@ -219,7 +219,7 @@ describe('SNMP trap listener deployment boundary', () => {
     expect(guide).toMatch(
       /Organizations with their own database[\s\S]*Traps are not available[\s\S]*Other organizations are unaffected/i,
     );
-    expect(guide).toMatch(/never\s+guesses: the traps are dropped until the install operator decides/);
+    expect(guide).toMatch(/never\s+guesses: the trap is dropped/);
     expect(guide).toMatch(/irreversibly clears those legacy values/i);
     expect(guide).toMatch(/rotate the secret/i);
     expect(guide).toMatch(/URL column itself is not application-encrypted/i);

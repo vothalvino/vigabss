@@ -628,39 +628,49 @@ async function confirmRoutes(nas, { subnets: requested }) {
   }
 
   // ── Overlap guard + persist, under a lock on the live tunnel rows ──────────
-  const conn = await db.getConnection();
-  try {
-    await conn.beginTransaction();
-    const [liveTunnels] = await conn.query(
-      'SELECT id, tunnel_address, routed_subnets FROM nas_wg_tunnels WHERE deleted_at IS NULL FOR UPDATE',
-    );
-    const taken = [];
-    if (config.wireguard.serverSubnet) taken.push(config.wireguard.serverSubnet);
-    for (const other of liveTunnels) {
-      if (Number(other.id) === Number(tunnel.id)) continue;
-      if (other.tunnel_address) taken.push(`${String(other.tunnel_address).split('/')[0]}/32`);
-      taken.push(...storedRoutedSubnets(other.routed_subnets));
-    }
-    for (const cidr of subnets) {
-      // Never name the other tunnel: it may belong to another organization.
-      if (taken.some(t => overlapsSubnet(t, cidr))) {
-        throw new ConflictError(`${cidr} overlaps a network already routed through the WireGuard hub`);
+  const store = async () => {
+    const conn = await db.getConnection();
+    try {
+      await conn.beginTransaction();
+      const [liveTunnels] = await conn.query(
+        'SELECT id, tunnel_address, routed_subnets FROM nas_wg_tunnels WHERE deleted_at IS NULL FOR UPDATE',
+      );
+      const taken = [];
+      if (config.wireguard.serverSubnet) taken.push(config.wireguard.serverSubnet);
+      for (const other of liveTunnels) {
+        if (Number(other.id) === Number(tunnel.id)) continue;
+        if (other.tunnel_address) taken.push(`${String(other.tunnel_address).split('/')[0]}/32`);
+        taken.push(...storedRoutedSubnets(other.routed_subnets));
       }
-    }
-    record('overlap-check', subnets.length ? 'ok' : 'skipped',
-      subnets.length ? 'No overlap with the hub or other tunnels' : 'No subnets to check');
+      for (const cidr of subnets) {
+        // Never name the other tunnel: it may belong to another organization.
+        if (taken.some(t => overlapsSubnet(t, cidr))) {
+          throw new ConflictError(`${cidr} overlaps a network already routed through the WireGuard hub`);
+        }
+      }
+      record('overlap-check', subnets.length ? 'ok' : 'skipped',
+        subnets.length ? 'No overlap with the hub or other tunnels' : 'No subnets to check');
 
-    await conn.query(
-      'UPDATE nas_wg_tunnels SET routed_subnets = ?, updated_at = NOW() WHERE id = ?',
-      [JSON.stringify(subnets), tunnel.id],
-    );
-    await conn.commit();
-  } catch (err) {
-    await conn.rollback().catch(() => {});
-    throw err;
-  } finally {
-    conn.release();
-  }
+      await conn.query(
+        'UPDATE nas_wg_tunnels SET routed_subnets = ?, updated_at = NOW() WHERE id = ?',
+        [JSON.stringify(subnets), tunnel.id],
+      );
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback().catch(() => {});
+      throw err;
+    } finally {
+      conn.release();
+    }
+  };
+  await require('./addressRegistryService').guard({
+    source: 'tunnel',
+    organizationId: nas.organization_id ?? null,
+    row: { routed_subnets: subnets },
+    old: { routed_subnets: tunnel.routed_subnets },
+    write: store,
+    idOf: () => tunnel.id,
+  });
   record('store-subnets', 'ok', `Stored ${subnets.length} subnet(s) in nas_wg_tunnels`);
 
   // ── Re-sync host-side peer (tunnelIp/32 + all confirmed subnets) ───────────

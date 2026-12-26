@@ -3,15 +3,14 @@
 // Organizations edit their own device records and may use the same private
 // addresses, so an address alone never settles whose trap it is. In order:
 //
-//   1. The install operator's list (snmp_trap_source_networks). A source in a
-//      listed network belongs to that organization and to no other.
-//   2. Otherwise the credential. When devices of several organizations have
-//      the address, the trap goes to the one whose community or SNMPv3 user it
-//      carries (`accepts`). If two of them accept it, nothing is stored.
+//   1. The address register (addressRegistryService): a source in a range one
+//      organization holds is that organization's and nobody else's.
+//   2. Otherwise the credential. Customer equipment is not registered, and may
+//      have the same address in several organizations; the trap goes to the one
+//      whose community or SNMPv3 user it carries (`accepts`). If two of them
+//      accept it, nothing is stored.
 //
-// So registering another organization's address neither receives its traps nor
-// stops them, unless the credential is copied too; the operator's list settles
-// that case. Within one organization an address must identify one live device.
+// Within one organization an address must identify one live device.
 //
 // An organization with its own database takes no part: its devices are in that
 // database, traps are stored in the primary, and the rows left in the primary
@@ -27,6 +26,7 @@
 const db = require('../config/database');
 const logger = require('../utils/logger').child({ service: 'tenantDeviceResolver' });
 const { normalizeIpAddress } = require('../utils/ipAddress');
+const { holderOf } = require('./addressRegistryService');
 
 const ISOLATED_UNSUPPORTED_REASON = 'isolated_tenant_attribution_unsupported';
 
@@ -43,20 +43,6 @@ async function isolatedAmong(organizationIds, exec = db.query, { lock = false } 
     ids,
   );
   return new Set(rows.map(row => Number(row.organization_id)));
-}
-
-/** The organization the install operator gave this address's network to, or null. */
-async function assignedOrganization(ipAddress, exec = db.query, { lock = false } = {}) {
-  const [rows] = await exec(
-    `SELECT n.organization_id
-       FROM snmp_trap_source_networks n
-       JOIN organizations o ON o.id = n.organization_id AND o.deleted_at IS NULL
-      WHERE INET_ATON(?) BETWEEN n.first_ip AND n.last_ip
-      ORDER BY n.prefix_length DESC
-      LIMIT 1${lock ? ' FOR SHARE' : ''}`,
-    [ipAddress],
-  );
-  return rows[0] ? Number(rows[0].organization_id) : null;
 }
 
 async function sharedMatches(ipAddress, exec = db.query, { lock = false } = {}) {
@@ -123,22 +109,22 @@ async function resolveWithExecutor(value, exec, { lock = false, accepts = null, 
   const total = rows.length;
   if (total === 0) return unresolved('source_ip_not_registered', 0);
 
-  const assigned = await assignedOrganization(ipAddress, exec, { lock });
+  const holder = await holderOf(ipAddress, exec, { lock });
   const isolated = await isolatedAmong(
-    [...rows.map(row => row.organization_id), ...(assigned === null ? [] : [assigned])], exec, { lock },
+    [...rows.map(row => row.organization_id), ...(holder === null ? [] : [holder])], exec, { lock },
   );
-  if (assigned !== null && isolated.has(assigned)) {
+  if (holder !== null && isolated.has(holder)) {
     return unresolved(ISOLATED_UNSUPPORTED_REASON, total, { incomplete: true });
   }
   const owned = rows.filter(row => row.organization_id !== null
     && !isolated.has(Number(row.organization_id))
-    && (assigned === null || Number(row.organization_id) === assigned));
+    && (holder === null || Number(row.organization_id) === holder));
   const live = owned.filter(row => isLive(row) && ownerIsActive(row));
 
   if (live.length === 0) {
     if (owned.some(isLive)) return unresolved('source_owner_inactive', total);
     if (owned.length) return unresolved('source_device_archived', total);
-    if (assigned !== null) return unresolved('source_network_of_other_organization', total);
+    if (holder !== null) return unresolved('source_network_of_other_organization', total);
     if (isolated.size) return unresolved(ISOLATED_UNSUPPORTED_REASON, total, { incomplete: true });
     return unresolved('source_ip_not_registered', total);
   }
@@ -187,8 +173,8 @@ async function lockSharedDeviceByIp(value, exec, { accepts = null, expected = nu
   return resolveWithExecutor(value, exec, { lock: true, accepts, expected });
 }
 
-// Called by device CRUD and by the operator's network list. No positive routing result or isolated-tenant
-// connection is cached by this service; listeners (the trap receiver's
+// Called by device CRUD and when the address register changes. No positive
+// routing result or isolated-tenant connection is cached by this service; listeners (the trap receiver's
 // credential set, NET-24) reload what they derive from devices.
 const routingChangeListeners = new Set();
 function onDeviceRoutingChange(listener) {

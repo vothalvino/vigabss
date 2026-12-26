@@ -2,9 +2,9 @@
 // =============================================================================
 // SNMP traps with more than one organization — real UDP, real database
 // =============================================================================
-// Two organizations have a device at the same address. The running receiver
-// must give each trap to the organization whose credential it carries, drop
-// what it cannot tell apart, and follow the install operator's network list.
+// The running receiver gives a trap to the organization that holds the address
+// it came from. Customer equipment is not registered, so there the trap's own
+// credential decides, and what it cannot tell apart is dropped.
 //
 // Runs only in CI's db-integration job (DB_INTEGRATION=1).
 // =============================================================================
@@ -30,18 +30,16 @@ async function unusedUdpPort() {
 describeDb('SNMP traps with more than one organization', () => {
   const snmp = require('net-snmp');
   let db;
-  let app;
-  let request;
   let receiver;
+  let registry;
   let encrypt;
-  let operator;
-  let first;
+  const customers = {};
   let port;
 
   async function setDevice(org, fields) {
     const values = {
       snmp_community: null, snmp_v3_security_name: null, snmp_v3_auth_protocol: 'sha',
-      snmp_v3_auth_key_encrypted: null, ...fields,
+      snmp_v3_auth_key_encrypted: null, client_id: customers[org], ...fields,
     };
     for (const key of ['snmp_community', 'snmp_v3_auth_key_encrypted']) {
       if (values[key]) values[key] = encrypt(values[key]);
@@ -78,9 +76,6 @@ describeDb('SNMP traps with more than one organization', () => {
     name, level: snmp.SecurityLevel.authNoPriv, authProtocol: snmp.AuthProtocols.sha, authKey,
   }, { trapPort: port, retries: 0, timeout: 1000 }));
 
-  const networks = (method, path = '', token = operator.token) => request(app)[method](`/api/v1/trap-source-networks${path}`)
-    .set('Authorization', `Bearer ${token}`);
-
   beforeAll(async () => {
     relaxLimits();
     port = await unusedUdpPort();
@@ -90,13 +85,12 @@ describeDb('SNMP traps with more than one organization', () => {
     });
     db = require('../../../src/config/database');
     ({ encrypt } = require('../../../src/utils/encryption'));
-    first = await createOrgAdmin(db, FIRST, 'TRAPONE');
-    operator = await createOrgAdmin(db, SECOND, 'TRAPTWO');
-    await createOrgAdmin(db, ISOLATED, 'TRAPISO');
-    await db.query('UPDATE users SET is_install_operator = 1 WHERE id = ?', [operator.userId]);
-    await db.query('UPDATE users SET is_install_operator = 0 WHERE id = ?', [first.userId]);
-    app = require('../../../src/app');
-    request = require('supertest');
+    for (const org of [FIRST, SECOND, ISOLATED]) {
+      await createOrgAdmin(db, org, `TRAP${org}`);
+      const [client] = await db.query("INSERT INTO clients (organization_id, name, locale) VALUES (?, 'Customer', 'global')", [org]);
+      customers[org] = client.insertId;
+    }
+    registry = require('../../../src/services/addressRegistryService');
     receiver = require('../../../src/services/snmpTrapReceiver');
     await receiver.start();
   }, 120000);
@@ -108,14 +102,14 @@ describeDb('SNMP traps with more than one organization', () => {
 
   beforeEach(async () => {
     await db.query('DELETE FROM snmp_traps WHERE organization_id IN (?, ?, ?)', [FIRST, SECOND, ISOLATED]);
-    await db.query('DELETE FROM snmp_trap_source_networks');
+    await db.query('DELETE FROM devices WHERE organization_id IN (?, ?, ?)', [FIRST, SECOND, ISOLATED]);
   });
 
   test('the receiver is ready beside other organizations', () => {
     expect(receiver.getStatus()).toMatchObject({ ready: true, attribution_ready: true, attribution_reason: null });
   });
 
-  test('one address, two communities: each organization gets its own', async () => {
+  test('customer equipment on one address, two communities: each organization gets its own', async () => {
     await setDevice(FIRST, { snmp_community: 'alpha-community' });
     await setDevice(SECOND, { snmp_community: 'beta-community' });
     await receiver.refreshTrapCredentials();
@@ -127,43 +121,31 @@ describeDb('SNMP traps with more than one organization', () => {
     expect(await stored()).toEqual({ [FIRST]: 1, [SECOND]: 2 });
   });
 
-  test('one address and one community: dropped, shown to the operator, settled by the list', async () => {
+  test('customer equipment with one address and one community: dropped, never guessed', async () => {
     await setDevice(FIRST, { snmp_community: 'same-community' });
     await setDevice(SECOND, { snmp_community: 'same-community' });
     await receiver.refreshTrapCredentials();
     await sendCommunity('same-community');
     expect(await stored()).toEqual({});
+  });
 
-    const listed = await networks('get');
-    expect(listed.status).toBe(200);
-    expect(listed.body.data.clashes).toEqual([{
-      address: '127.0.0.1',
-      organizations: expect.arrayContaining([
-        expect.objectContaining({ id: FIRST }), expect.objectContaining({ id: SECOND }),
-      ]),
-    }]);
-
-    // The product refuses to list loopback, which is where this test sends from.
-    expect((await networks('post').send({ cidr: '127.0.0.0/8', organization_id: FIRST })).status).toBe(422);
-    const [row] = await db.query(
-      `INSERT INTO snmp_trap_source_networks (organization_id, cidr, first_ip, last_ip, prefix_length)
-       VALUES (?, '127.0.0.0/8', INET_ATON('127.0.0.0'), INET_ATON('127.255.255.255'), 8)`, [FIRST],
+  test('an address one organization holds: its traps, whatever anyone else copied', async () => {
+    // Loopback is nobody's in the product, and it is where this test sends from.
+    await setDevice(FIRST, { snmp_community: 'same-community', client_id: null });
+    await setDevice(SECOND, { snmp_community: 'same-community' });
+    const bytes = Buffer.from('00000000000000000000ffff7f000001', 'hex');
+    const [claim] = await db.query(
+      "INSERT INTO address_claims (organization_id, cidr, first_ip, last_ip, source) VALUES (?, '127.0.0.1/32', ?, ?, 'network')",
+      [FIRST, bytes, bytes],
     );
-    require('../../../src/services/tenantDeviceResolverService').invalidateDeviceRoutingCache();
-    await receiver.refreshTrapCredentials();
-    await sendCommunity('same-community');
-    expect(await stored()).toEqual({ [FIRST]: 1 });
-    expect((await networks('get')).body.data.clashes).toEqual([]);
-
-    // A narrower network of the other organization wins.
-    await db.query(
-      `INSERT INTO snmp_trap_source_networks (organization_id, cidr, first_ip, last_ip, prefix_length)
-       VALUES (?, '127.0.0.1/32', INET_ATON('127.0.0.1'), INET_ATON('127.0.0.1'), 32)`, [SECOND],
-    );
-    await receiver.refreshTrapCredentials();
-    await sendCommunity('same-community');
-    expect(await stored()).toEqual({ [FIRST]: 1, [SECOND]: 1 });
-    expect((await networks('delete', `/${row.insertId}`)).status).toBe(204);
+    try {
+      expect(await registry.holderOf('127.0.0.1')).toBe(FIRST);
+      await receiver.refreshTrapCredentials();
+      await sendCommunity('same-community');
+      expect(await stored()).toEqual({ [FIRST]: 1 });
+    } finally {
+      await db.query('DELETE FROM address_claims WHERE id = ?', [claim.insertId]);
+    }
   });
 
   test('an SNMPv3 user of another address does not disturb the same name here', async () => {
@@ -179,7 +161,6 @@ describeDb('SNMP traps with more than one organization', () => {
   test('an organization with its own database neither receives nor blocks', async () => {
     await setDevice(FIRST, { snmp_community: 'same-community' });
     await setDevice(ISOLATED, { snmp_community: 'same-community' });
-    await db.query('DELETE FROM devices WHERE organization_id = ?', [SECOND]);
     await db.query(
       "INSERT INTO organization_database_configs (organization_id, isolation_mode) VALUES (?, 'isolated')", [ISOLATED],
     );
@@ -187,25 +168,8 @@ describeDb('SNMP traps with more than one organization', () => {
       await receiver.refreshTrapCredentials();
       await sendCommunity('same-community');
       expect(await stored()).toEqual({ [FIRST]: 1 });
-      const refused = await networks('post').send({ cidr: '10.50.0.0/16', organization_id: ISOLATED });
-      expect(refused.status).toBe(422);
-      expect(refused.body.error.code).toBe('ISOLATED_ORGANIZATION');
     } finally {
       await db.query('DELETE FROM organization_database_configs WHERE organization_id = ?', [ISOLATED]);
     }
-  });
-
-  test('only the install operator manages the list', async () => {
-    expect((await networks('get', '', first.token)).status).toBe(403);
-    expect((await networks('post', '', first.token).send({ cidr: '10.60.0.0/16', organization_id: FIRST })).status).toBe(403);
-
-    const added = await networks('post').send({ cidr: '10.60.0.0/16', organization_id: FIRST });
-    expect(added.status).toBe(201);
-    expect(added.body.data).toMatchObject({ cidr: '10.60.0.0/16', organization_id: FIRST });
-    expect((await networks('post').send({ cidr: '10.60.0.0/16', organization_id: SECOND })).status).toBe(409);
-    expect((await networks('post').send({ cidr: 'nonsense', organization_id: FIRST })).status).toBe(422);
-    expect((await networks('post').send({ cidr: '10.61.0.0/16', organization_id: 1 })).status).toBeGreaterThanOrEqual(400);
-    expect((await networks('delete', `/${added.body.data.id}`)).status).toBe(204);
-    expect((await networks('get')).body.data.networks).toEqual([]);
   });
 });
