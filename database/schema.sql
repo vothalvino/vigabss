@@ -2904,7 +2904,7 @@ INSERT INTO snmp_profiles
     (organization_id, is_system, name, manufacturer, model_pattern, device_type,
      snmp_version, poll_interval_sec, is_default, description)
 SELECT NULL, TRUE, 'Mimosa C5x', 'Mimosa', '%C5x%', NULL, 'v2c', 60, FALSE,
-       'Mimosa C5x radios, point-to-point or as a client. Same entries as the C5c profile (Mimosa product MIB plus IF-MIB/IF-X-MIB); not yet confirmed on a C5x.'
+       'Mimosa C5x radios, point-to-point or as a client. Same entries as the C5c profile (Mimosa product MIB plus IF-MIB/IF-X-MIB). Not yet confirmed on a C5x.'
 FROM DUAL
 WHERE NOT EXISTS (
     SELECT 1 FROM snmp_profiles
