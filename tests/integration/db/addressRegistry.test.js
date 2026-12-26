@@ -32,8 +32,9 @@ describeDb('an address belongs to one organization', () => {
   const refused = (res, cidr) => {
     expect(res.status).toBe(409);
     expect(JSON.stringify(res.body)).toContain(`${cidr} is already in use`);
-    // Nothing about whose it is.
-    expect(JSON.stringify(res.body)).not.toMatch(/ADDR99|Pool |994\d/);
+    // Nothing about whose it is. The request id is random and may hold any digits.
+    const { requestId: _requestId, ...error } = res.body.error;
+    expect(JSON.stringify({ ...res.body, error })).not.toMatch(/ADDR99|Pool |994\d/);
   };
 
   beforeAll(async () => {
