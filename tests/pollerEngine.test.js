@@ -170,6 +170,44 @@ describe('pollerEngine', () => {
   // =========================================================================
   // pollWithConfig
   // =========================================================================
+  describe('pollWithConfig() keeps to the interval', () => {
+    afterEach(() => jest.useRealTimers());
+
+    // Run the scheduler's ticks for `minutes`, with polls that take
+    // `pollSeconds`, and return the minutes the device was read on.
+    async function minutesRead({ interval, minutes, pollSeconds, early = 0 }) {
+      const start = Date.parse('2026-12-01T12:00:00Z');
+      jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+      const device = { id: 1, ip_address: '10.0.0.1', snmp_profile_id: 1, last_polled_at: null };
+      const read = [];
+      for (let minute = 0; minute < minutes; minute += 1) {
+        const tick = start + minute * 60_000 - early;
+        jest.setSystemTime(tick);
+        db.query
+          .mockResolvedValueOnce([[{ ...device }]])
+          .mockResolvedValueOnce([[{ poll_interval_sec: interval }]]);
+        deviceStatusService.recordPollResult.mockImplementation(async () => {
+          read.push(minute);
+          // DATETIME: whole seconds.
+          device.last_polled_at = new Date(Math.floor((tick + pollSeconds * 1000) / 1000) * 1000);
+        });
+        await pollerEngine.pollWithConfig();
+      }
+      return read;
+    }
+
+    test.each([
+      ['1 minute', 60, 2, 0, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]],
+      ['1 minute, a device that takes 40 s to answer', 60, 40, 0, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]],
+      ['1 minute, a timer that fires slightly early', 60, 2, 5, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]],
+      ['5 minutes', 300, 2, 0, [0, 5, 10]],
+      ['90 seconds: the next full minute after it', 90, 2, 0, [0, 2, 4, 6, 8, 10]],
+      ['30 seconds: no more than once a minute', 30, 2, 0, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]],
+    ])('%s', async (_name, interval, pollSeconds, early, expected) => {
+      expect(await minutesRead({ interval, minutes: 12, pollSeconds, early })).toEqual(expected);
+    });
+  });
+
   describe('pollWithConfig()', () => {
     const dueDevice = {
       id: 1, ip_address: '10.0.0.1', snmp_community: 'public', snmp_version: '2c',
