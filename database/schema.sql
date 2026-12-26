@@ -2738,7 +2738,15 @@ JOIN (
     -- memory_usage: hrStorageUsed/hrStorageSize RAM-row ratio, re-seeded by
     -- migration 401 -- see the Generic IF-MIB block above for why.
     SELECT '1.3.6.1.2.1.25.2.3.1.6',               'memory_usage',                'Memory Used % (hrStorageTable RAM row)', 'gauge', TRUE, FALSE, NULL, 60 UNION ALL
-    SELECT '1.3.6.1.4.1.14988.1.1.1.2.1.3',        'signal_strength',             'RouterOS Wireless Signal (dBm)', 'gauge',   FALSE, FALSE, NULL, 70
+    SELECT '1.3.6.1.4.1.14988.1.1.1.2.1.3',        'signal_strength',             'RouterOS Wireless Signal (dBm)', 'gauge',   TRUE,  TRUE,  NULL, 70 UNION ALL
+    -- Entries and scaling from MIKROTIK-MIB, corrected by migration 079.
+    SELECT '1.3.6.1.4.1.14988.1.1.1.3.1.9',        'noise_floor_dbm',             'RouterOS Noise Floor (dBm)',     'gauge',   TRUE,  TRUE,  NULL, 80 UNION ALL
+    SELECT '1.3.6.1.4.1.14988.1.1.1.3.1.10',       'ccq_pct',                     'RouterOS CCQ (%)',               'gauge',   TRUE,  TRUE,  NULL, 90 UNION ALL
+    SELECT '1.3.6.1.4.1.14988.1.1.1.2.1.8',        'tx_rate_mbps',                'RouterOS Tx Rate (Mbps)',        'gauge',   TRUE,  TRUE,  'value / 1000000', 100 UNION ALL
+    SELECT '1.3.6.1.4.1.14988.1.1.1.2.1.9',        'rx_rate_mbps',                'RouterOS Rx Rate (Mbps)',        'gauge',   TRUE,  TRUE,  'value / 1000000', 110 UNION ALL
+    SELECT '1.3.6.1.4.1.14988.1.1.3.10.0',         'temperature_c',               'RouterOS Temperature (C)',       'gauge',   FALSE, FALSE, 'value / 10', 120 UNION ALL
+    SELECT '1.3.6.1.4.1.14988.1.1.3.8.0',          'voltage_mv',                  'RouterOS Voltage (mV)',          'gauge',   FALSE, FALSE, 'value * 100', 130 UNION ALL
+    SELECT '1.3.6.1.4.1.14988.1.1.3.17.0',         'fan_speed_rpm',               'RouterOS Fan Speed (RPM)',       'gauge',   FALSE, FALSE, NULL, 140
 ) o
 WHERE p.name = 'MikroTik RouterOS';
 
@@ -2890,6 +2898,26 @@ WHERE p.name = 'Mimosa C5c PTP'
   AND p.organization_id IS NULL
   AND p.is_system = TRUE
   AND p.deleted_at IS NULL;
+
+-- Mimosa C5x (migration 079): the C5c entries under a profile of its own.
+INSERT INTO snmp_profiles
+    (organization_id, is_system, name, manufacturer, model_pattern, device_type,
+     snmp_version, poll_interval_sec, is_default, description)
+SELECT NULL, TRUE, 'Mimosa C5x', 'Mimosa', '%C5x%', NULL, 'v2c', 60, FALSE,
+       'Mimosa C5x radios, point-to-point or as a client. Same entries as the C5c profile (Mimosa product MIB plus IF-MIB/IF-X-MIB). Not yet confirmed on a C5x.'
+FROM DUAL
+WHERE NOT EXISTS (
+    SELECT 1 FROM snmp_profiles
+    WHERE organization_id IS NULL AND is_system = TRUE
+      AND name = 'Mimosa C5x' AND deleted_at IS NULL
+);
+INSERT IGNORE INTO snmp_profile_oids
+    (profile_id, oid, metric_column, label, oid_type, is_per_interface, aggregate, transform, sort_order)
+SELECT c5x.id, o.oid, o.metric_column, o.label, o.oid_type, o.is_per_interface, o.aggregate, o.transform, o.sort_order
+FROM snmp_profiles c5x
+JOIN snmp_profiles c5c ON c5c.name = 'Mimosa C5c PTP' AND c5c.organization_id IS NULL AND c5c.is_system = TRUE
+JOIN snmp_profile_oids o ON o.profile_id = c5c.id AND o.deleted_at IS NULL
+WHERE c5x.name = 'Mimosa C5x' AND c5x.organization_id IS NULL AND c5x.is_system = TRUE;
 
 -- Tarana Wireless OIDs
 INSERT IGNORE INTO snmp_profile_oids

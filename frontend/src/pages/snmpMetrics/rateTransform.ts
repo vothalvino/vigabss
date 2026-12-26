@@ -10,6 +10,9 @@
 //   - A negative delta (counter wrap, or the device rebooted and reset its
 //     counters) becomes a `null` gap — NEVER a fabricated/absolute-valued
 //     rate. A gap in a line chart is honest; a wrong number is not.
+//   - A step across 2^32 becomes a `null` gap too: the poller changed from
+//     32-bit to 64-bit counters, and the first 64-bit value after a 32-bit one
+//     reads as an enormous jump. A real counter passes 2^32 once per reboot.
 //   - A missing sample (null value on either side) also produces `null`.
 //   - The very first sample in any series has no predecessor, so its rate is
 //     always `null`.
@@ -25,6 +28,8 @@
 //     samples' `interface_signature` don't match exactly — same "honest
 //     gap" treatment as a negative delta.
 // =============================================================================
+
+const COUNTER32_SPAN = 2 ** 32;
 
 export interface TrafficSample {
   t: string;
@@ -60,6 +65,8 @@ export function deltaToRate(
 
   const deltaBytes = cur - prev;
   if (deltaBytes < 0) return null; // counter wrap / device reboot — never fabricate a rate
+
+  if (prev < COUNTER32_SPAN && cur >= COUNTER32_SPAN) return null; // 32-bit -> 64-bit counter
 
   return (deltaBytes * 8) / deltaSeconds; // bits per second
 }

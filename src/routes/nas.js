@@ -437,6 +437,7 @@ router.get('/:id/wg', requirePermission('devices.view'), async (req, res, next) 
       [req.params.id],
     );
     const tunnel = rows[0] || null;
+    if (tunnel) tunnel.last_handshake_at = await wireguardServerService.lastNasHandshake(tunnel);
     // Surface the hub's own tunnel IP + public endpoint so the UI can default the
     // Seed RADIUS address to the tunnel (10.255.0.x) — every NAS should reach VigaBSS
     // over WireGuard, so only 80/443 + the WG port need to be public on the server.

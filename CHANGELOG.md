@@ -6,6 +6,14 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 ## Unreleased
 
 - **One faulty device no longer stops monitoring of the others.** A device that kept repeating the same SNMP answer was asked for the next one forever, and no other device was read until it was switched off. Reading that table now ends there.
+- **Traffic graphs are right on fast ports.** VigaBSS read the small traffic counters of most brands, which start over every 34 seconds at 1 Gbps, so graphs had gaps or showed too little above roughly 570 Mbps at 1-minute reading and 115 Mbps at 5 minutes. It now reads the large counters wherever the device has them. On the day of the upgrade, that day's earlier traffic readings of these devices are cleared, because the two kinds cannot be compared.
+- **MikroTik temperature, voltage, fan and wireless values are read.** The profile asked for the wrong entries. The newer sensor and wifi tables of RouterOS 7 are read too; for the newer wifi driver that is the signal only.
+- **A Mimosa C5x profile.** It has the same entries as the C5c profile and is not yet confirmed on a C5x.
+- **"Discover Subnets" leaves out the internet side.** For a router added through its tunnel it also proposed the network of the router's internet connection, and confirming that could cut the tunnel.
+- **The WireGuard setup script no longer routes a router's own networks into the tunnel.** This happened when the script was pasted again after networks had been confirmed. On a router where that was done, remove the routes to its own networks that point to the tunnel.
+- **SNMP traps through the tunnel work on any port.** The tunnel's firewall opened only port 1620, also when the server listened on another one, such as 162.
+- **A router's tunnel page shows its last handshake.**
+- **A working MikroTik is no longer shown as Down.** The health check asked a question RouterOS never answers. A router now counts as up when it answers that, answers on its API port, has a fresh tunnel, or has reported a customer's session in the last 10 minutes.
 
 ## 0.1.0-alpha.98 — 2026-12-26
 

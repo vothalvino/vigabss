@@ -11,6 +11,13 @@
 // averaged, then interface averages are summed → the bucket's aggregate rate.
 // =============================================================================
 
+// The poller changed from 32-bit to 64-bit traffic counters: the first 64-bit
+// value after a 32-bit one looks like years of traffic in one interval. A real
+// counter passes 2^32 once after a reboot, so leaving that step out costs one
+// sample at most.
+const COUNTER32_SPAN = 2 ** 32;
+const changedWidth = (before, after) => before < COUNTER32_SPAN && after >= COUNTER32_SPAN;
+
 /**
  * @param {Array<{iface:string, t:number, inO:number, outO:number}>} samples
  *        t = epoch ms; inO/outO = raw counter bytes. Order-independent.
@@ -44,8 +51,8 @@ function aggregateThroughput(samples, { fromMs, toMs, buckets }) {
       if (dtSec <= 0) continue;
       // Attribute the rate to the bucket of the interval's END sample.
       if (b.t < fromMs || b.t >= toMs) continue;
-      const dIn = b.inO - a.inO;
-      const dOut = b.outO - a.outO;
+      const dIn = changedWidth(a.inO, b.inO) ? -1 : b.inO - a.inO;
+      const dOut = changedWidth(a.outO, b.outO) ? -1 : b.outO - a.outO;
       // Both counters going backwards = full reset/wrap → nothing to learn.
       if (dIn < 0 && dOut < 0) continue;
       const bi = Math.min(nBuckets - 1, Math.floor((b.t - fromMs) / width));

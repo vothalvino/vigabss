@@ -504,6 +504,25 @@ async function readPeerHandshakes(iface) {
   return result;
 }
 
+/**
+ * When a router's tunnel last connected: the hub's live figure, kept in
+ * nas_wg_tunnels.last_handshake_at so it survives a restart of the hub (which
+ * starts counting from nothing). Returns the newer of the two, or null.
+ *
+ * @param {{id: number, organization_id: number, nas_public_key: string, last_handshake_at: Date|string|null}} tunnel
+ * @returns {Promise<Date|null>}
+ */
+async function lastNasHandshake(tunnel) {
+  const stored = tunnel.last_handshake_at ? new Date(tunnel.last_handshake_at) : null;
+  const peers = await readPeerHandshakes(config.wireguard.serverInterface).catch(() => ({}));
+  const unix = Number(peers?.[tunnel.nas_public_key]?.lastHandshakeUnix || 0);
+  if (!(unix > 0) || (stored && stored.getTime() >= unix * 1000)) return stored;
+  const live = new Date(unix * 1000);
+  await db.query('UPDATE nas_wg_tunnels SET last_handshake_at = ? WHERE id = ? AND organization_id = ?', [live, tunnel.id, tunnel.organization_id])
+    .catch((err) => logger.warn({ err: err.message, tunnelId: tunnel.id }, 'last handshake could not be stored'));
+  return live;
+}
+
 // =============================================================================
 // Part 2 — nftables firewall (base + per-user scope)
 // =============================================================================
@@ -562,8 +581,8 @@ function snmpTrapPort() {
 }
 
 /** Rule bodies (without the chain header) for the forward and input chains. */
-function hubFilterRules(clientIface, serverIface) {
-  const udpPorts = [...new Set([config.radiusServer?.authPort || 1812, config.radiusServer?.acctPort || 1813, snmpTrapPort()])].join(', ');
+function hubFilterRules(clientIface, serverIface, trapPort) {
+  const udpPorts = [...new Set([config.radiusServer?.authPort || 1812, config.radiusServer?.acctPort || 1813, trapPort])].join(', ');
   return {
     forward: [
       '# Replies to a tunnel client, from a NAS or from the internet (full tunnel)',
@@ -596,9 +615,14 @@ function hubFilterRules(clientIface, serverIface) {
   };
 }
 
-async function ensureBaseFirewall() {
+/**
+ * @param {{trapPort?: number}} [opts] The port the app listens on for SNMP
+ *   traps. The helper is a separate container that does not know the app's
+ *   setting, so the app sends it along.
+ */
+async function ensureBaseFirewall({ trapPort = snmpTrapPort() } = {}) {
   if (!config.wireguard.serverEnabled) return { ...NOOP_RESULT };
-  if (proxyToHelper) return callHelper('ensureBaseFirewall');
+  if (proxyToHelper) return callHelper('ensureBaseFirewall', { trapPort });
 
   const clientIface  = config.wireguard.clientInterface;
   const serverIface  = config.wireguard.serverInterface;
@@ -612,7 +636,7 @@ async function ensureBaseFirewall() {
   } catch (_) {
     // Table not found — proceed with fresh installation
   }
-  const rules = hubFilterRules(clientIface, serverIface);
+  const rules = hubFilterRules(clientIface, serverIface, trapPort);
 
   // The table is created once per hub network namespace, atomically, by the
   // script below, so an existing table already has this ruleset.
@@ -1028,10 +1052,10 @@ async function ensureInterface({ iface, subnet, listenPort }) {
  *
  * @returns {Promise<{applied:boolean, reason?:string}>}
  */
-async function bootstrapHost() {
+async function bootstrapHost({ trapPort = snmpTrapPort() } = {}) {
   if (!config.wireguard.serverEnabled) return { ...NOOP_RESULT };
   if (proxyToHelper) {
-    const result = await callHelper('bootstrapHost');
+    const result = await callHelper('bootstrapHost', { trapPort });
     if (result.serverPublicKey) config.wireguard.serverPublicKey = result.serverPublicKey;
     if (result.clientPublicKey) config.wireguard.clientPublicKey = result.clientPublicKey;
     return result;
@@ -1098,7 +1122,7 @@ async function bootstrapHost() {
 
   // Install the base nftables ruleset (idempotent; no-op when already present).
   try {
-    await ensureBaseFirewall();
+    await ensureBaseFirewall({ trapPort });
   } catch (err) {
     logger.warn({ err: err.message }, 'wireguardServerService: ensureBaseFirewall failed (non-fatal)');
   }
@@ -1179,6 +1203,7 @@ module.exports = {
   allocateUserTunnelIp,
   syncUserPeer,
   readPeerHandshakes,
+  lastNasHandshake,
   ensureBaseFirewall,
   setUserForwardScope,
   removeUserPeer,

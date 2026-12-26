@@ -94,6 +94,14 @@ describe('aggregateThroughput', () => {
   });
 });
 
+describe('the change from 32-bit to 64-bit counters', () => {
+  it('leaves out the step between the two, and counts the next one', () => {
+    const at = (t, inO) => ({ iface: '1:1', t, inO, outO: inO });
+    const r = aggregateThroughput([at(0, 4e9), at(1000, 5e13), at(2000, 5e13 + 1_000_000)], { fromMs: 0, toMs: 3000, buckets: 3 });
+    expect(r.points.map((p) => p.in_bps)).toEqual([0, 0, 8_000_000]);
+  });
+});
+
 describe('deviceThroughput', () => {
   it('computes per-device in+out bit-rate keyed by device', () => {
     const samples = [

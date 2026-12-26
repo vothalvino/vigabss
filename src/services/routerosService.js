@@ -1059,11 +1059,12 @@ async function wireguardPeerUpsert(conn, params) {
 
 /**
  * Read the WireGuard topology from the router (read-only, no writes).
- * Returns the current WireGuard interfaces, IP addresses, and connected routes.
+ * Returns the current WireGuard interfaces, IP addresses, connected routes and
+ * default routes.
  * Used by wgProvisioningService.discoverSubnets to propose routed_subnets.
  *
  * @param {{ host: string, port?: number, user: string, password: string }} conn
- * @returns {Promise<{ interfaces: object[], addresses: object[], routes: object[] }>}
+ * @returns {Promise<{ interfaces: object[], addresses: object[], routes: object[], defaultRoutes: object[] }>}
  */
 async function wireguardReadTopology(conn) {
   const client = await createClient(conn);
@@ -1090,11 +1091,17 @@ async function wireguardReadTopology(conn) {
       .filter((s) => s[0] === '!re')
       .map((s) => parseAttrs(s.slice(1)));
 
+    // Default routes: they tell which connected network is the router's way out.
+    const defaultSentences = await client.run(['/ip/route/print', '?dst-address=0.0.0.0/0']);
+    const defaultRoutes = defaultSentences
+      .filter((s) => s[0] === '!re')
+      .map((s) => parseAttrs(s.slice(1)));
+
     logger.info(
       { host: conn.host, interfaces: interfaces.length, addresses: addresses.length, routes: routes.length },
       'RouterOS: WireGuard topology read',
     );
-    return { interfaces, addresses, routes };
+    return { interfaces, addresses, routes, defaultRoutes };
   } finally {
     await client.close();
   }

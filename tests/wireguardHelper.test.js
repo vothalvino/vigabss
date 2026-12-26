@@ -46,6 +46,14 @@ describe('privileged WireGuard helper allowlist', () => {
     await expect(operations.setPortalAddresses({ v4: Array(17).fill('203.0.113.10') })).rejects.toMatchObject({ statusCode: 422 });
   });
 
+  test.each(['bootstrapHost', 'ensureBaseFirewall'])('%s takes the trap port and nothing else', async (operation) => {
+    await operations[operation]({ trapPort: 162 });
+    expect(wireguard[operation]).toHaveBeenCalledWith({ trapPort: 162 });
+    for (const bad of [{ trapPort: '162; accept' }, { trapPort: 0 }, { trapPort: 65536 }, { other: 1 }]) {
+      await expect(operations[operation](bad)).rejects.toMatchObject({ statusCode: 422 });
+    }
+  });
+
   test('the remaining guarantees', () => {
     expect(Object.hasOwn(operations, 'constructor')).toBe(false);
   });

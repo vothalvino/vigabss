@@ -533,10 +533,11 @@ describe('wireguardReadTopology', () => {
     });
   });
 
-  test('sends exactly four sentences (login + three reads, no writes)', async () => {
+  test('sends exactly five sentences (login + four reads, no writes)', async () => {
     // The HARD CONSTRAINT is: no /ip/service or /ip/firewall writes.
     // readTopology is read-only — confirmed by total sentence count == 4.
     const { handler, received } = capturingServer([
+      [['!done']],
       [['!done']],
       [['!done']],
       [['!done']],
@@ -545,8 +546,8 @@ describe('wireguardReadTopology', () => {
 
     await withMockServer(handler, async (port) => {
       await wireguardReadTopology({ ...CONN, port });
-      // login + 3 reads; any write would add extra entries
-      expect(received).toHaveLength(4);
+      // login + 4 reads; any write would add extra entries
+      expect(received).toHaveLength(5);
       // None of the sentences is a write command
       const writePaths = ['/ip/service', '/ip/firewall', '/interface/wireguard/set', '/ip/address/set'];
       for (const sentence of received) {

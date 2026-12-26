@@ -645,6 +645,83 @@ describe('snmpPoller', () => {
   // =========================================================================
   // applyTransform() — snmp_profile_oids.transform expression parser
   // =========================================================================
+  describe('pollDevice() — 64-bit traffic counters and RouterOS 7 tables', () => {
+    const DEVICE = { id: 40, ip_address: '10.0.3.1', snmp_community: 'public', snmp_version: 'v2c', snmp_port: 161, snmp_profile_id: 3 };
+    const IN32 = '1.3.6.1.2.1.2.2.1.10';
+    const IN64 = '1.3.6.1.2.1.31.1.1.1.6';
+    const HEALTH = '1.3.6.1.4.1.14988.1.1.3';
+    const inOctets = { id: 1, oid: IN32, metric_column: 'if_in_octets', oid_type: 'counter', is_per_interface: 1, aggregate: 0, transform: null };
+
+    // tables: { oid: [[index, value], …] | Error }
+    function agent(tables, scalars = {}) {
+      mockSession.subtree.mockImplementation((oid, feedCb, doneCb) => {
+        const rows = tables[oid];
+        if (rows instanceof Error) return doneCb(rows);
+        if (rows) feedCb(rows.map(([index, value]) => ({ oid: `${oid}.${index}`, value })));
+        return doneCb(null);
+      });
+      mockSession.get.mockImplementation((oids, cb) => cb(null, oids.map(oid => ({ oid, value: scalars[oid] ?? null, missing: !(oid in scalars) }))));
+      snmp.isVarbindError.mockImplementation(vb => Boolean(vb.missing));
+    }
+    async function poll(oids, device = DEVICE) {
+      db.query.mockReset();
+      db.query.mockResolvedValueOnce([oids]).mockResolvedValue([{}]);
+      await snmpPoller.pollDevice(device);
+      return db.query.mock.calls.filter(([sql]) => sql.includes('INSERT INTO snmp_metrics')).map(([sql, params]) => {
+        const columns = sql.slice(sql.indexOf('(') + 1, sql.indexOf(')')).split(',').map(c => c.trim());
+        return Object.fromEntries(columns.slice(0, params.length).map((c, i) => [c, params[i]]));
+      });
+    }
+
+    test('reads the 64-bit counter where the profile names the 32-bit one, and keeps the 32-bit one only where there is no other', async () => {
+      agent({ [IN32]: [[1, 100], [2, 200]], [IN64]: [[1, 9e12]] });
+      const rows = await poll([inOctets]);
+      expect(rows.map(r => [r.interface_id, r.if_in_octets])).toEqual([['1', 9e12], ['2', 200]]);
+    });
+
+    test('a failed 64-bit walk leaves a gap instead of a 32-bit value', async () => {
+      agent({ [IN32]: [[1, 100]], [IN64]: new Error('timeout') });
+      await expect(poll([inOctets])).rejects.toThrow('device unreachable');
+      expect(mockSession.subtree).not.toHaveBeenCalledWith(IN32, expect.anything(), expect.anything());
+    });
+
+    test('an SNMPv1 device keeps its 32-bit counters', async () => {
+      agent({ [IN32]: [[1, 100]], [IN64]: [[1, 9e12]] });
+      const rows = await poll([inOctets], { ...DEVICE, snmp_version: 'v1' });
+      expect(rows[0].if_in_octets).toBe(100);
+    });
+
+    const mikrotik = [
+      { id: 2, oid: `${HEALTH}.10.0`, metric_column: 'temperature_c', is_per_interface: 0, transform: 'value / 10' },
+      { id: 3, oid: `${HEALTH}.8.0`, metric_column: 'voltage_mv', is_per_interface: 0, transform: 'value * 100' },
+      { id: 4, oid: `${HEALTH}.17.0`, metric_column: 'fan_speed_rpm', is_per_interface: 0, transform: null },
+      { id: 5, oid: '1.3.6.1.4.1.14988.1.1.1.2.1.3', metric_column: 'signal_strength', is_per_interface: 1, aggregate: 1, transform: null },
+    ];
+
+    test('MikroTik: the older single values, scaled', async () => {
+      agent({ '1.3.6.1.4.1.14988.1.1.1.2.1.3': [['1.2.3.4.5.6.7', -60], ['1.2.3.4.5.8.7', -64]] },
+        { [`${HEALTH}.10.0`]: 415, [`${HEALTH}.8.0`]: 241, [`${HEALTH}.17.0`]: 4200 });
+      const [row] = await poll(mikrotik);
+      expect(row).toMatchObject({ temperature_c: 41.5, voltage_mv: 24100, fan_speed_rpm: 4200, signal_strength: -62 });
+    });
+
+    test('MikroTik: RouterOS 7 gives them in its gauge and wifi tables', async () => {
+      agent({
+        [`${HEALTH}.100.1.3`]: [[13, 47], [14, 52], [15, 240], [16, 3900], [17, 1]],
+        [`${HEALTH}.100.1.4`]: [[13, 1], [14, 1], [15, 3], [16, 2], [17, 6]],
+        '1.3.6.1.4.1.14988.1.1.21.4.1.6': [['1.2.3.4.5.6.7', -55]],
+      });
+      const [row] = await poll(mikrotik);
+      expect(row).toMatchObject({ temperature_c: 52, voltage_mv: 24000, fan_speed_rpm: 3900, signal_strength: -55 });
+    });
+
+    test('a profile without MikroTik entries never walks those tables', async () => {
+      agent({ [IN32]: [[1, 1]] });
+      await poll([inOctets]);
+      expect(mockSession.subtree.mock.calls.map(([oid]) => oid)).toEqual([IN64, IN32]);
+    });
+  });
+
   describe('applyTransform()', () => {
     test('applies a division transform', () => {
       expect(snmpPoller.applyTransform(1000, 'value / 10')).toBe(100);
