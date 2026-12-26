@@ -910,35 +910,7 @@ describe('handleTrap()', () => {
 
     await handleTrap(null, notification);
 
-    expect(tenantDeviceResolver.resolveDeviceByIp).toHaveBeenCalledWith('10.0.0.1');
-    expect(db.withTenantContext).not.toHaveBeenCalled();
-    expect(db.query).not.toHaveBeenCalled();
-    expect(trapForwardingService.forwardTrap).not.toHaveBeenCalled();
-    expect(trapForwardingService.prepareTrapDeliveries).not.toHaveBeenCalled();
-    expect(trapForwardingService.enqueuePreparedDeliveries).not.toHaveBeenCalled();
-    expect(eventBus.emit).not.toHaveBeenCalled();
-    expect(getStatus().dropped_unattributed_total).toBe(beforeDropped + 1);
-  });
-
-  test('multi-organization fallback drops the trap before persistence, SSE, or outbound work', async () => {
-    const notification = makeTrapV2('1.3.6.1.6.3.1.1.5.3', [
-      { oid: '1.3.6.1.4.1.9.9', type: 4, value: 'must-not-persist-or-forward' },
-    ]);
-    tenantDeviceResolver.resolveDeviceByIp.mockResolvedValueOnce({
-      device: null,
-      matches: 0,
-      ambiguous: false,
-      incomplete: true,
-      reason: 'multi_organization_attribution_unsupported',
-    });
-    db.withPrimaryContext = jest.fn(callback => callback());
-    db.withTenantContext = jest.fn((_organizationId, callback) => callback());
-    const beforeDropped = getStatus().dropped_unattributed_total;
-
-    await handleTrap(null, notification);
-
-    expect(tenantDeviceResolver.resolveDeviceByIp).toHaveBeenCalledWith('10.0.0.1');
-    expect(db.withPrimaryContext).not.toHaveBeenCalled();
+    expect(tenantDeviceResolver.resolveDeviceByIp).toHaveBeenCalledWith('10.0.0.1', { accepts: expect.any(Function) });
     expect(db.withTenantContext).not.toHaveBeenCalled();
     expect(db.query).not.toHaveBeenCalled();
     expect(trapForwardingService.forwardTrap).not.toHaveBeenCalled();
@@ -1129,6 +1101,7 @@ describe('handleTrap()', () => {
     expect(tenantDeviceResolver.lockSharedDeviceByIp).toHaveBeenCalledWith(
       '10.0.0.1',
       expect.any(Function),
+      { accepts: expect.any(Function) },
     );
     expect(connection.beginTransaction).toHaveBeenCalledTimes(1);
     expect(connection.execute).not.toHaveBeenCalled();
@@ -1451,7 +1424,7 @@ describe('start() / stop()', () => {
     expect(freshSnmp.createReceiver).not.toHaveBeenCalled();
   });
 
-  test('isolated mode keeps minimal ingest ready but reports attribution unavailable', async () => {
+  test('an organization with its own database leaves the receiver ready for the others', async () => {
     db.withPrimaryContext = jest.fn(callback => callback());
     db.query.mockImplementation(async (sql) => {
       if (/FROM schema_migrations/.test(sql)) {
@@ -1472,8 +1445,8 @@ describe('start() / stop()', () => {
       listening: true,
       ready: true,
       reason: null,
-      attribution_ready: false,
-      attribution_reason: 'isolated_tenant_attribution_unsupported',
+      attribution_ready: true,
+      attribution_reason: null,
     });
   });
 

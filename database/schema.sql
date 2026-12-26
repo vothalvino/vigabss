@@ -18619,3 +18619,29 @@ CREATE TABLE IF NOT EXISTS user_extra_groups (
         REFERENCES users (id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   COMMENT='Groups a user holds on top of users.group_id; their permissions add up';
+
+-- -----------------------------------------------------------------------------
+-- Table: snmp_trap_source_networks (migration 078)
+-- Purpose: Install operator: which organization owns the traps of a network
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS snmp_trap_source_networks (
+    id              BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
+    organization_id BIGINT UNSIGNED  NOT NULL COMMENT 'The organization whose devices send from this network',
+    cidr            VARCHAR(18)      NOT NULL COMMENT 'IPv4 network, host bits zero',
+    first_ip        INT UNSIGNED     NOT NULL,
+    last_ip         INT UNSIGNED     NOT NULL,
+    prefix_length   TINYINT UNSIGNED NOT NULL,
+    created_by      BIGINT UNSIGNED  NULL,
+    created_at      TIMESTAMP        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_snmp_trap_source_networks_cidr (cidr),
+    KEY idx_snmp_trap_source_networks_org (organization_id),
+    KEY idx_snmp_trap_source_networks_range (first_ip, last_ip),
+    KEY idx_snmp_trap_source_networks_created_by (created_by),
+    CONSTRAINT fk_snmp_trap_source_networks_org FOREIGN KEY (organization_id)
+        REFERENCES organizations (id) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_snmp_trap_source_networks_created_by FOREIGN KEY (created_by)
+        REFERENCES users (id) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  COMMENT='Install operator: which organization owns the traps of a source network';

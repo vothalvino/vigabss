@@ -217,9 +217,9 @@ describe('SNMP trap listener deployment boundary', () => {
     expect(guide).toMatch(/One rule sends to exactly one destination/);
     expect(guide).toMatch(/does not insert a fake\s+SNMP trap/);
     expect(guide).toMatch(
-      /when any retained tenant[\s\S]*physically isolated storage[\s\S]*stores\s+nothing and sends nothing/i,
+      /Organizations with their own database[\s\S]*Traps are not available[\s\S]*Other organizations are unaffected/i,
     );
-    expect(guide).toMatch(/requires a future primary source-binding registry/i);
+    expect(guide).toMatch(/never\s+guesses: the traps are dropped until the install operator decides/);
     expect(guide).toMatch(/irreversibly clears those legacy values/i);
     expect(guide).toMatch(/rotate the secret/i);
     expect(guide).toMatch(/URL column itself is not application-encrypted/i);

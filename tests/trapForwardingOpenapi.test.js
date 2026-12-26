@@ -261,7 +261,6 @@ describe('trap forwarding OpenAPI and generated client contract', () => {
       'primary_schema_unavailable',
       'listener_not_ready',
       'isolated_tenant_attribution_unsupported',
-      'multi_organization_attribution_unsupported',
     ]));
     expect(acceptsNull(readiness.properties.ingest)).toBe(true);
     const ingest = objectVariant(readiness.properties.ingest);

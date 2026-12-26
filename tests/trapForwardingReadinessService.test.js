@@ -8,7 +8,7 @@ jest.mock('../src/config/database', () => ({
 const db = require('../src/config/database');
 const readiness = require('../src/services/trapForwardingReadinessService');
 
-function installReadyPrimary({ isolated = [], organizations = [10] } = {}) {
+function installReadyPrimary({ isolated = [] } = {}) {
   db.query.mockImplementation(async (sql, params = []) => {
     if (/FROM schema_migrations/.test(sql)) {
       expect(params).toEqual(['001_baseline.sql']);
@@ -19,9 +19,6 @@ function installReadyPrimary({ isolated = [], organizations = [10] } = {}) {
     }
     if (/FROM organization_database_configs odc/.test(sql)) {
       return [isolated.map(organization_id => ({ organization_id }))];
-    }
-    if (/FROM organizations/.test(sql)) {
-      return [organizations.map(id => ({ id }))];
     }
     throw new Error(`Unexpected readiness SQL: ${sql}`);
   });
@@ -59,7 +56,7 @@ describe('trapForwardingReadinessService', () => {
     });
   });
 
-  test('is ready for attribution only in a migrated shared-only installation', async () => {
+  test('is ready for attribution in a migrated installation', async () => {
     installReadyPrimary();
 
     await expect(readiness.checkSchemaReadiness({ force: true })).resolves.toMatchObject({
@@ -99,59 +96,28 @@ describe('trapForwardingReadinessService', () => {
     }
   });
 
-  test('returns one stable fail-closed reason for every retained isolated database config', async () => {
-    installReadyPrimary({ isolated: [22, 33] });
+  test('an organization with its own database is unavailable alone; the others stay ready', async () => {
+    installReadyPrimary({ isolated: [22] });
 
-    await expect(readiness.checkSchemaReadiness({ force: true })).resolves.toEqual({
-      ready: false,
-      primary: { ready: true, reason: null },
-      isolated: [
-        {
-          organization_id: 22,
-          ready: false,
-          reason: 'isolated_tenant_attribution_unsupported',
-        },
-        {
-          organization_id: 33,
-          ready: false,
-          reason: 'isolated_tenant_attribution_unsupported',
-        },
-      ],
-      reason: 'isolated_tenant_attribution_unsupported',
-      checked_at: expect.any(String),
-    });
-    const isolationQuery = db.query.mock.calls.find(
-      ([sql]) => /FROM organization_database_configs odc/.test(sql),
-    );
-    expect(isolationQuery[0]).toMatch(/odc\.isolation_mode = 'isolated'/);
-    expect(isolationQuery[0]).not.toMatch(/JOIN organizations|o\.status|o\.deleted_at/);
-  });
-
-  test('fails closed when more than one organization is retained regardless of lifecycle status', async () => {
-    installReadyPrimary({ organizations: [10, 11] });
-
-    await expect(readiness.checkSchemaReadiness({ force: true })).resolves.toMatchObject({
-      ready: false,
-      primary: { ready: true, reason: null },
-      isolated: [],
-      reason: 'multi_organization_attribution_unsupported',
-    });
-    const organizationQuery = db.query.mock.calls.find(
-      ([sql]) => /FROM organizations/.test(sql),
-    );
-    expect(organizationQuery[0]).toMatch(/ORDER BY id LIMIT 2/);
-    expect(organizationQuery[0]).not.toMatch(/status|deleted_at/);
-  });
-
-  test('zero retained organizations keeps listener readiness available without inventing an owner', async () => {
-    installReadyPrimary({ organizations: [] });
-
-    await expect(readiness.checkSchemaReadiness({ force: true })).resolves.toMatchObject({
+    const schema = await readiness.checkSchemaReadiness({ force: true });
+    expect(schema).toMatchObject({
       ready: true,
-      primary: { ready: true, reason: null },
-      isolated: [],
       reason: null,
+      isolated: [{ organization_id: 22, ready: false, reason: 'isolated_tenant_attribution_unsupported' }],
     });
+    expect(readiness.readinessFor(schema, 22)).toEqual({ ready: false, reason: 'isolated_tenant_attribution_unsupported' });
+    expect(readiness.readinessFor(schema, 10)).toEqual({ ready: true, reason: null });
+  });
+
+  test('the number of organizations is not looked at', async () => {
+    installReadyPrimary();
+    await expect(readiness.checkSchemaReadiness({ force: true })).resolves.toMatchObject({ ready: true });
+    expect(db.query.mock.calls.some(([sql]) => /FROM organizations/.test(sql))).toBe(false);
+  });
+
+  test('an unavailable installation is unavailable for every organization', () => {
+    expect(readiness.readinessFor({ ready: false, reason: 'primary_schema_unavailable', isolated: [] }, 10))
+      .toEqual({ ready: false, reason: 'primary_schema_unavailable' });
   });
 
   test('database errors fail closed without leaking connection details', async () => {

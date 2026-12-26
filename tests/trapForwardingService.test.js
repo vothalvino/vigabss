@@ -4,6 +4,7 @@ jest.mock('../src/config/database', () => ({ query: jest.fn() }));
 jest.mock('../src/services/emailTransport', () => ({ sendEmail: jest.fn() }));
 jest.mock('../src/services/jobQueueService', () => ({ add: jest.fn() }));
 jest.mock('../src/services/trapForwardingReadinessService', () => ({
+  ...jest.requireActual('../src/services/trapForwardingReadinessService'),
   checkSchemaReadiness: jest.fn(),
 }));
 jest.mock('https', () => ({ request: jest.fn() }));
@@ -1057,21 +1058,16 @@ describe('attemptDelivery()', () => {
 describe('authoritative attribution-readiness egress gate', () => {
   const policyReasons = [
     'isolated_tenant_attribution_unsupported',
-    'multi_organization_attribution_unsupported',
   ];
 
   function installUnavailableReadiness(reason) {
     db.withPrimaryContext = jest.fn(callback => callback());
     db.getConnection = jest.fn();
     trapForwardingReadiness.checkSchemaReadiness.mockResolvedValue({
-      ready: false,
+      ready: true,
       primary: { ready: true, reason: null },
-      isolated: reason === 'isolated_tenant_attribution_unsupported' ? [{
-        organization_id: 99,
-        ready: false,
-        reason: 'isolated_tenant_attribution_unsupported',
-      }] : [],
-      reason,
+      isolated: [{ organization_id: 42, ready: false, reason }],
+      reason: null,
     });
   }
 
@@ -1121,7 +1117,7 @@ describe('authoritative attribution-readiness egress gate', () => {
     async (reason) => {
       installUnavailableReadiness(reason);
 
-      await expect(processRetries()).resolves.toEqual({
+      await expect(processRetries(42)).resolves.toEqual({
         queued: 0,
         failed: 0,
         total: 0,
@@ -1330,29 +1326,26 @@ describe('processRetries()', () => {
     expect(https.request).not.toHaveBeenCalled();
   });
 
-  test('retained isolated configuration cancels stale primary rows and never enters a tenant database', async () => {
+  test('an organization with its own database has its waiting rows cancelled while the others go on', async () => {
     db.withPrimaryContext = jest.fn(callback => callback());
     db.withTenantContext = jest.fn();
     db.getConnection = jest.fn();
     trapForwardingReadiness.checkSchemaReadiness.mockResolvedValueOnce({
-      ready: false,
+      ready: true,
       primary: { ready: true, reason: null },
       isolated: [{ organization_id: 22 }],
-      reason: 'isolated_tenant_attribution_unsupported',
+      reason: null,
     });
-    db.query.mockResolvedValueOnce([{ affectedRows: 2 }]);
+    db.query.mockImplementation(async (sql) => (/^\s*SELECT/.test(sql) ? [[]] : [{ affectedRows: 0 }]));
 
-    await expect(processRetries()).resolves.toEqual({
-      queued: 0,
-      failed: 0,
-      total: 0,
-      cancelled: 2,
-      skipped_reason: 'isolated_tenant_attribution_unsupported',
-    });
-    expect(db.query.mock.calls[0][0]).toMatch(/status IN \('pending','retrying'\)/);
-    expect(db.query.mock.calls[0][0]).toMatch(/status = 'processing'[\s\S]*locked_at < DATE_SUB/);
+    await expect(processRetries()).resolves.toEqual({ queued: 0, failed: 0, total: 0 });
+
+    const [cancelSql, cancelParams] = db.query.mock.calls[0];
+    expect(cancelSql).toMatch(/SET status = 'cancelled'[\s\S]*AND organization_id = \?/);
+    expect(cancelParams).toEqual([expect.any(String), 22]);
+    // The sweep itself ran for everyone else.
+    expect(db.query.mock.calls.some(([sql]) => /^\s*SELECT[\s\S]*snmp_trap_forwarding_deliveries/.test(sql))).toBe(true);
     expect(db.withTenantContext).not.toHaveBeenCalled();
-    expect(jobQueue.add).not.toHaveBeenCalled();
   });
 
   test('a transient readiness failure defers recovery without mutating rows or performing egress', async () => {

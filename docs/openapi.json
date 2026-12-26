@@ -46379,6 +46379,303 @@
         }
       }
     },
+    "/trap-source-networks": {
+      "get": {
+        "tags": [
+          "Trap Forwarding Rules"
+        ],
+        "summary": "List which organization the traps of each network belong to, and the addresses that need an entry because two organizations share both the address and the trap credential (install operator only)",
+        "operationId": "listTrapSourceNetworks",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TrapSourceNetworks"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the install operator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Trap Forwarding Rules"
+        ],
+        "summary": "Say which organization the traps of a network belong to. The narrowest network wins (install operator only)",
+        "operationId": "createTrapSourceNetwork",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "description": "An IPv4 network and an organization",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/trapSourceNetworks_createTrapSourceNetwork"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TrapSourceNetwork"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the install operator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Organization not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The network is already in the list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not an IPv4 network, or the organization has its own database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/trap-source-networks/{id}": {
+      "delete": {
+        "tags": [
+          "Trap Forwarding Rules"
+        ],
+        "summary": "Remove a network from the list (install operator only)",
+        "operationId": "deleteTrapSourceNetwork",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "403": {
+            "description": "Not the install operator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/snmp-traps": {
       "get": {
         "tags": [
@@ -114235,6 +114532,23 @@
           }
         }
       },
+      "trapSourceNetworks_createTrapSourceNetwork": {
+        "type": "object",
+        "properties": {
+          "cidr": {
+            "type": "string",
+            "maximum": 18
+          },
+          "organization_id": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "cidr",
+          "organization_id"
+        ]
+      },
       "twoFactor_verifyCode": {
         "type": "object",
         "properties": {
@@ -120028,7 +120342,6 @@
               "invalid_bind_ip",
               "bind_failed",
               "isolated_tenant_attribution_unsupported",
-              "multi_organization_attribution_unsupported",
               "source_attribution_unavailable",
               "feature_disabled",
               null
@@ -120101,6 +120414,103 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "TrapSourceNetwork": {
+        "type": "object",
+        "required": [
+          "id",
+          "cidr",
+          "organization_id",
+          "organization_name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "cidr": {
+            "type": "string",
+            "example": "10.20.0.0/16"
+          },
+          "organization_id": {
+            "type": "integer"
+          },
+          "organization_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TrapSourceNetworks": {
+        "type": "object",
+        "required": [
+          "networks",
+          "organizations",
+          "clashes"
+        ],
+        "properties": {
+          "networks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrapSourceNetwork"
+            }
+          },
+          "organizations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The organizations a network can be given to"
+          },
+          "clashes": {
+            "type": "array",
+            "description": "Addresses whose traps are dropped until they are in a listed network",
+            "items": {
+              "type": "object",
+              "required": [
+                "address",
+                "organizations"
+              ],
+              "properties": {
+                "address": {
+                  "type": "string"
+                },
+                "organizations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "integer"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },

@@ -2096,6 +2096,14 @@ function generateSpec() {
       },
       '/trap-forwarding-rules/{id}/restore': { post: { tags: ['Trap Forwarding Rules'], summary: 'Restore a soft-deleted trap forwarding rule', operationId: 'restoreTrapForwardingRule', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: dataResponses('TrapForwardingRuleSafe') } },
 
+      '/trap-source-networks': {
+        get: { tags: ['Trap Forwarding Rules'], summary: 'List which organization the traps of each network belong to, and the addresses that need an entry because two organizations share both the address and the trap credential (install operator only)', operationId: 'listTrapSourceNetworks', security: [{ bearerAuth: [] }], responses: { 200: dataResponse('TrapSourceNetworks'), 403: errorResponse('Not the install operator') } },
+        post: { tags: ['Trap Forwarding Rules'], summary: 'Say which organization the traps of a network belong to. The narrowest network wins (install operator only)', operationId: 'createTrapSourceNetwork', security: [{ bearerAuth: [] }], requestBody: typedJsonBody({ $ref: '#/components/schemas/trapSourceNetworks_createTrapSourceNetwork' }, 'An IPv4 network and an organization'), responses: { 201: dataResponse('TrapSourceNetwork'), 403: errorResponse('Not the install operator'), 404: errorResponse('Organization not found'), 409: errorResponse('The network is already in the list'), 422: errorResponse('Not an IPv4 network, or the organization has its own database') } },
+      },
+      '/trap-source-networks/{id}': {
+        delete: { tags: ['Trap Forwarding Rules'], summary: 'Remove a network from the list (install operator only)', operationId: 'deleteTrapSourceNetwork', security: [{ bearerAuth: [] }], parameters: [idParam()], responses: { 204: { description: 'Removed' }, 403: errorResponse('Not the install operator'), 404: errorResponse('Not found') } },
+      },
+
       // ---- SNMP Traps ----
       '/snmp-traps': {
         get: {
@@ -4009,6 +4017,8 @@ function generateSpec() {
         TrapForwardingDelivery: trapForwardingDeliverySchema(),
         TrapForwardingTestDelivery: trapForwardingTestDeliverySchema(),
         TrapForwardingReadiness: trapForwardingReadinessSchema(),
+        TrapSourceNetwork: trapSourceNetworkSchema(),
+        TrapSourceNetworks: trapSourceNetworksSchema(),
         WebhookSafe: webhookSafeSchema(),
         WebhookEditableConfiguration: webhookEditableConfigurationSchema(),
         SnmpTrapMetadata: snmpTrapMetadataSchema(),
@@ -5860,12 +5870,38 @@ function trapForwardingTestDeliverySchema() {
   };
 }
 
+function trapSourceNetworkSchema() {
+  return {
+    type: 'object', required: ['id', 'cidr', 'organization_id', 'organization_name'],
+    properties: {
+      id: { type: 'integer' }, cidr: { type: 'string', example: '10.20.0.0/16' },
+      organization_id: { type: 'integer' }, organization_name: { type: 'string' },
+      created_at: { type: 'string', format: 'date-time' },
+    },
+  };
+}
+
+function trapSourceNetworksSchema() {
+  const organization = { type: 'object', required: ['id', 'name'], properties: { id: { type: 'integer' }, name: { type: 'string' } } };
+  return {
+    type: 'object', required: ['networks', 'organizations', 'clashes'],
+    properties: {
+      networks: { type: 'array', items: { $ref: '#/components/schemas/TrapSourceNetwork' } },
+      organizations: { type: 'array', items: organization, description: 'The organizations a network can be given to' },
+      clashes: {
+        type: 'array', description: 'Addresses whose traps are dropped until they are in a listed network',
+        items: { type: 'object', required: ['address', 'organizations'], properties: { address: { type: 'string' }, organizations: { type: 'array', items: organization } } },
+      },
+    },
+  };
+}
+
 function trapForwardingReadinessSchema() {
   return {
     type: 'object', additionalProperties: false, required: ['ready', 'status', 'reason', 'ingest'],
     properties: {
       ready: { type: 'boolean' }, status: { type: 'string', enum: ['ready', 'unavailable'] },
-      reason: { type: ['string', 'null'], enum: ['primary_schema_unavailable', 'listener_not_ready', 'invalid_port', 'invalid_bind_ip', 'bind_failed', 'isolated_tenant_attribution_unsupported', 'multi_organization_attribution_unsupported', 'source_attribution_unavailable', 'feature_disabled', null] },
+      reason: { type: ['string', 'null'], enum: ['primary_schema_unavailable', 'listener_not_ready', 'invalid_port', 'invalid_bind_ip', 'bind_failed', 'isolated_tenant_attribution_unsupported', 'source_attribution_unavailable', 'feature_disabled', null] },
       ingest: {
         oneOf: [{
           type: 'object', additionalProperties: false,

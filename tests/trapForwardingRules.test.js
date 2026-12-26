@@ -21,6 +21,7 @@ jest.mock('../src/utils/logger', () => ({
 jest.mock('net-snmp', () => ({}), { virtual: true });
 
 jest.mock('../src/services/trapForwardingReadinessService', () => ({
+  ...jest.requireActual('../src/services/trapForwardingReadinessService'),
   checkSchemaReadiness: jest.fn(),
   checkPrimarySchemaReadiness: jest.fn(),
   invalidateSchemaReadinessCache: jest.fn(),
@@ -206,16 +207,16 @@ describe('Trap Forwarding Rule routes', () => {
     expect(res.headers.pragma).toBe('no-cache');
   });
 
-  test('GET /readiness exposes one stable unavailable reason for retained isolated configuration', async () => {
+  test('GET /readiness says why traps are unavailable to an organization with its own database', async () => {
     trapForwardingReadiness.checkSchemaReadiness.mockResolvedValueOnce({
-      ready: false,
+      ready: true,
       primary: { ready: true, reason: null },
       isolated: [{
-        organization_id: 22,
+        organization_id: 10,
         ready: false,
         reason: 'isolated_tenant_attribution_unsupported',
       }],
-      reason: 'isolated_tenant_attribution_unsupported',
+      reason: null,
     });
 
     const res = await request(app)
@@ -235,12 +236,12 @@ describe('Trap Forwarding Rule routes', () => {
     expect(JSON.stringify(res.body)).not.toContain('22');
   });
 
-  test('GET /readiness exposes the stable multi-organization policy reason without tenant details', async () => {
+  test('GET /readiness is ready beside another organization that has its own database', async () => {
     trapForwardingReadiness.checkSchemaReadiness.mockResolvedValueOnce({
-      ready: false,
+      ready: true,
       primary: { ready: true, reason: null },
-      isolated: [],
-      reason: 'multi_organization_attribution_unsupported',
+      isolated: [{ organization_id: 22, ready: false, reason: 'isolated_tenant_attribution_unsupported' }],
+      reason: null,
     });
 
     const res = await request(app)
@@ -248,16 +249,8 @@ describe('Trap Forwarding Rule routes', () => {
       .set('Authorization', `Bearer ${token}`)
       .set('X-Org-Id', '10');
 
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({
-      data: {
-        ready: false,
-        status: 'unavailable',
-        reason: 'multi_organization_attribution_unsupported',
-        ingest: ingestUsage,
-      },
-    });
-    expect(JSON.stringify(res.body)).not.toMatch(/organization_id|organizations|\b10\b/);
+    expect(res.body.data).toMatchObject({ ready: true, reason: null });
+    expect(JSON.stringify(res.body)).not.toContain('22');
   });
 
   test('GET /readiness distinguishes primary schema and listener failures without internals', async () => {

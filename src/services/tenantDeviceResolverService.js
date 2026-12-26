@@ -1,13 +1,26 @@
-// Resolve one device management IP without crossing a tenant boundary.
+// Which device, of which organization, sent a trap.
+//
+// Organizations edit their own device records and may use the same private
+// addresses, so an address alone never settles whose trap it is. In order:
+//
+//   1. The install operator's list (snmp_trap_source_networks). A source in a
+//      listed network belongs to that organization and to no other.
+//   2. Otherwise the credential. When devices of several organizations have
+//      the address, the trap goes to the one whose community or SNMPv3 user it
+//      carries (`accepts`). If two of them accept it, nothing is stored.
+//
+// So registering another organization's address neither receives its traps nor
+// stops them, unless the credential is copied too; the operator's list settles
+// that case. Within one organization an address must identify one live device.
+//
+// An organization with its own database takes no part: its devices are in that
+// database, traps are stored in the primary, and the rows left in the primary
+// are stale. It does not affect the other organizations.
+//
 // The device's SNMP trap credentials come back with it (sealed) so the trap
 // receiver can check them before attribution (NET-24); it strips them before
-// the device reaches events or forwarding.
-//
-// Isolated tenant databases cannot presently participate in an atomic,
-// install-wide uniqueness decision. Until VigaBSS has a primary canonical
-// source-binding registry, the presence of any retained isolated database
-// configuration disables trap attribution for the whole install. Unknown,
-// ambiguous, or incomplete attribution is dropped before persistence.
+// the device reaches events or forwarding. Unknown or ambiguous attribution is
+// dropped before persistence.
 
 'use strict';
 
@@ -16,23 +29,34 @@ const logger = require('../utils/logger').child({ service: 'tenantDeviceResolver
 const { normalizeIpAddress } = require('../utils/ipAddress');
 
 const ISOLATED_UNSUPPORTED_REASON = 'isolated_tenant_attribution_unsupported';
-const MULTI_ORGANIZATION_UNSUPPORTED_REASON = 'multi_organization_attribution_unsupported';
 
-async function activeIsolatedOrganizations(exec = db.query, { lock = false } = {}) {
+/** Those of `organizationIds` that keep their data in their own database. */
+async function isolatedAmong(organizationIds, exec = db.query, { lock = false } = {}) {
+  const ids = [...new Set(organizationIds.map(Number))].filter(Number.isSafeInteger);
+  if (ids.length === 0) return new Set();
   const [rows] = await exec(
     `SELECT odc.organization_id
        FROM organization_database_configs odc
       WHERE odc.isolation_mode = 'isolated'
+        AND odc.organization_id IN (${ids.map(() => '?').join(', ')})
       ORDER BY odc.organization_id${lock ? ' FOR UPDATE' : ''}`,
+    ids,
   );
-  return rows.map(row => Number(row.organization_id)).filter(Number.isSafeInteger);
+  return new Set(rows.map(row => Number(row.organization_id)));
 }
 
-async function retainedOrganizations(exec = db.query, { lock = false } = {}) {
+/** The organization the install operator gave this address's network to, or null. */
+async function assignedOrganization(ipAddress, exec = db.query, { lock = false } = {}) {
   const [rows] = await exec(
-    `SELECT id FROM organizations ORDER BY id${lock ? ' FOR UPDATE' : ' LIMIT 2'}`,
+    `SELECT n.organization_id
+       FROM snmp_trap_source_networks n
+       JOIN organizations o ON o.id = n.organization_id AND o.deleted_at IS NULL
+      WHERE INET_ATON(?) BETWEEN n.first_ip AND n.last_ip
+      ORDER BY n.prefix_length DESC
+      LIMIT 1${lock ? ' FOR SHARE' : ''}`,
+    [ipAddress],
   );
-  return rows.map(row => Number(row.id)).filter(Number.isSafeInteger);
+  return rows[0] ? Number(rows[0].organization_id) : null;
 }
 
 async function sharedMatches(ipAddress, exec = db.query, { lock = false } = {}) {
@@ -62,99 +86,85 @@ async function sharedMatches(ipAddress, exec = db.query, { lock = false } = {}) 
   return [...byId.values()];
 }
 
-function resolutionFromMatches(matches) {
-  const ownerIds = new Set(matches.map(row => Number(row.organization_id)));
-  if (ownerIds.size !== 1) {
-    return {
-      device: null,
-      matches: matches.length,
-      ambiguous: ownerIds.size > 1,
-      incomplete: false,
-      reason: ownerIds.size > 1 ? 'ambiguous_source_ip' : 'source_ip_not_registered',
-    };
-  }
-  const current = matches.filter(row => !row.device_deleted_at);
-  if (current.length !== 1) {
-    return {
-      device: null,
-      matches: matches.length,
-      ambiguous: current.length > 1,
-      incomplete: false,
-      reason: current.length > 1 ? 'ambiguous_source_ip' : 'source_device_archived',
-    };
-  }
-  const owner = current[0];
-  if ((owner.organization_status !== undefined && owner.organization_status !== 'active')
-      || owner.organization_deleted_at) {
-    return {
-      device: null,
-      matches: matches.length,
-      ambiguous: false,
-      incomplete: false,
-      reason: 'source_owner_inactive',
-    };
-  }
+function unresolved(reason, matches, flags = {}) {
+  return { device: null, matches, ambiguous: false, incomplete: false, reason, ...flags };
+}
+
+const isLive = row => !row.device_deleted_at;
+const ownerIsActive = row => (row.organization_status === undefined || row.organization_status === 'active')
+  && !row.organization_deleted_at;
+
+function resolved(row, matches) {
   const {
     organization_status: _organizationStatus,
     organization_deleted_at: _organizationDeletedAt,
     device_deleted_at: _deviceDeletedAt,
     ipv6_address: _ipv6Address,
     ...device
-  } = owner;
+  } = row;
   device.ip_address = normalizeIpAddress(device.ip_address);
   device.database_scope = 'primary';
-  return {
-    device,
-    matches: matches.length,
-    ambiguous: false,
-    incomplete: false,
-    reason: null,
-  };
+  return { device, matches, ambiguous: false, incomplete: false, reason: null };
 }
 
-async function resolveWithExecutor(value, exec, { lock = false } = {}) {
+/**
+ * @param {string} value source address
+ * @param {Function} exec
+ * @param {object} [options]
+ * @param {boolean} [options.lock]     lock what the answer rests on (transaction)
+ * @param {(device: object) => boolean} [options.accepts] is the trap's
+ *        credential this device's? Decides between organizations.
+ * @param {{deviceId: number, organizationId: number}} [options.expected] an
+ *        already authenticated trap: is it still that device's?
+ */
+async function resolveWithExecutor(value, exec, { lock = false, accepts = null, expected = null } = {}) {
   const ipAddress = normalizeIpAddress(value);
-  const isolated = await activeIsolatedOrganizations(exec, { lock });
-  if (isolated.length) {
-    return {
-      device: null,
-      matches: 0,
-      ambiguous: false,
-      incomplete: true,
-      reason: ISOLATED_UNSUPPORTED_REASON,
-    };
+  const rows = await sharedMatches(ipAddress, exec, { lock });
+  const total = rows.length;
+  if (total === 0) return unresolved('source_ip_not_registered', 0);
+
+  const assigned = await assignedOrganization(ipAddress, exec, { lock });
+  const isolated = await isolatedAmong(
+    [...rows.map(row => row.organization_id), ...(assigned === null ? [] : [assigned])], exec, { lock },
+  );
+  if (assigned !== null && isolated.has(assigned)) {
+    return unresolved(ISOLATED_UNSUPPORTED_REASON, total, { incomplete: true });
   }
-  const organizations = await retainedOrganizations(exec, { lock });
-  // No retained tenant means no install-owned source can be authoritative.
-  // Do not scan orphaned device rows: a partially cleaned database must never
-  // turn a stale row into a routable trap source.
-  if (organizations.length === 0) {
-    return {
-      device: null,
-      matches: 0,
-      ambiguous: false,
-      incomplete: false,
-      reason: 'source_ip_not_registered',
-    };
+  const owned = rows.filter(row => row.organization_id !== null
+    && !isolated.has(Number(row.organization_id))
+    && (assigned === null || Number(row.organization_id) === assigned));
+  const live = owned.filter(row => isLive(row) && ownerIsActive(row));
+
+  if (live.length === 0) {
+    if (owned.some(isLive)) return unresolved('source_owner_inactive', total);
+    if (owned.length) return unresolved('source_device_archived', total);
+    if (assigned !== null) return unresolved('source_network_of_other_organization', total);
+    if (isolated.size) return unresolved(ISOLATED_UNSUPPORTED_REASON, total, { incomplete: true });
+    return unresolved('source_ip_not_registered', total);
   }
-  if (organizations.length > 1) {
-    return {
-      device: null,
-      matches: 0,
-      ambiguous: false,
-      incomplete: true,
-      reason: MULTI_ORGANIZATION_UNSUPPORTED_REASON,
-    };
+
+  let candidates = live;
+  if (expected) {
+    candidates = live.filter(row => Number(row.id) === Number(expected.deviceId)
+      && Number(row.organization_id) === Number(expected.organizationId));
+  } else if (accepts && new Set(live.map(row => Number(row.organization_id))).size > 1) {
+    candidates = live.filter(row => accepts(row));
   }
-  return resolutionFromMatches(await sharedMatches(ipAddress, exec, { lock }));
+  const [chosen] = candidates;
+  if (!chosen) return unresolved('source_credential_mismatch', total);
+  const siblings = live.filter(row => Number(row.organization_id) === Number(chosen.organization_id));
+  if (candidates.length > 1 || siblings.length > 1) {
+    return unresolved('ambiguous_source_ip', total, { ambiguous: true });
+  }
+  return resolved(chosen, total);
 }
 
-async function resolveDeviceByIp(value) {
+async function resolveDeviceByIp(value, { accepts = null } = {}) {
   try {
     if (typeof db.withPrimaryContext === 'function') {
-      return await db.withPrimaryContext(() => resolveWithExecutor(value, db.query));
+      return await db.withPrimaryContext(() => resolveWithExecutor(value, db.query, { accepts }));
     }
-    return await resolveWithExecutor(value, db.query);
+    return await resolveWithExecutor(value, db.query, { accepts });
   } catch (err) {
     logger.error({ err }, 'Authoritative device routing lookup failed; trap attribution will fail closed');
     return {
@@ -172,12 +182,12 @@ async function resolveDeviceByIp(value) {
  * stores the trap and forwarding outbox. The caller supplies the active
  * primary transaction's execute function.
  */
-async function lockSharedDeviceByIp(value, exec) {
+async function lockSharedDeviceByIp(value, exec, { accepts = null, expected = null } = {}) {
   if (typeof exec !== 'function') throw new TypeError('A transaction executor is required');
-  return resolveWithExecutor(value, exec, { lock: true });
+  return resolveWithExecutor(value, exec, { lock: true, accepts, expected });
 }
 
-// Called by device CRUD. No positive routing result or isolated-tenant
+// Called by device CRUD and by the operator's network list. No positive routing result or isolated-tenant
 // connection is cached by this service; listeners (the trap receiver's
 // credential set, NET-24) reload what they derive from devices.
 const routingChangeListeners = new Set();
@@ -193,11 +203,9 @@ function invalidateDeviceRoutingCache() {
 
 module.exports = {
   ISOLATED_UNSUPPORTED_REASON,
-  MULTI_ORGANIZATION_UNSUPPORTED_REASON,
   resolveDeviceByIp,
   lockSharedDeviceByIp,
-  activeIsolatedOrganizations,
-  retainedOrganizations,
+  isolatedAmong,
   invalidateDeviceRoutingCache,
   onDeviceRoutingChange,
 };

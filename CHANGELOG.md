@@ -5,6 +5,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+- **SNMP traps work with more than one organization.** Until now a second organization stopped traps for the whole installation. A trap now goes to the organization whose device has the address it came from and the SNMP community or SNMPv3 user it carries, so organizations may use the same private addresses. If both match in two organizations the trap is dropped, and the install operator sees the address on the Trap Forwarding page and chooses whose network it is. Traps still do not work for an organization with its own database, but it no longer stops the others.
 - **"What's New" shows the right release date.** West of UTC, such as in Mexico, every release was dated a day early.
 
 ## 0.1.0-alpha.97 — 2026-12-24

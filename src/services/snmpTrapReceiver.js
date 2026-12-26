@@ -185,17 +185,17 @@ const receiverStatus = {
 /**
  * Look up a device by its management IP address.
  * Returns { id, organization_id, name } only when the address identifies one
- * unambiguous device. Management IPs commonly repeat across tenants; choosing
- * an arbitrary LIMIT 1 row would forward one ISP's trap into another ISP's
- * organization. Ambiguous/unowned sources therefore fail closed as null.
+ * unambiguous device. Management IPs commonly repeat across organizations;
+ * `accepts` (is the trap's credential this device's?) decides between them,
+ * see tenantDeviceResolverService. Ambiguous/unowned sources fail closed as null.
  */
-async function lookupDevice(sourceIp) {
+async function lookupDevice(sourceIp, accepts = null) {
   // Production supports isolated tenant databases. Resolve through the same
   // fail-closed routing pattern as the embedded RADIUS server; unit/custom DB
   // adapters without tenant-context methods retain the strict shared lookup.
   if (typeof db.withPrimaryContext === 'function' && typeof db.withTenantContext === 'function') {
     const { resolveDeviceByIp } = require('./tenantDeviceResolverService');
-    const resolution = await resolveDeviceByIp(sourceIp);
+    const resolution = await resolveDeviceByIp(sourceIp, { accepts });
     if (resolution.ambiguous) {
       logger.warn({ sourceIp, matches: resolution.matches }, 'SNMP trap source IP is ambiguous; dropping without persistence');
     } else if (resolution.incomplete) {
@@ -312,24 +312,11 @@ function receiverAuthFailure(error) {
 }
 
 /**
- * Communities and SNMPv3 users of every live device of an active
- * organization. A USM user name configured with different keys on two
- * devices is left out: net-snmp keys users by name, so either device's keys
- * would authenticate the other's traps.
+ * The communities and SNMPv3 users of `rows`. net-snmp looks a user up by name
+ * alone, so a name that stands for different keys cannot be checked and is
+ * left out.
  */
-async function loadTrapCredentials() {
-  const [rows] = await db.query(
-    `SELECT d.snmp_community, d.snmp_trap_community, d.snmp_v3_security_name,
-            d.snmp_v3_auth_protocol, d.snmp_v3_auth_key_encrypted,
-            d.snmp_v3_priv_protocol, d.snmp_v3_priv_key_encrypted
-       FROM devices d
-       JOIN organizations o
-         ON o.id = d.organization_id
-        AND o.status = 'active' AND o.deleted_at IS NULL
-      WHERE d.deleted_at IS NULL
-        AND (d.snmp_community IS NOT NULL OR d.snmp_trap_community IS NOT NULL
-             OR d.snmp_v3_auth_key_encrypted IS NOT NULL)`,
-  );
+function credentialsOf(rows) {
   const communities = new Set();
   const users = new Map();
   const conflicting = new Set();
@@ -354,10 +341,76 @@ async function loadTrapCredentials() {
     else users.set(name, user);
   }
   for (const name of conflicting) users.delete(name);
-  if (conflicting.size) {
-    logger.warn({ users: conflicting.size }, 'SNMPv3 trap users configured with different keys on several devices are not accepted');
+  return { communities: [...communities], users: [...users.values()], conflicts: conflicting.size };
+}
+
+/**
+ * What the listener may accept: `bySource` holds, for each device address,
+ * the credentials of the devices that have it, so an SNMPv3 user name one
+ * organization uses never affects another's. `communities` and `users` are
+ * all of them together, for a receiver whose socket cannot be watched.
+ * Devices outside the network the install operator gave their address to, and
+ * those of organizations with their own database, are left out.
+ */
+async function loadTrapCredentials() {
+  const [rows] = await db.query(
+    `SELECT d.organization_id, d.ip_address,
+            d.snmp_community, d.snmp_trap_community, d.snmp_v3_security_name,
+            d.snmp_v3_auth_protocol, d.snmp_v3_auth_key_encrypted,
+            d.snmp_v3_priv_protocol, d.snmp_v3_priv_key_encrypted,
+            (SELECT n.organization_id
+               FROM snmp_trap_source_networks n
+               JOIN organizations no ON no.id = n.organization_id AND no.deleted_at IS NULL
+              WHERE INET_ATON(d.ip_address) BETWEEN n.first_ip AND n.last_ip
+              ORDER BY n.prefix_length DESC
+              LIMIT 1) AS assigned_organization_id
+       FROM devices d
+       JOIN organizations o
+         ON o.id = d.organization_id
+        AND o.status = 'active' AND o.deleted_at IS NULL
+      WHERE d.deleted_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM organization_database_configs odc
+                         WHERE odc.organization_id = d.organization_id AND odc.isolation_mode = 'isolated')
+        AND (d.snmp_community IS NOT NULL OR d.snmp_trap_community IS NOT NULL
+             OR d.snmp_v3_auth_key_encrypted IS NOT NULL)`,
+  );
+  const usable = rows.filter(row => !row.assigned_organization_id
+    || Number(row.assigned_organization_id) === Number(row.organization_id));
+  const rowsBySource = new Map();
+  for (const row of usable) {
+    const address = normalizeIpAddress(row.ip_address);
+    if (!address) continue;
+    if (!rowsBySource.has(address)) rowsBySource.set(address, []);
+    rowsBySource.get(address).push(row);
   }
-  return { communities: [...communities], users: [...users.values()] };
+  const bySource = new Map([...rowsBySource].map(([address, own]) => [address, credentialsOf(own)]));
+  const conflicts = [...bySource.values()].reduce((sum, own) => sum + own.conflicts, 0);
+  if (conflicts) {
+    logger.warn({ users: conflicts }, 'SNMPv3 trap users configured with different keys on devices with the same address are not accepted');
+  }
+  const { communities, users } = credentialsOf(usable);
+  return { communities, users, bySource };
+}
+
+const NO_CREDENTIALS = { communities: [], users: [] };
+let sourceCredentials = new Map();
+// Receivers whose sockets set the sender's credentials before each datagram.
+const perSourceReceivers = new WeakSet();
+
+/**
+ * Give the receiver only the sender's own credentials before net-snmp reads
+ * each datagram. net-snmp decodes and verifies it synchronously in its own
+ * 'message' listener, which runs right after this one.
+ */
+function checkEachSourceAlone(instance) {
+  const sockets = receiverSockets(instance).filter(socket => typeof socket.prependListener === 'function');
+  if (!sockets.length) return;
+  for (const socket of sockets) {
+    socket.prependListener('message', (_datagram, rinfo) => {
+      applyTrapCredentials(instance, sourceCredentials.get(normalizeIpAddress(rinfo?.address)) || NO_CREDENTIALS);
+    });
+  }
+  perSourceReceivers.add(instance);
 }
 
 /**
@@ -384,7 +437,8 @@ async function refreshTrapCredentials(instance = receiver || bindingReceiver) {
     const credentials = typeof db.withPrimaryContext === 'function'
       ? await db.withPrimaryContext(() => loadTrapCredentials())
       : await loadTrapCredentials();
-    applyTrapCredentials(instance, credentials);
+    sourceCredentials = credentials.bySource;
+    if (!perSourceReceivers.has(instance)) applyTrapCredentials(instance, credentials);
   } catch (err) {
     // Keep the last loaded set: an outage must not open the listener up.
     logger.error({ err: err.message }, 'SNMP trap credentials could not be reloaded');
@@ -866,7 +920,8 @@ async function handleTrap(error, notification) {
       return;
     }
 
-    const resolvedDevice = await lookupDevice(normalizedIp);
+    const accepts = candidate => trapAuthFailure(candidate, notification) === null;
+    const resolvedDevice = await lookupDevice(normalizedIp, accepts);
     if (!resolvedDevice) {
       receiverStatus.dropped_unattributed_total += 1;
       sampledOverloadWarning(
@@ -897,7 +952,7 @@ async function handleTrap(error, notification) {
           await conn.beginTransaction();
           const exec = conn.execute.bind(conn);
           if (device && orgId && typeof lockSharedDeviceByIp === 'function') {
-            const locked = await lockSharedDeviceByIp(normalizedIp, exec);
+            const locked = await lockSharedDeviceByIp(normalizedIp, exec, { accepts });
             if (!locked.device || Number(locked.device.id) !== Number(device.id)
                 || Number(locked.device.organization_id) !== Number(orgId)) {
               logger.warn(
@@ -1059,8 +1114,8 @@ async function handleTrap(error, notification) {
       }
     };
 
-    // Trap source attribution is deliberately primary-only until a canonical
-    // cross-database source binding registry exists.
+    // Traps live in the primary database only; organizations with their own
+    // database take no part (tenantDeviceResolverService).
     if (typeof db.withPrimaryContext === 'function') {
       await db.withPrimaryContext(persistAndDispatch);
     } else {
@@ -1297,6 +1352,7 @@ async function startInternal(generation) {
   try {
     const instance = snmp.createReceiver(receiverOptions(port, bindIp), acceptInboundTrap);
     bindingReceiver = instance;
+    if (typeof db.withPrimaryContext === 'function') checkEachSourceAlone(instance);
     await waitForListenerBind(instance);
     if (typeof db.withPrimaryContext === 'function') await refreshTrapCredentials(instance);
     if (generation !== lifecycleGeneration) {
@@ -1433,6 +1489,7 @@ module.exports = {
   receiverOptions,
   loadTrapCredentials,
   applyTrapCredentials,
+  checkEachSourceAlone,
   refreshTrapCredentials,
   storeTrap,
   reserveTrapIngestUsage,

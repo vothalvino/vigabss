@@ -1341,6 +1341,28 @@ five-minute alert task fans out over active shared-database organizations and
 enters each isolated tenant database explicitly; it must never query rules with
 `organization_id = NULL` and report a false-success no-op.
 
+### SNMP traps: whose trap is it
+
+One receiver takes the traps of every organization, and organizations may use
+the same private addresses. `tenantDeviceResolverService` decides, for a source
+address: the install operator's list (`snmp_trap_source_networks`, narrowest
+network wins) names the only organization that may have it; without an entry,
+devices of several organizations are told apart by the trap's own credential;
+if that does not leave exactly one, the trap is dropped, never guessed. Only
+live devices of active organizations with shared storage count.
+
+- The receiver gives net-snmp only the sending address's credentials before
+  each datagram (`checkEachSourceAlone`), so one organization's SNMPv3 user
+  name cannot disturb another's.
+- The same decision is made again, with locks, in the transaction that stores
+  the trap. A delivery then checks that the trap is still its device's
+  (`expected`), not that the address is still unique.
+- An organization with an isolated database has no traps: they are stored in
+  the primary. `readinessFor(schema, organizationId)` answers per organization;
+  do not gate the installation on one of them.
+- `/trap-source-networks` is install-operator only: it names devices and
+  organizations across the installation.
+
 ### Device configuration backup and templates
 
 On-demand `POST /device-config-backups/pull` loads the device with

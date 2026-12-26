@@ -22,7 +22,7 @@ const {
 } = require('../utils/safeHttpsPost');
 const { normalizeIpAddress } = require('../utils/ipAddress');
 const { decrypt } = require('../utils/encryption');
-const { checkSchemaReadiness } = require('./trapForwardingReadinessService');
+const { checkSchemaReadiness, readinessFor } = require('./trapForwardingReadinessService');
 const product = require('../product');
 
 const MAX_ACTIVE_RULES = 100;
@@ -40,8 +40,7 @@ const NORMALIZED_TEXT_FIELDS = [
 ];
 
 function isStableAttributionPolicyFailure(reason) {
-  return reason === 'isolated_tenant_attribution_unsupported'
-    || reason === 'multi_organization_attribution_unsupported';
+  return reason === 'isolated_tenant_attribution_unsupported';
 }
 
 function truncate(value, max = 500) {
@@ -648,7 +647,7 @@ async function queueTestDelivery(rule, organizationId, options = {}, primaryCont
     throw new AppError('SNMP trap forwarding is disabled.', 503, 'feature_disabled');
   }
   if (typeof db.withPrimaryContext === 'function' && typeof db.getConnection === 'function') {
-    const readiness = await checkSchemaReadiness({ force: true });
+    const readiness = readinessFor(await checkSchemaReadiness({ force: true }), organizationId);
     if (!readiness.ready) {
       throw new AppError(
         'Trap forwarding is unavailable until source attribution is ready.',
@@ -928,7 +927,7 @@ async function attemptDelivery(deliveryId, expectedOrganizationId = null, primar
     return { id: deliveryId, status: 'cancelled', reason: 'feature_disabled' };
   }
   if (typeof db.withPrimaryContext === 'function' && typeof db.getConnection === 'function') {
-    const readiness = await checkSchemaReadiness({ force: true });
+    const readiness = readinessFor(await checkSchemaReadiness({ force: true }), expectedOrganizationId);
     if (!readiness.ready) {
       if (!isStableAttributionPolicyFailure(readiness.reason)) {
         // A transient schema/config lookup failure is not a revocation. Leave
@@ -1144,24 +1143,13 @@ async function attemptDelivery(deliveryId, expectedOrganizationId = null, primar
 
   const payload = parsePayload(row.payload);
   if (row.is_test && typeof db.withPrimaryContext === 'function' && typeof db.getConnection === 'function') {
-    const {
-      activeIsolatedOrganizations,
-      retainedOrganizations,
-    } = require('./tenantDeviceResolverService');
+    const { isolatedAmong } = require('./tenantDeviceResolverService');
     const preflightConnection = await db.getConnection();
     try {
       await preflightConnection.beginTransaction();
       const exec = preflightConnection.execute.bind(preflightConnection);
-      const isolated = await activeIsolatedOrganizations(
-        exec,
-        { lock: true },
-      );
-      const organizations = isolated.length
-        ? []
-        : await retainedOrganizations(exec, { lock: true });
-      if (isolated.length
-          || organizations.length !== 1
-          || Number(organizations[0]) !== Number(row.organization_id)) {
+      const isolated = await isolatedAmong([row.organization_id], exec, { lock: true });
+      if (isolated.size) {
         await preflightConnection.rollback();
         try { preflightConnection.release(); } catch (_) { /* pool discarded */ }
         return setDeliveryOutcome(row, 'cancelled', {
@@ -1194,6 +1182,7 @@ async function attemptDelivery(deliveryId, expectedOrganizationId = null, primar
       const locked = await lockSharedDeviceByIp(
         sourceIp,
         preflightConnection.execute.bind(preflightConnection),
+        { expected: { deviceId, organizationId: row.organization_id } },
       );
       if (!locked.device
           || Number(locked.device.id) !== deviceId
@@ -1413,25 +1402,27 @@ async function processRetries(organizationId = null, primaryContext = false) {
     };
   }
   if (typeof db.withPrimaryContext === 'function' && typeof db.getConnection === 'function') {
-    const readiness = await checkSchemaReadiness({ force: true });
-    if (!readiness.ready) {
-      if (isStableAttributionPolicyFailure(readiness.reason)) {
-        const reason = 'Trap forwarding unavailable: install-wide source attribution is unsupported.';
-        const cancelled = await cancelUnavailableDeliveries(organizationId, reason);
-        return {
-          queued: 0,
-          failed: 0,
-          total: 0,
-          cancelled,
-          skipped_reason: readiness.reason,
-        };
-      }
+    const schema = await checkSchemaReadiness({ force: true });
+    if (!schema.ready) {
       return {
         queued: 0,
         failed: 0,
         total: 0,
-        skipped_reason: readiness.reason || 'trap_forwarding_unavailable',
+        skipped_reason: schema.reason || 'trap_forwarding_unavailable',
       };
+    }
+    // Traps do not work for an organization with its own database, so its
+    // waiting rows are cancelled; every other organization's go on.
+    const reason = 'Trap forwarding is unavailable: this organization has its own database.';
+    let cancelled = 0;
+    for (const { organization_id: isolatedId } of schema.isolated || []) {
+      if (organizationId === null || Number(organizationId) === Number(isolatedId)) {
+        cancelled += await cancelUnavailableDeliveries(isolatedId, reason);
+      }
+    }
+    const own = organizationId === null ? null : readinessFor(schema, organizationId);
+    if (own && isStableAttributionPolicyFailure(own.reason)) {
+      return { queued: 0, failed: 0, total: 0, cancelled, skipped_reason: own.reason };
     }
   }
   return processCurrentDatabaseRetries({ includeOrganizationId: organizationId });

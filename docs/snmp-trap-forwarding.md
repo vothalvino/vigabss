@@ -25,16 +25,12 @@ two rules. This keeps each destination's retry history and status independent.
 
 ## Before creating a rule
 
-1. Confirm this VigaBSS installation contains exactly one retained organization
-   in the shared database and no retained isolated-database configuration.
-   Multi-organization and isolated-database installations remain fail-closed in
-   this release because tenant-editable device IPs are not an install-wide trust
-   registry.
-2. Add the sending network device to VigaBSS with its real management/source IP.
-   That IPv4 address must identify exactly one non-deleted device.
-3. Allow the device-management network to reach the VigaBSS UDP trap port.
-4. Configure the device to send SNMP traps to the VigaBSS host and port.
-5. If email will be used, have the install operator configure the trusted
+1. Add the sending network device to VigaBSS with its real management/source IP
+   and its SNMP community or SNMPv3 user. Within one organization that IPv4
+   address must identify exactly one non-deleted device.
+2. Allow the device-management network to reach the VigaBSS UDP trap port.
+3. Configure the device to send SNMP traps to the VigaBSS host and port.
+4. If email will be used, have the install operator configure the trusted
    install-wide SMTP relay. Tenant-configured SMTP hosts are deliberately not
    used for trap forwarding. If a saved webhook will be used, create and enable
    it first.
@@ -46,29 +42,46 @@ a rule that can never fire. Device IPv6 fields are still canonicalized when
 checking address ambiguity so an IPv4-mapped spelling cannot bypass tenant
 ownership checks.
 
-For a single-organization shared-database installation, VigaBSS verifies the
-one current device and active organization in the same primary-database
-transaction that stores the trap and delivery rows. If the source IP is
-unknown, duplicated, or cannot be verified, VigaBSS stores nothing and
-forwards nothing. Only bounded in-process counters record the drop; raw tenant
-payload is never copied into a fallback database.
+VigaBSS verifies the device and its active organization again in the same
+primary-database transaction that stores the trap and delivery rows. If the
+source cannot be attributed to one device, VigaBSS stores nothing and forwards
+nothing. Only bounded in-process counters record the drop.
 
-Trap source attribution is not currently enabled when the installation retains
-more than one organization. A tenant operator can edit that tenant's device IP
-records, so those rows cannot safely prove ownership of another organization's
-unauthenticated UDP traffic. VigaBSS therefore pauses activation, tests,
-intake, retries, and egress installation-wide instead of letting one tenant
-create an address collision that blinds another. Supporting multiple
-organizations requires a future install-operator-controlled source-binding
-registry.
+### More than one organization
 
-Trap source attribution is not currently enabled when any retained tenant
-database configuration uses physically isolated storage. A suspended tenant's
-devices can still emit traps, and independent databases cannot offer one atomic
-uniqueness decision for a source IP. In that installation mode VigaBSS stores
-nothing and sends nothing. Isolated-database
-support requires a future primary source-binding registry; repeated scans or a
-short-lived cache are not treated as proof of ownership.
+Organizations edit their own device records and may use the same private
+addresses, so the source address alone never decides whose trap it is:
+
+1. **One organization has a device with that address.** The trap is checked
+   against that device's credential.
+2. **Several organizations have one.** The trap goes to the organization whose
+   device has the community or SNMPv3 user it carries. Each sender is checked
+   only against the credentials of devices with its own address, so two
+   organizations may use the same SNMPv3 user name with different keys.
+3. **The credential matches in more than one organization.** VigaBSS never
+   guesses: the traps are dropped until the install operator decides, or one
+   organization changes its community.
+
+The install operator decides on **Network → Trap Forwarding Rules**, under
+*Traps when organizations share addresses*. It lists the addresses whose traps
+are being dropped, and lets the operator say which organization a network
+belongs to. Traps from a listed network only ever go to that organization, and
+the narrowest network wins. Nobody else sees this list. The same SNMPv3 user
+name with different keys on the *same* address also needs an entry.
+
+An organization can still stop another's traps by registering the same address
+*and* the same credential. Listing each organization's management networks
+prevents that.
+
+Suspended and deleted organizations receive no traps and do not get in the way
+of the others.
+
+### Organizations with their own database
+
+Traps are not available to an organization whose data is in its own (isolated)
+database: its devices, rules and traps would have to live there, and trap
+intake uses the primary database. Its rules cannot be enabled and its page says
+why. Other organizations are unaffected.
 
 ### Docker Compose
 
@@ -98,7 +111,7 @@ receiver is an ingest listener, not an Internet-facing API.
 A trap is accepted only when both of these hold:
 
 1. **Network ACL.** The host firewall admits only the device-management
-   networks, and the source address resolves to exactly one device.
+   networks, and the source address belongs to a registered device.
 2. **The device's own credential.**
    - A v1/v2c trap must carry that device's community. That is the device's
      *trap community* when one is set, otherwise its polling community.
@@ -110,8 +123,8 @@ is dropped before anything is stored or forwarded. Each drop is counted in
 `snmp_trap_dropped_auth_total{reason}`.
 
 - A device with neither a community nor an SNMPv3 user accepts no traps.
-- If two devices use the same SNMPv3 user name with different keys, that user
-  is refused for both devices.
+- If two devices with the same address use the same SNMPv3 user name with
+  different keys, that user is refused for both devices.
 
 The receiver reloads the known communities and users when a device is saved,
 and every `SNMP_TRAP_CREDENTIAL_REFRESH_MS` (default 60000), so that changes
@@ -339,13 +352,10 @@ permission-scoped SNMP Traps page instead.
 - **Trap appears but is not forwarded:** confirm the device source IP maps to
   one active VigaBSS device, the rule is enabled, and all filled match fields
   match the stored type/source/OID.
-- **Installation uses an isolated tenant database:** forwarding deliberately
-  remains unavailable until VigaBSS has an explicit primary source-binding
-  registry. Do not work around this boundary by duplicating device rows in the
-  shared database.
-- **Installation contains more than one organization:** forwarding is paused
-  deliberately. Do not remove or rewrite organization/device records to bypass
-  the boundary; wait for the install-operator-controlled source-binding design.
+- **Two organizations share an address and a credential:** the install operator
+  sees the address on the Trap Forwarding page and must say whose network it is.
+- **The organization has its own database:** traps are not available to it. Do
+  not work around this by copying its devices into the shared database.
 - **Needs attention:** the legacy rule has no destination or more than one.
   Edit it and select exactly one.
 - **Destination rejected while saving:** use a public HTTPS hostname. Private
