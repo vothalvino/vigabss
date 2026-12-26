@@ -63,6 +63,17 @@ export function calendarDay(value: string | number | Date | null | undefined): s
  * which in Mexico is tomorrow from 18:00, so an evening payment defaulted to
  * the next day.
  */
+/**
+ * A planned time that was typed in and stored as it stands on the clock, such
+ * as a visit at 15:00. The API returns it as `2026-12-14T15:00:00.000Z`, but
+ * the Z means nothing: it is 15:00 wherever it is read. Use this instead of
+ * `new Date(value)`, which would move it by the reader's distance from UTC.
+ */
+export function wallClock(value: string | null | undefined): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(value ?? '');
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] ?? 0), Number(m[5] ?? 0)) : null;
+}
+
 export function localToday(now: Date = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;

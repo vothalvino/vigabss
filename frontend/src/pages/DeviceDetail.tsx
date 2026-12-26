@@ -1028,7 +1028,7 @@ export function DeviceDetail() {
                         <td style={styles.td}>{wo.title}</td>
                         <td style={styles.td}>{wo.work_type ?? '—'}</td>
                         <td style={styles.td}><StatusBadge status={wo.status} colors={STATUS_COLORS} /></td>
-                        <td style={styles.td}>{fmt(wo.scheduled_at)}</td>
+                        <td style={styles.td}>{fmt(wo.scheduled_at?.slice(0, 16))}</td>
                       </tr>
                     ))}
                   </tbody>

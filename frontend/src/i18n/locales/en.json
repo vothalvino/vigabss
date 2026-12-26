@@ -5329,6 +5329,11 @@
     "compliancePct": "Compliance"
   },
   "workOrders": {
+    "photos": {
+      "title": "Photos and files",
+      "none": "No photos or files yet.",
+      "loadError": "Could not load the photos and files."
+    },
     "visitRequest": {
       "title": "Visit requested from the portal",
       "preferredDate": "Preferred day: {{date}}"
@@ -7816,6 +7821,7 @@
       "review": "Review"
     },
     "review": {
+      "own": "You typed in this result, so someone else has to approve it.",
       "title": "Speed tests typed in by hand",
       "hint": "These installation results were typed in without the test line. One approval is enough.",
       "result": "{{down}} Mbps down, {{up}} Mbps up",

@@ -23,6 +23,9 @@ import {
   type MxContractEnvironment,
 } from '@/components/MxContractEnvironment';
 import { parseApiError } from '@/api/errors';
+import { apiUrl } from '@/api/apiFetch';
+import { formatDateTime } from '@/lib/dates';
+import { fetchAttachments } from './campo/campoApi';
 import { SignedDocumentViewer } from '@/components/SignedDocumentView';
 import { SignDocumentModal, type SignedDocSummary } from '@/components/SignDocumentModal';
 import { SigningLinkActions } from '@/components/SigningLinkActions';
@@ -565,6 +568,37 @@ function TestWindowPanel({ workOrderId, contractId }: { workOrderId: number; con
   );
 }
 
+/** The photos and files the technicians added to the order. */
+function AttachmentsPanel({ workOrderId }: { workOrderId: number }) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const canView = can(user, 'work_order_attachments.view');
+  const files = useQuery({
+    queryKey: ['workOrders', workOrderId, 'attachments'],
+    queryFn: () => fetchAttachments(workOrderId),
+    enabled: canView,
+  });
+  if (!canView) return null;
+
+  return (
+    <div style={{ padding: '0.5rem 1rem 0.75rem' }}>
+      <strong style={{ fontSize: '0.85rem' }}>{t('workOrders.photos.title')}</strong>
+      {files.isError && <p style={{ margin: '6px 0 0', color: 'var(--danger)', fontSize: '0.82rem' }}>{t('workOrders.photos.loadError')}</p>}
+      {files.data?.length === 0 && <p style={{ margin: '6px 0 0', color: 'var(--text-secondary)', fontSize: '0.82rem' }}>{t('workOrders.photos.none')}</p>}
+      {files.data && files.data.length > 0 && (
+        <ul style={{ listStyle: 'none', margin: '6px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.82rem' }}>
+          {files.data.map(file => (
+            <li key={file.id} style={{ overflowWrap: 'anywhere' }}>
+              <a href={apiUrl(`/work-orders/${workOrderId}/attachments/${file.id}/download`)} target="_blank" rel="noreferrer">{file.original_filename}</a>
+              <span style={{ color: 'var(--text-secondary)', marginLeft: 8 }}>{formatDateTime(file.created_at)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function DocumentsPanel({ workOrderId, serviceOrderId }: { workOrderId: number; serviceOrderId: number | null }) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -1048,6 +1082,7 @@ export function WorkOrders() {
                             {wo.work_type === 'pickup'
                               ? <PickupChecklistPanel workOrderId={wo.id} />
                               : <MaterialsPanel workOrderId={wo.id} />}
+                            <AttachmentsPanel workOrderId={wo.id} />
                           </td>
                         </tr>
                       )}

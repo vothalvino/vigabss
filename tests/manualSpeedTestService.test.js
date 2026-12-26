@@ -34,9 +34,9 @@ beforeEach(() => jest.clearAllMocks());
 describe('manualSpeedTestService', () => {
   test('lists only the caller organization\'s manual results that still need attention', async () => {
     db.query.mockResolvedValue([[{ id: 55 }]]);
-    expect(await svc.listOpen(42)).toEqual([{ id: 55 }]);
+    expect(await svc.listOpen(42, 9)).toEqual([{ id: 55 }]);
     const [sql, params] = db.query.mock.calls[0];
-    expect(params).toEqual([42]);
+    expect(params).toEqual([9, 42]);
     expect(sql).toMatch(/st\.organization_id = \?/);
     expect(sql).toMatch(/st\.entry_method = 'manual'/);
     expect(sql).toMatch(/st\.review_status = 'pending'/);
@@ -59,6 +59,14 @@ describe('manualSpeedTestService', () => {
     const conn = wire({ ...ROW, review_status: 'approved' });
     await expect(svc.approve(55, { orgId: 42, userId: 1 })).rejects.toThrow(/already approved/);
     expect(conn.rollback).toHaveBeenCalledTimes(1);
+  });
+
+  test('the person who typed a result in cannot approve it, and can still reject it', async () => {
+    const conn = wire({ ...ROW, manual_entered_by: 7 });
+    await expect(svc.approve(55, { orgId: 42, userId: 7 })).rejects.toMatchObject({ statusCode: 403 });
+    expect(sqlOf(conn, /UPDATE speed_tests/)).toBeUndefined();
+    await expect(svc.approve(55, { orgId: 42, userId: 8 })).resolves.toMatchObject({ review_status: 'approved' });
+    await expect(svc.reject(55, { orgId: 42, userId: 7 })).resolves.toMatchObject({ review_status: 'rejected' });
   });
 
   test('rejecting opens a work order for a measured test and links it', async () => {

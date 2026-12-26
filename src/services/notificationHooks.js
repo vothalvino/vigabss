@@ -406,8 +406,9 @@ function registerHooks() {
     try {
       const db = require('../config/database');
       const Notification = require('../models/Notification');
+      // Stored as the desk typed it, without a time zone: it is not UTC.
       const scheduled = workOrder.scheduled_at
-        ? new Date(workOrder.scheduled_at).toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
+        ? new Date(workOrder.scheduled_at).toISOString().replace('T', ' ').slice(0, 16)
         : null;
 
       // Notifications carry no organization: only a user who can see this

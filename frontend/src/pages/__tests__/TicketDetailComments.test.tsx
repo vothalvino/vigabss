@@ -133,3 +133,33 @@ describe('TicketDetail — comment form gating', () => {
     expect(screen.queryByRole('button', { name: 'Post Comment' })).not.toBeInTheDocument();
   });
 });
+
+describe('TicketDetail — actions a role may not use are not offered', () => {
+  beforeEach(() => vi.clearAllMocks());
+  const comment = { id: 3, body: 'Called the client', is_internal: 0, author_name: 'Desk', created_at: '2026-04-01T08:30:00Z' };
+  const UPDATE_ONLY = ['Edit', 'Save Changes', '🔒 Close Ticket'];
+
+  async function renderWithComment(user: AuthUser) {
+    mockFetch.mockImplementation((url: string) => Promise.resolve(makeJsonOk({ data: String(url).includes('/comments') ? [comment] : [] })));
+    renderTicketDetail(user);
+    await screen.findByText('Called the client');
+  }
+
+  it('a technician may comment, log time and open a work order, and nothing else', async () => {
+    await renderWithComment(withPermissions('technician', [
+      'tickets.view', 'tickets.comment', 'ticket_relations.view', 'ticket_time_logs.view', 'ticket_time_logs.manage',
+      'ticket_attachments.view', 'ticket_attachments.create', 'escalations.view', 'follow_ups.view', 'work_orders.create', 'work_orders.view',
+    ]));
+    for (const name of [...UPDATE_ONLY, 'Delete', 'Escalate', 'Add follow-up', 'Add Relation']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+    for (const name of ['Post Comment', 'Create Work Order']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+  });
+
+  it('someone who may change tickets keeps every action', async () => {
+    await renderWithComment(adminUser);
+    for (const name of [...UPDATE_ONLY, 'Delete', 'Escalate', 'Add follow-up']) {
+      expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0);
+    }
+  });
+});

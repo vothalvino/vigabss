@@ -7,6 +7,7 @@
 // =============================================================================
 
 import { ApiRequestError, apiFetch } from '@/api/apiFetch';
+import { wallClock } from '@/lib/dates';
 import { isOut } from '../assets/shared';
 
 export { isOut };
@@ -107,9 +108,8 @@ export const JOB_GROUPS: JobGroup[] = ['inProgress', 'late', 'today', 'upcoming'
 /** Which list a visit belongs in, by its status and the day it is planned for. */
 export function jobGroup(job: FieldJob, now: Date = new Date()): JobGroup {
   if (job.status === 'in_progress') return 'inProgress';
-  if (!job.scheduled_at) return 'unscheduled';
-  const when = new Date(job.scheduled_at);
-  if (Number.isNaN(when.getTime())) return 'unscheduled';
+  const when = wallClock(job.scheduled_at);
+  if (!when) return 'unscheduled';
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const startOfTomorrow = startOfToday + 24 * 60 * 60 * 1000;
   if (when.getTime() < startOfToday) return 'late';

@@ -8,7 +8,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { PaymentList } from '../PaymentList';
 
 // Payment row actions are gated per slug (FE-13); this suite drives them as an admin.
-vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'admin' } }) }));
+let mockUser: Record<string, unknown> = { id: 1, role: 'admin' };
+vi.mock('@/auth/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
 
 // ---------------------------------------------------------------------------
 // Mock API client + fetch
@@ -62,6 +63,18 @@ describe('PaymentList page', () => {
   it('renders the page heading', async () => {
     renderPaymentList();
     await waitFor(() => expect(screen.getByText('💳 Payments')).toBeInTheDocument());
+  });
+
+  it('offers Record Payment only to those who may record one', async () => {
+    const { unmount } = renderPaymentList();
+    expect(await screen.findByRole('button', { name: /Record Payment/ })).toBeInTheDocument();
+    unmount();
+    mockUser = { id: 2, role: 'support_lead', permissions: ['payments.view', 'payments.export'] };
+    try {
+      renderPaymentList();
+      await screen.findByText('REF-001');
+      expect(screen.queryByRole('button', { name: /Record Payment/ })).not.toBeInTheDocument();
+    } finally { mockUser = { id: 1, role: 'admin' }; }
   });
 
   it('renders a payment row after data loads', async () => {

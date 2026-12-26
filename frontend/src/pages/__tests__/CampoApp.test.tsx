@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CampoHome } from '../campo/CampoHome';
 import { CampoJob } from '../campo/CampoJob';
-import { ConnectionBanner } from '../campo/campoUi';
+import { ConnectionBanner, formatVisitTime } from '../campo/campoUi';
 import { jobGroup, jobMapHref, jobPlace, type FieldJob } from '../campo/campoApi';
 
 const mockApiFetch = vi.fn();
@@ -60,9 +60,20 @@ describe('field mode helpers', () => {
   it('groups a visit by its status and day', () => {
     expect(jobGroup(job({ status: 'in_progress', scheduled_at: '2026-12-01T10:00:00' }), now)).toBe('inProgress');
     expect(jobGroup(job({ scheduled_at: null }), now)).toBe('unscheduled');
-    expect(jobGroup(job({ scheduled_at: new Date(2026, 11, 13, 23, 59).toISOString() }), now)).toBe('late');
-    expect(jobGroup(job({ scheduled_at: new Date(2026, 11, 14, 18, 0).toISOString() }), now)).toBe('today');
-    expect(jobGroup(job({ scheduled_at: new Date(2026, 11, 15, 0, 0).toISOString() }), now)).toBe('upcoming');
+    expect(jobGroup(job({ scheduled_at: '2026-12-13T23:59:00.000Z' }), now)).toBe('late');
+    expect(jobGroup(job({ scheduled_at: '2026-12-14T18:00:00.000Z' }), now)).toBe('today');
+    expect(jobGroup(job({ scheduled_at: '2026-12-15T00:00:00.000Z' }), now)).toBe('upcoming');
+  });
+
+  // A visit is stored as the desk typed it: 15:00 is 15:00 on every phone.
+  it('shows a visit at the time it was planned for, whatever the phone\'s time zone', () => {
+    const zone = process.env.TZ;
+    try {
+      for (const tz of ['America/Mexico_City', 'UTC', 'Asia/Tokyo']) {
+        process.env.TZ = tz;
+        expect(formatVisitTime('2026-12-14T15:00:00.000Z', 'en-GB')).toMatch(/14 Dec.*15:00/);
+      }
+    } finally { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; }
   });
 
   it('uses the order address and pin, else the client address and pin', () => {

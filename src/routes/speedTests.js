@@ -63,7 +63,7 @@ router.get('/', requirePermission('speed_tests.view'), async (req, res, next) =>
 // (migration 073). One reviewer settles each for everyone.
 router.get('/manual-reviews', requirePermission('speed_tests.approve'), async (req, res, next) => {
   try {
-    res.json({ data: await manualSpeedTestService.listOpen(req.orgId) });
+    res.json({ data: await manualSpeedTestService.listOpen(req.orgId, req.user?.id ?? null) });
   } catch (err) { next(err); }
 });
 

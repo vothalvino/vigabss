@@ -16,6 +16,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, tokenStore, authedFetch } from '@/api/client';
+import { useAuth } from '@/auth/AuthContext';
+import { can } from '@/auth/permissions';
 import { useTableSort, SortableTh } from '@/components/SortableTh';
 import { Pagination } from '@/components/Pagination';
 import { RecordPaymentModal } from '@/components/RecordPaymentModal';
@@ -365,6 +367,7 @@ export function PaymentList() {
   const [pageSize, setPageSize] = useState(25);
   const [statusFilter, setStatusFilter] = useState('');
   const [filters, setFilters] = useState<ListFilterValue>(EMPTY_LIST_FILTERS);
+  const { user } = useAuth();
   const [showRecord, setShowRecord] = useState(false);
   const sort = useTableSort('created_at', 'DESC');
   const qc = useQueryClient();
@@ -418,9 +421,11 @@ export function PaymentList() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: '1rem' }}>
         <h1 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 700 }}>💳 {t('paymentList.title')}</h1>
-        <button onClick={() => setShowRecord(true)} style={submitBtn}>
-          {t('paymentList.recordPayment')}
-        </button>
+        {can(user, 'payments.create') && (
+          <button onClick={() => setShowRecord(true)} style={submitBtn}>
+            {t('paymentList.recordPayment')}
+          </button>
+        )}
       </div>
 
       {/* Status Filters */}

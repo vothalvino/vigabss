@@ -1468,7 +1468,8 @@ export function Reports() {
   // The dashboard and its Widgets tab need the widget permissions. Without
   // them Reports opens on Revenue instead of on a refused request.
   const shown = ALL_TABS.filter(key => (key === 'dashboard' ? can(user, 'dashboard_widgets.view')
-    : key === 'widgets' ? can(user, 'dashboard_widgets.view') : true));
+    : key === 'widgets' ? can(user, 'dashboard_widgets.view')
+      : key === 'technicians' ? can(user, 'audit_logs.view') : true));
   const [tab, setTab] = useTabParam<Tab>(shown);
 
   return (

@@ -14,6 +14,11 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 - **SNMP traps through the tunnel work on any port.** The tunnel's firewall opened only port 1620, also when the server listened on another one, such as 162.
 - **A router's tunnel page shows its last handshake.**
 - **A working MikroTik is no longer shown as Down.** The health check asked a question RouterOS never answers. A router now counts as up when it answers that, answers on its API port, has a fresh tunnel, or has reported a customer's session in the last 10 minutes.
+- **Visits show the planned time on the technician's phone.** A visit set for 3 PM showed as 9 AM in My jobs in central Mexico, and could land under the wrong day. The notice a technician gets no longer calls that time UTC.
+- **Photos on a visit can be opened.** A technician can tap them, and the desk sees them when a work order is opened in the list.
+- **The Technicians report tab shows only to people it opens for.** Support leads and technician leads saw it and were refused.
+- **No more buttons that only refuse.** Record Payment on the Payments page, and the actions on a ticket, show only to people who may use them.
+- **A hand-typed speed test needs someone else's approval.** The person who typed it in can no longer approve it; they can still ask for a measured test.
 
 ## 0.1.0-alpha.98 — 2026-12-26
 

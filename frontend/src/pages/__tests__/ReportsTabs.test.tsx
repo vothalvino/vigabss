@@ -55,6 +55,15 @@ describe('Reports tabs', () => {
     await waitFor(() => expect(screen.queryByText(/The dashboard has no widgets yet/)).not.toBeInTheDocument());
   });
 
+  it('shows the Technicians tab only to those the report opens for', () => {
+    const { unmount } = renderPage();
+    expect(screen.getAllByRole('button').some(b => /Technicians/.test(b.textContent ?? ''))).toBe(true);
+    unmount();
+    role = 'support_lead';
+    renderPage();
+    expect(screen.getAllByRole('button').some(b => /Technicians/.test(b.textContent ?? ''))).toBe(false);
+  });
+
   it('without the widget permission, opens on Revenue and asks for no widgets', async () => {
     role = 'viewer';
     renderPage();
