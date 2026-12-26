@@ -12,7 +12,7 @@ describe('VigaBSS release identity', () => {
   it('uses the first alpha SemVer selected for the pre-launch release', () => {
     expect(product).toMatchObject({
       name: 'VigaBSS',
-      version: '0.1.0-alpha.97',
+      version: '0.1.0-alpha.98',
       releaseChannel: 'alpha',
     });
   });
