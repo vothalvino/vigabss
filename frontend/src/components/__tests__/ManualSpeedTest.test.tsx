@@ -117,6 +117,14 @@ describe('ManualSpeedReviews', () => {
     await waitFor(() => expect(mockApiFetch).toHaveBeenCalledWith('/speed-tests/55/manual-review/approve', { method: 'POST' }));
   });
 
+  it('offers no approval to the person who typed the result in, who may still ask for a measured test', async () => {
+    mockApiFetch.mockResolvedValue({ data: [{ ...REVIEW, entered_by_me: 1 }] });
+    wrap(<ManualSpeedReviews />);
+    expect(await screen.findByText('You typed in this result, so someone else has to approve it.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ask for a measured test' })).toBeInTheDocument();
+  });
+
   it('rejecting asks for a measured test; a rejected one can only be approved', async () => {
     mockApiFetch.mockResolvedValue({ data: [REVIEW, { ...REVIEW, id: 56, review_status: 'rejected', review_work_order_id: 901 }] });
     wrap(<ManualSpeedReviews />);

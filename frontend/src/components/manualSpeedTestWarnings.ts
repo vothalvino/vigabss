@@ -25,6 +25,8 @@ export interface ManualSpeedReview {
   review_work_order_id: number | null;
   client_name: string | null;
   entered_by_name: string | null;
+  /** 1 when the reader typed the result in, and so may not approve it. */
+  entered_by_me?: number;
 }
 
 export const MANUAL_SPEED_REVIEWS_KEY = ['manual-speed-reviews'] as const;

@@ -619,3 +619,25 @@ describe('WorkOrders — install test window', () => {
     expect(screen.getByRole('link', { name: /Open contract commissioning/ })).toHaveAttribute('href', '/contracts/901');
   });
 });
+
+describe('WorkOrders — photos and files', () => {
+  const files = [{ id: 4, original_filename: 'antenna.jpg', mime_type: 'image/jpeg', file_size: 10, created_at: '2026-12-14T10:00:00Z' }];
+
+  it('lists what the technician added, each opening the file', async () => {
+    mockAuthedFetch.mockImplementation((url: string) => jsonResponse({ data: String(url).endsWith('/attachments') ? files : [] }));
+    renderPage();
+    fireEvent.click(await screen.findByText('Equipment pickup'));
+    expect(await screen.findByRole('link', { name: 'antenna.jpg' })).toHaveAttribute('href', '/api/v1/work-orders/700/attachments/4/download');
+  });
+
+  it('asks for nothing for someone who may not see them', async () => {
+    mockRole = 'staff';
+    mockPermissions = ['work_orders.view'];
+    mockAuthedFetch.mockImplementation(() => jsonResponse({ data: [] }));
+    renderPage();
+    fireEvent.click(await screen.findByText('Equipment pickup'));
+    await waitFor(() => expect(mockApiGet.mock.calls.some(([path]) => path === '/work-orders/{id}/pickup-items')).toBe(true));
+    expect(screen.queryByText('Photos and files')).not.toBeInTheDocument();
+    expect(mockAuthedFetch.mock.calls.some(([url]) => String(url).endsWith('/attachments'))).toBe(false);
+  });
+});

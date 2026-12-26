@@ -22,6 +22,10 @@ import { useTranslation } from 'react-i18next';
 import { parseApiError } from '@/api/errors';
 import { localToday } from '@/lib/dates';
 import { TopologyContext, TopoBreadcrumb, ConfidenceBadge } from './tickets/AiReplyContext';
+import { AttachmentsPanel } from './tickets/AttachmentsPanel';
+import {
+  btnPrimary, btnSecondary, card, cardTitle, labelStyle, inputStyle, errStyle, commentActionBtn, commentDeleteBtn,
+} from './tickets/ticketStyles';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -426,6 +430,9 @@ interface CommentItemProps {
 
 function CommentItem({ ticketId, comment, onChanged }: CommentItemProps) {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const canEdit = can(user, 'tickets.update');
+  const canDelete = can(user, 'tickets.delete');
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [draft, setDraft] = useState(comment.body);
@@ -515,14 +522,18 @@ function CommentItem({ ticketId, comment, onChanged }: CommentItemProps) {
               </button>
               <button style={commentActionBtn} onClick={() => setConfirmDelete(false)}>{t('ui.ticketDetail.cancel')}</button>
             </div>
-          ) : (
+          ) : (canEdit || canDelete) && (
             <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-              <button style={commentActionBtn} onClick={() => { setEditing(true); setDraft(comment.body); }}>
-                {t('ui.ticketDetail.edit')}
-              </button>
-              <button style={commentDeleteBtn} onClick={() => setConfirmDelete(true)}>
-                {t('ui.ticketDetail.delete')}
-              </button>
+              {canEdit && (
+                <button style={commentActionBtn} onClick={() => { setEditing(true); setDraft(comment.body); }}>
+                  {t('ui.ticketDetail.edit')}
+                </button>
+              )}
+              {canDelete && (
+                <button style={commentDeleteBtn} onClick={() => setConfirmDelete(true)}>
+                  {t('ui.ticketDetail.delete')}
+                </button>
+              )}
             </div>
           )}
         </>
@@ -1108,6 +1119,8 @@ async function removeRelation(ticketId: number, relId: number): Promise<void> {
 }
 
 function RelationsPanel({ ticketId }: { ticketId: number }) {
+  const { user } = useAuth();
+  const canManage = can(user, 'ticket_relations.manage');
   const fieldId = useId();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -1153,9 +1166,11 @@ function RelationsPanel({ ticketId }: { ticketId: number }) {
     <div style={{ ...card, marginTop: '1.5rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
         <h3 style={{ ...cardTitle, margin: 0 }}>{t('ticketDetail.relations')}</h3>
-        <button style={{ ...btnPrimary, fontSize: '0.78rem', padding: '4px 12px' }} onClick={() => setShowForm(s => !s)}>
-          {t('ticketDetail.relationsAdd')}
-        </button>
+        {canManage && (
+          <button style={{ ...btnPrimary, fontSize: '0.78rem', padding: '4px 12px' }} onClick={() => setShowForm(s => !s)}>
+            {t('ticketDetail.relationsAdd')}
+          </button>
+        )}
       </div>
 
       {showForm && (
@@ -1194,13 +1209,15 @@ function RelationsPanel({ ticketId }: { ticketId: number }) {
               <li key={rel.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.85rem' }}>
                 <span style={{ background: 'var(--bg-subtle)', color: 'var(--text-secondary)', padding: '2px 8px', borderRadius: 10 }}>{typeLabel(rel.relation_type)}</span>
                 <span>{t('ui.ticketDetail.ticket')}{other}</span>
-                <button
-                  style={{ marginLeft: 'auto', ...commentDeleteBtn, fontSize: '0.75rem', padding: '2px 8px' }}
-                  disabled={removeMut.isPending}
-                  onClick={() => removeMut.mutate(rel.id)}
-                >
-                  {t('ticketDetail.relationsRemove')}
-                </button>
+                {canManage && (
+                  <button
+                    style={{ marginLeft: 'auto', ...commentDeleteBtn, fontSize: '0.75rem', padding: '2px 8px' }}
+                    disabled={removeMut.isPending}
+                    onClick={() => removeMut.mutate(rel.id)}
+                  >
+                    {t('ticketDetail.relationsRemove')}
+                  </button>
+                )}
               </li>
             );
           })}
@@ -1248,6 +1265,7 @@ async function addTimeLog(ticketId: number, minutes: number, workDate: string, d
 }
 
 function TimeLogsPanel({ ticketId }: { ticketId: number }) {
+  const { user } = useAuth();
   const fieldId = useId();
   const { t } = useTranslation();
   const [showForm, setShowForm] = useState(false);
@@ -1287,9 +1305,11 @@ function TimeLogsPanel({ ticketId }: { ticketId: number }) {
             </span>
           )}
         </h3>
-        <button style={{ ...btnPrimary, fontSize: '0.78rem', padding: '4px 12px' }} onClick={() => setShowForm(s => !s)}>
-          {t('ticketDetail.timeLogsAdd')}
-        </button>
+        {can(user, 'ticket_time_logs.manage') && (
+          <button style={{ ...btnPrimary, fontSize: '0.78rem', padding: '4px 12px' }} onClick={() => setShowForm(s => !s)}>
+            {t('ticketDetail.timeLogsAdd')}
+          </button>
+        )}
       </div>
 
       {showForm && (
@@ -1392,6 +1412,7 @@ async function fetchWorkOrderAssignableUsers(): Promise<AssignableUser[]> {
 }
 
 function WorkOrdersPanel({ ticket }: { ticket: Ticket }) {
+  const { user } = useAuth();
   const fieldId = useId();
   const { t } = useTranslation();
   const [showForm, setShowForm] = useState(false);
@@ -1431,7 +1452,7 @@ function WorkOrdersPanel({ ticket }: { ticket: Ticket }) {
     <div style={{ ...card, marginTop: '1.5rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
         <h3 style={{ ...cardTitle, margin: 0 }}>{t('ticketDetail.workOrders', 'Work Orders')} ({workOrders.length})</h3>
-        {ticket.client_id != null && (
+        {ticket.client_id != null && can(user, 'work_orders.create') && (
           <button style={{ ...btnPrimary, fontSize: '0.78rem', padding: '4px 12px' }} onClick={() => setShowForm(s => !s)}>
             {t('ticketDetail.workOrdersCreate', 'Create Work Order')}
           </button>
@@ -1526,6 +1547,7 @@ const ESC_STATUS_COLOR: Record<string, { bg: string; color: string }> = {
 };
 
 function EscalationsPanel({ ticket, users }: { ticket: Ticket; users: User[] }) {
+  const { user } = useAuth();
   const fieldId = useId();
   const { t } = useTranslation();
   const [showForm, setShowForm] = useState(false);
@@ -1548,9 +1570,11 @@ function EscalationsPanel({ ticket, users }: { ticket: Ticket; users: User[] }) 
     <div style={{ ...card, marginTop: '1.5rem', border: '1px solid #fee2e2' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
         <h3 style={{ ...cardTitle, margin: 0, color: 'var(--danger)' }}>{t('ticketDetail.escalations', 'Escalations')} ({escalations.length})</h3>
-        <button style={{ ...btnPrimary, fontSize: '0.78rem', padding: '4px 12px', background: '#dc2626' }} onClick={() => setShowForm(s => !s)}>
-          {t('ticketDetail.escalationsAdd', 'Escalate')}
-        </button>
+        {can(user, 'escalations.create') && (
+          <button style={{ ...btnPrimary, fontSize: '0.78rem', padding: '4px 12px', background: '#dc2626' }} onClick={() => setShowForm(s => !s)}>
+            {t('ticketDetail.escalationsAdd', 'Escalate')}
+          </button>
+        )}
       </div>
 
       {showForm && (
@@ -1639,6 +1663,7 @@ async function createFollowUp(body: { client_id: number; ticket_id: number; titl
 }
 
 function FollowUpsPanel({ ticket }: { ticket: Ticket }) {
+  const { user } = useAuth();
   const fieldId = useId();
   const { t } = useTranslation();
   const [showForm, setShowForm] = useState(false);
@@ -1664,7 +1689,7 @@ function FollowUpsPanel({ ticket }: { ticket: Ticket }) {
     <div style={{ ...card, marginTop: '1.5rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
         <h3 style={{ ...cardTitle, margin: 0 }}>{t('ticketDetail.followUps', 'Follow-ups')}</h3>
-        {ticket.client_id != null && (
+        {ticket.client_id != null && can(user, 'follow_ups.create') && (
           <button style={{ ...btnPrimary, fontSize: '0.78rem', padding: '4px 12px' }} onClick={() => setShowForm(s => !s)}>
             {t('ticketDetail.followUpsAdd', 'Add follow-up')}
           </button>
@@ -1713,124 +1738,6 @@ function FollowUpsPanel({ ticket }: { ticket: Ticket }) {
 }
 
 // ---------------------------------------------------------------------------
-// Attachments panel
-// ---------------------------------------------------------------------------
-
-interface TicketAttachment {
-  id: number;
-  filename: string;
-  original_filename: string;
-  mime_type: string;
-  file_size: number;
-  created_at: string;
-}
-
-async function fetchAttachments(ticketId: number): Promise<TicketAttachment[]> {
-  const token = tokenStore.getAccess();
-  const res = await authedFetch(`${API_BASE}/tickets/${ticketId}/attachments`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
-  if (!res.ok) return [];
-  const body = await res.json() as { data: TicketAttachment[] };
-  return body.data ?? [];
-}
-
-async function deleteAttachment(ticketId: number, attachmentId: number): Promise<void> {
-  const res = await authedFetch(`${API_BASE}/tickets/${ticketId}/attachments/${attachmentId}`, {
-    method: 'DELETE',
-  });
-  if (!res.ok) throw new Error('Failed to delete attachment');
-}
-
-function AttachmentsPanel({ ticketId }: { ticketId: number }) {
-  const { t } = useTranslation();
-  const [uploading, setUploading] = useState(false);
-  const [uploadErr, setUploadErr] = useState('');
-
-  const { data: attachments = [], refetch } = useQuery({
-    queryKey: ['ticket-attachments', ticketId],
-    queryFn: () => fetchAttachments(ticketId),
-  });
-
-  const deleteMut = useMutation({
-    mutationFn: (attachmentId: number) => deleteAttachment(ticketId, attachmentId),
-    onSuccess: () => void refetch(),
-  });
-
-  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    setUploadErr('');
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res = await authedFetch(`${API_BASE}/tickets/${ticketId}/attachments`, {
-        method: 'POST',
-        body: formData,
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(parseApiError(err, 'Upload failed'));
-      }
-      void refetch();
-    } catch (err) {
-      setUploadErr((err as Error).message);
-    } finally {
-      setUploading(false);
-      e.target.value = '';
-    }
-  }
-
-  const fmtSize = (bytes: number) => {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
-
-  return (
-    <div style={{ ...card, marginTop: '1.5rem' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-        <h3 style={{ ...cardTitle, margin: 0 }}>{t('ticketDetail.attachments')}</h3>
-        <label style={{ ...btnPrimary, fontSize: '0.78rem', padding: '4px 12px', cursor: 'pointer' }}>
-          {uploading ? t('ticketDetail.attachmentsUploading') : t('ticketDetail.attachmentsUpload')}
-          <input type="file" style={{ display: 'none' }} disabled={uploading} onChange={e => void handleFileChange(e)} />
-        </label>
-      </div>
-
-      {uploadErr && <div style={errStyle}>{uploadErr}</div>}
-
-      {attachments.length === 0 ? (
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>{t('ticketDetail.attachmentsNone')}</p>
-      ) : (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {attachments.map(att => (
-            <li key={att.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderBottom: '1px solid var(--border)', fontSize: '0.85rem' }}>
-              <span style={{ flex: 1, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{att.original_filename}</span>
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>{fmtSize(att.file_size)}</span>
-              <a
-                href={`${API_BASE}/tickets/${ticketId}/attachments/${att.id}/download`}
-                style={{ color: 'var(--link)', fontSize: '0.78rem', textDecoration: 'none' }}
-                download={att.original_filename}
-              >
-                {t('ticketDetail.attachmentsDownload')}
-              </a>
-              <button
-                style={{ ...commentDeleteBtn, fontSize: '0.75rem', padding: '2px 8px' }}
-                disabled={deleteMut.isPending}
-                onClick={() => deleteMut.mutate(att.id)}
-              >
-                {t('ticketDetail.attachmentsDelete')}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Main Page
 // ---------------------------------------------------------------------------
 
@@ -1838,6 +1745,9 @@ export function TicketDetail() {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  // Status, assignee and the ticket's own fields all save through tickets.update.
+  const canUpdate = can(user, 'tickets.update');
   const [showEdit, setShowEdit] = useState(false);
 
   const { data: ticket, isLoading, error } = useQuery({
@@ -1911,7 +1821,7 @@ export function TicketDetail() {
       </div>
 
       {/* Two-column layout */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: '1.5rem', alignItems: 'start' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: canUpdate ? '1fr 280px' : '1fr', gap: '1.5rem', alignItems: 'start' }}>
 
         {/* Left — description + comments */}
         <div>
@@ -1919,7 +1829,7 @@ export function TicketDetail() {
           <div style={card}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <h3 style={{ ...cardTitle, margin: 0 }}>{t('ui.ticketDetail.details')}</h3>
-              <button style={btnSecondary} onClick={() => setShowEdit(true)}>{t('ui.ticketDetail.edit2')}</button>
+              {canUpdate && <button style={btnSecondary} onClick={() => setShowEdit(true)}>{t('ui.ticketDetail.edit2')}</button>}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem 1.5rem', marginTop: '0.75rem' }}>
               <MetaRow label={t('ui.ticketDetail.status')}><StatusBadge status={ticket.status} /></MetaRow>
@@ -2007,7 +1917,7 @@ export function TicketDetail() {
         </div>
 
         {/* Right — actions sidebar */}
-        <TicketActions ticket={ticket} users={users} onPatched={invalidate} />
+        {canUpdate && <TicketActions ticket={ticket} users={users} onPatched={invalidate} />}
       </div>
     </div>
   );
@@ -2027,45 +1937,3 @@ function MetaRow({ label, children }: { label: string; children: React.ReactNode
     </div>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Styles
-// ---------------------------------------------------------------------------
-
-const btnPrimary: React.CSSProperties = {
-  background: 'var(--accent)', color: '#fff', border: 'none',
-  padding: '7px 16px', borderRadius: 6, cursor: 'pointer',
-  fontSize: '0.85rem', fontWeight: 600,
-};
-const btnSecondary: React.CSSProperties = {
-  background: 'var(--bg-card)', color: 'var(--text-secondary)', border: '1px solid var(--border-strong)',
-  padding: '6px 14px', borderRadius: 6, cursor: 'pointer', fontSize: '0.85rem',
-  width: '100%', textAlign: 'left' as const,
-};
-const card: React.CSSProperties = {
-  background: 'var(--bg-card)', borderRadius: 10, padding: '1.25rem',
-  boxShadow: '0 0 0 1px var(--border)',
-};
-const cardTitle: React.CSSProperties = {
-  margin: '0 0 1rem', fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)',
-};
-const labelStyle: React.CSSProperties = {
-  display: 'block', fontSize: '0.78rem', fontWeight: 600,
-  color: 'var(--text-secondary)', marginBottom: 3, marginTop: 10,
-};
-const inputStyle: React.CSSProperties = {
-  width: '100%', padding: '7px 10px', border: '1px solid var(--input-border)',
-  borderRadius: 6, fontSize: '0.85rem', boxSizing: 'border-box',
-};
-const errStyle: React.CSSProperties = {
-  background: 'var(--danger-soft)', color: 'var(--danger)',
-  padding: '8px 12px', borderRadius: 6, fontSize: '0.83rem', marginBottom: 8,
-};
-const commentActionBtn: React.CSSProperties = {
-  background: 'var(--bg-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-strong)',
-  padding: '3px 10px', borderRadius: 6, cursor: 'pointer', fontSize: '0.78rem', fontWeight: 600,
-};
-const commentDeleteBtn: React.CSSProperties = {
-  background: 'var(--danger-soft)', color: 'var(--danger)', border: '1px solid var(--danger-border)',
-  padding: '3px 10px', borderRadius: 6, cursor: 'pointer', fontSize: '0.78rem', fontWeight: 600,
-};

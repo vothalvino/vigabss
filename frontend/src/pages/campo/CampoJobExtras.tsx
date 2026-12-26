@@ -6,13 +6,14 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { apiUrl } from '@/api/apiFetch';
 import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { errorText, mutedText, sectionTitle } from '../punto/puntoUi';
 import {
   equipmentKeys, fetchAttachments, fetchClientAssets, isConnectionError, takeBackAsset, uploadAttachment, type FieldJob,
 } from './campoApi';
-import { formatVisitTime } from './campoUi';
+import { formatMoment } from './campoUi';
 
 /** What a client holds, with a way to take a piece back and, from a visit, to scan another in. */
 export function ClientEquipmentCard({ clientId, jobId }: { clientId: number; jobId?: number }) {
@@ -105,8 +106,8 @@ export function JobPhotos({ job }: { job: FieldJob }) {
         <ul className="punto-list">
           {files.data.map(file => (
             <li key={file.id} style={{ overflowWrap: 'anywhere' }}>
-              {file.original_filename}
-              <span style={{ ...mutedText, display: 'block' }}>{formatVisitTime(file.created_at, i18n.language)}</span>
+              <a href={apiUrl(`/work-orders/${job.id}/attachments/${file.id}/download`)} target="_blank" rel="noreferrer">{file.original_filename}</a>
+              <span style={{ ...mutedText, display: 'block' }}>{formatMoment(file.created_at, i18n.language)}</span>
             </li>
           ))}
         </ul>

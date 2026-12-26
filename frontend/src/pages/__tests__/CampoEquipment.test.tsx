@@ -14,7 +14,7 @@ vi.mock('@/api/apiFetch', () => {
   class ApiRequestError extends Error {
     constructor(message: string, readonly status: number) { super(message); }
   }
-  return { apiFetch: (...a: unknown[]) => mockApiFetch(...a), ApiRequestError };
+  return { apiFetch: (...a: unknown[]) => mockApiFetch(...a), apiUrl: (path: string) => `/api/v1${path}`, ApiRequestError };
 });
 let permissions: string[] | null = null;
 vi.mock('@/auth/AuthContext', () => ({
@@ -188,7 +188,7 @@ describe('A visit\'s photos', () => {
       init?.method === 'POST' ? { data: { id: 2 } } : { data: [{ id: 1, original_filename: 'antenna.jpg', mime_type: 'image/jpeg', file_size: 10, created_at: '2026-12-14T10:00:00Z' }] }
     ));
     renderWith(<JobPhotos job={visit} />);
-    expect(await screen.findByText('antenna.jpg')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'antenna.jpg' })).toHaveAttribute('href', '/api/v1/work-orders/5/attachments/1/download');
     const file = new File(['x'], 'mast.jpg', { type: 'image/jpeg' });
     fireEvent.change(screen.getByLabelText('Add a photo', { selector: 'input' }), { target: { files: [file] } });
     await waitFor(() => expect(calls('POST').length).toBe(1));

@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { wallClock } from '@/lib/dates';
 import { Chip } from '../punto/puntoUi';
 import type { JobStatus } from './campoApi';
 
@@ -44,10 +45,17 @@ export function JobStatusChip({ status }: { status: JobStatus }) {
   return <Chip tone={STATUS_TONE[status] ?? 'neutral'}>{t(`campo.status.${status}`, { defaultValue: status })}</Chip>;
 }
 
-/** The day and time of a visit in the reader's language, e.g. "Mon 14 Dec, 09:30". */
+/** The planned day and time of a visit in the reader's language, e.g. "Mon 14 Dec, 09:30". */
 export function formatVisitTime(value: string | null, language: string): string {
-  if (!value) return '';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return '';
+  return dayAndTime(wallClock(value), language);
+}
+
+/** When something happened, such as a photo being added, in the reader's own time. */
+export function formatMoment(value: string | null, language: string): string {
+  return dayAndTime(value ? new Date(value) : null, language);
+}
+
+function dayAndTime(d: Date | null, language: string): string {
+  if (!d || Number.isNaN(d.getTime())) return '';
   return d.toLocaleString(language, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }

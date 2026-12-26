@@ -64,10 +64,13 @@ export function ManualSpeedReviews() {
                 {t('manualSpeedTest.review.rejected', { id: row.review_work_order_id ?? '' })}
               </p>
             )}
+            {Boolean(row.entered_by_me) && <p className="manual-speed__hint">{t('manualSpeedTest.review.own')}</p>}
             <div className="manual-speed__actions">
-              <button type="button" className="btn btn-primary" disabled={busy !== null} onClick={() => { void decide(row, 'approve'); }}>
-                {t('manualSpeedTest.review.approve')}
-              </button>
+              {!row.entered_by_me && (
+                <button type="button" className="btn btn-primary" disabled={busy !== null} onClick={() => { void decide(row, 'approve'); }}>
+                  {t('manualSpeedTest.review.approve')}
+                </button>
+              )}
               {row.review_status === 'pending' && (
                 <button type="button" className="btn btn-secondary" disabled={busy !== null} onClick={() => { void decide(row, 'reject'); }}>
                   {t('manualSpeedTest.review.reject')}

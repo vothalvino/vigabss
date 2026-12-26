@@ -5329,6 +5329,11 @@
     "compliancePct": "Cumplimiento"
   },
   "workOrders": {
+    "photos": {
+      "title": "Fotos y archivos",
+      "none": "Aún no hay fotos ni archivos.",
+      "loadError": "No se pudieron cargar las fotos y los archivos."
+    },
     "visitRequest": {
       "title": "Visita solicitada desde el portal",
       "preferredDate": "Día preferido: {{date}}"
@@ -7816,6 +7821,7 @@
       "review": "Revisar"
     },
     "review": {
+      "own": "Este resultado lo capturaste tú, así que otra persona debe aprobarlo.",
       "title": "Pruebas de velocidad capturadas a mano",
       "hint": "Estos resultados de instalación se capturaron sin la línea de prueba. Basta con una aprobación.",
       "result": "{{down}} Mbps de bajada, {{up}} Mbps de subida",
