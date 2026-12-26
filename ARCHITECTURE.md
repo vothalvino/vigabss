@@ -1301,7 +1301,13 @@ active scalar, table, or averaged-table object to an allowlisted
 `snmp_metrics` column. IF-X-MIB Counter64 values arrive from `net-snmp` as
 big-endian buffers; the poller converts only values that remain exactly
 representable as JavaScript integers and records a gap rather than an
-imprecise counter otherwise. The poll loop is install-wide, but a
+imprecise counter otherwise. Where a profile names the 32-bit
+`ifInOctets`/`ifOutOctets`, the poller walks the 64-bit column first and keeps
+the 32-bit value only for an interface that has no other (SNMPv1 devices never
+have one). Rate calculations leave out a step across 2^32, which is what the
+change of width looks like in stored history. MikroTik values that stay silent
+under the profile's entries are filled from RouterOS 7's gauge and wifi
+registration tables (`fillMikrotikGaps`). The poll loop is install-wide, but a
 `device_polling_configs` row applies only to devices of its own organization
 (`organization_id <=>` the device's; type-level rows prefer the device's org,
 then an install-wide NULL-org row), and its `device_id` must belong to

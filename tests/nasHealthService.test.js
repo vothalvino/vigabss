@@ -6,6 +6,8 @@
 // =============================================================================
 
 jest.mock('dgram');
+jest.mock('net', () => ({ ...jest.requireActual('net'), createConnection: jest.fn() }));
+jest.mock('../src/services/wireguardServerService', () => ({ lastNasHandshake: jest.fn() }));
 jest.mock('../src/config/database', () => ({
   query: jest.fn(),
 }));
@@ -16,7 +18,10 @@ jest.mock('../src/services/eventBus', () => ({
 }), { virtual: true });
 
 const crypto = require('crypto');
+const { EventEmitter } = require('events');
 const dgram = require('dgram');
+const net = require('net');
+const wireguard = require('../src/services/wireguardServerService');
 const db = require('../src/config/database');
 const { probeNas, runHealthChecks } = require('../src/services/nasHealthService');
 
@@ -220,6 +225,48 @@ describe('nasHealthService', () => {
   // ---------------------------------------------------------------------------
   // runHealthChecks
   // ---------------------------------------------------------------------------
+  // RouterOS never answers Status-Server, so silence there must not mean down.
+  describe('runHealthChecks() — other signs of life', () => {
+    const ROUTER = { id: 9, ip_address: '10.0.0.9', coa_port: 3799, api_port: 8728, secret: null, health_status: 'up', organization_id: 1 };
+
+    // A socket that emits one event, or stays silent.
+    function tcp(event, payload) {
+      net.createConnection.mockImplementation(() => {
+        const socket = new EventEmitter();
+        socket.destroy = jest.fn();
+        process.nextTick(() => socket.emit(event, payload));
+        return socket;
+      });
+    }
+    function database({ tunnel = [], sessions = [] } = {}) {
+      db.query.mockImplementation(async (sql) => {
+        if (sql.includes('FROM nas\n')) return [[ROUTER]];
+        if (sql.includes('FROM nas_wg_tunnels')) return [tunnel];
+        if (sql.includes('FROM connection_logs')) return [sessions];
+        return [{ affectedRows: 1 }];
+      });
+    }
+    const unreachable = Object.assign(new Error('no route'), { code: 'EHOSTUNREACH' });
+    const refused = Object.assign(new Error('refused'), { code: 'ECONNREFUSED' });
+
+    test.each([
+      ['the API port accepts', 'connect', undefined, {}, null, 'up'],
+      ['the API port refuses', 'error', refused, {}, null, 'up'],
+      ['the tunnel is fresh', 'error', unreachable, { tunnel: [{ id: 1 }] }, 30, 'up'],
+      ['the tunnel is stale', 'error', unreachable, { tunnel: [{ id: 1 }] }, 600, 'down'],
+      ['it reported a session lately', 'error', unreachable, { sessions: [{ 1: 1 }] }, null, 'up'],
+      ['everything is silent', 'error', unreachable, {}, null, 'down'],
+    ])('%s', async (_name, event, payload, rows, handshakeAge, expected) => {
+      tcp(event, payload);
+      database(rows);
+      wireguard.lastNasHandshake.mockResolvedValue(handshakeAge === null ? null : new Date(Date.now() - handshakeAge * 1000));
+      const result = await runHealthChecks();
+      expect(result[expected]).toBe(1);
+      const update = db.query.mock.calls.find(([sql]) => sql.startsWith('UPDATE nas SET health_status'));
+      expect(update[1]).toEqual([expected, 9]);
+    });
+  });
+
   describe('runHealthChecks()', () => {
     test('returns summary with checked=1, up=1, down=0 when NAS responds', async () => {
       db.query

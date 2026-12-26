@@ -68,11 +68,17 @@ function assertPeerParams(params, { user = false } = {}) {
   return p;
 }
 
+/** bootstrapHost and ensureBaseFirewall take the app's SNMP trap port, or nothing. */
+function firewallParams(params, operation) {
+  const p = assertObject(params);
+  assert(Object.keys(p).every((k) => k === 'trapPort'), `${operation} takes trapPort only`);
+  if (p.trapPort === undefined) return {};
+  assert(Number.isInteger(p.trapPort) && p.trapPort > 0 && p.trapPort < 65536, 'trapPort must be a port number');
+  return { trapPort: p.trapPort };
+}
+
 const operations = Object.freeze({
-  bootstrapHost: async (params) => {
-    assert(Object.keys(assertObject(params)).length === 0, 'bootstrapHost takes no parameters');
-    return wireguard.bootstrapHost();
-  },
+  bootstrapHost: async (params) => wireguard.bootstrapHost(firewallParams(params, 'bootstrapHost')),
   shutdownHost: async (params) => {
     assert(Object.keys(assertObject(params)).length === 0, 'shutdownHost takes no parameters');
     return wireguard.shutdownHost();
@@ -93,10 +99,7 @@ const operations = Object.freeze({
     );
     return wireguard.readPeerHandshakes(p.iface);
   },
-  ensureBaseFirewall: async (params) => {
-    assert(Object.keys(assertObject(params)).length === 0, 'ensureBaseFirewall takes no parameters');
-    return wireguard.ensureBaseFirewall();
-  },
+  ensureBaseFirewall: async (params) => wireguard.ensureBaseFirewall(firewallParams(params, 'ensureBaseFirewall')),
   setPortalAddresses: async (params) => {
     const p = assertObject(params);
     const list = (value, family) => Array.isArray(value) && value.length <= 16

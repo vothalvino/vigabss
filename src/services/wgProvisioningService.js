@@ -113,7 +113,6 @@ function snippetRadius(nas) {
  * @param {{ id: number, interface_name: string, tunnel_address: string }} tunnel
  * @param {{ endpoint: string, port: number, publicKey: string,
  *            subnet: string, keepalive: number }} serverCfg
- * @param {string[]} subnets  Confirmed routed CIDRs (may be empty)
  * @param {string} privateKey Plaintext NAS private key (decrypted from DB)
  * @returns {string}
  */
@@ -136,7 +135,9 @@ function tunnelWatchScript(endpoint) {
     + `:if ($stale) do={ /interface/wireguard/peers/set $p endpoint-address=${endpoint} } }`;
 }
 
-function assembleSnippet(tunnel, serverCfg, subnets, privateKey, radius = null) {
+// The networks behind the router get no route here: they are the router's own,
+// and a route through the tunnel would send their traffic to the server.
+function assembleSnippet(tunnel, serverCfg, privateKey, radius = null) {
   const ifaceName = tunnel.interface_name || `vigabss-nas-${tunnel.id}`;
   const tunnelIp  = tunnel.tunnel_address;
 
@@ -173,14 +174,6 @@ function assembleSnippet(tunnel, serverCfg, subnets, privateKey, radius = null) 
   lines.push('');
   lines.push('# 4. Return route — NAS must route the VigaBSS hub subnet via the WG interface');
   lines.push(`/ip/route/add dst-address=${serverCfg.subnet} gateway=${ifaceName} comment=vigabss-hub-return`);
-
-  if (subnets && subnets.length > 0) {
-    lines.push('');
-    lines.push('# 5. Routes for confirmed device subnets');
-    for (const subnet of subnets) {
-      lines.push(`/ip/route/add dst-address=${subnet} gateway=${ifaceName}`);
-    }
-  }
 
   // RADIUS, for a router registered by its tunnel address: one paste then
   // leaves it authenticating against this server with nothing else to do on
@@ -348,7 +341,6 @@ async function bootstrap(nas) {
   // SECURITY: privateKey is decrypted for use in RouterOS API calls and the
   // snippet body but is NEVER logged.
   const privateKey = decrypt(tunnel.nas_private_key_encrypted);
-  const subnets    = storedRoutedSubnets(tunnel.routed_subnets);
 
   const serverCfg = {
     endpoint:  config.wireguard.serverEndpoint,
@@ -366,7 +358,7 @@ async function bootstrap(nas) {
       ['snippet', 'manual', tunnel.id, nas.organization_id ?? null],
     );
     steps.push({ step: 'reachability', status: 'skipped', detail: 'No RouterOS API account is configured for this router' });
-    return { method: 'snippet', snippet: assembleSnippet(tunnel, serverCfg, subnets, privateKey, snippetRadius(nas)), steps };
+    return { method: 'snippet', snippet: assembleSnippet(tunnel, serverCfg, privateKey, snippetRadius(nas)), steps };
   }
 
   const conn = nasToConn(nas);
@@ -461,7 +453,7 @@ async function bootstrap(nas) {
   } catch (err) {
     // ── routerUnreachable → snippet mode, HTTP-200 ────────────────────────────
     if (err && err.routerUnreachable) {
-      const snippet = assembleSnippet(tunnel, serverCfg, subnets, privateKey, snippetRadius(nas));
+      const snippet = assembleSnippet(tunnel, serverCfg, privateKey, snippetRadius(nas));
 
       await db.query(
         'UPDATE nas_wg_tunnels SET nas_config_method = ?, state = ?, last_error = ? WHERE id = ?',
@@ -489,6 +481,10 @@ async function bootstrap(nas) {
  *   - The WireGuard server subnet (10.255.0.0/16 or WG_SERVER_SUBNET)
  *   - Any subnet whose CIDR contains the NAS's own management/WAN IP
  *     (prevents routing the router's uplink through itself)
+ *   - Any network the router's internet connection is on, found by its default
+ *     routes. A router added through its tunnel is known here by its tunnel
+ *     address, so the rule above does not see its WAN; sending that network
+ *     into the tunnel would cut the tunnel itself.
  *
  * Propagates connection errors so the caller can map them to 502/422.
  *
@@ -496,12 +492,24 @@ async function bootstrap(nas) {
  * @returns {Promise<{ proposed: string[], topology: object }>}
  */
 async function discoverSubnets(nas) {
+  const uplinkOf = (route) => {
+    // RouterOS 7 names the way out "192.0.2.1%ether1", "192.0.2.1" or "pppoe-out1".
+    const parts = [route.gateway, route['immediate-gw']]
+      .flatMap((value) => String(value || '').split(','))
+      .flatMap((value) => value.split('%'))
+      .map((value) => value.trim())
+      .filter(Boolean);
+    return { ips: parts.filter((p) => net.isIPv4(p)), interfaces: parts.filter((p) => !net.isIP(p)) };
+  };
   const conn = nasToConn(nas);
   const topology = await ros.wireguardReadTopology(conn);
 
   const wgSubnet = config.wireguard.serverSubnet;
   const nasIp    = nas.ip_address;
   const proposed = [];
+  const uplinks = (topology.defaultRoutes || []).map(uplinkOf);
+  const uplinkIps = new Set(uplinks.flatMap((u) => u.ips));
+  const uplinkInterfaces = new Set(uplinks.flatMap((u) => u.interfaces));
 
   for (const route of topology.routes) {
     const prefix = route['dst-address'] || '';
@@ -520,6 +528,10 @@ async function discoverSubnets(nas) {
     // Exclude the subnet that directly contains the NAS management IP
     // (the NAS's uplink/WAN side — it must not be routed back through itself)
     if (nasIp && subnetContainsIp(prefix, nasIp)) continue;
+
+    // Exclude the networks of the internet connection
+    if ([...uplinkIps].some((ip) => subnetContainsIp(prefix, ip))) continue;
+    if (uplinkOf(route).interfaces.some((name) => uplinkInterfaces.has(name))) continue;
 
     proposed.push(prefix);
   }

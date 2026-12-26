@@ -253,7 +253,7 @@ describe('readPeerHandshakes()', () => {
   // wg show dump tab-separated columns (peer lines):
   // pubkey | preshared-key | endpoint | allowed-ips | latest-handshake | rx-bytes | tx-bytes | keepalive
   function buildDump(...peerLines) {
-    const ifaceLine = `iface-priv\tiface-pub\t51821\toff`;
+    const ifaceLine = 'iface-priv\tiface-pub\t51821\toff';
     return [ifaceLine, ...peerLines].join('\n');
   }
 
@@ -328,6 +328,31 @@ describe('readPeerHandshakes()', () => {
 });
 
 // =============================================================================
+// lastNasHandshake()
+// =============================================================================
+
+describe('lastNasHandshake()', () => {
+  const db = require('../src/config/database');
+  const TUNNEL = { id: 4, organization_id: 2, nas_public_key: 'ROUTERKEY=', last_handshake_at: null };
+  const dump = (unix) => `priv\tpub\t51820\toff\nROUTERKEY=\t(none)\t203.0.113.9:4000\t10.255.0.2/32\t${unix}\t10\t20\t25\n`;
+  beforeEach(() => { db.query.mockReset(); db.query.mockResolvedValue([{ affectedRows: 1 }]); });
+
+  test('keeps the live figure in the tunnel row', async () => {
+    okOnce(dump(1800000000));
+    const last = await service.lastNasHandshake(TUNNEL);
+    expect(last).toEqual(new Date(1800000000 * 1000));
+    expect(db.query).toHaveBeenCalledWith(expect.stringMatching(/UPDATE nas_wg_tunnels SET last_handshake_at/), [last, 4, 2]);
+  });
+
+  test('a hub that just restarted does not erase the stored figure', async () => {
+    okOnce(dump(0));
+    const stored = new Date('2027-01-01T00:00:00Z');
+    expect(await service.lastNasHandshake({ ...TUNNEL, last_handshake_at: stored })).toEqual(stored);
+    expect(db.query).not.toHaveBeenCalled();
+  });
+});
+
+// =============================================================================
 // ensureBaseFirewall()
 // =============================================================================
 
@@ -358,6 +383,13 @@ describe('ensureBaseFirewall()', () => {
       expect.any(Object),
       expect.any(Function),
     );
+  });
+
+  test('opens the trap port the app listens on', async () => {
+    const { writeFileSync } = require('fs');
+    failOnce('table not found'); okOnce();
+    await service.ensureBaseFirewall({ trapPort: 162 });
+    expect(writeFileSync.mock.calls.at(-1)[1]).toContain('udp dport { 1812, 1813, 162 } accept');
   });
 
   test('nft file content includes forward chain, lateral-drop, masquerade, and wg_user_fwd chain', async () => {
@@ -715,7 +747,7 @@ describe('removeUserPeer()', () => {
     // The set-delete script content
     const { writeFileSync } = require('fs');
     const setDelCall = writeFileSync.mock.calls.find(
-      ([, content]) => typeof content === 'string' && content.includes(`delete set`),
+      ([, content]) => typeof content === 'string' && content.includes('delete set'),
     );
     expect(setDelCall).toBeDefined();
     const [, setDelContent] = setDelCall;

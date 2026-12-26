@@ -7,8 +7,11 @@
 
 const crypto = require('crypto');
 const dgram = require('dgram');
+const net = require('net');
 const db = require('../config/database');
+const wireguard = require('./wireguardServerService');
 const { orgScopeFilter } = require('./organizationFanOut');
+const { assertManagementTarget } = require('../utils/managementTarget');
 const logger = require('../utils/logger').child({ service: 'nasHealth' });
 
 const PROBE_CONCURRENCY = 10;
@@ -159,6 +162,85 @@ function probeNas(nas) {
 }
 
 // ---------------------------------------------------------------------------
+// Other signs of life
+// ---------------------------------------------------------------------------
+// RouterOS does not answer Status-Server at all, so silence on that probe says
+// nothing about a MikroTik. Before a router is called down it is given three
+// more chances to show it is there.
+
+const CONNECT_TIMEOUT_MS = 3000;
+const HANDSHAKE_FRESH_SECONDS = 180;
+// Longer than the 5-minute accounting interval the router setup writes.
+const ACCOUNTING_FRESH_MINUTES = 10;
+
+/**
+ * Whether something at the address answers a TCP connection to the RouterOS
+ * API port. A refusal counts: it comes from the router itself. Silence and
+ * "unreachable" do not.
+ */
+async function answersTcp(host, port) {
+  assertManagementTarget(host, 'host');
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ host, port });
+    const finish = (up) => {
+      clearTimeout(timer);
+      socket.destroy();
+      resolve(up);
+    };
+    const timer = setTimeout(() => finish(false), CONNECT_TIMEOUT_MS);
+    socket.once('connect', () => finish(true));
+    socket.once('error', (err) => finish(err.code === 'ECONNREFUSED'));
+  });
+}
+
+/** The tunnel exchanged keys in the last 3 minutes (it does every 2 while it is up). */
+async function tunnelIsUp(nas) {
+  const [rows] = await db.query(
+    'SELECT id, organization_id, nas_public_key, last_handshake_at FROM nas_wg_tunnels WHERE nas_id = ? AND organization_id = ? AND deleted_at IS NULL LIMIT 1',
+    [nas.id, nas.organization_id],
+  );
+  if (!rows[0]) return false;
+  const last = await wireguard.lastNasHandshake(rows[0]);
+  return Boolean(last) && Date.now() - last.getTime() <= HANDSHAKE_FRESH_SECONDS * 1000;
+}
+
+/** The router reported a customer's session lately. */
+async function reportedLately(nas) {
+  const [rows] = await db.query(
+    `SELECT 1 FROM connection_logs
+      WHERE organization_id = ? AND nas_id = ?
+        AND last_accounting_received_at >= DATE_SUB(NOW(), INTERVAL ${ACCOUNTING_FRESH_MINUTES} MINUTE)
+      LIMIT 1`,
+    [nas.organization_id, nas.id],
+  );
+  return rows.length > 0;
+}
+
+/** Status-Server first, then the other signs of life; down only when all are silent. */
+async function checkNas(nas) {
+  const probe = await probeNas(nas);
+  if (probe.up) return probe;
+  const signs = [
+    ['api', () => answersTcp(nas.ip_address, nas.api_port || (nas.api_use_tls ? 8729 : 8728))],
+    ['tunnel', () => tunnelIsUp(nas)],
+    ['accounting', () => reportedLately(nas)],
+  ];
+  for (const [sign, check] of signs) {
+    let up = false;
+    try {
+      up = await check();
+    } catch (err) {
+      logger.warn({ nasId: nas.id, sign, err: err.message }, 'NAS sign of life could not be checked');
+    }
+    if (up) {
+      logger.debug({ nasId: nas.id, sign }, 'NAS is up although Status-Server got no answer');
+      return { ...probe, up: true };
+    }
+  }
+  return probe;
+}
+
+// ---------------------------------------------------------------------------
 // Event emission (lazy — eventBus may not exist in all deployments)
 // ---------------------------------------------------------------------------
 
@@ -185,7 +267,7 @@ function emitEvent(event, payload) {
  * Run health checks for all active NAS devices (or a single organisation's NAS).
  *
  * For each NAS:
- *  1. Probes via RADIUS Status-Server
+ *  1. Probes via RADIUS Status-Server, then looks for other signs of life
  *  2. Determines new health_status ('up' | 'down')
  *  3. Detects status transitions and emits 'nas.up' / 'nas.down' events
  *  4. Updates health_status and last_health_check_at in the nas table
@@ -204,7 +286,7 @@ async function runHealthChecks(organizationId = null, { nasId } = {}) {
   }
 
   const [nasDevices] = await db.query(
-    `SELECT id, ip_address, coa_port, secret, health_status, organization_id
+    `SELECT id, ip_address, coa_port, api_port, api_use_tls, secret, health_status, organization_id
      FROM nas
      WHERE status = 'active'${orgFilter}`,
     params,
@@ -224,7 +306,7 @@ async function runHealthChecks(organizationId = null, { nasId } = {}) {
     while (next < nasDevices.length) {
       const index = next++;
       try {
-        results[index] = await probeNas(nasDevices[index]);
+        results[index] = await checkNas(nasDevices[index]);
       } catch (err) {
         logger.error({ nasId: nasDevices[index].id, err: err.message }, 'Unexpected error probing NAS');
         results[index] = { up: false, responseCode: null, responseMs: 0 };

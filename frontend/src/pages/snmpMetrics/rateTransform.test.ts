@@ -23,6 +23,11 @@ describe('deltaToRate', () => {
     expect(rate).toBeNull();
   });
 
+  it('returns null for the step from a 32-bit to a 64-bit counter', () => {
+    expect(deltaToRate(4_000_000_000, '2026-01-01T00:00:00Z', 50_000_000_000_000, '2026-01-01T00:01:00Z')).toBeNull();
+    expect(deltaToRate(50_000_000_000_000, '2026-01-01T00:00:00Z', 50_000_007_500_000, '2026-01-01T00:01:00Z')).toBe(1_000_000);
+  });
+
   it('returns null when either value is missing', () => {
     expect(deltaToRate(null, '2026-01-01T00:00:00.000Z', 100, '2026-01-01T00:00:10.000Z')).toBeNull();
     expect(deltaToRate(100, '2026-01-01T00:00:00.000Z', null, '2026-01-01T00:00:10.000Z')).toBeNull();

@@ -307,6 +307,11 @@ async function pollDevice(device, sessionOpts = {}) {
       }
     }
 
+    // --- MikroTik values that moved to other tables in RouterOS 7 ----------
+    if (oids.some(o => o.oid.startsWith(`${MIKROTIK_MIB}.`))) {
+      await fillMikrotikGaps(session, device.id, oids, scalarRow);
+    }
+
     // Insert a device-level row when we have at least one scalar metric.
     // Wrapped in its own try/catch: an ingest/DB failure here (e.g. a value
     // that still doesn't fit its column, or a transient DB error) must never
@@ -334,6 +339,38 @@ async function pollDevice(device, sessionOpts = {}) {
   }
 }
 
+// The 32-bit traffic counters and their 64-bit IF-X-MIB counterparts. A 32-bit
+// counter starts over every 34 seconds at 1 Gbps, so between two polls it
+// gives a gap or a rate that is far too low.
+const WIDE_COUNTER_OF = new Map([
+  ['1.3.6.1.2.1.2.2.1.10', '1.3.6.1.2.1.31.1.1.1.6'], // ifInOctets  -> ifHCInOctets
+  ['1.3.6.1.2.1.2.2.1.16', '1.3.6.1.2.1.31.1.1.1.10'], // ifOutOctets -> ifHCOutOctets
+]);
+
+/**
+ * Walk one column of the interface table. For the two traffic counters the
+ * 64-bit column is read first, whatever the profile names; only an interface
+ * that has no 64-bit counter keeps its 32-bit one (older radios answer the
+ * walk with nothing). When the 64-bit walk itself fails, this poll has no
+ * traffic value: a 32-bit value between two 64-bit ones would read as an
+ * enormous jump.
+ */
+async function walkInterfaceColumn(session, oid, wideCounters) {
+  const wideOid = wideCounters ? WIDE_COUNTER_OF.get(oid) : undefined;
+  if (!wideOid) return snmpSubtree(session, oid);
+  const wide = await snmpSubtree(session, wideOid);
+  const lastPart = vb => vb.oid.slice(vb.oid.lastIndexOf('.') + 1);
+  const covered = new Set(wide.map(lastPart));
+  let narrow;
+  try {
+    narrow = await snmpSubtree(session, oid);
+  } catch (err) {
+    if (wide.length === 0) throw err;
+    return wide;
+  }
+  return [...wide, ...narrow.filter(vb => !covered.has(lastPart(vb)))];
+}
+
 /**
  * Walk the interface table for per-interface OIDs and insert one row per
  * interface into snmp_metrics. `ifOids` is expected to already be filtered
@@ -344,6 +381,8 @@ async function pollDevice(device, sessionOpts = {}) {
  * not evidence the device is unreachable.
  */
 async function pollInterfaces(session, device, ifOids) {
+  // SNMPv1 has no Counter64.
+  const wideCounters = device.snmp_version !== 'v1';
   // Collect values keyed by ifIndex → { metric_column: value }
   const ifMap = new Map();
   let anyWalkCompleted = false;
@@ -351,7 +390,7 @@ async function pollInterfaces(session, device, ifOids) {
   for (const oid of ifOids) {
     let varbinds;
     try {
-      varbinds = await snmpSubtree(session, oid.oid);
+      varbinds = await walkInterfaceColumn(session, oid.oid, wideCounters);
     } catch (err) {
       logger.warn(
         { err, deviceId: device.id, oid: oid.oid, metricColumn: oid.metric_column },
@@ -413,6 +452,54 @@ async function collectTableAverage(session, oid) {
 
   if (values.length === 0) return null;
   return values.reduce((sum, v) => sum + v, 0) / values.length;
+}
+
+// MIKROTIK-MIB. RouterOS 7 lists its sensors in mtxrGaugeTable, by name and
+// unit, and most models no longer answer the older single values (3.8, 3.10,
+// 3.17) the profile asks for. Its newer wifi driver has a registration table
+// of its own, too; that one is used for the signal only, because the MIB does
+// not say in which unit its rates are.
+const MIKROTIK_MIB = '1.3.6.1.4.1.14988';
+const MIKROTIK_GAUGE_VALUE = `${MIKROTIK_MIB}.1.1.3.100.1.3`;
+const MIKROTIK_GAUGE_UNIT = `${MIKROTIK_MIB}.1.1.3.100.1.4`;
+const MIKROTIK_WIFI_SIGNAL = `${MIKROTIK_MIB}.1.1.21.4.1.6`;
+// mtxrGaugeUnit: celsius(1), rpm(2), dV(3)
+const MIKROTIK_GAUGE_COLUMNS = [
+  { column: 'temperature_c', unit: 1, factor: 1 },
+  { column: 'fan_speed_rpm', unit: 2, factor: 1 },
+  { column: 'voltage_mv', unit: 3, factor: 100 },
+];
+
+/**
+ * Fill the MikroTik values the profile asks for and the device did not give
+ * under their older OIDs. With several sensors of a kind the highest counts:
+ * the hottest spot, the supply that is on, the fan that turns. Never throws;
+ * these are extras on a device that already answered.
+ */
+async function fillMikrotikGaps(session, deviceId, oids, row) {
+  const missing = column => oids.some(o => o.metric_column === column) && !row[column];
+  try {
+    const wanted = MIKROTIK_GAUGE_COLUMNS.filter(g => missing(g.column));
+    if (wanted.length > 0) {
+      const values = await snmpSubtree(session, MIKROTIK_GAUGE_VALUE);
+      if (values.length > 0) {
+        const indexOf = vb => vb.oid.slice(vb.oid.lastIndexOf('.') + 1);
+        const unitOf = new Map((await snmpSubtree(session, MIKROTIK_GAUGE_UNIT))
+          .map(vb => [indexOf(vb), extractNumericValue(vb)]));
+        for (const { column, unit, factor } of wanted) {
+          const readings = values.filter(vb => unitOf.get(indexOf(vb)) === unit)
+            .map(extractNumericValue).filter(v => v !== null);
+          if (readings.length > 0) row[column] = Math.max(...readings) * factor;
+        }
+      }
+    }
+    if (missing('signal_strength')) {
+      const signal = await collectTableAverage(session, MIKROTIK_WIFI_SIGNAL);
+      if (signal !== null) row.signal_strength = signal;
+    }
+  } catch (err) {
+    logger.warn({ err, deviceId }, 'fillMikrotikGaps: walk failed, leaving the missing values empty');
+  }
 }
 
 // HOST-RESOURCES-MIB (RFC 2790) OIDs used by collectHrMemoryPercent(). These

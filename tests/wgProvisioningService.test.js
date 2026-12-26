@@ -477,6 +477,16 @@ describe('assembleSnippet — return-route line in snippet output', () => {
     expect(snippet).not.toMatch(/\/radius\/add/);
   });
 
+  test('the confirmed networks are the router\'s own: the script routes only the hub through the tunnel', async () => {
+    db.query
+      .mockResolvedValueOnce([[{ ...MOCK_TUNNEL, routed_subnets: '["10.20.0.0/24","10.30.0.0/24"]' }]])
+      .mockResolvedValueOnce([{ affectedRows: 1 }]);
+
+    const { snippet } = await bootstrap({ ...BASE_NAS, api_username: null });
+    expect(snippet.match(/\/ip\/route\/add/g)).toHaveLength(1);
+    expect(snippet).not.toContain('10.20.0.0/24');
+  });
+
   test('a router with no API account gets the script at once, without trying the router', async () => {
     db.query
       .mockResolvedValueOnce([[MOCK_TUNNEL]])
@@ -685,6 +695,25 @@ describe('discoverSubnets — subnet exclusion filter', () => {
 
     expect(proposed).not.toContain('192.168.1.0/24');
     expect(proposed).toContain('172.16.0.0/24');
+  });
+
+  // A router added through its tunnel: its registered address says nothing
+  // about its WAN, so the default route has to.
+  const TUNNEL_NAS = { ...BASE_NAS, ip_address: '10.255.0.7', access_mode: 'nated' };
+  test.each([
+    ['a gateway address', { gateway: '192.168.100.1' }],
+    ['a gateway with its interface', { gateway: '192.168.100.1', 'immediate-gw': '192.168.100.1%ether1' }],
+    ['the interface alone', { gateway: 'ether1' }],
+  ])('excludes the network of the internet connection, known by %s', async (_name, defaultRoute) => {
+    ros.wireguardReadTopology.mockResolvedValue({
+      routes: [
+        { 'dst-address': '192.168.100.0/24', gateway: 'ether1', 'immediate-gw': 'ether1' },
+        { 'dst-address': '10.20.0.0/24', gateway: 'bridge', 'immediate-gw': 'bridge' },
+      ],
+      addresses: [], interfaces: [], defaultRoutes: [{ 'dst-address': '0.0.0.0/0', ...defaultRoute }],
+    });
+    const { proposed } = await discoverSubnets(TUNNEL_NAS);
+    expect(proposed).toEqual(['10.20.0.0/24']);
   });
 
   test('excludes both WG subnet overlap and WAN subnet in a single topology scan', async () => {
