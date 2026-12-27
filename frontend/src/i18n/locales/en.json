@@ -2242,6 +2242,10 @@
         "audit_log": {
           "name": "Audit log",
           "hint": "Read who changed what."
+        },
+        "technicians_report": {
+          "name": "Technicians report",
+          "hint": "See how many jobs each technician completed and how long they took. The audit log opens it too."
         }
       }
     },

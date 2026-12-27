@@ -15,7 +15,7 @@
 | **readonly** (Read only) | Looks, never changes | See everything except Settings; export. No audit log |
 | **manager** | Runs the operation (migration 010) | Every admin permission except settings, staff users and groups, security and integrations (see "The Manager group") |
 | **support_lead** | Runs the support team | Everything support holds, plus reports and the delete and export switches |
-| **technician_lead** | Runs the field team | Everything technician holds, plus reports and the delete, export and approve switches |
+| **technician_lead** | Runs the field team | Everything technician holds, plus reports, the Technicians report, and the delete, export and approve switches |
 | **noc_operator** (Network) | Runs the network | Manage devices, network security and monitoring; see clients, tickets and work orders; restart equipment |
 | **auditor** (Audit log access) | The audit log and nothing else | Given to a person as an additional group beside their main one |
 
@@ -23,7 +23,7 @@ All roles are flagged `is_system = TRUE` and cannot be deleted through the UI.
 
 ### Areas and the simple editor
 
-Settings → User groups → Permissions opens a simple view: one row per area with **No access / See / Manage**, and five switches for the sensitive actions that "Manage" never includes on its own. `src/services/permissionAreas.js` is the single source for it.
+Settings → User groups → Permissions opens a simple view: one row per area with **No access / See / Manage**, and six switches for the sensitive actions that "Manage" never includes on its own. `src/services/permissionAreas.js` is the single source for it.
 
 | Area | Covers |
 |------|--------|
@@ -47,6 +47,7 @@ Settings → User groups → Permissions opens a simple view: one row per area w
 | Approve and review | Every approve, review and process action in the areas set to Manage |
 | Restart equipment | `devices.reboot` |
 | Audit log | `audit_logs.view` |
+| Technicians report | `reports.technicians`. The audit log opens the report too |
 
 - **Each permission has one area and one level.** It is decided by the first part of the slug, with a short list of exceptions. A permission whose prefix is not listed has no area, and `tests/permissionAreas.test.js` fails until it is added.
 - **Areas bring along what they need.** See on Monitoring includes the device list; Manage on Tickets includes logging calls and correcting a client's details. These are listed in `EXTRAS`.
@@ -102,6 +103,7 @@ A user has one main group and can hold additional groups (migration 076, `user_e
 | | `expenses.approve` | Approve or reject submitted expenses |
 | **reports** | `reports.view` | Access reports and dashboards |
 | | `reports.export` | Export report data |
+| | `reports.technicians` | Open the Technicians report |
 | **settings** | `settings.view` | View application settings |
 | | `settings.update` | Modify application settings |
 | **users** | `users.view` | View user accounts |

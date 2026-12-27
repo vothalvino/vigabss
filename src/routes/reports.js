@@ -37,7 +37,8 @@ router.get('/financial', requirePermission('invoices.view'), httpCache('report_f
 });
 
 // GET /api/reports/technicians — Technician Productivity
-router.get('/technicians', requirePermission('audit_logs.view'), async (req, res, next) => {
+// Its own permission (technician leads), or the audit log, which always opened it.
+router.get('/technicians', requirePermission('reports.technicians', 'audit_logs.view'), async (req, res, next) => {
   try {
     const data = await reportService.technicianReport(req.orgId, {
       from: req.query.from,

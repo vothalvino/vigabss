@@ -1469,7 +1469,7 @@ export function Reports() {
   // them Reports opens on Revenue instead of on a refused request.
   const shown = ALL_TABS.filter(key => (key === 'dashboard' ? can(user, 'dashboard_widgets.view')
     : key === 'widgets' ? can(user, 'dashboard_widgets.view')
-      : key === 'technicians' ? can(user, 'audit_logs.view') : true));
+      : key === 'technicians' ? can(user, 'reports.technicians') || can(user, 'audit_logs.view') : true));
   const [tab, setTab] = useTabParam<Tab>(shown);
 
   return (

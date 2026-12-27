@@ -6,7 +6,7 @@
 //   manage  — creating and changing
 //   a SWITCH — a sensitive action that "Manage" never includes on its own
 //              (deleting, exporting, approving, restarting equipment, the
-//              audit log)
+//              audit log, the report on each technician's work)
 // The simple editor (Settings → User groups) offers one row per area with
 // No access / See / Manage plus the switches, and turns that choice into
 // the exact permission list with expand(). describe() goes the other way:
@@ -30,7 +30,7 @@ const AREAS = [
   'network_security', 'monitoring', 'inventory', 'reports', 'resellers', 'settings',
 ];
 
-const SWITCHES = ['delete', 'export', 'approve', 'restart', 'audit_log'];
+const SWITCHES = ['delete', 'export', 'approve', 'restart', 'audit_log', 'technicians_report'];
 
 const FENCED = 'fenced';
 
@@ -119,6 +119,7 @@ const OVERRIDES = {
   // Sensitive actions that have their own switch.
   'devices.reboot': { area: 'devices', level: 'restart' },
   'audit_logs.view': { area: 'settings', level: 'audit_log' },
+  'reports.technicians': { area: 'reports', level: 'technicians_report' },
   // Running a report is looking at data, not changing anything.
   'reports.generate': { area: 'reports', level: 'see' },
   'custom_reports.execute': { area: 'reports', level: 'see' },
@@ -335,8 +336,8 @@ function describe(held, catalogue) {
 // group to exactly expand(PRESETS[name]) (tests/permissionAreas.test.js
 // checks the migration against this), so they open in the simple editor with
 // a level on every row. An install may change them afterwards; nothing
-// re-applies a preset on its own.
-const off = { delete: false, export: false, approve: false, restart: false, audit_log: false };
+// re-applies a preset on its own. The Technicians report came later (080).
+const off = { delete: false, export: false, approve: false, restart: false, audit_log: false, technicians_report: false };
 const PRESETS = {
   // Office: front desk and billing in one group.
   billing: {
@@ -359,7 +360,7 @@ const PRESETS = {
   },
   technician_lead: {
     areas: { clients: 'see', tickets: 'see', work_orders: 'manage', devices: 'manage', network_security: 'see', monitoring: 'manage', inventory: 'manage', reports: 'see' },
-    switches: { ...off, restart: true, delete: true, export: true, approve: true },
+    switches: { ...off, restart: true, delete: true, export: true, approve: true, technicians_report: true },
   },
   // Network.
   noc_operator: {

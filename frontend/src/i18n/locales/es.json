@@ -2242,6 +2242,10 @@
         "audit_log": {
           "name": "Bitácora de auditoría",
           "hint": "Ver quién cambió qué."
+        },
+        "technicians_report": {
+          "name": "Reporte de técnicos",
+          "hint": "Ver cuántos trabajos completó cada técnico y cuánto tardó. La bitácora de auditoría también lo abre."
         }
       }
     },
