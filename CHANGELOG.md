@@ -15,6 +15,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 - **A router's tunnel page shows its last handshake.**
 - **A working MikroTik is no longer shown as Down.** The health check asked a question RouterOS never answers. A router now counts as up when it answers that, answers on its API port, has a fresh tunnel, or has reported a customer's session in the last 10 minutes.
 - **Visits show the planned time on the technician's phone.** A visit set for 3 PM showed as 9 AM in My jobs in central Mexico, and could land under the wrong day. The notice a technician gets no longer calls that time UTC.
+- **Maintenance windows silence alerts at the hours you set.** The typed hours were taken as UTC, so a window for 3 PM in central Mexico started at 9 AM and was over too early. Windows saved before the update are not changed: the list now shows the local hours they really cover, so check any that are still to come.
 - **Photos on a visit can be opened.** A technician can tap them, and the desk sees them when a work order is opened in the list.
 - **Technician leads can open the Technicians report.** They saw the tab and were refused. The report has its own switch under Settings → User groups, so it no longer takes the audit log to give it to a group; whoever reads the audit log still has it. The tab is hidden from everyone else, such as support leads.
 - **No more buttons that only refuse.** Record Payment on the Payments page, and the actions on a ticket, show only to people who may use them.

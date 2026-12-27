@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { styles, modalStyles, RequiredMark, capitalize } from './crudStyles';
 import { LoadingState } from '@/components/FetchStates';
+import { formatDateTime, localInputToUtc, utcToLocalInput } from '@/lib/dates';
 import { StatusBadge, type StatusColors } from '@/components/ui/StatusBadge';
 
 interface MaintenanceWindow {
@@ -100,8 +101,8 @@ function WindowForm({ initial, onSave, onClose, saving, editMode }: WindowFormPr
   const { t } = useTranslation();
   const [name, setName] = useState(initial.name ?? '');
   const [description, setDescription] = useState(initial.description ?? '');
-  const [startsAt, setStartsAt] = useState(initial.starts_at ? initial.starts_at.slice(0, 16) : '');
-  const [endsAt, setEndsAt] = useState(initial.ends_at ? initial.ends_at.slice(0, 16) : '');
+  const [startsAt, setStartsAt] = useState(utcToLocalInput(initial.starts_at));
+  const [endsAt, setEndsAt] = useState(utcToLocalInput(initial.ends_at));
   const [status, setStatus] = useState(initial.status ?? 'scheduled');
   // Scope: exactly one of org-wide / a site (tower) / a single device — this
   // drives which alerts the window suppresses.
@@ -118,7 +119,8 @@ function WindowForm({ initial, onSave, onClose, saving, editMode }: WindowFormPr
     e.preventDefault();
     if (scope === 'site' && !siteId) return;
     if (scope === 'device' && !deviceId) return;
-    const body: WindowBody = { name, starts_at: startsAt, ends_at: endsAt, status };
+    // Typed in local time; alerts are silenced by comparing with the server's UTC clock.
+    const body: WindowBody = { name, starts_at: localInputToUtc(startsAt), ends_at: localInputToUtc(endsAt), status };
     if (description) body.description = description;
     // Always send both so edits can also CLEAR a scope (null passes validation
     // and the PUT handler writes it).
@@ -286,8 +288,8 @@ export function MaintenanceWindowList() {
                           ? `${t('maintenance_windows.scope_site', 'One site / tower')} #${w.site_id}`
                           : t('maintenance_windows.scope_org', 'Entire organization')}
                     </td>
-                    <td style={styles.td}>{w.starts_at}</td>
-                    <td style={styles.td}>{w.ends_at}</td>
+                    <td style={styles.td}>{formatDateTime(w.starts_at)}</td>
+                    <td style={styles.td}>{formatDateTime(w.ends_at)}</td>
                     <td style={styles.td}><StatusBadge status={w.status} colors={STATUS_COLORS} /></td>
                     <td style={styles.td}>
                       <button style={{ ...styles.btnSecondary, fontSize: '0.78rem', padding: '0.25rem 0.6rem', marginRight: 4 }} onClick={() => setEditing(w)}>{t('ui.maintenanceWindowList.edit')}</button>

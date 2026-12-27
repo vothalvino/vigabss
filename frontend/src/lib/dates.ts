@@ -94,6 +94,24 @@ export function formatDateTime(value: string | number | Date | null | undefined,
   });
 }
 
+/**
+ * A moment from the API as a datetime-local input shows it: the browser's
+ * local time, 'YYYY-MM-DDTHH:MM'. localInputToUtc() goes the other way. Not
+ * for a planned visit, which is stored as it stands on the clock (wallClock).
+ */
+export function utcToLocalInput(value: string | null | undefined): string {
+  const date = new Date(value ?? '');
+  if (Number.isNaN(date.getTime())) return '';
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${localToday(date)}T${p(date.getHours())}:${p(date.getMinutes())}`;
+}
+
+/** What was typed in a datetime-local input, as UTC 'YYYY-MM-DD HH:MM:SS' for the API. */
+export function localInputToUtc(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 19).replace('T', ' ');
+}
+
 /** The short name of the browser's time zone now, such as "GMT-6" or "CST". */
 export function localZoneName(locale = 'es-MX', now: Date = new Date()): string {
   const part = new Intl.DateTimeFormat(locale, { timeZoneName: 'short' }).formatToParts(now).find((p) => p.type === 'timeZoneName');
