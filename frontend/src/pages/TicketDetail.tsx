@@ -20,7 +20,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { can } from '@/auth/permissions';
 import { useTranslation } from 'react-i18next';
 import { parseApiError } from '@/api/errors';
-import { localToday } from '@/lib/dates';
+import { localToday, localDayBoundsUtc } from '@/lib/dates';
 import { TopologyContext, TopoBreadcrumb, ConfidenceBadge } from './tickets/AiReplyContext';
 import { AttachmentsPanel } from './tickets/AttachmentsPanel';
 import {
@@ -1679,7 +1679,7 @@ function FollowUpsPanel({ ticket }: { ticket: Ticket }) {
   const addMut = useMutation({
     mutationFn: () => {
       if (ticket.client_id == null) throw new Error('This ticket has no client to attach a follow-up to.');
-      return createFollowUp({ client_id: ticket.client_id, ticket_id: ticket.id, title: title.trim(), due_at: dueAt });
+      return createFollowUp({ client_id: ticket.client_id, ticket_id: ticket.id, title: title.trim(), due_at: localDayBoundsUtc(dueAt)?.start ?? dueAt });
     },
     onSuccess: () => { setShowForm(false); setTitle(''); setFormErr(''); void refetch(); },
     onError: (e: Error) => setFormErr(e.message),

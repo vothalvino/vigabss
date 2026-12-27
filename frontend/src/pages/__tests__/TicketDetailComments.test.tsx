@@ -6,7 +6,7 @@
 // typed a comment only to get a 403.
 // =============================================================================
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { TicketDetail } from '../TicketDetail';
@@ -161,5 +161,18 @@ describe('TicketDetail — actions a role may not use are not offered', () => {
     for (const name of [...UPDATE_ONLY, 'Delete', 'Escalate', 'Add follow-up']) {
       expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0);
     }
+  });
+
+  it('a follow-up for a day comes due when that day starts here, not the evening before', async () => {
+    await renderWithComment(adminUser);
+    fireEvent.click(screen.getByRole('button', { name: 'Add follow-up' }));
+    fireEvent.change(screen.getByLabelText('Due date'), { target: { value: '2027-01-15' } });
+    const [title] = screen.getAllByLabelText('Title').slice(-1);
+    fireEvent.change(title, { target: { value: 'Call back' } });
+    fireEvent.click(title.parentElement!.querySelector('button')!);
+    await waitFor(() => expect(mockFetch.mock.calls.some(([, o]) => o?.method === 'POST')).toBe(true));
+    const [url, init] = mockFetch.mock.calls.find(([, o]) => o?.method === 'POST')!;
+    expect(url).toContain('/follow-up-reminders');
+    expect(JSON.parse(init.body)).toMatchObject({ title: 'Call back', due_at: '2027-01-15 06:00:00' });
   });
 });

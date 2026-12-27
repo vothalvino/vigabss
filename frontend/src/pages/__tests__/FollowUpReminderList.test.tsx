@@ -130,3 +130,24 @@ describe('a follow-up and its ticket', () => {
     expect(mockApiPut.mock.calls[0][1].body).toMatchObject({ client_id: 5, ticket_id: null });
   });
 });
+
+describe('due times (tests run in Mexico City)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    permissions = null;
+    const saved = { ...reminder1, client_name: 'Ana Ruiz', due_at: '2099-01-01T21:00:00.000Z' };
+    mockApiGet.mockImplementation(() => Promise.resolve({ data: { data: [saved], meta: { total: 1, page: 1, limit: 25, totalPages: 1 } }, error: undefined }));
+    mockApiPut.mockResolvedValue({ data: { data: {} }, error: undefined });
+    mockApiFetch.mockResolvedValue({ data: [] });
+  });
+
+  it('edits in local time and sends UTC', async () => {
+    const { container } = renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    const due = container.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+    expect(due.value).toBe('2099-01-01T15:00');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mockApiPut).toHaveBeenCalled());
+    expect(mockApiPut.mock.calls[0][1].body.due_at).toBe('2099-01-01 21:00:00');
+  });
+});
