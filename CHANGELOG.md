@@ -5,6 +5,8 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 
 ## Unreleased
 
+## 0.1.0-alpha.99 — 2026-12-26
+
 - **One faulty device no longer stops monitoring of the others.** A device that kept repeating the same SNMP answer was asked for the next one forever, and no other device was read until it was switched off. Reading that table now ends there.
 - **Traffic graphs are right on fast ports.** VigaBSS read the small traffic counters of most brands, which start over every 34 seconds at 1 Gbps, so graphs had gaps or showed too little above roughly 570 Mbps at 1-minute reading and 115 Mbps at 5 minutes. It now reads the large counters wherever the device has them. On the day of the upgrade, that day's earlier traffic readings of these devices are cleared, because the two kinds cannot be compared.
 - **MikroTik temperature, voltage, fan and wireless values are read.** The profile asked for the wrong entries. The newer sensor and wifi tables of RouterOS 7 are read too; for the newer wifi driver that is the signal only.
