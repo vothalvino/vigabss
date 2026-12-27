@@ -65,6 +65,7 @@ describe('every permission has an area', () => {
     expect(areas.classify('speed_tests.approve')).toEqual({ area: 'work_orders', level: 'approve' });
     expect(areas.classify('devices.reboot')).toEqual({ area: 'devices', level: 'restart' });
     expect(areas.classify('audit_logs.view')).toEqual({ area: 'settings', level: 'audit_log' });
+    expect(areas.classify('reports.technicians')).toEqual({ area: 'reports', level: 'technicians_report' });
     expect(areas.classify('tickets.view_billing').area).toBe('billing');
     expect(areas.classify('reseller_app.collect').area).toBe(areas.FENCED);
     expect(areas.classify('brand_new_module.view')).toBeNull();
@@ -169,6 +170,13 @@ describe('built-in groups', () => {
     expect(lists.billing).toEqual(expect.arrayContaining(['clients.create', 'contracts.update', 'invoices.create', 'payments.create', 'cash_reconciliation.create']));
     expect(lists.billing).not.toContain('payments.delete');
     expect(lists.billing).not.toContain('cash_reconciliation.approve');
+  });
+
+  test('only the technician lead has the Technicians report, and without the audit log', () => {
+    expect(Object.keys(lists).filter((name) => lists[name].includes('reports.technicians'))).toEqual(['technician_lead']);
+    expect(lists.technician_lead).not.toContain('audit_logs.view');
+    const sql = fs.readFileSync(path.join(MIGRATIONS, '080_technicians_report_permission.sql'), 'utf8');
+    expect(sql).toMatch(/r\.name IN \('admin', 'manager', 'technician_lead'\)\s+AND r\.is_system = 1;/);
   });
 
   test('a lead holds everything its team holds', () => {

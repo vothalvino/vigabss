@@ -2242,6 +2242,10 @@
         "audit_log": {
           "name": "Registro de auditoria",
           "hint": "Ver quem alterou o quê."
+        },
+        "technicians_report": {
+          "name": "Relatório de técnicos",
+          "hint": "Ver quantos trabalhos cada técnico concluiu e quanto demorou. O registro de auditoria também o abre."
         }
       }
     },

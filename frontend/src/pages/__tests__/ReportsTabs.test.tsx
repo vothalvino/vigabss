@@ -13,13 +13,15 @@ vi.mock('@/api/client', () => ({
   authedFetch: (...args: unknown[]) => mocks.authedFetch(...args),
 }));
 let role = 'admin';
+let permissions: string[] = [];
 vi.mock('@/auth/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 1, role, permissions: role === 'admin' ? [] : ['reports.view'], organization_locale: 'MX' } }),
+  useAuth: () => ({ user: { id: 1, role, permissions: permissions, organization_locale: 'MX' } }),
 }));
 
 beforeEach(async () => {
   vi.clearAllMocks();
   role = 'admin';
+  permissions = ['reports.view'];
   await i18n.changeLanguage('en');
   mocks.authedFetch.mockResolvedValue({
     ok: true, status: 200, statusText: 'OK',
@@ -60,8 +62,16 @@ describe('Reports tabs', () => {
     expect(screen.getAllByRole('button').some(b => /Technicians/.test(b.textContent ?? ''))).toBe(true);
     unmount();
     role = 'support_lead';
-    renderPage();
+    const support = renderPage();
     expect(screen.getAllByRole('button').some(b => /Technicians/.test(b.textContent ?? ''))).toBe(false);
+    support.unmount();
+    for (const slug of ['reports.technicians', 'audit_logs.view']) {
+      role = 'technician_lead';
+      permissions = ['reports.view', slug];
+      const page = renderPage();
+      expect(screen.getAllByRole('button').some(b => /Technicians/.test(b.textContent ?? ''))).toBe(true);
+      page.unmount();
+    }
   });
 
   it('without the widget permission, opens on Revenue and asks for no widgets', async () => {
