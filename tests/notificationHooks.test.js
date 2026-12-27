@@ -841,11 +841,13 @@ describe('notificationHooks', () => {
           client_name: "O'Brien <img onerror=x>",
           title: 'Call <b>now</b>',
           notes: 'Wants & needs a callback',
-          due_at: '2026-04-13T09:00:00Z',
+          due_at: '2026-04-13T03:00:00Z',
         },
       });
 
       const call = emailTransport.sendEmail.mock.calls[0][0];
+      // 03:00 UTC is the evening before in Mexico City, the default business zone.
+      expect(call.html).toContain('Vencimiento: 2026-04-12 21:00');
       expect(call.html).not.toContain('<img onerror=x>');
       expect(call.html).not.toContain('<b>now</b>');
       expect(call.html).toContain('O&#x27;Brien &lt;img onerror=x&gt;');

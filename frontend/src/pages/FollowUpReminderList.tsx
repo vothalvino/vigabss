@@ -26,6 +26,7 @@ import {
 } from '@/components/ClientFormModal';
 import { ClientPicker } from '@/components/ClientPicker';
 import { useTranslation } from 'react-i18next';
+import { localInputToUtc, utcToLocalInput } from '@/lib/dates';
 
 interface FollowUpReminder {
   id: number;
@@ -68,11 +69,6 @@ const CLOSED_TICKET = ['resolved', 'closed'];
 const PRIORITIES = ['low', 'medium', 'high'];
 const STATUSES = ['pending', 'completed', 'cancelled'];
 
-// datetime-local gives "YYYY-MM-DDTHH:mm" — normalise to a MySQL DATETIME literal.
-function toSqlDatetime(value: string): string {
-  return value.replace('T', ' ') + (value.length === 16 ? ':00' : '');
-}
-
 async function fetchReminders(page: number, pageSize: number, status: string): Promise<RemindersResponse> {
   const query: Record<string, unknown> = { page, limit: pageSize, order_by: 'due_at', order: 'ASC' };
   if (status) query.status = status;
@@ -96,7 +92,7 @@ function ReminderFormModal({
   const [form, setForm] = useState({
     client_id: initial?.client_id ? String(initial.client_id) : '',
     title: initial?.title ?? '',
-    due_at: initial?.due_at ? initial.due_at.slice(0, 16).replace(' ', 'T') : '',
+    due_at: utcToLocalInput(initial?.due_at),
     priority: initial?.priority ?? 'medium',
     notes: initial?.notes ?? '',
     ticket_id: initial?.ticket_id ? String(initial.ticket_id) : '',
@@ -139,7 +135,8 @@ function ReminderFormModal({
     const body: ReminderFormBody = {
       client_id: Number(form.client_id),
       title: form.title.trim(),
-      due_at: toSqlDatetime(form.due_at),
+      // Typed in local time; the server decides what is due by its UTC clock.
+      due_at: localInputToUtc(form.due_at),
       priority: form.priority,
     };
     if (form.notes.trim()) body.notes = form.notes.trim();

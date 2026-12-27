@@ -19,6 +19,7 @@ const logger = require('../utils/logger');
 // client. `esc()` HTML-escapes each interpolated value; it is never applied
 // to the parallel SMS bodies in this file (those are plain text).
 const { escapeHtmlForTemplate: esc } = require('./notificationService');
+const { businessTimezone } = require('../utils/businessDate');
 
 // Lazy-load broadcast to avoid circular dependency
 let broadcast;
@@ -936,12 +937,16 @@ function registerHooks() {
   // --- Follow-up Reminder Due — §1.3 ---
   eventBus.on('followup.due', async ({ organizationId, reminder }) => {
     try {
+      // Stored in UTC, read by a person: written in the business time zone.
+      const due = reminder.due_at
+        ? new Date(reminder.due_at).toLocaleString('sv-SE', { timeZone: businessTimezone(), dateStyle: 'short', timeStyle: 'short' })
+        : 'N/A';
       if (reminder.assignee_email) {
         const html = `<p>Hola ${esc(reminder.assignee_first_name || '')},</p>`
           + `<p>Tienes un seguimiento pendiente con el cliente <strong>${esc(reminder.client_name || reminder.client_id)}</strong>:</p>`
           + `<p><strong>${esc(reminder.title)}</strong></p>`
           + (reminder.notes ? `<p>${esc(reminder.notes)}</p>` : '')
-          + `<p>Vencimiento: ${reminder.due_at ? new Date(reminder.due_at).toISOString().slice(0, 16).replace('T', ' ') : 'N/A'}</p>`;
+          + `<p>Vencimiento: ${due}</p>`;
         await messageOutbox.queueEmail({
           organizationId,
           operationalRecipient: true,
