@@ -1,5 +1,5 @@
 # ── Stage 1: build the React frontend ─────────────────────────────────────────
-FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS frontend-build
+FROM node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS frontend-build
 
 WORKDIR /app
 
@@ -30,7 +30,7 @@ RUN NODE_OPTIONS="--max-old-space-size=${FRONTEND_BUILD_HEAP_MB}" \
 # ── Test stage (docker-compose.test.yml only) ─────────────────────────────────
 # Development dependencies plus a MySQL client for the SQL suites. Only the
 # test compose builds this target; the default build is the last stage below.
-FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS test
+FROM node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS test
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends default-mysql-client \
@@ -51,7 +51,7 @@ COPY . .
 # AGPL-3.0: LICENSE stays next to it; source https://github.com/genieacs/genieacs.
 # Its libraries are installed one directory up from genieacs/package-lock.json,
 # because the lock inside the release pins versions with published flaws.
-FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS genieacs
+FROM node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS genieacs
 WORKDIR /opt/genieacs
 COPY genieacs/ ./
 RUN npm ci --omit=dev --omit=optional --ignore-scripts --no-audit --no-fund \
@@ -59,7 +59,7 @@ RUN npm ci --omit=dev --omit=optional --ignore-scripts --no-audit --no-fund \
   && rm -rf fetch-release.js package-lock.json
 
 # ── Stage 2: production API server ────────────────────────────────────────────
-FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+FROM node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 
 # The backup and restore tools are Oracle's own mysqldump and mysql, copied
 # below from the same MySQL image the database runs (keep the two pins equal).
