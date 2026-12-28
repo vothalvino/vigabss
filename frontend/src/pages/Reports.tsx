@@ -36,13 +36,11 @@ import { LineChart } from './reports/LineChart';
 import { styles, Modal, Field, currency } from './reports/shared';
 import { AnalyticsDashboard } from './AnalyticsDashboard';
 import { DashboardEmptyNote } from './reports/DashboardEmptyNote';
+import { ALL_TABS, TAB_PERMISSIONS, type Tab } from './reports/tabs';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
-
-const ALL_TABS = ['dashboard', 'revenue', 'growth', 'aging', 'technicians', 'exports', 'network', 'compliance', 'scheduled', 'custom', 'widgets'] as const;
-type Tab = typeof ALL_TABS[number];
 
 // Revenue
 interface FinancialData {
@@ -998,6 +996,7 @@ function CustomTab() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const mayManageSql = user?.is_install_operator === true;
+  const mayDelete = can(user, 'custom_reports.manage');
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState<CustomReportForm>({ name: '', query_type: 'sql', sql_query: '' });
   const [createError, setCreateError] = useState('');
@@ -1095,13 +1094,15 @@ function CustomTab() {
                     {t('reports.execute')}
                   </button>
                 )}
-                <button
-                  onClick={() => deleteMut.mutate(r.id)}
-                  disabled={deleteMut.isPending}
-                  style={{ ...styles.btnSm, color: '#e74c3c' }}
-                >
-                  {t('ui.reports.delete')}
-                </button>
+                {mayDelete && (
+                  <button
+                    onClick={() => deleteMut.mutate(r.id)}
+                    disabled={deleteMut.isPending}
+                    style={{ ...styles.btnSm, color: '#e74c3c' }}
+                  >
+                    {t('ui.reports.delete')}
+                  </button>
+                )}
               </td>
             </tr>
           ))}
@@ -1415,15 +1416,16 @@ function ReportsTabBar({ tab, shown, onTabChange }: { tab: Tab; shown: readonly 
 // Export panel — CSV downloads for core datasets
 // ---------------------------------------------------------------------------
 
-const EXPORTS: { path: ExportPath; filename: string; label: string }[] = [
-  { path: '/export/clients', filename: 'clients.csv', label: 'Clients' },
-  { path: '/export/contracts', filename: 'contracts.csv', label: 'Contracts' },
-  { path: '/export/invoices', filename: 'invoices.csv', label: 'Invoices' },
-  { path: '/export/payments', filename: 'payments.csv', label: 'Payments' },
+const EXPORTS: { path: ExportPath; filename: string; permission: string; label: string }[] = [
+  { path: '/export/clients', filename: 'clients.csv', permission: 'clients.export', label: 'Clients' },
+  { path: '/export/contracts', filename: 'contracts.csv', permission: 'contracts.export', label: 'Contracts' },
+  { path: '/export/invoices', filename: 'invoices.csv', permission: 'invoices.export', label: 'Invoices' },
+  { path: '/export/payments', filename: 'payments.csv', permission: 'payments.export', label: 'Payments' },
 ];
 
 function ExportPanel() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [busy, setBusy] = useState<ExportPath | null>(null);
   const [error, setError] = useState('');
 
@@ -1447,7 +1449,7 @@ function ExportPanel() {
       </p>
       {error && <div style={styles.exportError}>{error}</div>}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        {EXPORTS.map(e => (
+        {EXPORTS.filter(e => can(user, e.permission)).map(e => (
           <button
             key={e.path}
             style={styles.btnPrimary}
@@ -1465,11 +1467,8 @@ function ExportPanel() {
 export function Reports() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  // The dashboard and its Widgets tab need the widget permissions. Without
-  // them Reports opens on Revenue instead of on a refused request.
-  const shown = ALL_TABS.filter(key => (key === 'dashboard' ? can(user, 'dashboard_widgets.view')
-    : key === 'widgets' ? can(user, 'dashboard_widgets.view')
-      : key === 'technicians' ? can(user, 'reports.technicians') || can(user, 'audit_logs.view') : true));
+  // Only tabs that would not be refused; the page opens on the first of them.
+  const shown = ALL_TABS.filter(key => TAB_PERMISSIONS[key].some(permission => can(user, permission)));
   const [tab, setTab] = useTabParam<Tab>(shown);
 
   return (
@@ -1478,7 +1477,7 @@ export function Reports() {
 
       <ReportsTabBar tab={tab} shown={shown} onTabChange={setTab} />
 
-      {tab === 'dashboard' && <AnalyticsDashboard whenEmpty={<><DashboardEmptyNote onAdd={shown.includes('widgets') ? () => setTab('widgets') : undefined} /><RevenueTab /></>} />}
+      {tab === 'dashboard' && <AnalyticsDashboard whenEmpty={shown.includes('revenue') ? <><DashboardEmptyNote onAdd={() => setTab('widgets')} /><RevenueTab /></> : undefined} />}
       {tab === 'revenue' && <RevenueTab />}
       {tab === 'growth' && <GrowthTab />}
       {tab === 'aging' && <AgingTab />}
