@@ -6,6 +6,7 @@ deploys the newest one unless `VIGABSS_CHANNEL=main` is set in `.env.prod`.
 ## Unreleased
 
 - **Follow-up reminders come due at the hour you set.** The typed hour was taken as UTC, so a reminder for 3 PM in central Mexico was listed as 9 AM and came due then. One added from a ticket, which takes only a day, came due the evening before. The email to the person in charge now gives the time in the business time zone. Reminders saved before the update are not changed: the list shows when they really come due, so check any that are still to come.
+- **Reports opens on a report you may see.** A technician lead landed on the revenue report and was refused. Each tab, each export button and Delete on a custom report now show only to people who may use them, and the page opens on the first tab left. The Dashboard and Widgets tabs show to those who may arrange widgets.
 
 ## 0.1.0-alpha.99 — 2026-12-26
 

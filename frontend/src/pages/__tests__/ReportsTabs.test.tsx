@@ -29,9 +29,9 @@ beforeEach(async () => {
   } as unknown as Response);
 });
 
-function renderPage() {
+function renderPage(at = '/reports') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[at]}>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>
         <Reports />
       </QueryClientProvider>
@@ -74,13 +74,62 @@ describe('Reports tabs', () => {
     }
   });
 
-  it('without the widget permission, opens on Revenue and asks for no widgets', async () => {
-    role = 'viewer';
+  const tabNames = () => screen.getAllByRole('button').map(b => b.textContent ?? '').join('|');
+  const asked = (path: string) => mocks.authedFetch.mock.calls.some(([url]) => String(url).includes(path));
+
+  it('for a technician lead, opens on a report they may see and asks for no refused one', async () => {
+    role = 'technician_lead';
+    permissions = ['clients.view', 'reports.view', 'reports.technicians', 'custom_reports.view', 'dashboard_widgets.view', 'clients.export', 'contracts.export'];
     renderPage();
-    const tabs = screen.getAllByRole('button').map(b => b.textContent).join('|');
-    expect(tabs).not.toMatch(/Dashboard|Widgets/);
-    expect(tabs).toMatch(/Revenue/);
-    expect(screen.queryByText('No widgets configured.')).not.toBeInTheDocument();
-    expect(mocks.authedFetch.mock.calls.some(([url]) => String(url).includes('/dashboard-widgets'))).toBe(false);
+    await waitFor(() => expect(asked('/reports/subscriber-growth')).toBe(true));
+    expect(tabNames()).toMatch(/Subscriber Growth.*Technicians.*Export.*Network.*Compliance.*Custom/);
+    expect(tabNames()).not.toMatch(/Dashboard|Revenue|Aging|Scheduled|Widgets/);
+    expect(asked('/reports/financial')).toBe(false);
+    expect(asked('/dashboard-widgets')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: /Export/ }));
+    expect(screen.getByRole('button', { name: /Contracts/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Invoices|Payments/ })).not.toBeInTheDocument();
+  });
+
+  it('a link to a tab the person may not see opens their first one instead', async () => {
+    role = 'technician_lead';
+    permissions = ['clients.view'];
+    renderPage('/reports?tab=revenue');
+    await waitFor(() => expect(asked('/reports/subscriber-growth')).toBe(true));
+    expect(asked('/reports/financial')).toBe(false);
+  });
+
+  it('with only a look at widgets, opens on Revenue and asks for no widgets', async () => {
+    role = 'support_lead';
+    permissions = ['invoices.view', 'dashboard_widgets.view'];
+    renderPage();
+    await waitFor(() => expect(asked('/reports/financial')).toBe(true));
+    expect(tabNames()).toMatch(/Revenue/);
+    expect(tabNames()).not.toMatch(/Dashboard|Widgets/);
+    expect(asked('/dashboard-widgets')).toBe(false);
+  });
+
+  it('who may arrange widgets but not see revenue gets the empty dashboard, not a refusal', async () => {
+    role = 'custom';
+    permissions = ['clients.view', 'dashboard_widgets.view', 'dashboard_widgets.manage'];
+    renderPage();
+    expect(await screen.findByText('No widgets configured.')).toBeInTheDocument();
+    expect(asked('/reports/financial')).toBe(false);
+  });
+
+  it('offers Delete on a custom report only to those who may manage them', async () => {
+    mocks.authedFetch.mockResolvedValue({
+      ok: true, status: 200, statusText: 'OK',
+      json: vi.fn().mockResolvedValue({ data: [{ id: 7, name: 'Altas del mes', query_type: 'sql', is_public: 1 }], meta: { total: 1, page: 1, limit: 20 } }),
+    } as unknown as Response);
+    role = 'technician_lead';
+    permissions = ['custom_reports.view'];
+    const viewer = renderPage();
+    expect(await screen.findByText('Altas del mes')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    viewer.unmount();
+    permissions = ['custom_reports.view', 'custom_reports.manage'];
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Delete' })).toBeInTheDocument();
   });
 });
